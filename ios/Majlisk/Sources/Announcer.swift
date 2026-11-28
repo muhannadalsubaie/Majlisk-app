@@ -9,7 +9,11 @@ import UIKit
  *   كل إعلان يُرسل مباشرة، وطابورنا يضمن إنه ما يُرسل إلا بعد ما خلص اللي قبله (بلاغ الانتهاء من VoiceOver).
  * - كل إعلان بلغة وحدة: النص اللي فيه عربي وإنجليزي (اسم لاعب) ينقسم قطع، كل قطعة إعلان بلغتها،
  *   فالاسم ينقال بصوت إنجليزي والورقة بصوت عربي.
- * - ما نعيد أي إعلان: لو انقطع نكمل اللي بعده (الإعادة كانت تكرر كلام انسمع أغلبه).
+ * - إعادة ذكية: الإعلان اللي ينقطع قبل ما ينسمع نصه (مثلاً قطعته قراءة الورقة اللي انتقل لها المؤشر بعد حركتك)
+ *   ينعاد مرة وحدة، واللي انسمع أكثره ما ينعاد (عشان ما يتكرر كلام).
+ * - برا التطبيق ما يتجمع شي: أول ما تطلع ينمسح الطابور، ولما ترجع تبدأ القراءة من لحظة رجوعك.
+ * - ردود الأزرار («ليس دورك»، «محددة») تنتظر اللي يُقرأ يخلص (ما تقطعه) وتجي قبل باقي الطابور.
+ *   اللي يقطع بس: اللي تطلبه بالسحب (الأكلة، العقد، المشاريع، الدور).
  * - لو حرّكت المؤشر بإصبعك: ننتظر شوي عشان VoiceOver يقرأ العنصر، بعدين نكمل الطابور.
  *   إلا بعد حركتك (تلعب ورقة): الإعلان الجاي يُقرأ على طول.
  */
@@ -28,15 +32,36 @@ enum Announcer {
     /// بعد حركتك: الإعلان الجاي ما ينتظر قراءة العنصر اللي انتقل له المؤشر
     private static var skipHoldUntil = Date.distantPast
     private static var observers: [NSObjectProtocol] = []
+    /// وقت إرسال الإعلان الحالي، وهل انعاد مرة (الإعادة الذكية مرة وحدة بس)
+    private static var postedAt = Date.distantPast
+    private static var currentRetried = false
+    /// التطبيق برا (الخلفية أو مركز التحكم): ما نجمع إعلانات
+    private static var paused = false
 
     private static func listen() {
         guard observers.isEmpty else { return }
         let c = NotificationCenter.default
         observers.append(c.addObserver(forName: UIAccessibility.announcementDidFinishNotification, object: nil, queue: .main) { n in
             let text = n.userInfo?[UIAccessibility.announcementStringValueUserInfoKey] as? String
-            guard current != nil, text == currentSpoken else { return }
+            let ok = n.userInfo?[UIAccessibility.announcementWasSuccessfulUserInfoKey] as? Bool ?? true
+            guard let cur = current, text == currentSpoken else { return }
             current = nil
+            // انقطع قبل ما ينسمع نصه: نعيده مرة وحدة (بعد ما يخلص اللي قطعه شوي)
+            let heard = Date().timeIntervalSince(postedAt) / speakTime(cur.text)
+            if !ok && heard < 0.5 && !currentRetried {
+                queue.insert(cur, at: 0)
+                retryNext = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { pump() }
+                return
+            }
             pump()
+        })
+        // طلعت من التطبيق: ينمسح الطابور وما يتجمع شي. رجعت: نبدأ من الحين (أي شي وصل وأنت برا ينرمى)
+        observers.append(c.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            paused = true; clear()
+        })
+        observers.append(c.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            paused = false; clear()
         })
         observers.append(c.addObserver(forName: UIAccessibility.elementFocusedNotification, object: nil, queue: .main) { _ in
             // تحريك المؤشر: نعطي VoiceOver وقت يقرأ العنصر (إلا لو هو انتقال بعد حركتك)
@@ -46,6 +71,14 @@ enum Announcer {
 
     /// وقت تقريبي للقراءة: احتياط لو ما وصل بلاغ الانتهاء (سخي، عشان ما نقطع إعلان لسا يُقرأ)
     private static func watchdog(_ text: String) -> TimeInterval { 1.5 + Double(text.count) * 0.12 }
+    /// وقت القراءة المتوقع (للإعادة الذكية: كم انسمع من الإعلان قبل ما ينقطع)
+    private static func speakTime(_ text: String) -> TimeInterval { 0.4 + Double(text.count) * 0.07 }
+    /// الإعلان الجاي إعادة (ما ينعاد مرة ثانية)
+    private static var retryNext = false
+
+    private static func clear() {
+        queue.removeAll(); current = nil; serial += 1; retryNext = false
+    }
 
     private static func pump() {
         listen()
@@ -57,6 +90,9 @@ enum Announcer {
         }
         let item = queue.removeFirst()
         current = item
+        currentRetried = retryNext
+        retryNext = false
+        postedAt = Date()
         serial += 1
         let mine = serial
         let s = NSAttributedString(string: item.text, attributes: [.accessibilitySpeechLanguage: item.lang])
@@ -83,7 +119,7 @@ enum Announcer {
         guard !text0.isEmpty else { return }
         let text = tr(text0)
         DispatchQueue.main.async {
-            guard readerOn else { return }
+            guard readerOn, !paused, UIApplication.shared.applicationState == .active else { return }
             queue.append(contentsOf: items(text))
             pump()
         }
@@ -98,17 +134,32 @@ enum Announcer {
     /// أحداث اللعب: بالترتيب ورا بعض (urgent محفوظ للتوافق، الطابور نفسه يكفي)
     static func announceEvent(_ text: String, urgent: Bool = false) { announce(text) }
 
-    /// يُقرأ الحين (ردّ إيماءة أو زر): يقطع اللي يُقرأ، والأحداث اللي تنتظر تكمل بعده
+    /// رد زر أو ضغطة («ليس دورك»، «محددة»…): أول الطابور، بس ما يقطع اللي يُقرأ الحين
     static func announceNow(_ text0: String) {
         guard !text0.isEmpty else { return }
         let text = tr(text0)
         DispatchQueue.main.async {
-            guard readerOn else { return }
+            guard readerOn, !paused else { return }
+            listen()
+            let parts = items(text)
+            guard !parts.isEmpty else { return }
+            holdUntil = .distantPast
+            queue.insert(contentsOf: parts, at: 0)
+            pump()
+        }
+    }
+
+    /// اللي تطلبه بالسحب (الأكلة، العقد، المشاريع، الدور): يقطع اللي يُقرأ ويُقرأ الحين، والأحداث تكمل بعده
+    static func announceCut(_ text0: String) {
+        guard !text0.isEmpty else { return }
+        let text = tr(text0)
+        DispatchQueue.main.async {
+            guard readerOn, !paused else { return }
             listen()
             let parts = items(text)
             guard !parts.isEmpty else { return }
             // اللي كان يُقرأ ينقطع بإرسالنا وما نعيده (أنت طلبت شي ثاني)
-            current = nil
+            current = nil; retryNext = false
             holdUntil = .distantPast
             queue.insert(contentsOf: parts, at: 0)
             pump()

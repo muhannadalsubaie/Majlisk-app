@@ -438,8 +438,8 @@ struct DominoBoard: View {
         let cur = conn.view?.domino ?? d
         let view = conn.view ?? v
         switch dir {
-        case .left: Announcer.announceNow(cur.endsText)
-        case .up: Announcer.announceNow(dominoTurnText(view, cur))
+        case .left: Announcer.announceCut(cur.endsText)
+        case .up: Announcer.announceCut(dominoTurnText(view, cur))
         case .right: openLog()
         case .down: dominoDrawOrJala(conn, cur)
         }
@@ -777,9 +777,9 @@ struct JackarooBoard: View {
         let dir = flipVertical(raw)
         let cur = conn.view?.jackaroo ?? j
         switch dir {
-        case .left: Announcer.announceNow(cur.oppText.isEmpty ? cur.boardText : cur.oppText)
-        case .right: Announcer.announceNow(cur.mineText)
-        case .up: Announcer.announceNow(jackarooTurnText(conn.view ?? v, cur))
+        case .left: Announcer.announceCut(cur.oppText.isEmpty ? cur.boardText : cur.oppText)
+        case .right: Announcer.announceCut(cur.mineText)
+        case .up: Announcer.announceCut(jackarooTurnText(conn.view ?? v, cur))
         case .down: posOpen = true
         }
         return true
@@ -1311,8 +1311,8 @@ struct LudoBoard: View {
         let cur = conn.view?.ludo ?? l
         switch dir {
         case .down: logOpen = true
-        case .up: Announcer.announceNow(cur.turnText)
-        case .left: Announcer.announceNow(cur.diceText)
+        case .up: Announcer.announceCut(cur.turnText)
+        case .left: Announcer.announceCut(cur.diceText)
         case .right:
             if cur.canRoll { Announcer.interruptNextEvents(); act(["type": "roll"]) }
             else { Announcer.announceNow(cur.myTurn ? "اختر الحجر أولاً" : cur.turnText) }

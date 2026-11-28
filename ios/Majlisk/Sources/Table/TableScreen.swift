@@ -248,10 +248,10 @@ struct BalootBoard: View {
         // نقرأ من آخر حالة وصلت من الخادم وقت الإيماءة نفسها، فلا تُقرأ حالة قديمة
         let text = conn.view.flatMap { v in v.game.map { BalootText(view: v, g: $0, shownTrick: $0.trick) } } ?? self.text
         switch dir {
-        case .left: Announcer.announceNow(text.trick())
-        case .right: let c = text.contract(); if !c.isEmpty { Announcer.announceNow(c) }
-        case .up: Announcer.announceNow(text.projects())
-        case .down: Announcer.announceNow(text.turn())
+        case .left: Announcer.announceCut(text.trick())
+        case .right: let c = text.contract(); if !c.isEmpty { Announcer.announceCut(c) }
+        case .up: Announcer.announceCut(text.projects())
+        case .down: Announcer.announceCut(text.turn())
         }
         return true
     }

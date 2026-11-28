@@ -200,10 +200,10 @@ struct CardsBoard: View {
     private func read(_ raw: SwipeDir) -> Bool {
         let cur = conn.view?.cards ?? c
         switch raw {
-        case .up: Announcer.announceNow(cur.readDown)
-        case .down: Announcer.announceNow(cur.readUp)
-        case .left: Announcer.announceNow(cur.readLeft)
-        case .right: Announcer.announceNow(cur.readRight)
+        case .up: Announcer.announceCut(cur.readDown)
+        case .down: Announcer.announceCut(cur.readUp)
+        case .left: Announcer.announceCut(cur.readLeft)
+        case .right: Announcer.announceCut(cur.readRight)
         }
         return true
     }
