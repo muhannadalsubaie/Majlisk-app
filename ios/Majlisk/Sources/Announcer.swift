@@ -9,7 +9,7 @@ import UIKit
  *   كل إعلان يُرسل مباشرة، وطابورنا يضمن إنه ما يُرسل إلا بعد ما خلص اللي قبله (بلاغ الانتهاء من VoiceOver).
  * - كل إعلان بلغة وحدة: النص اللي فيه عربي وإنجليزي (اسم لاعب) ينقسم قطع، كل قطعة إعلان بلغتها،
  *   فالاسم ينقال بصوت إنجليزي والورقة بصوت عربي.
- * - لو انقطع إعلان (VoiceOver قرأ شي ثاني فوقه، مثل تغيّر الشاشة بعد آخر ورقة) نعيده لين مرتين.
+ * - ما نعيد أي إعلان: لو انقطع نكمل اللي بعده (الإعادة كانت تكرر كلام انسمع أغلبه).
  * - لو حرّكت المؤشر بإصبعك: ننتظر شوي عشان VoiceOver يقرأ العنصر، بعدين نكمل الطابور.
  *   إلا بعد حركتك (تلعب ورقة): الإعلان الجاي يُقرأ على طول.
  */
@@ -21,8 +21,6 @@ enum Announcer {
     /// الإعلان اللي VoiceOver يقرأه الحين (نص القراءة نفسه، يرجع في بلاغ الانتهاء)
     private static var current: Item?
     private static var currentSpoken = ""
-    /// كم مرة أعدنا الإعلان الحالي بعد ما انقطع (نعيده لين مرتين)
-    private static var retries = 0
     /// رقم الإرسال: احتياط الوقت يخص إرسال واحد بس
     private static var serial = 0
     /// حرّكت المؤشر بإصبعك: الطابور ينتظر لين هالوقت (VoiceOver يقرأ العنصر)
@@ -36,11 +34,8 @@ enum Announcer {
         let c = NotificationCenter.default
         observers.append(c.addObserver(forName: UIAccessibility.announcementDidFinishNotification, object: nil, queue: .main) { n in
             let text = n.userInfo?[UIAccessibility.announcementStringValueUserInfoKey] as? String
-            let ok = n.userInfo?[UIAccessibility.announcementWasSuccessfulUserInfoKey] as? Bool ?? true
-            guard let cur = current, text == currentSpoken else { return }
+            guard current != nil, text == currentSpoken else { return }
             current = nil
-            // انقطع قبل ما يكمل: نرجعه أول الطابور (لين مرتين)
-            if !ok && retries < 2 { retries += 1; queue.insert(cur, at: 0) } else { retries = 0 }
             pump()
         })
         observers.append(c.addObserver(forName: UIAccessibility.elementFocusedNotification, object: nil, queue: .main) { _ in
@@ -69,7 +64,7 @@ enum Announcer {
         UIAccessibility.post(notification: .announcement, argument: s)
         DispatchQueue.main.asyncAfter(deadline: .now() + watchdog(item.text)) {
             guard serial == mine, current != nil else { return }
-            current = nil; retries = 0
+            current = nil
             pump()
         }
     }
@@ -113,7 +108,7 @@ enum Announcer {
             let parts = items(text)
             guard !parts.isEmpty else { return }
             // اللي كان يُقرأ ينقطع بإرسالنا وما نعيده (أنت طلبت شي ثاني)
-            current = nil; retries = 0
+            current = nil
             holdUntil = .distantPast
             queue.insert(contentsOf: parts, at: 0)
             pump()
