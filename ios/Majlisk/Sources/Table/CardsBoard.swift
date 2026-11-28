@@ -149,9 +149,9 @@ struct CardsBoard: View {
         return out
     }
     /// سطور اليد بعرض الشاشة وحجم الورقة الحالي (بدون تراكب، والمجموعة ما تنقسم إلا لو أطول من سطر)
-    private var handRows: [[HandGroup]] {
+    private func packRows(avail: CGFloat) -> [[HandGroup]] {
         let groups = handGroups
-        return packHand(groups, sizes: groups.map { $0.slots.count }, avail: handWidth, slot: slotW) { g, r in
+        return packHand(groups, sizes: groups.map { $0.slots.count }, avail: avail, slot: slotW) { g, r in
             HandGroup(id: g.slots[r.lowerBound].id, slots: Array(g.slots[r]))
         }
     }
@@ -294,24 +294,25 @@ struct CardsBoard: View {
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
             // اليد: الأوراق جنب بعض بدون تراكب (كل ورقة تنضغط بسهولة)، وكل مجموعة (نوع، أو رقم في الشايب) مع بعض.
             // لو ما كفّى السطر تنزل لسطر تحته. المكان ثابت طول اللعبة فالشاشة ما تطلع وتنزل
-            let rows = handRows
-            VStack(spacing: HAND_ROW_GAP) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, rowGroups in
-                    HStack(spacing: HAND_GROUP_GAP) {
-                        ForEach(rowGroups) { g in
-                            HStack(spacing: HAND_CARD_GAP) { ForEach(g.slots) { slot in handCard(slot) } }
+            // العرض من GeometryReader نفسه (عرض الشاشة)، مو من الأوراق: كان قبل ما يُعرف العرض يحط اليد كلها
+            // في سطر واحد أعرض من الشاشة، فتتمدد الشاشة كلها لبرا (وتنقص من الجنبين)
+            GeometryReader { geo in
+                let rows = packRows(avail: geo.size.width)
+                VStack(spacing: HAND_ROW_GAP) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, rowGroups in
+                        HStack(spacing: HAND_GROUP_GAP) {
+                            ForEach(rowGroups) { g in
+                                HStack(spacing: HAND_CARD_GAP) { ForEach(g.slots) { slot in handCard(slot) } }
+                            }
                         }
+                        .frame(width: geo.size.width)
                     }
-                    .frame(maxWidth: .infinity)
                 }
+                .frame(width: geo.size.width, alignment: .top)
+                .onAppear { handWidth = geo.size.width; planHand() }
+                .onChange(of: geo.size.width) { w in handWidth = w; planHand() }
             }
-            .frame(maxWidth: .infinity, alignment: .top)
-            .frame(height: watcher && c.hand.isEmpty ? 0 : slotW * 1.4 * CGFloat(keptRows) + HAND_ROW_GAP * CGFloat(keptRows - 1), alignment: .top)
-            .background(GeometryReader { g in
-                Color.clear
-                    .onAppear { handWidth = g.size.width; planHand() }
-                    .onChange(of: g.size.width) { w in handWidth = w; planHand() }
-            })
+            .frame(height: watcher && c.hand.isEmpty ? 0 : slotW * 1.4 * CGFloat(keptRows) + HAND_ROW_GAP * CGFloat(keptRows - 1))
             .onChange(of: c.hand.count) { _ in planHand() }
             .onChange(of: c.hand.map { $0.face.id }) { ids in
                 let added = Set(ids).subtracting(prevIds)
@@ -472,7 +473,7 @@ private let HAND_ROW_GAP: CGFloat = 4
 /// مجموعات اليد في أسطر بدون تراكب: المجموعة كاملة في سطر لو تكفّى، وإلا تنزل لسطر جديد،
 /// والمجموعة الأطول من سطر كامل تنقسم
 private func packHand<G>(_ groups: [G], sizes: [Int], avail: CGFloat, slot: CGFloat, split: (G, Range<Int>) -> G) -> [[G]] {
-    guard avail > 0 else { return groups.isEmpty ? [] : [groups] }
+    guard avail > 0 else { return [] }
     func width(_ n: Int) -> CGFloat { slot * CGFloat(n) + HAND_CARD_GAP * CGFloat(max(n - 1, 0)) }
     let cap = max(1, Int((avail + HAND_CARD_GAP) / (slot + HAND_CARD_GAP)))
     var rows: [[G]] = []
