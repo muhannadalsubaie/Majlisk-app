@@ -165,10 +165,6 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                 GameCard("كنكان", "♦️", false, Modifier.weight(1f)) { play("konkan") }
                 GameCard("شايب", "👴", false, Modifier.weight(1f)) { play("shayeb") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("شطرنج", "♞", false, Modifier.weight(1f)) { play("chess") }
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            }
         }
     }
     if (getCoins) {

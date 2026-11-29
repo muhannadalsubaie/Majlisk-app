@@ -26,10 +26,10 @@ import org.json.JSONObject
 
 val GAME_NAMES = mapOf(
     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
-    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج",
+    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب",
 )
 /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
-val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb", "chess")
+val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
 
 /** اسم اللعبة كما في الخادم (shared/games.ts → gameTitle) */
 fun gameTitle(kind: String, variant: String?): String {

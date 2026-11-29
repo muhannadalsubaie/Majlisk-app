@@ -1,0 +1,777 @@
+From 636ed1dce7de215e02f7601d864689e893244613 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:26:17 +0000
+Subject: [PATCH 1/2] Android chess: tilted 3D-perspective board with shaded
+ pieces and an arc move animation, touch and screen-reader play (Arabic square
+ names), promotion and resign dialogs, captured pieces, bot level choice in
+ the seats page, chess in the game menus [skip ci]
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016Rxgw63M2RCFWqfyE3rmH5
+---
+ .../main/java/com/majlisk/app/data/Tables.kt  |   4 +-
+ .../java/com/majlisk/app/model/CardsGame.kt   |  30 +++
+ .../java/com/majlisk/app/model/TableView.kt   |   3 +
+ .../java/com/majlisk/app/table/CardsBoard.kt  |   2 +
+ .../java/com/majlisk/app/table/ChessBoard.kt  | 247 ++++++++++++++++++
+ .../java/com/majlisk/app/table/SeatsLobby.kt  |  10 +
+ .../main/java/com/majlisk/app/ui/GoldHome.kt  |   4 +
+ .../java/com/majlisk/app/ui/MenuScreens.kt    |   1 +
+ 8 files changed, 299 insertions(+), 2 deletions(-)
+ create mode 100644 android/app/src/main/java/com/majlisk/app/table/ChessBoard.kt
+
+diff --git a/android/app/src/main/java/com/majlisk/app/data/Tables.kt b/android/app/src/main/java/com/majlisk/app/data/Tables.kt
+index 3f5fcb8..624127b 100644
+--- a/android/app/src/main/java/com/majlisk/app/data/Tables.kt
++++ b/android/app/src/main/java/com/majlisk/app/data/Tables.kt
+@@ -26,10 +26,10 @@ import org.json.JSONObject
+ 
+ val GAME_NAMES = mapOf(
+     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
+-    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب",
++    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج",
+ )
+ /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
+-val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
++val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb", "chess")
+ 
+ /** اسم اللعبة كما في الخادم (shared/games.ts → gameTitle) */
+ fun gameTitle(kind: String, variant: String?): String {
+diff --git a/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt b/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt
+index 7b3960f..146db03 100644
+--- a/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt
++++ b/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt
+@@ -59,6 +59,8 @@ data class CardsView(
+     val readRight: String,
+     val fx: CardsFx?,
+     val board: CardsBoardInfo?,
++    /** الشطرنج: اللوحة وحركاتك المسموحة */
++    val chess: ChessView? = null,
+ ) {
+     companion object {
+         private fun face(o: JSONObject?) = CardFace(o?.optInt("id") ?: 0, o?.optString("r").orEmpty(), o?.optString("s").orEmpty())
+@@ -102,6 +104,19 @@ data class CardsView(
+                 readDown = reads.optString("down"),
+                 readLeft = reads.optString("left"),
+                 readRight = reads.optString("right"),
++                chess = u.optJSONObject("chess")?.let { ch ->
++                    val b = ch.optJSONArray("board")
++                    ChessView(
++                        board = (0 until 64).map { i -> if (b == null || b.isNull(i)) null else b.optString(i).ifEmpty { null } },
++                        color = if (ch.isNull("color") || !ch.has("color")) null else ch.optInt("color"),
++                        moves = ch.optJSONArray("moves").objs().map { ChessMoveOpt(it.optInt("from"), it.optInt("to"), it.optString("promo").ifEmpty { null }, it.optString("id")) },
++                        lastFrom = ch.optJSONObject("last")?.optInt("from"),
++                        lastTo = ch.optJSONObject("last")?.optInt("to"),
++                        check = if (ch.isNull("check") || !ch.has("check")) null else ch.optInt("check"),
++                        side = ch.optInt("side"),
++                        taken = ch.optJSONArray("taken").let { t -> (0..1).map { k -> t?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty() } },
++                    )
++                },
+                 fx = c.optJSONObject("fx")?.let { f ->
+                     CardsFx(
+                         f.optInt("n"),
+@@ -114,3 +129,18 @@ data class CardsView(
+         }
+     }
+ }
++
++/** الشطرنج: حركة مسموحة (من، إلى، ترقية، ومعرّفها اللي ينرسل) */
++data class ChessMoveOpt(val from: Int, val to: Int, val promo: String?, val id: String)
++
++/** الشطرنج: ٦٤ مربع (الصف ٠ = الصف 1 جهة الأبيض)، والقطعة «wK» = ملك أبيض. color: لونك (null مشاهد) */
++data class ChessView(
++    val board: List<String?>,
++    val color: Int?,
++    val moves: List<ChessMoveOpt>,
++    val lastFrom: Int?,
++    val lastTo: Int?,
++    val check: Int?,
++    val side: Int,
++    val taken: List<List<String>>,
++)
+diff --git a/android/app/src/main/java/com/majlisk/app/model/TableView.kt b/android/app/src/main/java/com/majlisk/app/model/TableView.kt
+index 66eb09e..e0dccb6 100644
+--- a/android/app/src/main/java/com/majlisk/app/model/TableView.kt
++++ b/android/app/src/main/java/com/majlisk/app/model/TableView.kt
+@@ -150,6 +150,8 @@ data class TableView(
+     val optTeams: Boolean = true,
+     val optComplex: Boolean = false,
+     val optTarget: Int = 100,
++    /** الشطرنج: مستوى الروبوت (1 سهل، 2 متوسط، 3 صعب) */
++    val optLevel: Int = 2,
+     /** اسم مالك الطاولة */
+     val ownerName: String = "",
+     /** خيارات مباراة البلوت (الباقة الاحترافية): إعلان المشاريع يدوي، والقيد والقطع */
+@@ -198,6 +200,7 @@ data class TableView(
+             optTeams = o.optJSONObject("options")?.optBoolean("teams", true) ?: true,
+             optComplex = o.optJSONObject("options")?.optBoolean("complex") == true,
+             optTarget = o.optJSONObject("options")?.optInt("target", 100) ?: 100,
++            optLevel = o.optJSONObject("options")?.optInt("level", 2) ?: 2,
+             ownerName = o.optString("ownerName"),
+             manualProjects = o.optBoolean("manualProjects"),
+             qaid = o.optBoolean("qaid"),
+diff --git a/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt b/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt
+index 67d46ab..2c185c7 100644
+--- a/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt
++++ b/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt
+@@ -182,6 +182,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
+                 }
+             }
+         }
++        // الشطرنج: لوحته الخاصة بدل الطاولة واليد
++        if (c.game == "chess" && c.chess != null) { ChessBoard(v, c, c.chess, conn, isOwner); return@Column }
+         // الطاولة مثل البلوت: اللاعبين حولها (اللي بعدك على جنب، واللي قدامك فوق) ووسطها الأرض
+         val myIdx = c.seats.indexOfFirst { it.seat == v.mySeat }
+         val n = c.seats.size
+diff --git a/android/app/src/main/java/com/majlisk/app/table/ChessBoard.kt b/android/app/src/main/java/com/majlisk/app/table/ChessBoard.kt
+new file mode 100644
+index 0000000..970d6c3
+--- /dev/null
++++ b/android/app/src/main/java/com/majlisk/app/table/ChessBoard.kt
+@@ -0,0 +1,247 @@
++package com.majlisk.app.table
++
++import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.FastOutSlowInEasing
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.shadow
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Shadow
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.platform.LocalLayoutDirection
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.stateDescription
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.unit.LayoutDirection
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import com.majlisk.app.a11y.Announcer
++import com.majlisk.app.data.TableConnection
++import com.majlisk.app.i18n.Text
++import com.majlisk.app.i18n.tr
++import com.majlisk.app.model.CardsView
++import com.majlisk.app.model.ChessMoveOpt
++import com.majlisk.app.model.ChessView
++import com.majlisk.app.model.TableView
++import com.majlisk.app.ui.MajliskDialog
++import com.majlisk.app.ui.Palette
++import com.majlisk.app.ui.SecondaryButton
++import kotlin.math.PI
++import kotlin.math.roundToInt
++import kotlin.math.sin
++import org.json.JSONObject
++
++private val FILES = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
++/** اسم المربع بحروف عربية: «ز1» */
++fun chessSq(i: Int) = "${FILES[i % 8]}${i / 8 + 1}"
++private val PIECE = mapOf("K" to "ملك", "Q" to "وزير", "R" to "طابية", "B" to "فيل", "N" to "حصان", "P" to "جندي")
++/** الرموز المصمتة لكل القطع، ونلونها أبيض أو أسود (والـ ︎ يمنع الجوال يرسمها إيموجي) */
++private val GLYPH = mapOf("K" to "♚", "Q" to "♛", "R" to "♜", "B" to "♝", "N" to "♞", "P" to "♟")
++private fun pieceName(p: String) = "${PIECE[p.substring(1)]} ${if (p[0] == 'w') "أبيض" else "أسود"}"
++
++/**
++ * الشطرنج: لوحة بمنظور مايل (ثلاثي)، والقطع لها ظل ولمعة، والقطعة تنرفع وتنزل بقوس وهي تتحرك.
++ * اللمس: اضغط قطعتك ثم المربع. قارئ الشاشة: كل مربع عنصر (اسمه بحروف عربية ووش عليه)، تختار وتنقل بنفس الطريقة.
++ */
++@Composable
++fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection, isOwner: Boolean) {
++    val flip = ch.color == 1
++    var selected by remember { mutableStateOf<Int?>(null) }
++    var promoChoices by remember { mutableStateOf<List<ChessMoveOpt>>(emptyList()) }
++    var askResign by remember { mutableStateOf(false) }
++    // الحركات تتغير مع كل حالة: لو المحدد ما عاد له حركات نمسحه
++    val sel = selected?.takeIf { s -> ch.moves.any { it.from == s } }
++    val targets = if (sel == null) emptySet() else ch.moves.filter { it.from == sel }.map { it.to }.toSet()
++    val send = { m: ChessMoveOpt ->
++        if (Announcer.readerOn) Announcer.interruptNextEvents()
++        conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", m.id)))
++        selected = null
++    }
++    val tap = { sq: Int ->
++        val p = ch.board[sq]
++        val mineHere = ch.moves.any { it.from == sq }
++        when {
++            sel != null && sq in targets -> {
++                val opts = ch.moves.filter { it.from == sel && it.to == sq }
++                if (opts.size > 1) promoChoices = opts else send(opts.first())
++            }
++            mineHere -> {
++                selected = sq
++                val to = ch.moves.filter { it.from == sq }.map { chessSq(it.to) }.distinct()
++                Announcer.announceNow("اخترت ${pieceName(p!!)} ${chessSq(sq)}، يقدر يروح: ${to.joinToString("، ")}")
++            }
++            sel != null -> { selected = null; Announcer.announceNow("لغيت الاختيار") }
++            !c.myTurn -> Announcer.announceNow("ليس دورك")
++            p != null -> Announcer.announceNow("${pieceName(p)}، ما يقدر يتحرك")
++        }
++    }
++
++    // الحركة الأخيرة: القطعة تطير من مكانها لمكانها الجديد بقوس (تنرفع وتنزل)
++    val anim = remember { Animatable(1f) }
++    LaunchedEffect(ch.lastFrom, ch.lastTo) {
++        if (ch.lastTo != null) { anim.snapTo(0f); anim.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
++    }
++
++    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
++        // القطع اللي أخذها الخصم (فوق) واللي أخذتها أنت (تحت)
++        val myColor = ch.color ?: 0
++        TakenRow(ch.taken.getOrElse(myColor) { emptyList() }, myColor)
++        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
++            BoxWithConstraints(
++                Modifier.fillMaxWidth().padding(horizontal = 6.dp)
++                    // المنظور المايل: الرقعة مايلة للخلف، والجهة البعيدة أصغر
++                    .graphicsLayer { rotationX = 24f; cameraDistance = 14f * density; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.75f) }
++                    .shadow(18.dp, RoundedCornerShape(10.dp))
++                    .background(Brush.linearGradient(listOf(Color(0xFF5A3A1E), Color(0xFF3B2412))), RoundedCornerShape(10.dp))
++                    .padding(8.dp)
++                    .aspectRatio(1f),
++            ) {
++                val cell = maxWidth / 8
++                val cellPx = with(LocalDensity.current) { cell.toPx() }
++                // المربع في الشاشة: الأبيض تحت (أو الأسود لو أنت أسود)
++                fun pos(sq: Int): Pair<Int, Int> { val r = sq / 8; val f = sq % 8; return if (flip) (7 - f) to r else f to (7 - r) }
++                // المربعات (وهي العناصر اللي ينضغط عليها ويقرأها قارئ الشاشة)
++                Column {
++                    for (row in 0 until 8) Row {
++                        for (col in 0 until 8) {
++                            val sq = if (flip) row * 8 + (7 - col) else (7 - row) * 8 + col
++                            val light = (sq / 8 + sq % 8) % 2 == 1
++                            val p = ch.board[sq]
++                            val isLast = sq == ch.lastFrom || sq == ch.lastTo
++                            val base = if (light) Color(0xFFEFD9B4) else Color(0xFFB27C4E)
++                            val tint = when {
++                                sq == sel -> Color(0xFFE9C75A)
++                                sq == ch.check -> Color(0xFFD9534F)
++                                isLast -> if (light) Color(0xFFF2E38A) else Color(0xFFCBB052)
++                                else -> base
++                            }
++                            val state = listOfNotNull(
++                                if (sq == sel) "محدد" else null,
++                                if (sq in targets) (if (p != null) "تقدر تاخذه" else "تقدر تنقل هنا") else null,
++                                if (sq == ch.check) "مكشوف" else null,
++                                if (isLast) "آخر نقلة" else null,
++                            ).joinToString("، ")
++                            Box(
++                                Modifier.size(cell).background(tint)
++                                    .clickable(role = Role.Button) { tap(sq) }
++                                    .semantics {
++                                        contentDescription = tr("${chessSq(sq)}، ${p?.let { pieceName(it) } ?: "فاضي"}")
++                                        if (state.isNotEmpty()) stateDescription = tr(state)
++                                    },
++                                contentAlignment = Alignment.Center,
++                            ) {
++                                // نقطة على المربع اللي تقدر تنقل له، وحلقة لو فيه قطعة تاخذها
++                                if (sq in targets) {
++                                    if (p == null) Box(Modifier.size(cell * 0.28f).background(Color(0x66000000), CircleShape))
++                                    else Box(Modifier.fillMaxSize().padding(2.dp).border(3.dp, Color(0x99000000), CircleShape))
++                                }
++                                // إحداثيات صغيرة على الطرف (حرف العمود تحت، ورقم الصف على اليسار)
++                                if (row == 7) Text(FILES[sq % 8], color = if (light) Color(0xFF8A5A30) else Color(0xFFF3E2C4), fontSize = 8.sp,
++                                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 2.dp).clearAndSetSemantics { })
++                                if (col == 0) Text("${sq / 8 + 1}", color = if (light) Color(0xFF8A5A30) else Color(0xFFF3E2C4), fontSize = 8.sp,
++                                    modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp).clearAndSetSemantics { })
++                            }
++                        }
++                    }
++                }
++                // القطع فوق المربعات (للعين بس): ظل ولمعة، والمتحركة تطير بقوس
++                val t = anim.value
++                ch.board.forEachIndexed { sq, p ->
++                    if (p == null) return@forEachIndexed
++                    val (cx, cy) = pos(sq)
++                    var x = cx * cellPx
++                    var y = cy * cellPx
++                    var lift = 0f
++                    if (sq == ch.lastTo && ch.lastFrom != null && t < 1f) {
++                        val (fx, fy) = pos(ch.lastFrom)
++                        x = fx * cellPx + (x - fx * cellPx) * t
++                        y = fy * cellPx + (y - fy * cellPx) * t
++                        lift = sin(PI * t).toFloat()
++                    }
++                    val white = p[0] == 'w'
++                    Box(
++                        Modifier.offset { IntOffset(x.roundToInt(), (y - lift * cellPx * 0.45f).roundToInt()) }.size(cell)
++                            .graphicsLayer { scaleX = 1f + lift * 0.18f; scaleY = 1.12f + lift * 0.18f; translationY = -cellPx * 0.08f }
++                            .clearAndSetSemantics { },
++                        contentAlignment = Alignment.Center,
++                    ) {
++                        Text(
++                            "${GLYPH[p.substring(1)]}︎",
++                            fontSize = (cell.value * 0.78f).sp,
++                            color = if (white) Color(0xFFFBF6EA) else Color(0xFF1E1A17),
++                            style = TextStyle(shadow = Shadow(if (white) Color(0xCC2A1A0C) else Color(0x88FFFFFF), Offset(0f, if (white) 5f + lift * 10f else 3f + lift * 10f), 6f + lift * 8f)),
++                            fontWeight = FontWeight.Bold,
++                        )
++                    }
++                }
++            }
++        }
++        val other = 1 - (ch.color ?: 0)
++        TakenRow(ch.taken.getOrElse(other) { emptyList() }, other)
++        // أزرار: الاستسلام، ومباراة جديدة بعد ما تخلص
++        Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
++            if (c.buttons.any { it.id == "resign" }) com.majlisk.app.ui.SmallButton("استسلام", { askResign = true })
++            if (c.over && isOwner) NewMatchButton("مباراة جديدة", v, conn)
++        }
++    }
++    if (promoChoices.isNotEmpty()) MajliskDialog("الجندي يترقى إلى", { promoChoices = emptyList() }) {
++        listOf("Q", "R", "B", "N").forEach { t ->
++            promoChoices.firstOrNull { it.promo == t }?.let { m -> SecondaryButton(PIECE[t].orEmpty(), { promoChoices = emptyList(); send(m) }, fill = true) }
++        }
++    }
++    if (askResign) MajliskDialog("تبغى تستسلم؟", { askResign = false }) {
++        SecondaryButton("نعم، أستسلم", {
++            askResign = false
++            conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", "resign")))
++        }, fill = true)
++        SecondaryButton("لا", { askResign = false }, fill = true)
++    }
++}
++
++/** القطع المأخوذة من لون: صف صغير */
++@Composable
++private fun TakenRow(pieces: List<String>, color: Int) {
++    val txt = pieces.joinToString("") { "${GLYPH[it]}︎" }
++    Text(
++        txt.ifEmpty { " " }, fontSize = 18.sp, maxLines = 1,
++        color = if (color == 0) Color(0xFFFBF6EA) else Color(0xFF1E1A17),
++        style = TextStyle(shadow = Shadow(if (color == 0) Color(0xAA000000) else Color(0x88FFFFFF), Offset(0f, 2f), 3f)),
++        modifier = Modifier.fillMaxWidth().semantics {
++            contentDescription = tr(if (pieces.isEmpty()) "ما انأخذ شي من ${if (color == 0) "الأبيض" else "الأسود"}"
++            else "مأخوذ من ${if (color == 0) "الأبيض" else "الأسود"}: ${pieces.joinToString("، ") { PIECE[it].orEmpty() }}")
++        },
++    )
++}
+diff --git a/android/app/src/main/java/com/majlisk/app/table/SeatsLobby.kt b/android/app/src/main/java/com/majlisk/app/table/SeatsLobby.kt
+index 60c2460..890e049 100644
+--- a/android/app/src/main/java/com/majlisk/app/table/SeatsLobby.kt
++++ b/android/app/src/main/java/com/majlisk/app/table/SeatsLobby.kt
+@@ -69,6 +69,16 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
+     }
+     if (v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan") choice("فردي", "فرق", v.optTeams) { conn.send("setOptions", "teams" to it) }
+     if (v.kind == "jackaroo" || v.kind == "trix") choice("عادي", "كومبلكس", v.optComplex) { conn.send("setOptions", "complex" to it) }
++    // الشطرنج: مستوى الروبوت
++    if (v.kind == "chess") {
++        Note("مستوى الروبوت")
++        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
++            listOf(1 to "سهل", 2 to "متوسط", 3 to "صعب").forEach { (lv, name) ->
++                val on = v.optLevel == lv
++                SmallButton(name, { if (isOwner && !on) conn.send("setOptions", "level" to lv) }, primary = on, enabled = isOwner || on, description = "مستوى الروبوت $name${if (on) "، محدد" else ""}")
++            }
++        }
++    }
+     // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
+     if (v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan") {
+         if (isOwner) {
+diff --git a/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt b/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt
+index 4d5b359..9424213 100644
+--- a/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt
++++ b/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt
+@@ -165,6 +165,10 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
+                 GameCard("كنكان", "♦️", false, Modifier.weight(1f)) { play("konkan") }
+                 GameCard("شايب", "👴", false, Modifier.weight(1f)) { play("shayeb") }
+             }
++            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
++                GameCard("شطرنج", "♞", false, Modifier.weight(1f)) { play("chess") }
++                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
++            }
+         }
+     }
+     if (getCoins) {
+diff --git a/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt b/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt
+index aabdaf0..dc32315 100644
+--- a/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt
++++ b/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt
+@@ -122,6 +122,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
+             CardsGameTile("تريكس", listOf("K" to "H", "Q" to "S", "J" to "D")) { picked = "trix"; variant = "classic" }
+             CardsGameTile("كنكان", listOf("5" to "C", "6" to "C", "★" to "X")) { picked = "konkan"; variant = "classic" }
+             CardsGameTile("شايب", listOf("Q" to "D", "Q" to "C", "K" to "H")) { picked = "shayeb"; variant = "classic" }
++            CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
+         }
+         return
+     }
+-- 
+2.43.0
+
+
+From 14ee97c627cf2ba7957e079db2a26507316cb6ca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:30:21 +0000
+Subject: [PATCH 2/2] iPhone chess: tilted 3D-perspective board with shaded
+ pieces and a lift-and-drop move animation, touch and VoiceOver play (Arabic
+ square names), promotion and resign, captured pieces, bot level choice, chess
+ in the menus [skip ci]
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016Rxgw63M2RCFWqfyE3rmH5
+---
+ ios/Majlisk/Sources/Models.swift           |   4 +-
+ ios/Majlisk/Sources/Social.swift           |   4 +-
+ ios/Majlisk/Sources/Table/CardsBoard.swift |   8 +
+ ios/Majlisk/Sources/Table/ChessBoard.swift | 190 +++++++++++++++++++++
+ ios/Majlisk/Sources/Table/SeatsLobby.swift |  11 ++
+ ios/Majlisk/Sources/UI/GoldHome.swift      |   4 +
+ ios/Majlisk/Sources/UI/MenuScreens.swift   |   1 +
+ 7 files changed, 219 insertions(+), 3 deletions(-)
+ create mode 100644 ios/Majlisk/Sources/Table/ChessBoard.swift
+
+diff --git a/ios/Majlisk/Sources/Models.swift b/ios/Majlisk/Sources/Models.swift
+index 3112319..d4b3459 100644
+--- a/ios/Majlisk/Sources/Models.swift
++++ b/ios/Majlisk/Sources/Models.swift
+@@ -199,6 +199,8 @@ struct TableView {
+     var clockDeadline: Date?
+     /// خيارات اللعبة من صفحة المقاعد: فرق، كمبلكس، هدف الدومينو
+     let optTeams: Bool, optComplex: Bool, optTarget: Int
++    /// الشطرنج: مستوى الروبوت (1 سهل، 2 متوسط، 3 صعب)
++    let optLevel: Int
+     /// اسم مالك الطاولة
+     let ownerName: String
+     /// خيارات مباراة البلوت (الباقة الاحترافية): إعلان المشاريع يدوي، والقيد والقطع
+@@ -248,7 +250,7 @@ struct TableView {
+         // الباقي من لحظة وصول الحالة (ما نعتمد على ساعة الخادم)
+         clockDeadline = (clock["remainingMs"] as? NSNumber).map { Date().addingTimeInterval($0.doubleValue / 1000) }
+         let opts = o.obj("options") ?? [:]
+-        optTeams = opts.bool("teams"); optComplex = opts.bool("complex"); optTarget = opts.int("target", 100)
++        optTeams = opts.bool("teams"); optComplex = opts.bool("complex"); optTarget = opts.int("target", 100); optLevel = opts.int("level", 2)
+         ownerName = o.str("ownerName")
+         manualProjects = o.bool("manualProjects")
+         qaid = o.bool("qaid")
+diff --git a/ios/Majlisk/Sources/Social.swift b/ios/Majlisk/Sources/Social.swift
+index 4b86ea6..045ba8e 100644
+--- a/ios/Majlisk/Sources/Social.swift
++++ b/ios/Majlisk/Sources/Social.swift
+@@ -240,9 +240,9 @@ final class Online: ObservableObject {
+ }
+ 
+ let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
+-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب"]
++                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج"]
+ /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
+-let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb"]
++let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb", "chess"]
+ 
+ /// المزايا المفتوحة لهالحساب من الخادم: الألعاب التجريبية (تطلع في إنشاء الطاولة وتغيير اللعبة)
+ /// إعلان المطور: رسالة توصل لكل مستخدمي التطبيق مرة وحدة (المتصل الحين، واللي يفتح التطبيق بعدين).
+diff --git a/ios/Majlisk/Sources/Table/CardsBoard.swift b/ios/Majlisk/Sources/Table/CardsBoard.swift
+index 4af1bc6..de95b07 100644
+--- a/ios/Majlisk/Sources/Table/CardsBoard.swift
++++ b/ios/Majlisk/Sources/Table/CardsBoard.swift
+@@ -40,6 +40,8 @@ struct CardsView {
+     let fxBy: Int?
+     /// لوحة اللعبة على الطاولة (عقد التريكس، سحب وأرض الكنكان)
+     let board: CardsBoardInfo?
++    /// الشطرنج: اللوحة وحركاتك المسموحة
++    let chess: ChessView?
+ 
+     init(_ c: JSON) {
+         let u = c.obj("ui") ?? [:]
+@@ -55,6 +57,7 @@ struct CardsView {
+         centerDone = u.bool("centerDone")
+         piles = u.objs("piles").map { p in Pile(id: p.str("id"), title: p.str("title"), text: p.str("text"), cards: p.objs("cards").map { CardsCard($0) }, group: p.str("group")) }
+         board = u.obj("board").map { CardsBoardInfo($0) }
++        chess = u.obj("chess").map { ChessView($0) }
+         hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal")) }
+         select = u.bool("select")
+         buttons = u.objs("buttons").map { Button(id: $0.str("id"), label: $0.str("label"), primary: $0.bool("primary"), needsSelection: $0.bool("needsSelection")) }
+@@ -226,6 +229,10 @@ struct CardsBoard: View {
+                 }
+             }
+             .frame(minHeight: 34)
++            // الشطرنج: لوحته الخاصة بدل الطاولة واليد
++            if c.game == "chess", let ch = c.chess {
++                ChessBoardView(v: v, c: c, ch: ch, conn: conn, isOwner: isOwner)
++            } else {
+             // الطاولة مثل البلوت: اللاعبين حولها (اللي بعدك على جنب، واللي قدامك فوق) ووسطها الأرض
+             let myIdx = c.seats.firstIndex { $0.seat == v.mySeat }
+             let n = c.seats.count
+@@ -326,6 +333,7 @@ struct CardsBoard: View {
+             }
+             .onAppear { prevIds = Set(c.hand.map { $0.face.id }) }
+             .onChange(of: c.game) { _ in keptRows = 1; slotW = HAND_SLOTS[0]; planHand() }
++            }
+         }
+         .onChange(of: c.hand.count) { n in
+             guard let p = playedPos else { return }
+diff --git a/ios/Majlisk/Sources/Table/ChessBoard.swift b/ios/Majlisk/Sources/Table/ChessBoard.swift
+new file mode 100644
+index 0000000..27deec7
+--- /dev/null
++++ b/ios/Majlisk/Sources/Table/ChessBoard.swift
+@@ -0,0 +1,190 @@
++import SwiftUI
++
++/// الشطرنج: ٦٤ مربع (الصف ٠ = الصف 1 جهة الأبيض)، والقطعة «wK» = ملك أبيض. color: لونك (nil مشاهد)
++struct ChessView {
++    struct Move { let from: Int, to: Int, promo: String?, id: String }
++    let board: [String?]
++    let color: Int?
++    let moves: [Move]
++    let lastFrom: Int?, lastTo: Int?
++    let check: Int?
++    let side: Int
++    let taken: [[String]]
++    init(_ o: JSON) {
++        let b = o["board"] as? [Any] ?? []
++        board = (0..<64).map { i in i < b.count ? (b[i] as? String) : nil }
++        color = o.intOrNil("color")
++        moves = o.objs("moves").map { Move(from: $0.int("from"), to: $0.int("to"), promo: $0.strOrNil("promo"), id: $0.str("id")) }
++        let last = o.obj("last")
++        lastFrom = last?.intOrNil("from"); lastTo = last?.intOrNil("to")
++        check = o.intOrNil("check")
++        side = o.int("side")
++        let t = o["taken"] as? [[String]] ?? [[], []]
++        taken = t.count == 2 ? t : [[], []]
++    }
++}
++
++private let FILES = ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح"]
++/// اسم المربع بحروف عربية: «ز1»
++func chessSq(_ i: Int) -> String { "\(FILES[i % 8])\(i / 8 + 1)" }
++private let PIECE = ["K": "ملك", "Q": "وزير", "R": "طابية", "B": "فيل", "N": "حصان", "P": "جندي"]
++/// الرموز المصمتة لكل القطع، ونلونها أبيض أو أسود (والـ \u{FE0E} يمنع الجوال يرسمها إيموجي)
++private let GLYPH = ["K": "♚", "Q": "♛", "R": "♜", "B": "♝", "N": "♞", "P": "♟"]
++private func pieceName(_ p: String) -> String { "\(PIECE[String(p.dropFirst())] ?? "") \(p.hasPrefix("w") ? "أبيض" : "أسود")" }
++
++/// الشطرنج: لوحة بمنظور مايل (ثلاثي)، والقطع لها ظل ولمعة، والقطعة تنرفع وتنزل وهي تتحرك.
++/// اللمس: اضغط قطعتك ثم المربع. VoiceOver: كل مربع زر (اسمه بحروف عربية ووش عليه)، تختار وتنقل بنفس الطريقة.
++struct ChessBoardView: View {
++    let v: TableView
++    let c: CardsView
++    let ch: ChessView
++    @ObservedObject var conn: TableConnection
++    let isOwner: Bool
++    @State private var selected: Int?
++    @State private var promo: [ChessView.Move] = []
++    @State private var askResign = false
++    /// حركة القطعة الأخيرة: 0 = لسا في مكانها القديم (مرفوعة)، 1 = نزلت في مكانها الجديد
++    @State private var anim: CGFloat = 1
++
++    private var flip: Bool { ch.color == 1 }
++    private var sel: Int? { selected.flatMap { s in ch.moves.contains { $0.from == s } ? s : nil } }
++    private var targets: Set<Int> { sel.map { s in Set(ch.moves.filter { $0.from == s }.map(\.to)) } ?? [] }
++
++    private func send(_ m: ChessView.Move) {
++        if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents() }
++        conn.send(["type": "cards", "action": ["op": "button", "id": m.id]])
++        selected = nil
++    }
++    private func tap(_ sq: Int) {
++        let p = ch.board[sq]
++        if let s = sel, targets.contains(sq) {
++            let opts = ch.moves.filter { $0.from == s && $0.to == sq }
++            if opts.count > 1 { promo = opts } else if let m = opts.first { send(m) }
++        } else if ch.moves.contains(where: { $0.from == sq }) {
++            selected = sq
++            var seen = Set<Int>(); let to = ch.moves.filter { $0.from == sq && seen.insert($0.to).inserted }.map { chessSq($0.to) }
++            Announcer.announceNow("اخترت \(pieceName(p ?? "")) \(chessSq(sq))، يقدر يروح: \(to.joined(separator: "، "))")
++        } else if sel != nil { selected = nil; Announcer.announceNow("لغيت الاختيار") }
++        else if !c.myTurn { Announcer.announceNow("ليس دورك") }
++        else if let p { Announcer.announceNow("\(pieceName(p))، ما يقدر يتحرك") }
++    }
++    /// المربع في الشاشة (عمود، صف): الأبيض تحت، أو الأسود لو أنت أسود
++    private func pos(_ sq: Int) -> (Int, Int) { let r = sq / 8, f = sq % 8; return flip ? (7 - f, r) : (f, 7 - r) }
++
++    var body: some View {
++        VStack(spacing: 6) {
++            let mine = ch.color ?? 0
++            takenRow(ch.taken[mine], color: mine)
++            GeometryReader { geo in
++                let cell = geo.size.width / 8
++                ZStack(alignment: .topLeading) {
++                    // المربعات (وهي اللي تنضغط ويقرأها VoiceOver)
++                    VStack(spacing: 0) {
++                        ForEach(0..<8, id: \.self) { row in
++                            HStack(spacing: 0) {
++                                ForEach(0..<8, id: \.self) { col in square(row: row, col: col, cell: cell) }
++                            }
++                        }
++                    }
++                    // القطع فوق المربعات (للعين بس)
++                    ForEach(0..<64, id: \.self) { sq in
++                        if let p = ch.board[sq] { piece(p, sq: sq, cell: cell) }
++                    }
++                    .allowsHitTesting(false)
++                    .accessibilityHidden(true)
++                }
++            }
++            .aspectRatio(1, contentMode: .fit)
++            .padding(8)
++            .background(RoundedRectangle(cornerRadius: 10).fill(LinearGradient(colors: [Color(red: 0.35, green: 0.23, blue: 0.12), Color(red: 0.23, green: 0.14, blue: 0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)))
++            .shadow(color: .black.opacity(0.5), radius: 14, y: 10)
++            .environment(\.layoutDirection, .leftToRight)
++            // المنظور المايل: الرقعة مايلة للخلف، والجهة البعيدة أصغر
++            .rotation3DEffect(.degrees(22), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.55)
++            .padding(.horizontal, 6)
++            let other = 1 - mine
++            takenRow(ch.taken[other], color: other)
++            HStack(spacing: 8) {
++                if c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { askResign = true } }
++                if c.over && isOwner { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
++            }
++            .frame(maxWidth: .infinity, minHeight: 44)
++        }
++        .onChange(of: "\(ch.lastFrom ?? -1)-\(ch.lastTo ?? -1)") { _ in
++            guard ch.lastTo != nil else { return }
++            anim = 0
++            withAnimation(.easeInOut(duration: 0.42)) { anim = 1 }
++        }
++        .sheet(isPresented: Binding(get: { !promo.isEmpty }, set: { if !$0 { promo = [] } })) {
++            Sheet(title: "الجندي يترقى إلى") {
++                ForEach(["Q", "R", "B", "N"], id: \.self) { t in
++                    if let m = promo.first(where: { $0.promo == t }) { MButton(PIECE[t] ?? "") { promo = []; send(m) } }
++                }
++            }
++        }
++        .alert(isPresented: $askResign) {
++            Alert(title: Text(trSpoken("تبغى تستسلم؟")),
++                  primaryButton: .destructive(Text(trSpoken("نعم، أستسلم"))) { conn.send(["type": "cards", "action": ["op": "button", "id": "resign"]]) },
++                  secondaryButton: .cancel(Text(trSpoken("لا"))))
++        }
++    }
++
++    @ViewBuilder private func square(row: Int, col: Int, cell: CGFloat) -> some View {
++        let sq = flip ? row * 8 + (7 - col) : (7 - row) * 8 + col
++        let light = (sq / 8 + sq % 8) % 2 == 1
++        let p = ch.board[sq]
++        let isLast = sq == ch.lastFrom || sq == ch.lastTo
++        let base = light ? Color(red: 0.94, green: 0.85, blue: 0.71) : Color(red: 0.70, green: 0.49, blue: 0.31)
++        let tint: Color = sq == sel ? Color(red: 0.91, green: 0.78, blue: 0.35)
++            : sq == ch.check ? Color(red: 0.85, green: 0.33, blue: 0.31)
++            : isLast ? (light ? Color(red: 0.95, green: 0.89, blue: 0.54) : Color(red: 0.80, green: 0.69, blue: 0.32)) : base
++        let state = [sq == sel ? "محدد" : nil,
++                     targets.contains(sq) ? (p != nil ? "تقدر تاخذه" : "تقدر تنقل هنا") : nil,
++                     sq == ch.check ? "مكشوف" : nil,
++                     isLast ? "آخر نقلة" : nil].compactMap { $0 }.joined(separator: "، ")
++        let coord = light ? Color(red: 0.54, green: 0.35, blue: 0.19) : Color(red: 0.95, green: 0.89, blue: 0.77)
++        Button { tap(sq) } label: {
++            ZStack {
++                tint
++                if targets.contains(sq) {
++                    if p == nil { Circle().fill(Color.black.opacity(0.4)).frame(width: cell * 0.28, height: cell * 0.28) }
++                    else { Circle().stroke(Color.black.opacity(0.6), lineWidth: 3).padding(2) }
++                }
++                if row == 7 { Text(verbatim: FILES[sq % 8]).font(.system(size: 8)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 2) }
++                if col == 0 { Text(verbatim: "\(sq / 8 + 1)").font(.system(size: 8)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 2) }
++            }
++            .frame(width: cell, height: cell)
++        }
++        .buttonStyle(.plain)
++        .accessibilityLabel(spokenText("\(chessSq(sq))، \(p.map(pieceName) ?? "فاضي")"))
++        .accessibilityValue(spokenText(state))
++    }
++
++    @ViewBuilder private func piece(_ p: String, sq: Int, cell: CGFloat) -> some View {
++        let (cx, cy) = pos(sq)
++        let moving = sq == ch.lastTo && ch.lastFrom != nil && anim < 1
++        let from = ch.lastFrom.map(pos) ?? (cx, cy)
++        // المتحركة: تبدأ من مكانها القديم مرفوعة وتنزل في مكانها الجديد
++        let dx = moving ? CGFloat(from.0 - cx) * cell * (1 - anim) : 0
++        let dy = moving ? CGFloat(from.1 - cy) * cell * (1 - anim) - cell * 0.35 * (1 - anim) : 0
++        let white = p.hasPrefix("w")
++        Text(verbatim: "\(GLYPH[String(p.dropFirst())] ?? "")\u{FE0E}")
++            .font(.system(size: cell * 0.78, weight: .bold))
++            .foregroundColor(white ? Color(red: 0.98, green: 0.96, blue: 0.92) : Color(red: 0.12, green: 0.10, blue: 0.09))
++            .shadow(color: white ? Color(red: 0.16, green: 0.10, blue: 0.05).opacity(0.85) : Color.white.opacity(0.5), radius: 3 + (1 - anim) * 4, x: 0, y: white ? 3 : 2)
++            .scaleEffect(x: 1, y: 1.12)
++            .scaleEffect(moving ? 1 + 0.18 * (1 - anim) : 1)
++            .frame(width: cell, height: cell)
++            .offset(x: CGFloat(cx) * cell + dx, y: CGFloat(cy) * cell + dy - cell * 0.08)
++    }
++
++    @ViewBuilder private func takenRow(_ pieces: [String], color: Int) -> some View {
++        Text(verbatim: pieces.isEmpty ? " " : pieces.map { "\(GLYPH[$0] ?? "")\u{FE0E}" }.joined())
++            .font(.system(size: 18))
++            .foregroundColor(color == 0 ? Color(red: 0.98, green: 0.96, blue: 0.92) : Color(red: 0.12, green: 0.10, blue: 0.09))
++            .shadow(color: color == 0 ? .black.opacity(0.6) : .white.opacity(0.5), radius: 2, y: 1)
++            .frame(maxWidth: .infinity)
++            .accessibilityLabel(spokenText(pieces.isEmpty ? "ما انأخذ شي من \(color == 0 ? "الأبيض" : "الأسود")"
++                : "مأخوذ من \(color == 0 ? "الأبيض" : "الأسود"): \(pieces.map { PIECE[$0] ?? "" }.joined(separator: "، "))"))
++    }
++}
+diff --git a/ios/Majlisk/Sources/Table/SeatsLobby.swift b/ios/Majlisk/Sources/Table/SeatsLobby.swift
+index b2db160..fcc457b 100644
+--- a/ios/Majlisk/Sources/Table/SeatsLobby.swift
++++ b/ios/Majlisk/Sources/Table/SeatsLobby.swift
+@@ -87,6 +87,17 @@ struct SeatsLobby: View {
+         if v.kind == "jackaroo" || v.kind == "trix" {
+             choice("عادي", "كومبلكس", second: v.optComplex) { conn.send("setOptions", ["complex": $0]) }
+         }
++        // الشطرنج: مستوى الروبوت
++        if v.kind == "chess" {
++            Note("مستوى الروبوت")
++            HStack(spacing: 8) {
++                ForEach([(1, "سهل"), (2, "متوسط"), (3, "صعب")], id: \.0) { lv, name in
++                    let on = v.optLevel == lv
++                    SmallButton(name, primary: on, label: "مستوى الروبوت \(name)\(on ? "، محدد" : "")") { if isOwner && !on { conn.send("setOptions", ["level": lv]) } }
++                        .disabled(!isOwner && !on)
++                }
++            }
++        }
+         // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
+         if v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan" {
+             if isOwner {
+diff --git a/ios/Majlisk/Sources/UI/GoldHome.swift b/ios/Majlisk/Sources/UI/GoldHome.swift
+index fd6d871..4095362 100644
+--- a/ios/Majlisk/Sources/UI/GoldHome.swift
++++ b/ios/Majlisk/Sources/UI/GoldHome.swift
+@@ -132,6 +132,10 @@ struct GoldMenuScreen: View {
+                         GameCard(name: "كنكان", icon: "♦️", featured: false) { play("konkan") }
+                         GameCard(name: "شايب", icon: "👴", featured: false) { play("shayeb") }
+                     }
++                    HStack(spacing: 14) {
++                        GameCard(name: "شطرنج", icon: "♞", featured: false) { play("chess") }
++                        Color.clear.frame(maxWidth: .infinity)
++                    }
+                 }
+                 .padding(.horizontal, 18).padding(.vertical, 12)
+             }
+diff --git a/ios/Majlisk/Sources/UI/MenuScreens.swift b/ios/Majlisk/Sources/UI/MenuScreens.swift
+index 1b16f2d..ef73145 100644
+--- a/ios/Majlisk/Sources/UI/MenuScreens.swift
++++ b/ios/Majlisk/Sources/UI/MenuScreens.swift
+@@ -125,6 +125,7 @@ struct CreateTableScreen: View {
+                 CardsGameTile(name: "تريكس", cards: [("K", "H"), ("Q", "S"), ("J", "D")]) { picked = "trix"; variant = "classic" }
+                 CardsGameTile(name: "كنكان", cards: [("5", "C"), ("6", "C"), ("★", "X")]) { picked = "konkan"; variant = "classic" }
+                 CardsGameTile(name: "شايب", cards: [("Q", "D"), ("Q", "C"), ("K", "H")]) { picked = "shayeb"; variant = "classic" }
++                CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" }
+             }
+             .onAppear { features.refresh() }
+             // ومن قائمة الألعاب للقائمة الرئيسية
+-- 
+2.43.0
+

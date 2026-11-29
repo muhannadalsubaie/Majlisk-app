@@ -122,7 +122,6 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             CardsGameTile("تريكس", listOf("K" to "H", "Q" to "S", "J" to "D")) { picked = "trix"; variant = "classic" }
             CardsGameTile("كنكان", listOf("5" to "C", "6" to "C", "★" to "X")) { picked = "konkan"; variant = "classic" }
             CardsGameTile("شايب", listOf("Q" to "D", "Q" to "C", "K" to "H")) { picked = "shayeb"; variant = "classic" }
-            CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
         }
         return
     }

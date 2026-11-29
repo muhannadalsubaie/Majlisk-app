@@ -40,8 +40,6 @@ struct CardsView {
     let fxBy: Int?
     /// لوحة اللعبة على الطاولة (عقد التريكس، سحب وأرض الكنكان)
     let board: CardsBoardInfo?
-    /// الشطرنج: اللوحة وحركاتك المسموحة
-    let chess: ChessView?
 
     init(_ c: JSON) {
         let u = c.obj("ui") ?? [:]
@@ -57,7 +55,6 @@ struct CardsView {
         centerDone = u.bool("centerDone")
         piles = u.objs("piles").map { p in Pile(id: p.str("id"), title: p.str("title"), text: p.str("text"), cards: p.objs("cards").map { CardsCard($0) }, group: p.str("group")) }
         board = u.obj("board").map { CardsBoardInfo($0) }
-        chess = u.obj("chess").map { ChessView($0) }
         hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal")) }
         select = u.bool("select")
         buttons = u.objs("buttons").map { Button(id: $0.str("id"), label: $0.str("label"), primary: $0.bool("primary"), needsSelection: $0.bool("needsSelection")) }
@@ -229,10 +226,6 @@ struct CardsBoard: View {
                 }
             }
             .frame(minHeight: 34)
-            // الشطرنج: لوحته الخاصة بدل الطاولة واليد
-            if c.game == "chess", let ch = c.chess {
-                ChessBoardView(v: v, c: c, ch: ch, conn: conn, isOwner: isOwner)
-            } else {
             // الطاولة مثل البلوت: اللاعبين حولها (اللي بعدك على جنب، واللي قدامك فوق) ووسطها الأرض
             let myIdx = c.seats.firstIndex { $0.seat == v.mySeat }
             let n = c.seats.count
@@ -333,7 +326,6 @@ struct CardsBoard: View {
             }
             .onAppear { prevIds = Set(c.hand.map { $0.face.id }) }
             .onChange(of: c.game) { _ in keptRows = 1; slotW = HAND_SLOTS[0]; planHand() }
-            }
         }
         .onChange(of: c.hand.count) { n in
             guard let p = playedPos else { return }

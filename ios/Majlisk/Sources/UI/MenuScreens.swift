@@ -125,7 +125,6 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "تريكس", cards: [("K", "H"), ("Q", "S"), ("J", "D")]) { picked = "trix"; variant = "classic" }
                 CardsGameTile(name: "كنكان", cards: [("5", "C"), ("6", "C"), ("★", "X")]) { picked = "konkan"; variant = "classic" }
                 CardsGameTile(name: "شايب", cards: [("Q", "D"), ("Q", "C"), ("K", "H")]) { picked = "shayeb"; variant = "classic" }
-                CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية

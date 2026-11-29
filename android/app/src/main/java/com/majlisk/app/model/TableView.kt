@@ -150,8 +150,6 @@ data class TableView(
     val optTeams: Boolean = true,
     val optComplex: Boolean = false,
     val optTarget: Int = 100,
-    /** الشطرنج: مستوى الروبوت (1 سهل، 2 متوسط، 3 صعب) */
-    val optLevel: Int = 2,
     /** اسم مالك الطاولة */
     val ownerName: String = "",
     /** خيارات مباراة البلوت (الباقة الاحترافية): إعلان المشاريع يدوي، والقيد والقطع */
@@ -200,7 +198,6 @@ data class TableView(
             optTeams = o.optJSONObject("options")?.optBoolean("teams", true) ?: true,
             optComplex = o.optJSONObject("options")?.optBoolean("complex") == true,
             optTarget = o.optJSONObject("options")?.optInt("target", 100) ?: 100,
-            optLevel = o.optJSONObject("options")?.optInt("level", 2) ?: 2,
             ownerName = o.optString("ownerName"),
             manualProjects = o.optBoolean("manualProjects"),
             qaid = o.optBoolean("qaid"),

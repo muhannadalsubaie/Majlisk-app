@@ -69,16 +69,6 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     }
     if (v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan") choice("فردي", "فرق", v.optTeams) { conn.send("setOptions", "teams" to it) }
     if (v.kind == "jackaroo" || v.kind == "trix") choice("عادي", "كومبلكس", v.optComplex) { conn.send("setOptions", "complex" to it) }
-    // الشطرنج: مستوى الروبوت
-    if (v.kind == "chess") {
-        Note("مستوى الروبوت")
-        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            listOf(1 to "سهل", 2 to "متوسط", 3 to "صعب").forEach { (lv, name) ->
-                val on = v.optLevel == lv
-                SmallButton(name, { if (isOwner && !on) conn.send("setOptions", "level" to lv) }, primary = on, enabled = isOwner || on, description = "مستوى الروبوت $name${if (on) "، محدد" else ""}")
-            }
-        }
-    }
     // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
     if (v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan") {
         if (isOwner) {

@@ -59,8 +59,6 @@ data class CardsView(
     val readRight: String,
     val fx: CardsFx?,
     val board: CardsBoardInfo?,
-    /** الشطرنج: اللوحة وحركاتك المسموحة */
-    val chess: ChessView? = null,
 ) {
     companion object {
         private fun face(o: JSONObject?) = CardFace(o?.optInt("id") ?: 0, o?.optString("r").orEmpty(), o?.optString("s").orEmpty())
@@ -104,19 +102,6 @@ data class CardsView(
                 readDown = reads.optString("down"),
                 readLeft = reads.optString("left"),
                 readRight = reads.optString("right"),
-                chess = u.optJSONObject("chess")?.let { ch ->
-                    val b = ch.optJSONArray("board")
-                    ChessView(
-                        board = (0 until 64).map { i -> if (b == null || b.isNull(i)) null else b.optString(i).ifEmpty { null } },
-                        color = if (ch.isNull("color") || !ch.has("color")) null else ch.optInt("color"),
-                        moves = ch.optJSONArray("moves").objs().map { ChessMoveOpt(it.optInt("from"), it.optInt("to"), it.optString("promo").ifEmpty { null }, it.optString("id")) },
-                        lastFrom = ch.optJSONObject("last")?.optInt("from"),
-                        lastTo = ch.optJSONObject("last")?.optInt("to"),
-                        check = if (ch.isNull("check") || !ch.has("check")) null else ch.optInt("check"),
-                        side = ch.optInt("side"),
-                        taken = ch.optJSONArray("taken").let { t -> (0..1).map { k -> t?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty() } },
-                    )
-                },
                 fx = c.optJSONObject("fx")?.let { f ->
                     CardsFx(
                         f.optInt("n"),
@@ -129,18 +114,3 @@ data class CardsView(
         }
     }
 }
-
-/** الشطرنج: حركة مسموحة (من، إلى، ترقية، ومعرّفها اللي ينرسل) */
-data class ChessMoveOpt(val from: Int, val to: Int, val promo: String?, val id: String)
-
-/** الشطرنج: ٦٤ مربع (الصف ٠ = الصف 1 جهة الأبيض)، والقطعة «wK» = ملك أبيض. color: لونك (null مشاهد) */
-data class ChessView(
-    val board: List<String?>,
-    val color: Int?,
-    val moves: List<ChessMoveOpt>,
-    val lastFrom: Int?,
-    val lastTo: Int?,
-    val check: Int?,
-    val side: Int,
-    val taken: List<List<String>>,
-)
