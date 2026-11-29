@@ -67,7 +67,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             }
         }
     }
-    if (v.kind == "ludo" || v.kind == "domino" || v.kind == "trix") choice("فردي", "فرق", v.optTeams) { conn.send("setOptions", "teams" to it) }
+    if (v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan") choice("فردي", "فرق", v.optTeams) { conn.send("setOptions", "teams" to it) }
     if (v.kind == "jackaroo" || v.kind == "trix") choice("عادي", "كومبلكس", v.optComplex) { conn.send("setOptions", "complex" to it) }
     // الدومينو والطرنيب: المالك يكتب الرقم اللي تنتهي عنده المباراة
     if (v.kind == "domino" || v.kind == "tarneeb") {

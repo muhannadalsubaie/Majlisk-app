@@ -81,7 +81,7 @@ struct SeatsLobby: View {
 
     /// خيارات اللعبة فوق المقاعد
     @ViewBuilder private var options: some View {
-        if v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" {
+        if v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan" {
             choice("فردي", "فرق", second: v.optTeams) { conn.send("setOptions", ["teams": $0]) }
         }
         if v.kind == "jackaroo" || v.kind == "trix" {
