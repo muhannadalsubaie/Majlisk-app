@@ -87,8 +87,8 @@ struct SeatsLobby: View {
         if v.kind == "jackaroo" || v.kind == "trix" {
             choice("عادي", "كومبلكس", second: v.optComplex) { conn.send("setOptions", ["complex": $0]) }
         }
-        // الدومينو والطرنيب: المالك يكتب الرقم اللي تنتهي عنده المباراة
-        if v.kind == "domino" || v.kind == "tarneeb" {
+        // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
+        if v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan" {
             if isOwner {
                 HStack(spacing: 8) {
                     TextField(tr("نهاية المباراة"), text: $targetText)
