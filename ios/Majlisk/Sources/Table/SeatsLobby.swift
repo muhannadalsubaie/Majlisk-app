@@ -87,6 +87,17 @@ struct SeatsLobby: View {
         if v.kind == "jackaroo" || v.kind == "trix" {
             choice("عادي", "كومبلكس", second: v.optComplex) { conn.send("setOptions", ["complex": $0]) }
         }
+        // الشطرنج: مستوى الروبوت
+        if v.kind == "chess" {
+            Note("مستوى الروبوت")
+            HStack(spacing: 8) {
+                ForEach([(1, "سهل"), (2, "متوسط"), (3, "صعب")], id: \.0) { lv, name in
+                    let on = v.optLevel == lv
+                    SmallButton(name, primary: on, label: "مستوى الروبوت \(name)\(on ? "، محدد" : "")") { if isOwner && !on { conn.send("setOptions", ["level": lv]) } }
+                        .disabled(!isOwner && !on)
+                }
+            }
+        }
         // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
         if v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan" {
             if isOwner {

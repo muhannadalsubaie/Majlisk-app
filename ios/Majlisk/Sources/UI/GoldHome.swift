@@ -132,6 +132,10 @@ struct GoldMenuScreen: View {
                         GameCard(name: "كنكان", icon: "♦️", featured: false) { play("konkan") }
                         GameCard(name: "شايب", icon: "👴", featured: false) { play("shayeb") }
                     }
+                    HStack(spacing: 14) {
+                        GameCard(name: "شطرنج", icon: "♞", featured: false) { play("chess") }
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)
             }
