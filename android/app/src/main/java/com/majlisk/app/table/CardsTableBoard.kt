@@ -97,6 +97,8 @@ fun CardsMarksRow(b: CardsBoardInfo) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clearAndSetSemantics { }) {
         b.marks.forEach { m ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // اللي دبّل الورقة: اسمه فوقها (السطر محجوز دايماً فالطاولة ما تتحرك)
+                Text(if (m.dblBy.isNotEmpty()) "×2 ${m.dblBy}" else " ", color = Palette.gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(52.dp), textAlign = TextAlign.Center)
                 Box {
                     CardsFace(m.card, 26, 38, modifier = Modifier.alpha(if (m.by == null) 1f else 0.4f))
                     // مدبلة (الكمبلكس): علامة ×2
