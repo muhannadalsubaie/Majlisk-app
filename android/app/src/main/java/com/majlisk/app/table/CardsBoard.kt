@@ -349,7 +349,10 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             // الكونكان: ورقة زيادة لما تسحب، فنحجز مكانها من البداية
             val planned = c.hand.size + if (c.game == "konkan") 1 else 0
             // أكبر حجم يخلي اليد في ٣ أسطر أو أقل (وما يرجع يكبر بعد ما صغر)
-            val fit = HAND_SLOTS.filter { it <= slotW }.firstOrNull { w -> handRowsCount(sizes, planned, avail, w) <= 3 } ?: HAND_SLOTS.last()
+            // أكبر حجم يخلي اليد في سطرين (عشان ما تنزل تحت الشاشة وتنقص)، ولو ما صار ففي ٣ أسطر
+            val smaller = HAND_SLOTS.filter { it <= slotW }
+            val fit = smaller.firstOrNull { w -> handRowsCount(sizes, planned, avail, w) <= 2 }
+                ?: smaller.firstOrNull { w -> handRowsCount(sizes, planned, avail, w) <= 3 } ?: HAND_SLOTS.last()
             if (fit < slotW) slotW = fit
             val rows = packHand(handGroups, avail, slotW)
             val need = maxOf(rows.size, handRowsCount(sizes, planned, avail, slotW))
@@ -400,7 +403,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
 }
 
 /** عرض خانة الورقة في اليد (من الأكبر للأصغر): يصغر لين تدخل اليد في ٣ أسطر */
-private val HAND_SLOTS = listOf(46.dp, 42.dp, 38.dp, 34.dp)
+private val HAND_SLOTS = listOf(46.dp, 42.dp, 38.dp, 34.dp, 31.dp)
 private val HAND_CARD_GAP = 4.dp
 private val HAND_GROUP_GAP = 12.dp
 private val HAND_ROW_GAP = 4.dp

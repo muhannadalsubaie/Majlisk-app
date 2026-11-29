@@ -161,7 +161,10 @@ struct CardsBoard: View {
         let sizes = handGroups.map { $0.slots.count }
         // الكونكان: ورقة زيادة لما تسحب، فنحجز مكانها من البداية
         let planned = c.hand.count + (c.game == "konkan" ? 1 : 0)
-        let fit = HAND_SLOTS.filter { $0 <= slotW }.first { handRowsCount(sizes, planned: planned, avail: handWidth, slot: $0) <= 3 } ?? HAND_SLOTS[HAND_SLOTS.count - 1]
+        // أكبر حجم يخلي اليد في سطرين (عشان ما تنزل تحت الشاشة وتنقص)، ولو ما صار ففي ٣ أسطر
+        let smaller = HAND_SLOTS.filter { $0 <= slotW }
+        let fit = smaller.first { handRowsCount(sizes, planned: planned, avail: handWidth, slot: $0) <= 2 }
+            ?? smaller.first { handRowsCount(sizes, planned: planned, avail: handWidth, slot: $0) <= 3 } ?? HAND_SLOTS[HAND_SLOTS.count - 1]
         if fit < slotW { slotW = fit }
         keptRows = max(keptRows, handRowsCount(sizes, planned: planned, avail: handWidth, slot: slotW))
     }
@@ -489,7 +492,7 @@ private struct TurnEvent: Equatable {
 }
 
 /// عرض خانة الورقة في اليد (من الأكبر للأصغر): يصغر لين تدخل اليد في ٣ أسطر
-private let HAND_SLOTS: [CGFloat] = [46, 42, 38, 34]
+private let HAND_SLOTS: [CGFloat] = [46, 42, 38, 34, 31]
 private let HAND_CARD_GAP: CGFloat = 4
 private let HAND_GROUP_GAP: CGFloat = 12
 private let HAND_ROW_GAP: CGFloat = 4
