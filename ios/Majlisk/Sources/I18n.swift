@@ -199,10 +199,8 @@ func langRuns(_ s: String) -> [(Range<String.Index>, String)] {
 func trSpoken(_ s0: String) -> AttributedString {
     let s = tr(s0)
     guard !s.isEmpty else { return AttributedString(s) }
-    // نعلّم اللغات على NSAttributedString (مفتاح VoiceOver المعروف) ونحوّله مع خصائص UIKit (فيها خصائص قارئ الشاشة)
-    let m = NSMutableAttributedString(string: s)
-    for (r, l) in langRuns(s) where !r.isEmpty { m.addAttribute(.accessibilitySpeechLanguage, value: l, range: NSRange(r, in: s)) }
-    return (try? AttributedString(m, including: \.uiKit)) ?? AttributedString(s)
+    // بدون تعليم لغة: VoiceOver يقرأ كل شي بصوته العربي (مثل قبل ثنائي اللغة)
+    return AttributedString(s)
 }
 func trSpoken(_ s: Substring) -> AttributedString { trSpoken(String(s)) }
 
@@ -274,15 +272,8 @@ func arabicSpokenNumbers(_ s: Substring) -> String {
 
 /// نص للقراءة: كل قطعة بلغتها، والأرقام في القطع العربية تنقال كلمات عربية
 func spokenAttributed(_ s: String, _ base: [NSAttributedString.Key: Any] = [:], words: Bool? = nil) -> NSAttributedString {
-    let m = NSMutableAttributedString()
-    let runs = langRuns(s)
-    // الأرقام تنقرأ أرقام عادي (بدون تحويل لكلمات)
-    for (r, l) in runs where !r.isEmpty {
-        var attrs = base
-        attrs[.accessibilitySpeechLanguage] = l
-        m.append(NSAttributedString(string: String(s[r]), attributes: attrs))
-    }
-    return m
+    // بدون تعليم لغة: VoiceOver يقرأ كل شي بصوته العربي (مثل قبل ثنائي اللغة)
+    NSAttributedString(string: s, attributes: base)
 }
 
 /// وصف قارئ الشاشة مترجم ومعلّم بلغاته
