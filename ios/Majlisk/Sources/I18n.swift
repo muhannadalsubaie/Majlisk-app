@@ -185,7 +185,13 @@ func langRuns(_ s: String) -> [(Range<String.Index>, String)] {
         if !s[i].isNumber { prevLetter = k }
         i = s.index(after: i)
     }
-    out.append((start..<s.endIndex, cur ?? (I18n.shared.rtl ? "ar" : latin)))
+    // آخر النص رقم بعد اسم إنجليزي (مثل النتيجة: «فريق سعود وMohanad 34»): الرقم ينقرأ عربي مو إنجليزي
+    if cur == latin, I18n.shared.rtl, lastEnd < s.endIndex, s[lastEnd...].contains(where: { $0.isNumber }) {
+        out.append((start..<lastEnd, latin))
+        out.append((lastEnd..<s.endIndex, "ar"))
+    } else {
+        out.append((start..<s.endIndex, cur ?? (I18n.shared.rtl ? "ar" : latin)))
+    }
     return out
 }
 

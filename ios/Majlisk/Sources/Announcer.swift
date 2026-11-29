@@ -9,8 +9,7 @@ import UIKit
  *   كل إعلان يُرسل مباشرة، وطابورنا يضمن إنه ما يُرسل إلا بعد ما خلص اللي قبله (بلاغ الانتهاء من VoiceOver).
  * - كل إعلان بلغة وحدة: النص اللي فيه عربي وإنجليزي (اسم لاعب) ينقسم قطع، كل قطعة إعلان بلغتها،
  *   فالاسم ينقال بصوت إنجليزي والورقة بصوت عربي.
- * - إعادة ذكية: الإعلان اللي ينقطع قبل ما ينسمع نصه (مثلاً قطعته قراءة الورقة اللي انتقل لها المؤشر بعد حركتك)
- *   ينعاد مرة وحدة، واللي انسمع أكثره ما ينعاد (عشان ما يتكرر كلام).
+ * - الإعادة بس للورقة الملعوبة: لو انقطع اسم الورقة قبل ما ينسمع نصه ينعاد مرة وحدة، وأي إعلان ثاني ما ينعاد أبداً.
  * - برا التطبيق ما يتجمع شي: أول ما تطلع ينمسح الطابور، ولما ترجع تبدأ القراءة من لحظة رجوعك.
  * - ردود الأزرار («ليس دورك»، «محددة») تنتظر اللي يُقرأ يخلص (ما تقطعه) وتجي قبل باقي الطابور.
  *   اللي يقطع بس: اللي تطلبه بالسحب (الأكلة، العقد، المشاريع، الدور).
@@ -48,7 +47,7 @@ enum Announcer {
             current = nil
             // انقطع قبل ما ينسمع نصه: نعيده مرة وحدة (بعد ما يخلص اللي قطعه شوي)
             let heard = Date().timeIntervalSince(postedAt) / speakTime(cur.text)
-            if !ok && heard < 0.5 && !currentRetried {
+            if !ok && heard < 0.5 && !currentRetried && isCard(cur.text) {
                 queue.insert(cur, at: 0)
                 retryNext = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { pump() }
@@ -73,6 +72,9 @@ enum Announcer {
     private static func watchdog(_ text: String) -> TimeInterval { 1.5 + Double(text.count) * 0.12 }
     /// وقت القراءة المتوقع (للإعادة الذكية: كم انسمع من الإعلان قبل ما ينقطع)
     private static func speakTime(_ text: String) -> TimeInterval { 0.4 + Double(text.count) * 0.07 }
+    /// قطعة فيها ورقة (رقم أو اسم ورقة مع نوعها): هي بس اللي تنعاد لو انقطعت
+    private static let suits = ["هاص", "سبيت", "ديمن", "شريا", "كبة", "بستوني", "ديناري", "سنك", "جوكر"]
+    private static func isCard(_ text: String) -> Bool { suits.contains { text.contains($0) } }
     /// الإعلان الجاي إعادة (ما ينعاد مرة ثانية)
     private static var retryNext = false
 
