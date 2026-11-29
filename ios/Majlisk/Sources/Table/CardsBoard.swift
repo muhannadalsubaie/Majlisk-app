@@ -314,12 +314,14 @@ struct CardsBoard: View {
             }
             .frame(height: watcher && c.hand.isEmpty ? 0 : slotW * 1.4 * CGFloat(keptRows) + HAND_ROW_GAP * CGFloat(keptRows - 1))
             .onChange(of: c.hand.count) { _ in planHand() }
-            .onChange(of: c.hand.map { $0.face.id }) { ids in
-                let added = Set(ids).subtracting(prevIds)
-                prevIds = Set(ids)
-                if let t = drawAt, Date().timeIntervalSince(t) < 8, added.count == 1, let h = c.hand.first(where: { added.contains($0.face.id) }) {
+            // الاسم يجي مع القيمة الجديدة نفسها: داخل onChange «c» ممكن تكون اليد القديمة (ما فيها الورقة الجديدة)،
+            // فكان ما يلقى الورقة وما يقول شي
+            .onChange(of: c.hand.map { HandEntry(id: $0.face.id, label: $0.label) }) { hand in
+                let added = hand.filter { !prevIds.contains($0.id) }
+                prevIds = Set(hand.map(\.id))
+                if let t = drawAt, Date().timeIntervalSince(t) < 8, added.count == 1 {
                     drawAt = nil
-                    Announcer.announce("\(drawFromPile ? "أخذت" : "سحبت") \(h.label)")
+                    Announcer.announce("\(drawFromPile ? "أخذت" : "سحبت") \(added[0].label)")
                 }
             }
             .onAppear { prevIds = Set(c.hand.map { $0.face.id }) }
@@ -506,3 +508,6 @@ private func handRowsCount(_ sizes: [Int], planned: Int, avail: CGFloat, slot: C
     let all = sizes + (extra > 0 ? [extra] : [])
     return max(1, packHand(all, sizes: all, avail: avail, slot: slot) { n, _ in n }.count)
 }
+
+/// ورقة في اليد (رقمها واسمها): تجي مع تغيير اليد عشان نعرف اسم الورقة الجديدة
+private struct HandEntry: Equatable { let id: Int; let label: String }
