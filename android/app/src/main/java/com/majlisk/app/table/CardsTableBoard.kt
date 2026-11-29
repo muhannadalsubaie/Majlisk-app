@@ -93,19 +93,22 @@ fun CardsBoardHeader(b: CardsBoardInfo) {
 
 /** الأوراق الخطرة في العقد (شايب الهاص، البنات): اللي ما انأكلت واضحة، واللي انأكلت باهتة وتحتها اسم اللي أكلها */
 @Composable
-fun CardsMarksRow(b: CardsBoardInfo) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clearAndSetSemantics { }) {
+fun CardsMarksRow(b: CardsBoardInfo, small: Boolean = false) {
+    // small: داخل الطاولة (أصغر عشان ما يقصها إطار الطاولة)
+    val w = if (small) 20 else 26
+    val h = if (small) 29 else 38
+    Row(horizontalArrangement = Arrangement.spacedBy(if (small) 4.dp else 6.dp), modifier = Modifier.clearAndSetSemantics { }) {
         b.marks.forEach { m ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // اللي دبّل الورقة: اسمه فوقها (السطر محجوز دايماً فالطاولة ما تتحرك)
-                Text(if (m.dblBy.isNotEmpty()) "×2 ${m.dblBy}" else " ", color = Palette.gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(52.dp), textAlign = TextAlign.Center)
+                Text(if (m.dblBy.isNotEmpty()) "×2 ${m.dblBy}" else " ", color = Palette.gold, fontSize = if (small) 8.sp else 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(if (small) 44.dp else 52.dp), textAlign = TextAlign.Center)
                 Box {
-                    CardsFace(m.card, 26, 38, modifier = Modifier.alpha(if (m.by == null) 1f else 0.4f))
+                    CardsFace(m.card, w, h, modifier = Modifier.alpha(if (m.by == null) 1f else 0.4f))
                     // مدبلة (الكمبلكس): علامة ×2
                     if (m.doubled) Text("×2", color = Color(0xFF1A1406), fontSize = 9.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.TopEnd).background(Palette.gold, RoundedCornerShape(4.dp)).padding(horizontal = 2.dp))
                 }
-                Text(m.by ?: " ", color = boardTone(b.tone), fontSize = 9.sp, maxLines = 1, modifier = Modifier.width(44.dp), textAlign = TextAlign.Center)
+                Text(m.by ?: " ", color = boardTone(b.tone), fontSize = if (small) 8.sp else 9.sp, maxLines = 1, modifier = Modifier.width(if (small) 40.dp else 44.dp), textAlign = TextAlign.Center)
             }
         }
     }

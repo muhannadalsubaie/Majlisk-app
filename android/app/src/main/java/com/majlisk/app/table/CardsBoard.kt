@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -234,7 +235,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     val heaps = board?.stock != null || board?.discard != null
                     val marks = board?.marks.orEmpty()
                     Box(
-                        Modifier.weight(1f).height(if (marks.isNotEmpty()) 176.dp else if (hasRows) 112.dp else 150.dp)
+                        Modifier.weight(1f).height(if (marks.isNotEmpty()) 200.dp else if (hasRows) 112.dp else 160.dp)
                             .background(Color(0xFF0F3B2A), RoundedCornerShape(70.dp))
                             .border(3.dp, Color(0xFF6B4A2B), RoundedCornerShape(70.dp))
                             .then(if (heaps) Modifier else Modifier.semantics(mergeDescendants = true) {
@@ -253,19 +254,28 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                             }
                         } else if (heaps) {
                             KonkanHeaps(board?.stock, board?.discard, { press("draw:stock", false) }, { press("draw:pile", false) })
-                        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (marks.isNotEmpty()) CardsMarksRow(board!!)
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 70.dp)) {
+                        } else Box(Modifier.fillMaxSize()) {
+                            // الأوراق الخطرة (شايب الهاص والبنات): صف صغير داخل الطاولة من فوق، بعيد عن إطارها
+                            if (marks.isNotEmpty()) Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp)) { CardsMarksRow(board!!, small = true) }
+                            // الأكلة مثل البلوت: ورقة كل لاعب جهته (أنت تحت، اللي قدامك فوق، والجنبين على الجنبين)
+                            val bottomSeat = if (myIdx >= 0) v.mySeat else c.seats.firstOrNull()?.seat
+                            val counter = board?.counter?.takeIf { it.isNotEmpty() }
+                            Box(Modifier.fillMaxSize().padding(top = if (marks.isNotEmpty()) 62.dp else 8.dp, bottom = if (counter != null) 20.dp else 8.dp, start = 18.dp, end = 18.dp)) {
                                 centerShown.forEach { (seat, face) ->
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        CardsFace(face, 40, 58)
-                                        Text(if (seat < 0) "الأرض" else c.seats.firstOrNull { it.seat == seat }?.name.orEmpty(), color = Palette.textDim, fontSize = 10.sp, maxLines = 1,
-                                            modifier = Modifier.width(50.dp).clearAndSetSemantics { }, textAlign = TextAlign.Center)
+                                    val (align, tilt) = when (seat) {
+                                        bottomSeat -> Alignment.BottomCenter to -2f
+                                        top?.seat -> Alignment.TopCenter to 3f
+                                        side1?.seat -> Alignment.CenterStart to -5f
+                                        side2?.seat -> Alignment.CenterEnd to 5f
+                                        else -> Alignment.Center to 0f
                                     }
+                                    // ميلان خفيف (مثل الورقة المرمية)، والرقم يبقى مقروء
+                                    CardsFace(face, 38, 55, modifier = Modifier.align(align).graphicsLayer { rotationZ = tilt })
                                 }
                             }
-                            board?.counter?.takeIf { it.isNotEmpty() }?.let {
-                                Text(it, color = boardTone(board?.tone.orEmpty()), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+                            counter?.let {
+                                Text(it, color = boardTone(board?.tone.orEmpty()), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).clearAndSetSemantics { })
                             }
                         }
                     }

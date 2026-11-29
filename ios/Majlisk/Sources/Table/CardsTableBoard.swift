@@ -83,18 +83,20 @@ struct CardsBoardHeader: View {
 /// الأوراق الخطرة في العقد: اللي ما انأكلت واضحة، واللي انأكلت باهتة وتحتها اسم اللي أكلها
 struct CardsMarksRow: View {
     let b: CardsBoardInfo
+    /// داخل الطاولة: أصغر عشان ما يقصها إطار الطاولة
+    var small = false
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: small ? 4 : 6) {
             ForEach(Array(b.marks.enumerated()), id: \.offset) { _, m in
                 VStack(spacing: 1) {
                     // اللي دبّل الورقة: اسمه فوقها (السطر محجوز دايماً فالطاولة ما تتحرك)
-                    Text(verbatim: m.dblBy.isEmpty ? " " : "×2 \(m.dblBy)").font(.system(size: 9, weight: .bold)).foregroundColor(Palette.gold).lineLimit(1).frame(width: 52)
-                    CardsFace(c: m.card, w: 26, h: 38).opacity(m.by == nil ? 1 : 0.4)
+                    Text(verbatim: m.dblBy.isEmpty ? " " : "×2 \(m.dblBy)").font(.system(size: small ? 8 : 9, weight: .bold)).foregroundColor(Palette.gold).lineLimit(1).frame(width: small ? 44 : 52)
+                    CardsFace(c: m.card, w: small ? 20 : 26, h: small ? 29 : 38).opacity(m.by == nil ? 1 : 0.4)
                         // مدبلة (الكمبلكس): علامة ×2
                         .overlay(alignment: .topTrailing) {
                             if m.doubled { Text(verbatim: "×2").font(.system(size: 9, weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.08, blue: 0.02)).padding(.horizontal, 2).background(RoundedRectangle(cornerRadius: 4).fill(Palette.gold)) }
                         }
-                    Text(trSpoken(m.by ?? " ")).font(.system(size: 9)).foregroundColor(boardTone(b.tone)).lineLimit(1).frame(width: 44)
+                    Text(trSpoken(m.by ?? " ")).font(.system(size: small ? 8 : 9)).foregroundColor(boardTone(b.tone)).lineLimit(1).frame(width: small ? 40 : 44)
                 }
             }
         }

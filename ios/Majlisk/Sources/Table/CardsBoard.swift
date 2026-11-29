@@ -408,11 +408,30 @@ private struct CardsTableArea: View {
         .background(RoundedRectangle(cornerRadius: 24).fill(RadialGradient(colors: [Color(red: 0.11, green: 0.30, blue: 0.22).opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: 260)))
     }
 
+    /// مكان ورقة كل لاعب في الأكلة (مثل البلوت): أنت تحت، اللي قدامك فوق، والجنبين على الجنبين، مع ميلان خفيف
+    private var trickPlaces: (Int) -> (Alignment, Double) {
+        let myIdx = c.seats.firstIndex { $0.seat == v.mySeat }
+        let n = c.seats.count
+        let others: [CardsView.Seat] = myIdx.map { m in (1..<max(n, 1)).map { c.seats[(m + $0) % n] } } ?? Array(c.seats.dropFirst())
+        let bottom = myIdx != nil ? v.mySeat : c.seats.first?.seat
+        let top = others.count == 1 ? others[0].seat : others.count == 3 ? others[1].seat : nil
+        let side1 = others.count >= 2 ? others[0].seat : nil
+        let side2 = others.count == 2 ? others[1].seat : others.count == 3 ? others[2].seat : nil
+        return { seat in
+            if seat == bottom { return (.bottom, -2) }
+            if seat == top { return (.top, 3) }
+            // الجنب الأول على يمين الشاشة (اتجاه عربي) مثل مكان صاحبه
+            if seat == side1 { return (.leading, -5) }
+            if seat == side2 { return (.trailing, 5) }
+            return (.center, 0)
+        }
+    }
+
     @ViewBuilder private var middle: some View {
         let b = c.board
         let heaps = b?.stock != nil || b?.discard != nil
         let marks = b?.marks ?? []
-        let h: CGFloat = !marks.isEmpty ? 176 : hasRows ? 112 : 150
+        let h: CGFloat = !marks.isEmpty ? 200 : hasRows ? 112 : 160
         let oval = ZStack {
             RoundedRectangle(cornerRadius: 70).fill(felt)
             RoundedRectangle(cornerRadius: 70).stroke(rim, lineWidth: 3)
@@ -425,20 +444,23 @@ private struct CardsTableArea: View {
             } else if heaps {
                 KonkanHeaps(stock: b?.stock, discard: b?.discard, onStock: { press("draw:stock", false) }, onDiscard: { press("draw:pile", false) })
             } else {
-                VStack(spacing: 4) {
-                    if let b, !marks.isEmpty { CardsMarksRow(b: b) }
-                    HStack(spacing: 4) {
-                        ForEach(Array(shownCenter.enumerated()), id: \.offset) { _, p in
-                            VStack(spacing: 1) {
-                                CardsFace(c: p.1, w: 40, h: 58)
-                                Text(trSpoken(p.0 < 0 ? "الأرض" : c.seats.first { $0.seat == p.0 }?.name ?? "")).font(.system(size: 10)).foregroundColor(Palette.textDim).lineLimit(1).frame(width: 50)
-                            }
-                        }
+                // الأوراق الخطرة (شايب الهاص والبنات): صف صغير داخل الطاولة من فوق، بعيد عن إطارها
+                if let b, !marks.isEmpty { CardsMarksRow(b: b, small: true).frame(maxHeight: .infinity, alignment: .top).padding(.top, 14) }
+                // الأكلة مثل البلوت: ورقة كل لاعب جهته (أنت تحت، اللي قدامك فوق، والجنبين على الجنبين)
+                let pos = trickPlaces
+                let counter = b?.counter ?? ""
+                ZStack {
+                    ForEach(Array(shownCenter.enumerated()), id: \.offset) { _, p in
+                        let place = pos(p.0)
+                        CardsFace(c: p.1, w: 38, h: 55)
+                            .rotationEffect(.degrees(place.1))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place.0)
                     }
-                    .frame(minHeight: 70)
-                    if let counter = b?.counter, !counter.isEmpty {
-                        Text(trSpoken(counter)).font(.system(size: 11, weight: .bold)).foregroundColor(boardTone(b?.tone ?? "")).lineLimit(1)
-                    }
+                }
+                .padding(.top, marks.isEmpty ? 8 : 62).padding(.bottom, counter.isEmpty ? 8 : 20).padding(.horizontal, 18)
+                if !counter.isEmpty {
+                    Text(trSpoken(counter)).font(.system(size: 11, weight: .bold)).foregroundColor(boardTone(b?.tone ?? "")).lineLimit(1)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
                 }
             }
         }
