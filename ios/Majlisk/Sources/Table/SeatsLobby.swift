@@ -111,8 +111,8 @@ struct SeatsLobby: View {
         VStack(alignment: .leading, spacing: 10) {
             options
             SectionTitle("المقاعد")
-            // «دق ولد» (للمالك المشترك، البلوت): يختار من الموجودين ٤ أو أكثر، وينختار ٤ عشوائياً على الفريقين
-            if isOwner && pro && v.kind == "baloot" {
+            // «دق ولد» (لمالك الطاولة، البلوت، للجميع): يختار من الموجودين ٤ أو أكثر، وينختار ٤ عشوائياً على الفريقين
+            if isOwner && v.kind == "baloot" {
                 HStack { SmallButton("دق ولد", primary: true) { daq = true }; Spacer() }
             }
             // الكنكان والشايب: حتى 7 مقاعد بدون فرق

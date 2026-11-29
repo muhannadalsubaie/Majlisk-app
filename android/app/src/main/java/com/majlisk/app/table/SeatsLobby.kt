@@ -86,8 +86,8 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     }
 
     SectionTitle("المقاعد")
-    // «دق ولد» (للمالك المشترك، البلوت): يختار من الموجودين ٤ أو أكثر، وينختار ٤ عشوائياً على الفريقين
-    if (isOwner && v.kind == "baloot" && com.majlisk.app.data.Session.profile.collectAsState().value?.isPro == true) {
+    // «دق ولد» (لمالك الطاولة، البلوت، للجميع): يختار من الموجودين ٤ أو أكثر، وينختار ٤ عشوائياً على الفريقين
+    if (isOwner && v.kind == "baloot") {
         var daq by remember { mutableStateOf(false) }
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) { SmallButton("دق ولد", { daq = true }, primary = true) }
         if (daq) {
