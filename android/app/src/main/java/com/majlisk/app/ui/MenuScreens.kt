@@ -74,9 +74,9 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             CoinsBadge(profile)
         }
         // شعار التطبيق في المنتصف، والقائمة في أسفل الشاشة.
-        // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» (للمشترك: «باقتك الاحترافية»)، والضغط يفتح المزايا
+        // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» لغير المشترك بس (المشترك له واجهته الذهبية)، والضغط يفتح المزايا
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            if (profile?.proAccess == true || profile?.isPro == true) CrownLogo(profile?.isPro == true) { navigate(Route.Pro) } else Logo(180)
+            if (profile?.proAccess == true && profile.isPro != true) CrownLogo(false) { navigate(Route.Pro) } else Logo(180)
         }
         PrimaryButton("إنشاء طاولة", { navigate(Route.CreateTable) })
         PrimaryButton("انضمام إلى طاولة", { navigate(Route.JoinTable) })

@@ -32,10 +32,10 @@ struct MainMenuScreen: View {
                 CoinsBadge(profile: profile)
             }
             // شعار التطبيق في المنتصف، والقائمة في أسفل الشاشة
-            // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» (للمشترك: «باقتك الاحترافية»)، والضغط يفتح المزايا
+            // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» لغير المشترك بس (المشترك له واجهته الذهبية)، والضغط يفتح المزايا
             HStack {
                 Spacer()
-                if profile?.proAccess == true || profile?.isPro == true { CrownLogo(isPro: profile?.isPro == true) { navigate(.pro) } }
+                if profile?.proAccess == true && profile?.isPro != true { CrownLogo(isPro: false) { navigate(.pro) } }
                 else { Logo(size: 180) }
                 Spacer()
             }.frame(maxHeight: .infinity)
