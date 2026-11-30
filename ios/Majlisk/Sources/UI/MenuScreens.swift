@@ -161,17 +161,21 @@ struct JoinTableScreen: View {
                 let closed = r.isPrivate || r.locked
                 let priv = r.isPrivate && !r.locked
                 let tag = r.locked ? "مقفلة بكلمة مرور" : "خاصة"
-                let spoken = closed ? "طاولة \(r.ownerName)، \(game)، \(tag)، \(STATUS[r.status] ?? "")"
+                let spoken = closed ? "طاولة \(r.ownerName)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
                     : "طاولة \(r.ownerName)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")"
                 MButton(closed ? "\(r.locked ? "👑🔑" : "🔒") طاولة \(r.ownerName) · \(game) · \(tag) · \(STATUS[r.status] ?? "")"
                         : "طاولة \(r.ownerName) · \(game) · الموجودين \(r.people) · \(STATUS[r.status] ?? "")",
                         enabled: busy != r.id, label: spoken) {
                     if longPressed == r.id { longPressed = nil; return }
                     if r.locked { pass = ""; passError = ""; asking = r; return }
-                    if priv { Announcer.announce("طاولة خاصة، تحتاج دعوة من مالكها"); return }
                     busy = r.id
                     Task { @MainActor in
-                        do { try await Tables.join(r.id); openTable(r.id) } catch { Announcer.announce(Tables.error(error, "تعذّر الانضمام")) }
+                        // الخاصة: يروح طلب انضمام لمالكها، ولو وافق تدخل على طول
+                        if priv {
+                            do { try await askPrivateJoin(r.id) { openTable($0) } } catch { Announcer.announce(Tables.error(error, "تعذّر إرسال طلب الانضمام")) }
+                        } else {
+                            do { try await Tables.join(r.id); openTable(r.id) } catch { Announcer.announce(Tables.error(error, "تعذّر الانضمام")) }
+                        }
                         busy = ""
                     }
                 }

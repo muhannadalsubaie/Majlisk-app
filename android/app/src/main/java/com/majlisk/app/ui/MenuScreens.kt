@@ -206,17 +206,19 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             // الخاصة والمقفلة بكلمة مرور: اسم اللعبة وصاحبها وحالتها بس (بدون عدد ولا أسماء الموجودين)
             val closed = r.isPrivate || r.locked
             val tag = if (r.locked) "مقفلة بكلمة مرور" else "خاصة"
-            val spoken = if (closed) "طاولة ${r.ownerName}، $game، $tag، ${STATUS[r.status].orEmpty()}"
+            val spoken = if (closed) "طاولة ${r.ownerName}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
                 else "طاولة ${r.ownerName}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}"
             SecondaryButton(
                 if (closed) "${if (r.locked) "👑🔑" else "🔒"} طاولة ${r.ownerName} · $game · $tag · ${STATUS[r.status].orEmpty()}"
                 else "طاولة ${r.ownerName} · $game · الموجودين ${r.people} · ${STATUS[r.status].orEmpty()}",
                 {
                     if (r.locked) { asking = r; pass = ""; passError = ""; return@SecondaryButton }
-                    if (r.isPrivate) { Announcer.announce("طاولة خاصة، تحتاج دعوة من مالكها"); return@SecondaryButton }
                     busy = r.id
                     scope.launch {
-                        runCatching { Tables.join(r.id) }
+                        // الخاصة: يروح طلب انضمام لمالكها، ولو وافق تدخل على طول
+                        if (r.isPrivate) runCatching { askPrivateJoin(r.id, openTable) }
+                            .onFailure { Announcer.announce(Tables.error(it, "تعذّر إرسال طلب الانضمام")) }
+                        else runCatching { Tables.join(r.id) }
                             .onSuccess { openTable(r.id) }
                             .onFailure { Announcer.announce(Tables.error(it, "تعذّر الانضمام")) }
                         busy = ""

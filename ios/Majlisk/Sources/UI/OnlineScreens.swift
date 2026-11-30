@@ -48,20 +48,7 @@ private struct OnlineSheet: View {
             defer { joining = false }
             do {
                 if p.tablePrivate {
-                    var (st, mins) = try await Tables.requestJoin(id)
-                    if st == "pending" { say("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته") }
-                    var n = 0
-                    while st == "pending" && n < 155 {
-                        try? await Task.sleep(nanoseconds: 2_000_000_000)
-                        if let r = try? await Tables.joinRequestStatus(id) { (st, mins) = r }
-                        n += 1
-                    }
-                    switch st {
-                    case "accepted": try await Tables.join(id); player = nil; openTable(id)
-                    case "rejected": say("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد \(minutesText(mins))")
-                    case "waiting": say("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
-                    default: say("انتهى طلب الانضمام بدون رد من مالك الطاولة")
-                    }
+                    try await askPrivateJoin(id) { player = nil; openTable($0) }
                 } else {
                     try await Tables.join(id); player = nil; openTable(id)
                 }
@@ -148,5 +135,25 @@ private struct OnlineSheet: View {
             }
             MButton("رجوع") { player = nil }
         }
+    }
+}
+
+/// طلب انضمام لطاولة خاصة: يوصل لمالكها، وننتظر رده (قبول = ندخل على طول).
+/// نفس الطريقة من قائمة المتصلين وقائمة الطاولات
+@MainActor
+func askPrivateJoin(_ id: String, open: (String) -> Void) async throws {
+    var (st, mins) = try await Tables.requestJoin(id)
+    if st == "pending" { Announcer.announce("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته") }
+    var n = 0
+    while st == "pending" && n < 155 {
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        if let r = try? await Tables.joinRequestStatus(id) { (st, mins) = r }
+        n += 1
+    }
+    switch st {
+    case "accepted": try await Tables.join(id); open(id)
+    case "rejected": Announcer.announce("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد \(minutesText(mins))")
+    case "waiting": Announcer.announce("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
+    default: Announcer.announce("انتهى طلب الانضمام بدون رد من مالك الطاولة")
     }
 }

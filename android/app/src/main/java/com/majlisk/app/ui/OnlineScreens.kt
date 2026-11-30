@@ -65,6 +65,27 @@ private fun placeText(p: OnlinePlayer): String =
     else listOf(p.tableGame, if (p.tablePrivate) "طاولة خاصة" else "طاولة عامة").filter { it.isNotEmpty() }.joinToString("، ")
 
 /**
+ * طلب انضمام لطاولة خاصة: يوصل لمالكها، وننتظر رده (قبول = ندخل على طول).
+ * نفس الطريقة من قائمة المتصلين والأصدقاء وقائمة الطاولات
+ */
+internal suspend fun askPrivateJoin(id: String, openTable: (String) -> Unit) {
+    var (st, mins) = Tables.requestJoin(id)
+    if (st == "pending") Announcer.announce("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته")
+    var n = 0
+    while (st == "pending" && n < 155) {
+        delay(2000)
+        runCatching { Tables.joinRequestStatus(id) }.getOrNull()?.let { st = it.first; mins = it.second }
+        n++
+    }
+    when (st) {
+        "accepted" -> { Tables.join(id); openTable(id) }
+        "rejected" -> Announcer.announce("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد ${minutesText(mins)}")
+        "waiting" -> Announcer.announce("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
+        else -> Announcer.announce("انتهى طلب الانضمام بدون رد من مالك الطاولة")
+    }
+}
+
+/**
  * الدخول لطاولة لاعب (نفس قائمة الأصدقاء): العامة تدخلها على طول، والخاصة ترسل طلب انضمام
  * لصاحبها وننتظر رده (قبول = ندخل)
  */
@@ -73,20 +94,7 @@ private fun joinTableOf(p: OnlinePlayer, scope: CoroutineScope, openTable: (Stri
     scope.launch {
         try {
             if (p.tablePrivate) {
-                var (st, mins) = Tables.requestJoin(id)
-                if (st == "pending") Announcer.announce("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته")
-                var n = 0
-                while (st == "pending" && n < 155) {
-                    delay(2000)
-                    runCatching { Tables.joinRequestStatus(id) }.getOrNull()?.let { st = it.first; mins = it.second }
-                    n++
-                }
-                when (st) {
-                    "accepted" -> { Tables.join(id); openTable(id) }
-                    "rejected" -> Announcer.announce("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد ${minutesText(mins)}")
-                    "waiting" -> Announcer.announce("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
-                    else -> Announcer.announce("انتهى طلب الانضمام بدون رد من مالك الطاولة")
-                }
+                askPrivateJoin(id, openTable)
             } else {
                 Tables.join(id)
                 openTable(id)
