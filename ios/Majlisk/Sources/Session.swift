@@ -91,6 +91,7 @@ enum Usernames {
         "only-underscores": "يجب أن يحتوي اسم المستخدم على حرف أو رقم",
         "taken": "اسم المستخدم مأخوذ، جرّب اسماً آخر",
         "already-set": "لديك اسم مستخدم مسبقاً",
+        "bad-word": "الاسم فيه كلمة غير لائقة، اختر اسماً آخر",
     ]
 
     static func clean(_ raw: String) -> String {

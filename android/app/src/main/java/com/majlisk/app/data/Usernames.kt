@@ -13,6 +13,7 @@ object Usernames {
         "only-underscores" to "يجب أن يحتوي اسم المستخدم على حرف أو رقم",
         "taken" to "اسم المستخدم مأخوذ، جرّب اسماً آخر",
         "already-set" to "لديك اسم مستخدم مسبقاً",
+        "bad-word" to "الاسم فيه كلمة غير لائقة، اختر اسماً آخر",
     )
 
     fun clean(raw: String) = raw.trim().replace(Regex("[\u064B-\u065F\u0670\u0640]"), "")

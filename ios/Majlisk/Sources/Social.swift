@@ -345,6 +345,7 @@ enum Tables {
         "password-required": "هذه الطاولة بكلمة مرور",
         "bad-password": "كلمة المرور من 4 إلى 20 حرف",
         "pro-only": "هذي الميزة للمشتركين في الباقة الاحترافية",
+        "bad-title-word": "اسم الطاولة فيه كلمة غير لائقة، اختر اسماً آخر",
         "bad-title": "اسم الطاولة من حرفين إلى ٢٤ حرف: حروف وأرقام ومسافات",
     ]
     static func error(_ e: Error, _ fallback: String) -> String { errors[(e as? ApiError)?.code ?? ""] ?? fallback }
