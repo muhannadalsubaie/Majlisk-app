@@ -33,11 +33,14 @@ private struct GameCard: View {
     let name: String
     let icon: String
     let featured: Bool
+    /// ألعاب الورق: نفس مروحة الأوراق اللي في القائمة العادية (مصغّرة)
+    var fan: [(String, String)]? = nil
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading) {
-                Text(trSpoken(icon)).font(.system(size: 28))
+                if let fan { CardFan(cards: fan, scale: 0.5).frame(width: 72, height: 46) }
+                else { Text(trSpoken(icon)).font(.system(size: 28)) }
                 Spacer()
                 Text(trSpoken(name)).font(.system(size: 18, weight: .heavy)).foregroundColor(Pro.cream)
             }
@@ -125,12 +128,12 @@ struct GoldMenuScreen: View {
                     }
                     // ألعاب الورق الجديدة
                     HStack(spacing: 14) {
-                        GameCard(name: "طرنيب", icon: "♠️", featured: false) { play("tarneeb") }
-                        GameCard(name: "تريكس", icon: "♥️", featured: false) { play("trix") }
+                        GameCard(name: "طرنيب", icon: "♠️", featured: false, fan: CARD_FANS["tarneeb"]) { play("tarneeb") }
+                        GameCard(name: "تريكس", icon: "♥️", featured: false, fan: CARD_FANS["trix"]) { play("trix") }
                     }
                     HStack(spacing: 14) {
-                        GameCard(name: "كنكان", icon: "♦️", featured: false) { play("konkan") }
-                        GameCard(name: "شايب", icon: "👴", featured: false) { play("shayeb") }
+                        GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
+                        GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)

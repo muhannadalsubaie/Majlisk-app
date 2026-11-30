@@ -84,7 +84,7 @@ private fun MiniTable(modifier: Modifier) {
 }
 
 @Composable
-private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Modifier, fan: List<Pair<String, String>>? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.height(104.dp).shadow(10.dp, shape)
@@ -95,7 +95,9 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(icon, fontSize = 28.sp, modifier = Modifier.clearAndSetSemantics { })
+        // ألعاب الورق: نفس مروحة الأوراق اللي في القائمة العادية (مصغّرة)
+        if (fan != null) CardFan(fan, Modifier.size(72.dp, 46.dp).clearAndSetSemantics { }, scale = 0.5f)
+        else Text(icon, fontSize = 28.sp, modifier = Modifier.clearAndSetSemantics { })
         Text(name, color = Color(0xFFF4EFE2), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.clearAndSetSemantics { })
     }
 }
@@ -158,12 +160,12 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             }
             // ألعاب الورق الجديدة
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("طرنيب", "♠️", false, Modifier.weight(1f)) { play("tarneeb") }
-                GameCard("تريكس", "♥️", false, Modifier.weight(1f)) { play("trix") }
+                GameCard("طرنيب", "♠️", false, Modifier.weight(1f), CARD_FANS.getValue("tarneeb")) { play("tarneeb") }
+                GameCard("تريكس", "♥️", false, Modifier.weight(1f), CARD_FANS.getValue("trix")) { play("trix") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("كنكان", "♦️", false, Modifier.weight(1f)) { play("konkan") }
-                GameCard("شايب", "👴", false, Modifier.weight(1f)) { play("shayeb") }
+                GameCard("كنكان", "♦️", false, Modifier.weight(1f), CARD_FANS.getValue("konkan")) { play("konkan") }
+                GameCard("شايب", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
             }
         }
     }

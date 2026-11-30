@@ -130,10 +130,10 @@ struct CreateTableScreen: View {
                 GameTile(name: "جاكارو", image: "jackaroo_table") { picked = "jackaroo"; variant = "classic" }
                 GameTile(name: "لودو", image: "ludo_table") { picked = "ludo"; variant = "classic" }
                 // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-                CardsGameTile(name: "طرنيب", cards: [("A", "S"), ("K", "H"), ("7", "D")]) { picked = "tarneeb"; variant = "classic" }
-                CardsGameTile(name: "تريكس", cards: [("K", "H"), ("Q", "S"), ("J", "D")]) { picked = "trix"; variant = "classic" }
-                CardsGameTile(name: "كنكان", cards: [("5", "C"), ("6", "C"), ("★", "X")]) { picked = "konkan"; variant = "classic" }
-                CardsGameTile(name: "شايب", cards: [("Q", "D"), ("Q", "C"), ("K", "H")]) { picked = "shayeb"; variant = "classic" }
+                CardsGameTile(name: "طرنيب", cards: CARD_FANS["tarneeb"]!) { picked = "tarneeb"; variant = "classic" }
+                CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
+                CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
+                CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية
@@ -235,19 +235,7 @@ struct CardsGameTile: View {
         Button(action: action) {
             HStack {
                 Text(trSpoken(name)).font(.system(size: 30, weight: .bold)).frame(maxWidth: .infinity, alignment: .leading)
-                ZStack {
-                    ForEach(Array(cards.enumerated()), id: \.offset) { i, c in
-                        let red = c.1 == "H" || c.1 == "D"
-                        let sym = ["S": "♠", "H": "♥", "D": "♦", "C": "♣"][c.1] ?? ""
-                        Text(verbatim: "\(c.0)\(sym)")
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundColor(c.1 == "X" ? Color(red: 0.42, green: 0.25, blue: 0.71) : red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
-                            .frame(width: 56, height: 82)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.white).shadow(radius: 3))
-                            .rotationEffect(.degrees(Double(i - 1) * 16), anchor: UnitPoint(x: 0.5, y: 1.2))
-                            .offset(x: CGFloat(i - 1) * 22, y: i == 1 ? -6 : 0)
-                    }
-                }
+                CardFan(cards: cards)
                 .frame(width: 130, height: 120)
             }
             .padding(.horizontal, 20)
@@ -259,6 +247,36 @@ struct CardsGameTile: View {
         .accessibilityAddTraits(.isButton)
     }
 }
+
+/// مروحة ثلاث أوراق (أيقونة ألعاب الورق): نفسها في الواجهة العادية والذهبية، والحجم يتغير بـ scale
+struct CardFan: View {
+    let cards: [(String, String)]
+    var scale: CGFloat = 1
+    var body: some View {
+        ZStack {
+            ForEach(Array(cards.enumerated()), id: \.offset) { i, c in
+                let red = c.1 == "H" || c.1 == "D"
+                let sym = ["S": "♠", "H": "♥", "D": "♦", "C": "♣"][c.1] ?? ""
+                Text(verbatim: "\(c.0)\(sym)")
+                    .font(.system(size: 20 * scale, weight: .bold))
+                    .foregroundColor(c.1 == "X" ? Color(red: 0.42, green: 0.25, blue: 0.71) : red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
+                    .frame(width: 56 * scale, height: 82 * scale)
+                    .background(RoundedRectangle(cornerRadius: 8 * scale).fill(Color.white).shadow(radius: 3 * scale))
+                    .rotationEffect(.degrees(Double(i - 1) * 16), anchor: UnitPoint(x: 0.5, y: 1.2))
+                    .offset(x: CGFloat(i - 1) * 22 * scale, y: i == 1 ? -6 * scale : 0)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// أوراق مروحة كل لعبة ورق (نفسها في قائمة الألعاب العادية والذهبية)
+let CARD_FANS: [String: [(String, String)]] = [
+    "tarneeb": [("A", "S"), ("K", "H"), ("7", "D")],
+    "trix": [("K", "H"), ("Q", "S"), ("J", "D")],
+    "konkan": [("5", "C"), ("6", "C"), ("★", "X")],
+    "shayeb": [("Q", "D"), ("Q", "C"), ("K", "H")],
+]
 
 struct GameTile: View {
     let name: String

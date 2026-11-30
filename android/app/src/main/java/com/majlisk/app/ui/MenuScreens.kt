@@ -120,10 +120,10 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             GameTile("جاكارو", com.majlisk.app.R.drawable.jackaroo_table) { picked = "jackaroo"; variant = "classic" }
             GameTile("لودو", com.majlisk.app.R.drawable.ludo_table) { picked = "ludo"; variant = "classic" }
             // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-            CardsGameTile("طرنيب", listOf("A" to "S", "K" to "H", "7" to "D")) { picked = "tarneeb"; variant = "classic" }
-            CardsGameTile("تريكس", listOf("K" to "H", "Q" to "S", "J" to "D")) { picked = "trix"; variant = "classic" }
-            CardsGameTile("كنكان", listOf("5" to "C", "6" to "C", "★" to "X")) { picked = "konkan"; variant = "classic" }
-            CardsGameTile("شايب", listOf("Q" to "D", "Q" to "C", "K" to "H")) { picked = "shayeb"; variant = "classic" }
+            CardsGameTile("طرنيب", CARD_FANS.getValue("tarneeb")) { picked = "tarneeb"; variant = "classic" }
+            CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
+            CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
+            CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
         }
         return
     }
@@ -285,27 +285,41 @@ fun CardsGameTile(name: String, cards: List<Pair<String, String>>, onClick: () -
     ) {
         Text(name, color = Palette.green900, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics {})
         // مروحة ثلاث أوراق مكان صورة الطاولة
-        androidx.compose.foundation.layout.Box(Modifier.size(130.dp, 120.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            cards.forEachIndexed { i, (r, su) ->
-                val red = su == "H" || su == "D"
-                val sym = when (su) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; "C" -> "♣"; else -> "" }
-                androidx.compose.foundation.layout.Box(
-                    Modifier.graphicsLayer {
-                        rotationZ = (i - 1) * 16f
-                        translationX = (i - 1) * 22.dp.toPx()
-                        translationY = if (i == 1) -6.dp.toPx() else 0f
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1.2f)
-                    }.size(56.dp, 82.dp)
-                        .shadow(4.dp, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                        .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("$r$sym", color = if (su == "X") Color(0xFF6A3FB5) else if (red) Color(0xFFC62828) else Color(0xFF1A1A1A), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                }
+        CardFan(cards, Modifier.size(130.dp, 120.dp).clearAndSetSemantics {})
+    }
+}
+
+/** مروحة ثلاث أوراق (أيقونة ألعاب الورق): نفسها في الواجهة العادية والذهبية، والحجم يتغير بـ scale */
+@Composable
+fun CardFan(cards: List<Pair<String, String>>, modifier: Modifier, scale: Float = 1f) {
+    androidx.compose.foundation.layout.Box(modifier, contentAlignment = Alignment.Center) {
+        cards.forEachIndexed { i, (r, su) ->
+            val red = su == "H" || su == "D"
+            val sym = when (su) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; "C" -> "♣"; else -> "" }
+            androidx.compose.foundation.layout.Box(
+                Modifier.graphicsLayer {
+                    rotationZ = (i - 1) * 16f
+                    translationX = (i - 1) * 22.dp.toPx() * scale
+                    translationY = if (i == 1) -6.dp.toPx() * scale else 0f
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1.2f)
+                }.size(56.dp * scale, 82.dp * scale)
+                    .shadow(4.dp * scale, androidx.compose.foundation.shape.RoundedCornerShape(8.dp * scale))
+                    .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(8.dp * scale)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("$r$sym", color = if (su == "X") Color(0xFF6A3FB5) else if (red) Color(0xFFC62828) else Color(0xFF1A1A1A), fontSize = (20 * scale).sp, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
+
+/** أوراق مروحة كل لعبة ورق (نفسها في قائمة الألعاب العادية والذهبية) */
+val CARD_FANS = mapOf(
+    "tarneeb" to listOf("A" to "S", "K" to "H", "7" to "D"),
+    "trix" to listOf("K" to "H", "Q" to "S", "J" to "D"),
+    "konkan" to listOf("5" to "C", "6" to "C", "★" to "X"),
+    "shayeb" to listOf("Q" to "D", "Q" to "C", "K" to "H"),
+)
 
 @Composable
 fun GameTile(name: String, image: Int, onClick: () -> Unit) {
