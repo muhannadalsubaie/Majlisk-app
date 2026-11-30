@@ -17,7 +17,9 @@ struct CardFace: View {
     let card: Card
     var body: some View {
         let style = Look.face
-        if style > 0 {
+        if style > 0 && card.rank == "JK" {
+            DrawnJoker(style: style).accessibilityHidden(true)
+        } else if style > 0 {
             DrawnFace(card: card, style: style).accessibilityHidden(true)
         } else if let img = CardImages.get(card) {
             Image(uiImage: img).resizable().scaledToFit().accessibilityHidden(true)
@@ -62,6 +64,27 @@ private struct DrawnFace: View {
                 }
             }
             .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}
+
+/// الجوكر (ألعاب الورق الجديدة) بأشكال المشترك المرسومة
+private struct DrawnJoker: View {
+    let style: Int
+    var body: some View {
+        let ink: Color = style == 3 ? Color(red: 0.79, green: 0.65, blue: 1) : Color(red: 0.42, green: 0.25, blue: 0.71)
+        let bg: [Color] = style == 2 ? [Color(red: 1, green: 0.97, blue: 0.88), Color(red: 0.95, green: 0.89, blue: 0.74)]
+            : style == 3 ? [Color(red: 0.12, green: 0.16, blue: 0.21), Color(red: 0.04, green: 0.06, blue: 0.08)] : [.white, .white]
+        GeometryReader { geo in
+            let w = geo.size.width
+            ZStack {
+                LinearGradient(colors: bg, startPoint: .top, endPoint: .bottom)
+                VStack(spacing: 0) {
+                    Text(verbatim: "★").font(.system(size: w * 0.5))
+                    Text(verbatim: "JOKER").font(.system(size: w * 0.17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.5)
+                }
+                .foregroundColor(ink)
+            }
         }
     }
 }

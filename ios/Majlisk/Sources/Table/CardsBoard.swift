@@ -75,16 +75,26 @@ struct CardsFace: View {
     /// المحددة (الكونكان والشايب): خلفية ذهبية فاتحة وعلامة ✓، تبان واضحة بدون قارئ الشاشة
     var selected = false
     var body: some View {
-        Text(verbatim: "\(c.short)\(c.symbol)")
-            .font(.system(size: w * 0.36, weight: .bold))
-            .foregroundColor(c.joker ? Color(red: 0.42, green: 0.25, blue: 0.71) : c.red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
-            .lineLimit(1).minimumScaleFactor(0.6)
+        // نفس أوراق البلوت (والمشترك يختار شكلها ولون حافتها من المظهر)، والجوكر ورقة بنفس الطقم
+        CardFace(card: Card(suit: c.joker ? "" : c.s, rank: c.r))
             .frame(width: w, height: h)
-            .background(selected ? Color(red: 0.96, green: 0.89, blue: 0.63) : dim ? Color(red: 0.81, green: 0.79, blue: 0.73) : .white)
-            .clipShape(RoundedRectangle(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(red: 0.73, green: 0.71, blue: 0.65), lineWidth: 1))
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.edge, lineWidth: Look.pro && Look.shared.cardEdge > 0 ? 2 : 0.5))
+            // غير المسموحة: تغميق خفيف
+            .overlay { if dim { RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.4)) } }
+            // المحددة (الكونكان والشايب): إطار وخلفية ذهبية وعلامة ✓، تبان واضحة بدون قارئ الشاشة
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.96, green: 0.83, blue: 0.35).opacity(0.33))
+                    RoundedRectangle(cornerRadius: 6).stroke(Color(red: 0.83, green: 0.69, blue: 0.22), lineWidth: 2)
+                }
+            }
             .overlay(alignment: .topTrailing) {
-                if selected { Text(verbatim: "✓").font(.system(size: w * 0.28, weight: .bold)).foregroundColor(Color(red: 0.11, green: 0.37, blue: 0.13)).padding(.trailing, 2) }
+                if selected {
+                    Text(verbatim: "✓").font(.system(size: w * 0.3, weight: .bold)).foregroundColor(Color(red: 0.11, green: 0.37, blue: 0.13))
+                        .padding(.horizontal, 2).background(RoundedRectangle(cornerRadius: 4).fill(Color(red: 0.96, green: 0.89, blue: 0.63)))
+                }
             }
             .accessibilityHidden(true)
     }

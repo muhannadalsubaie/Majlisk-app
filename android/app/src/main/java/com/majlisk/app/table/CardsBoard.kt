@@ -1,6 +1,7 @@
 package com.majlisk.app.table
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,21 +64,22 @@ import org.json.JSONArray
 /** ورقة مرسومة: رقمها ونوعها (الأحمر للهاص والديمن)، والجوكر نجمة */
 @Composable
 fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modifier = Modifier, selected: Boolean = false) {
-    Box(
-        modifier.size(w.dp, h.dp)
-            // المحددة (الكونكان والشايب): خلفية ذهبية فاتحة وعلامة ✓، تبان واضحة بدون قارئ الشاشة
-            .background(if (selected) Color(0xFFF6E4A0) else if (dim) Color(0xFFCFCABB) else Color.White, RoundedCornerShape(7.dp))
-            .border(1.dp, Color(0xFFB9B4A6), RoundedCornerShape(7.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "${c.short}${c.symbol}",
-            color = if (c.joker) Color(0xFF6A3FB5) else if (c.red) Color(0xFFC62828) else Color(0xFF1A1A1A),
-            fontSize = (w * 0.36f).sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            modifier = Modifier.clearAndSetSemantics { },
-        )
-        if (selected) Text("✓", color = Color(0xFF1B5E20), fontSize = (w * 0.28f).sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp).clearAndSetSemantics { })
+    // نفس أوراق البلوت (والمشترك يختار شكلها من المظهر)، والجوكر ورقة بنفس الطقم
+    Box(modifier.size(w.dp, h.dp), contentAlignment = Alignment.Center) {
+        // نفس حافة أوراق البلوت (لون الحافة يختاره المشترك)
+        val edge = com.majlisk.app.data.Look.edge
+        val face = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color.White)
+            .border(if (edge == Color(0xFFCFC9B8)) 0.5.dp else 2.dp, edge, RoundedCornerShape(6.dp))
+        if (c.joker) com.majlisk.app.table.JokerFace(face)
+        else com.majlisk.app.table.CardFace(com.majlisk.app.model.Card(c.s, c.r), face)
+        // غير المسموحة: تغميق خفيف
+        if (dim) Box(Modifier.fillMaxSize().background(Color(0x66000000), RoundedCornerShape(7.dp)))
+        // المحددة (الكونكان والشايب): إطار وخلفية ذهبية وعلامة ✓، تبان واضحة بدون قارئ الشاشة
+        if (selected) {
+            Box(Modifier.fillMaxSize().background(Color(0x55F6D35A), RoundedCornerShape(7.dp)).border(2.dp, Color(0xFFD4AF37), RoundedCornerShape(7.dp)))
+            Text("✓", color = Color(0xFF1B5E20), fontSize = (w * 0.3f).sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).background(Color(0xFFF6E4A0), RoundedCornerShape(4.dp)).padding(horizontal = 2.dp).clearAndSetSemantics { })
+        }
     }
 }
 

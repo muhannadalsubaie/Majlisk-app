@@ -30,8 +30,10 @@ import com.majlisk.app.model.Card
 object CardImages {
     private val cache = HashMap<String, ImageBitmap?>()
 
-    fun get(card: Card): ImageBitmap? = cache.getOrPut(card.asset) {
-        runCatching { MajliskApp.instance.assets.open(card.asset).use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+    fun get(card: Card): ImageBitmap? = load(card.asset)
+
+    fun load(asset: String): ImageBitmap? = cache.getOrPut(asset) {
+        runCatching { MajliskApp.instance.assets.open(asset).use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
     }
 }
 
@@ -72,6 +74,29 @@ fun CardFace(card: Card, modifier: Modifier = Modifier) {
                 Text(symbol(card.suit), color = ink, fontSize = (w * 0.22f).sp, lineHeight = (w * 0.24f).sp)
             }
             Text(symbol(card.suit), color = ink, fontSize = (w * 0.52f).sp, modifier = Modifier.align(Alignment.Center).padding(top = (w * 0.18f).dp))
+        }
+    }
+}
+
+/** الجوكر (ألعاب الورق الجديدة): صورة بنفس طقم الأوراق، أو بأشكال المشترك المرسومة */
+@Composable
+fun JokerFace(modifier: Modifier = Modifier) {
+    val style = com.majlisk.app.data.Look.face
+    if (style == 0) {
+        val bmp = CardImages.load("cards/JK.webp") ?: return
+        Image(bmp, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
+        return
+    }
+    val (bg, ink) = when (style) {
+        2 -> Brush.verticalGradient(listOf(Color(0xFFFFF8E1), Color(0xFFF1E3BC))) to Color(0xFF6A3FB5)
+        3 -> Brush.verticalGradient(listOf(Color(0xFF1F2A35), Color(0xFF0B0F14))) to Color(0xFFC9A7FF)
+        else -> Brush.verticalGradient(listOf(Color.White, Color.White)) to Color(0xFF6A3FB5)
+    }
+    BoxWithConstraints(modifier.background(bg), contentAlignment = Alignment.Center) {
+        val w = maxWidth.value
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("★", color = ink, fontSize = (w * 0.5f).sp, lineHeight = (w * 0.52f).sp)
+            Text("JOKER", color = ink, fontSize = (w * 0.17f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }
