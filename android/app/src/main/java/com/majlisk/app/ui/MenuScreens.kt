@@ -73,10 +73,11 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             }
             CoinsBadge(profile)
         }
-        // شعار التطبيق في المنتصف، والقائمة في أسفل الشاشة
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Logo(180) }
-        // الباقة الاحترافية: زر ذهبي بارز (للمشترك: «باقتك الاحترافية»)
-        if (profile?.proAccess == true || profile?.isPro == true) GoldButton(if (profile?.isPro == true) "👑 باقتك الاحترافية" else "👑 الباقة الاحترافية", { navigate(Route.Pro) })
+        // شعار التطبيق في المنتصف، والقائمة في أسفل الشاشة.
+        // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» (للمشترك: «باقتك الاحترافية»)، والضغط يفتح المزايا
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            if (profile?.proAccess == true || profile?.isPro == true) CrownLogo(profile?.isPro == true) { navigate(Route.Pro) } else Logo(180)
+        }
         PrimaryButton("إنشاء طاولة", { navigate(Route.CreateTable) })
         PrimaryButton("انضمام إلى طاولة", { navigate(Route.JoinTable) })
         SecondaryButton("الأصدقاء", { navigate(Route.Friends) }, fill = true)
@@ -314,5 +315,50 @@ fun GameTile(name: String, image: Int, onClick: () -> Unit) {
         // النص مخفي عن قارئ الشاشة حتى لا يُقرأ الاسم مرتين
         Text(name, color = Palette.green900, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics {})
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image), contentDescription = null, modifier = Modifier.height(128.dp))
+    }
+}
+
+/** الشعار بتاج ذهبي فوقه وتحته «اشترك الآن»: يفتح الباقة الاحترافية */
+@Composable
+private fun CrownLogo(isPro: Boolean, onClick: () -> Unit) {
+    val label = if (isPro) "باقتك الاحترافية" else "اشترك الآن"
+    Column(
+        Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(if (isPro) label else "$label، الباقة الاحترافية") },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.padding(top = 44.dp)) { Logo(160) }
+            Crown(Modifier.size(104.dp, 64.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(label, color = Palette.gold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+/** تاج ذهبي مرسوم: خمس رؤوس عليها جواهر، وشريط بجوهرة حمراء في النص */
+@Composable
+private fun Crown(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width; val h = size.height
+        val gold = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFEBA8), Color(0xFFE2B93B), Color(0xFF9C7A1E)))
+        val edge = Color(0xFF5A4410)
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.08f, h * 0.74f); lineTo(w * 0.03f, h * 0.22f); lineTo(w * 0.28f, h * 0.50f)
+            lineTo(w * 0.5f, h * 0.08f); lineTo(w * 0.72f, h * 0.50f); lineTo(w * 0.97f, h * 0.22f); lineTo(w * 0.92f, h * 0.74f); close()
+        }
+        drawPath(body, gold)
+        drawPath(body, edge, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
+        val band = androidx.compose.ui.geometry.Rect(w * 0.07f, h * 0.72f, w * 0.93f, h * 0.97f)
+        drawRoundRect(gold, band.topLeft, band.size, androidx.compose.ui.geometry.CornerRadius(h * 0.06f))
+        drawRoundRect(edge, band.topLeft, band.size, androidx.compose.ui.geometry.CornerRadius(h * 0.06f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
+        val tip = w * 0.055f
+        listOf(0.03f to 0.22f, 0.5f to 0.08f, 0.97f to 0.22f).forEach { (x, y) ->
+            drawCircle(Color(0xFFFFF4CC), tip, androidx.compose.ui.geometry.Offset(w * x, h * y))
+            drawCircle(edge, tip, androidx.compose.ui.geometry.Offset(w * x, h * y), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f))
+        }
+        drawCircle(Color(0xFFC0182B), h * 0.08f, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.845f))
+        drawCircle(Color(0xFF1E6FC0), h * 0.055f, androidx.compose.ui.geometry.Offset(w * 0.27f, h * 0.845f))
+        drawCircle(Color(0xFF1E6FC0), h * 0.055f, androidx.compose.ui.geometry.Offset(w * 0.73f, h * 0.845f))
     }
 }

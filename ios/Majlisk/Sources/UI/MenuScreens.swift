@@ -32,11 +32,13 @@ struct MainMenuScreen: View {
                 CoinsBadge(profile: profile)
             }
             // شعار التطبيق في المنتصف، والقائمة في أسفل الشاشة
-            HStack { Spacer(); Logo(size: 180); Spacer() }.frame(maxHeight: .infinity)
-            // الباقة الاحترافية: زر ذهبي بارز (للمشترك: «باقتك الاحترافية»)
-            if profile?.proAccess == true || profile?.isPro == true {
-                GoldButton(title: profile?.isPro == true ? "👑 باقتك الاحترافية" : "👑 الباقة الاحترافية") { navigate(.pro) }
-            }
+            // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» (للمشترك: «باقتك الاحترافية»)، والضغط يفتح المزايا
+            HStack {
+                Spacer()
+                if profile?.proAccess == true || profile?.isPro == true { CrownLogo(isPro: profile?.isPro == true) { navigate(.pro) } }
+                else { Logo(size: 180) }
+                Spacer()
+            }.frame(maxHeight: .infinity)
             MButton("إنشاء طاولة", .primary) { navigate(.createTable) }
             MButton("انضمام إلى طاولة", .primary) { navigate(.joinTable) }
             MButton("الأصدقاء") { navigate(.friends) }
@@ -270,5 +272,60 @@ struct GameTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText(name))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// الشعار بتاج ذهبي فوقه وتحته «اشترك الآن»: يفتح الباقة الاحترافية
+private struct CrownLogo: View {
+    let isPro: Bool
+    let open: () -> Void
+    var body: some View {
+        let label = isPro ? "باقتك الاحترافية" : "اشترك الآن"
+        Button(action: open) {
+            VStack(spacing: 10) {
+                ZStack(alignment: .top) {
+                    Logo(size: 160).padding(.top, 44)
+                    Crown().frame(width: 104, height: 64)
+                }
+                Text(trSpoken(label)).font(.system(size: 22, weight: .heavy)).foregroundColor(Palette.gold)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(isPro ? label : "\(label)، الباقة الاحترافية"))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// تاج ذهبي مرسوم: خمس رؤوس عليها جواهر، وشريط بجوهرة حمراء في النص
+private struct Crown: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            let gold = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [Color(red: 1, green: 0.92, blue: 0.66), Color(red: 0.89, green: 0.73, blue: 0.23), Color(red: 0.61, green: 0.48, blue: 0.12)]),
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: h))
+            let edge = Color(red: 0.35, green: 0.27, blue: 0.06)
+            var body = Path()
+            body.move(to: CGPoint(x: w * 0.08, y: h * 0.74))
+            for (x, y) in [(0.03, 0.22), (0.28, 0.50), (0.5, 0.08), (0.72, 0.50), (0.97, 0.22), (0.92, 0.74)] { body.addLine(to: CGPoint(x: w * x, y: h * y)) }
+            body.closeSubpath()
+            ctx.fill(body, with: gold)
+            ctx.stroke(body, with: .color(edge), lineWidth: 1)
+            let band = Path(roundedRect: CGRect(x: w * 0.07, y: h * 0.72, width: w * 0.86, height: h * 0.25), cornerRadius: h * 0.06)
+            ctx.fill(band, with: gold)
+            ctx.stroke(band, with: .color(edge), lineWidth: 1)
+            let g = ctx
+            func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: Color, ring: Bool = false) {
+                let p = Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+                g.fill(p, with: .color(c))
+                if ring { g.stroke(p, with: .color(edge), lineWidth: 0.8) }
+            }
+            for (x, y) in [(0.03, 0.22), (0.5, 0.08), (0.97, 0.22)] { dot(w * x, h * y, w * 0.055, Color(red: 1, green: 0.96, blue: 0.8), ring: true) }
+            dot(w * 0.5, h * 0.845, h * 0.08, Color(red: 0.75, green: 0.09, blue: 0.17))
+            dot(w * 0.27, h * 0.845, h * 0.055, Color(red: 0.12, green: 0.44, blue: 0.75))
+            dot(w * 0.73, h * 0.845, h * 0.055, Color(red: 0.12, green: 0.44, blue: 0.75))
+        }
+        .accessibilityHidden(true)
     }
 }
