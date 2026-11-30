@@ -46,16 +46,26 @@ private sealed interface Page {
     data class Replace(val seat: Int) : Page
     data class Member(val uid: String) : Page
     data class Confirm(val ban: Boolean, val uid: String) : Page
+    data class Report(val uid: String) : Page
 }
+
+/** الضغط على اسم لاعب في الطاولة: تنفتح خياراته (صداقة، إبلاغ، وللمالك الطرد والكتم) */
+object PlayerMenu { val open = androidx.compose.runtime.mutableStateOf<String?>(null) }
+
+/** أسباب البلاغ (نفس ترتيب الخادم shared/report.ts). الثالث من الآخر للبلوت بس */
+private val REPORT_REASONS = listOf(
+    "qadhf" to "قذف", "insult" to "شتم وسب", "obscene" to "كلام بذيء", "sabotage" to "تخريب اللعب",
+    "falseQaid" to "قيد خطأ متعمد", "cheat" to "غش أو تواطؤ", "other" to "سبب آخر",
+)
 
 /** صفحة تنفتح عليها القائمة مباشرة (من إجراءات قارئ الشاشة على زر القائمة) */
 enum class TableMenuStart { Main, Players, Invite, Friends }
 
 /** قائمة الطاولة: اللاعبون، دعوة صديق، مشاهدة إعلان، المحادثة الصوتية، الإعدادات، مغادرة */
 @Composable
-fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> Unit, onClose: () -> Unit, start: TableMenuStart = TableMenuStart.Main, onTimer: (() -> Unit)? = null) {
+fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> Unit, onClose: () -> Unit, start: TableMenuStart = TableMenuStart.Main, onTimer: (() -> Unit)? = null, member: String? = null) {
     var page by remember {
-        mutableStateOf<Page>(when (start) {
+        mutableStateOf<Page>(if (member != null) Page.Member(member) else when (start) {
             TableMenuStart.Main -> Page.Main
             TableMenuStart.Players -> Page.Players
             TableMenuStart.Invite -> Page.Invite
@@ -227,6 +237,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                         }
                         if (seat >= 0) SecondaryButton("استبداله بمشاهد", { page = Page.Replace(seat) }, fill = true)
                     }
+                    // البلاغ: يوصل للدعم مع سجل الطاولة القريب
+                    SecondaryButton("🚩 إبلاغ عن اللاعب", { page = Page.Report(u) }, fill = true, description = "إبلاغ عن $name")
                 }
                 SecondaryButton("رجوع", { page = Page.Players }, fill = true)
             }
@@ -240,6 +252,25 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                         if (v.playing && p.uid in v.seatUids) " يحل روبوت مكانه في اللعب." else "",
                 )
                 DangerButton(if (p.ban) "حظر" else "طرد", { conn.send(if (p.ban) "ban" else "kick", "uid" to p.uid); page = Page.Players })
+                SecondaryButton("إلغاء", { page = Page.Member(p.uid) }, fill = true)
+            }
+        }
+        is Page.Report -> {
+            val name = nameOf(p.uid) ?: "اللاعب"
+            var reason by remember(p.uid) { mutableStateOf<String?>(null) }
+            var note by remember(p.uid) { mutableStateOf("") }
+            MajliskDialog("إبلاغ عن $name", { page = Page.Member(p.uid) }) {
+                Body("اختر السبب. يوصل البلاغ للدعم ومعه سجل آخر ربع ساعة في الطاولة (الدردشة والحركات).")
+                REPORT_REASONS.filter { it.first != "falseQaid" || v.kind == "baloot" }.forEach { (id, label) ->
+                    if (reason == id) PrimaryButton("✓ $label", { }, description = "$label، محدد")
+                    else SecondaryButton(label, { reason = id }, fill = true)
+                }
+                androidx.compose.material3.OutlinedTextField(
+                    value = note, onValueChange = { note = it.take(300) }, label = { Text("ملاحظة (اختياري)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Palette.text, unfocusedTextColor = Palette.text, focusedBorderColor = Palette.gold, unfocusedBorderColor = Palette.green700, focusedLabelColor = Palette.goldSoft, unfocusedLabelColor = Palette.textDim),
+                )
+                PrimaryButton("إرسال البلاغ", { conn.send("report", "uid" to p.uid, "reason" to reason, "note" to note.trim()); onClose() }, enabled = reason != null)
                 SecondaryButton("إلغاء", { page = Page.Member(p.uid) }, fill = true)
             }
         }

@@ -191,6 +191,8 @@ struct TableScreen: View {
             Button(tr("تجاهل"), role: .cancel) { conn.send(["type": "joinAnswer", "uid": r.uid, "answer": "ignore", "accept": false]) }
             Button(tr("رفض"), role: .destructive) { conn.send(["type": "joinAnswer", "uid": r.uid, "answer": "reject", "accept": false]) }
         }
+        // الضغط على اسم لاعب: القائمة تنفتح على خياراته
+        .onReceive(PlayerMenu.shared.$open) { u in if let u { menuSheet = .member(u); PlayerMenu.shared.open = nil } }
         .sheet(item: $menuSheet) { start in
             TableMenu(v: conn.view ?? v, uid: uid, conn: conn, onLeave: { menuSheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { confirmLeave = true } }, onClose: { menuSheet = nil }, start: start,
                       // المالك المشترك في الباقة الاحترافية: إعداد المؤقت والمباراة شغالة (داخل القائمة)
@@ -792,17 +794,24 @@ private struct PlayerPeopleActions: ViewModifier {
         let owner = conn != nil && v.ownerUid == me
         let blocked = v.voiceBlocked.contains(target)
         if human && owner {
-            friend(content, s?.username ?? "")
+            friend(options(content, target), s?.username ?? "")
                 .accessibilityAction(named: Text(trSpoken(blocked ? "إلغاء كتم صوته" : "كتم صوته"))) { conn?.send("voiceBlock", ["uid": target, "blocked": !blocked]) }
                 .accessibilityAction(named: Text(trSpoken("طرد"))) { conn?.send("kick", ["uid": target]) }
         } else if human {
-            friend(content, s?.username ?? "")
+            friend(options(content, target), s?.username ?? "")
         } else {
             content
         }
     }
 
-    private func friend(_ content: Content, _ name: String) -> some View {
+    /// الضغط على اسمه: خياراته (صداقة، إبلاغ…)، ونفسها كإجراء لقارئ الشاشة
+    private func options(_ content: Content, _ target: String) -> some View {
+        content.contentShape(Rectangle())
+            .onTapGesture { PlayerMenu.shared.open = target }
+            .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { PlayerMenu.shared.open = target }
+    }
+
+    private func friend(_ content: some View, _ name: String) -> some View {
         content.accessibilityAction(named: Text(trSpoken("إضافة صديق"))) {
             Task {
                 do { let f = try await Social.requestFriend(name); Announcer.announceNow(f ? "صرتوا أصدقاء" : "انرسل طلب الصداقة") }

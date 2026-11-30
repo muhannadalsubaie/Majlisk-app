@@ -142,6 +142,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
     /** الصفحة اللي تنفتح عليها القائمة (من إجراءات قارئ الشاشة على زر القائمة) */
     var menuStart by remember { mutableStateOf(TableMenuStart.Main) }
+    /** الضغط على اسم لاعب: القائمة تنفتح على خياراته (صداقة، إبلاغ…) */
+    var menuMember by remember { mutableStateOf<String?>(null) }
+    val tappedPlayer by PlayerMenu.open
+    LaunchedEffect(tappedPlayer) { tappedPlayer?.let { menuMember = it; menuOpen = true; PlayerMenu.open.value = null } }
     var historyOpen by remember { mutableStateOf(false) }
     var timerOpen by remember { mutableStateOf(false) }
     var dominoLogOpen by remember { mutableStateOf(false) }
@@ -282,8 +286,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     }
     // المالك المشترك في الباقة الاحترافية: إعداد المؤقت والمباراة شغالة (داخل القائمة)
     val canTimer = v.ownerUid == uid && v.playing && v.allPro && com.majlisk.app.data.Session.profile.collectAsState().value?.isPro == true
-    if (menuOpen && !confirmLeave) TableMenu(v, uid, conn, onLeave = { confirmLeave = true }, onClose = { menuOpen = false }, start = menuStart,
-        onTimer = if (canTimer) ({ menuOpen = false; timerOpen = true }) else null)
+    if (menuOpen && !confirmLeave) TableMenu(v, uid, conn, onLeave = { confirmLeave = true }, onClose = { menuOpen = false; menuMember = null }, start = menuStart,
+        onTimer = if (canTimer) ({ menuOpen = false; timerOpen = true }) else null, member = menuMember)
     if (confirmLeave) {
         ConfirmDialog(
             "مغادرة الطاولة",
@@ -645,6 +649,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
                 }
                 true
             })
+            add(com.majlisk.app.i18n.A11yAction("إبلاغ عن اللاعب") { PlayerMenu.open.value = target; true })
             if (conn != null && v.ownerUid == me) {
                 val blocked = target in v.voiceBlocked
                 add(com.majlisk.app.i18n.A11yAction(if (blocked) "إلغاء كتم صوته" else "كتم صوته") { conn.send("voiceBlock", "uid" to target, "blocked" to !blocked); true })
@@ -667,6 +672,8 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         Column(
             Modifier
                 .then(if (playerActions.isNotEmpty()) Modifier.semantics(mergeDescendants = true) { customActions = playerActions } else Modifier)
+                // الضغط على اسم لاعب حقيقي (غيرك): تنفتح خياراته (صداقة، إبلاغ، وللمالك الطرد والكتم)
+                .then(if (s != null && s.isBot != true && target != null && target != me) Modifier.clickable(onClickLabel = com.majlisk.app.i18n.tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
                 .border(1.dp, Color.Transparent, RoundedCornerShape(14.dp))
                 .background(Color.Transparent, RoundedCornerShape(14.dp))
                 .padding(horizontal = if (wide) 8.dp else 2.dp, vertical = 6.dp),

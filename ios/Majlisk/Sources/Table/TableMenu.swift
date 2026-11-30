@@ -2,11 +2,23 @@ import SwiftUI
 
 private enum Page: Equatable {
     case main, players, invite, friends, settings, stop, changeGame, password, viewers
-    case replace(Int), member(String), confirm(ban: Bool, uid: String)
+    case replace(Int), member(String), confirm(ban: Bool, uid: String), report(String)
 }
 
-/// صفحة تنفتح عليها القائمة مباشرة (من إجراءات قارئ الشاشة على زر القائمة)
-enum TableMenuStart: Identifiable { case main, players, invite, friends; var id: Self { self } }
+/// صفحة تنفتح عليها القائمة مباشرة (من إجراءات قارئ الشاشة على زر القائمة، أو الضغط على اسم لاعب)
+enum TableMenuStart: Identifiable, Hashable { case main, players, invite, friends, member(String); var id: Self { self } }
+
+/// الضغط على اسم لاعب في الطاولة: تنفتح خياراته (صداقة، إبلاغ، وللمالك الطرد والكتم)
+final class PlayerMenu: ObservableObject {
+    static let shared = PlayerMenu()
+    @Published var open: String?
+}
+
+/// أسباب البلاغ (نفس ترتيب الخادم shared/report.ts). «قيد خطأ» للبلوت بس
+private let REPORT_REASONS: [(String, String)] = [
+    ("qadhf", "قذف"), ("insult", "شتم وسب"), ("obscene", "كلام بذيء"), ("sabotage", "تخريب اللعب"),
+    ("falseQaid", "قيد خطأ متعمد"), ("cheat", "غش أو تواطؤ"), ("other", "سبب آخر"),
+]
 
 /// قائمة الطاولة: اللاعبون، دعوة صديق، مشاهدة إعلان، المحادثة الصوتية، الإعدادات، مغادرة
 struct TableMenu: View {
@@ -25,6 +37,8 @@ struct TableMenu: View {
     @State private var sureDelete = false
     @State private var picked: Set<String> = []
     @State private var friendState: [String: String] = [:]
+    @State private var reportReason: String?
+    @State private var reportNote = ""
 
     private var view: TableView { conn.view ?? v }
     private var isOwner: Bool { view.ownerUid == uid }
@@ -53,6 +67,7 @@ struct TableMenu: View {
             case .players: page = .players
             case .invite: page = .invite
             case .friends: page = .friends
+            case .member(let u): page = .member(u)
             }
         }
     }
@@ -195,6 +210,8 @@ struct TableMenu: View {
                         }
                         if seat >= 0 { MButton("استبداله بمشاهد") { page = .replace(seat) } }
                     }
+                    // البلاغ: يوصل للدعم مع سجل الطاولة القريب
+                    MButton("🚩 إبلاغ عن اللاعب", label: "إبلاغ عن \(name)") { reportReason = nil; reportNote = ""; page = .report(u) }
                 }
                 MButton("رجوع") { page = .players }
             }
@@ -211,6 +228,21 @@ struct TableMenu: View {
                     : "سيخرج من الطاولة. يستطيع دخول أي طاولة أخرى فوراً، والعودة لهذه الطاولة بعد ساعة، أو قبلها لو أرسلت له دعوة.")
                     + (view.playing && view.seatUids.contains(u) ? " يحل روبوت مكانه في اللعب." : ""))
                 MButton(ban ? "حظر" : "طرد", .danger) { conn.send(ban ? "ban" : "kick", ["uid": u]); page = .players }
+                MButton("إلغاء") { page = .member(u) }
+            }
+        case .report(let u):
+            let name = nameOf(u) ?? "اللاعب"
+            Sheet(title: "إبلاغ عن \(name)") {
+                BodyText("اختر السبب. يوصل البلاغ للدعم ومعه سجل آخر ربع ساعة في الطاولة (الدردشة والحركات).")
+                ForEach(REPORT_REASONS.filter { $0.0 != "falseQaid" || view.kind == "baloot" }, id: \.0) { r in
+                    if reportReason == r.0 { MButton("✓ \(r.1)", .primary, label: "\(r.1)، محدد") {} }
+                    else { MButton(r.1) { reportReason = r.0 } }
+                }
+                Field(label: "ملاحظة (اختياري)", text: $reportNote)
+                MButton("إرسال البلاغ", .primary, enabled: reportReason != nil) {
+                    conn.send("report", ["uid": u, "reason": reportReason ?? "other", "note": String(reportNote.trimmingCharacters(in: .whitespaces).prefix(300))])
+                    onClose()
+                }
                 MButton("إلغاء") { page = .member(u) }
             }
         case .replace(let seat):

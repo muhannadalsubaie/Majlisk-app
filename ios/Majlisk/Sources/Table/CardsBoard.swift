@@ -106,6 +106,8 @@ private struct CardsSeatTag: View {
     let s: CardsView.Seat
     var body: some View {
         let me = s.seat == v.mySeat
+        let target = v.seatUid(s.seat)
+        let human = !me && !target.isEmpty && !target.hasPrefix("bot-") && v.seat(s.seat)?.isBot != true
         VStack(spacing: 1) {
             TurnAvatar(v: v, seat: s.seat, turn: s.turn, uid: v.seatUid(s.seat), name: s.name, size: 44)
             Text(trSpoken(me ? "أنت" : s.name)).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
@@ -113,6 +115,10 @@ private struct CardsSeatTag: View {
             Text(trSpoken(s.note.isEmpty ? " " : s.note)).font(.system(size: 11)).foregroundColor(Palette.goldSoft).lineLimit(1)
         }
         .frame(width: 76)
+        // الضغط على اسم اللاعب: خياراته (صداقة، إبلاغ…)
+        .contentShape(Rectangle())
+        .onTapGesture { if human { PlayerMenu.shared.open = target } }
+        .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { if human { PlayerMenu.shared.open = target } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText("\(me ? "أنت" : s.name)، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.note.isEmpty ? "" : "، \(s.note)")\(s.turn ? "، عليه الدور" : "")"))
     }

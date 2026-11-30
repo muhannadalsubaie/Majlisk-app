@@ -87,8 +87,13 @@ fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modif
 @Composable
 private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
     val me = s.seat == v.mySeat
+    val target = v.seatUids.getOrNull(s.seat)
+    val human = !me && target != null && !target.startsWith("bot-") && v.seats.getOrNull(s.seat)?.isBot != true
     Column(
-        Modifier.width(76.dp).semantics(mergeDescendants = true) {
+        Modifier.width(76.dp)
+            // الضغط على اسم اللاعب: خياراته (صداقة، إبلاغ…)
+            .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
+            .semantics(mergeDescendants = true) {
             contentDescription = tr("${if (me) "أنت" else s.name}، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (s.turn) "، عليه الدور" else ""}")
         },
         horizontalAlignment = Alignment.CenterHorizontally,
