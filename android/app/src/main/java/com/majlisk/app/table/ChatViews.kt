@@ -28,6 +28,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -111,7 +112,7 @@ fun ChatDialog(conn: TableConnection, onClose: () -> Unit) {
                         Modifier.widthIn(max = 300.dp)
                             .background(if (m.mine) androidx.compose.ui.graphics.Color(0xFF3B5E2E) else Palette.green700, RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp, vertical = 6.dp)
-                            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("${if (m.mine) "أنت" else m.name}: ${m.text}") },
+                            .then(chatPersonTap(m) { onClose() }),
                     ) {
                         Text(if (m.mine) "أنت" else m.name, color = Palette.goldSoft, fontSize = 12.sp)
                         Text(m.text, color = Palette.text, fontSize = 15.sp)
@@ -164,7 +165,7 @@ fun ChatBar(conn: TableConnection, mic: @Composable () -> Unit) {
             ) {
                 items(messages.size) { i ->
                     val m = messages[i]
-                    Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("${if (m.mine) "أنت" else m.name}: ${m.text}") }) {
+                    Row(Modifier.fillMaxWidth().then(chatPersonTap(m))) {
                         Text("${if (m.mine) "أنت" else m.name}: ", color = Palette.goldSoft, fontSize = 13.sp)
                         Text(m.text, color = Palette.text, fontSize = 13.sp)
                     }
@@ -197,6 +198,22 @@ fun ChatBar(conn: TableConnection, mic: @Composable () -> Unit) {
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             )
             mic()
+        }
+    }
+}
+
+/**
+ * رسالة في الدردشة: قارئ الشاشة يقرأ «الاسم: النص»، والضغط على رسالة لاعب ثاني يفتح خياراته (صداقة، إبلاغ…).
+ * before: يقفل نافذة الدردشة قبل ما تنفتح الخيارات
+ */
+private fun chatPersonTap(m: com.majlisk.app.data.ChatMessage, before: () -> Unit = {}): Modifier {
+    val person = !m.mine && m.uid.isNotEmpty() && m.uid != "system" && !m.uid.startsWith("bot-")
+    val open = { before(); PlayerMenu.open.value = m.uid }
+    return (if (person) Modifier.clickable { open() } else Modifier).clearAndSetSemantics {
+        contentDescription = com.majlisk.app.i18n.tr("${if (m.mine) "أنت" else m.name}: ${m.text}")
+        if (person) {
+            onClick(com.majlisk.app.i18n.tr("خيارات ${m.name}")) { open(); true }
+            customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction(com.majlisk.app.i18n.tr("إبلاغ عن ${m.name}")) { open(); true })
         }
     }
 }

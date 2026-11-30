@@ -70,6 +70,8 @@ struct ChatSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(spokenText("\(m.mine ? "أنت" : m.name): \(m.text)"))
+                    // الضغط على رسالة لاعب ثاني: تنقفل الدردشة وتنفتح خياراته (صداقة، إبلاغ…)
+                    .modifier(ChatPersonTap(m: m, before: close))
                     if !m.mine { Spacer(minLength: 40) }
                 }
             }
@@ -120,6 +122,7 @@ struct ChatBar<Mic: View>: View {
                                 (Text(trSpoken("\(m.mine ? "أنت" : m.name): ")).foregroundColor(Palette.goldSoft) + Text(trSpoken(m.text)).foregroundColor(Palette.text))
                                     .font(.system(size: 13))
                                     .frame(maxWidth: .infinity, alignment: .leading)
+                                    .modifier(ChatPersonTap(m: m))
                                     .id(m.id)
                             }
                         }
@@ -162,5 +165,26 @@ struct ChatBar<Mic: View>: View {
         // الرسائل ظاهرة دائماً: ما فيه «غير مقروءة»
         .onAppear { conn.chatOpen = true }
         .onDisappear { conn.chatOpen = false }
+    }
+}
+
+/// رسالة لاعب ثاني في الدردشة: الضغط عليها يفتح خياراته (صداقة، إبلاغ…)، ونفسها إجراء لقارئ الشاشة
+struct ChatPersonTap: ViewModifier {
+    let m: ChatMessage
+    var before: () -> Void = {}
+    private var person: Bool { !m.mine && !m.uid.isEmpty && m.uid != "system" && !m.uid.hasPrefix("bot-") }
+    private func open() {
+        before()
+        let u = m.uid
+        // بعد ما تنقفل نافذة الدردشة (نافذة فوق نافذة ما تنفتح)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { PlayerMenu.shared.open = u }
+    }
+    func body(content: Content) -> some View {
+        if person {
+            content.contentShape(Rectangle()).onTapGesture { open() }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { open() }
+                .accessibilityAction(named: Text(trSpoken("إبلاغ عن \(m.name)"))) { open() }
+        } else { content }
     }
 }
