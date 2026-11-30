@@ -201,6 +201,8 @@ struct TableView {
     let optTeams: Bool, optComplex: Bool, optTarget: Int
     /// اسم مالك الطاولة
     let ownerName: String
+    /// اسم الطاولة (للمشترك)
+    var tableName = ""
     /// خيارات مباراة البلوت (الباقة الاحترافية): إعلان المشاريع يدوي، والقيد والقطع
     var manualProjects = false
     var qaid = false
@@ -250,6 +252,7 @@ struct TableView {
         let opts = o.obj("options") ?? [:]
         optTeams = opts.bool("teams"); optComplex = opts.bool("complex"); optTarget = opts.int("target", 100)
         ownerName = o.str("ownerName")
+        tableName = o.str("title")
         manualProjects = o.bool("manualProjects")
         qaid = o.bool("qaid")
         sawaOn = (o["sawaOn"] as? Bool) ?? true

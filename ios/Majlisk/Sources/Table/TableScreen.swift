@@ -113,7 +113,7 @@ struct TableScreen: View {
                 else { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
                 // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
                 // سطرين بالكثير ويصغر الخط لو طال (كان ينكسر خمسة أسطر جنب الأزرار ويدف الطاولة والأوراق لتحت)
-                Text(trSpoken("طاولة \(v.title)\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
+                Text(trSpoken("\(v.tableName.isEmpty ? "" : "\(v.tableName) · ")طاولة \(v.title)\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
                     .font(.system(size: 13)).lineLimit(2).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }

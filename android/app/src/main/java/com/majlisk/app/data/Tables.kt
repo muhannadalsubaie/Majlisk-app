@@ -53,7 +53,11 @@ data class TableRow(
     val score: String = "",
     /** طاولة ثابتة بكلمة مرور (الباقة الاحترافية) */
     val locked: Boolean = false,
+    /** اسم الطاولة (للمشترك)، فاضي = بدون اسم */
+    val title: String = "",
 ) {
+    /** اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان» */
+    val label: String get() = title.ifBlank { "طاولة $ownerName" }
     /** قائمة الموجودين مقروءة: اللاعبين ثم المشاهدين */
     val membersText: String get() {
         if (members.isEmpty()) return "القائمة غير متوفرة الحين"
@@ -87,13 +91,14 @@ object Tables {
         "password-required" to "هذه الطاولة بكلمة مرور",
         "bad-password" to "كلمة المرور من 4 إلى 20 حرف",
         "pro-only" to "هذي الميزة للمشتركين في الباقة الاحترافية",
+        "bad-title" to "اسم الطاولة من حرفين إلى ٢٤ حرف: حروف وأرقام ومسافات",
     )
 
     fun error(e: Throwable, fallback: String) = ERRORS[(e as? ApiError)?.code] ?: fallback
 
     /** password = طاولة ثابتة بكلمة مرور (الباقة الاحترافية) */
-    suspend fun create(isPrivate: Boolean, kind: String, variant: String, password: String? = null): String =
-        Api.post("/tables", jsonOf("isPrivate" to isPrivate, "kind" to kind, "variant" to variant, "password" to password)).getString("id")
+    suspend fun create(isPrivate: Boolean, kind: String, variant: String, password: String? = null, title: String? = null): String =
+        Api.post("/tables", jsonOf("isPrivate" to isPrivate, "kind" to kind, "variant" to variant, "password" to password, "title" to title)).getString("id")
 
     suspend fun join(id: String, password: String? = null) { Api.post("/tables/$id/join", jsonOf("password" to password)) }
     /** طلب انضمام لطاولة خاصة (يوصل للمالك تنبيه)، وحالته: pending / accepted / ignored */
@@ -118,6 +123,7 @@ object Tables {
         }.getOrDefault(emptyList()),
         score = (g("score") as? String).orEmpty(),
         locked = g("locked") == true,
+        title = (g("title") as? String).orEmpty(),
     )
 
     /**

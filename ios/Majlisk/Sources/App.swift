@@ -124,7 +124,7 @@ struct DemoTable: View {
             Screen(fill: true) {
                 HStack(spacing: 8) {
                     SmallButton("القائمة") {}
-                    Text(trSpoken("طاولة \(v.title)\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(trSpoken("\(v.tableName.isEmpty ? "" : "\(v.tableName) · ")طاولة \(v.title)\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 if let d = v.domino { DominoBoard(v: v, d: d, conn: conn, isOwner: true) {} }
                 else if let j = v.jackaroo {

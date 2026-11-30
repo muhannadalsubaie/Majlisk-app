@@ -307,6 +307,10 @@ struct TableRow: Identifiable {
     var score: String = ""
     /// طاولة ثابتة بكلمة مرور (الباقة الاحترافية)
     var locked = false
+    /// اسم الطاولة (للمشترك)، فاضي = بدون اسم
+    var tableName = ""
+    /// اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان»
+    var label: String { tableName.isEmpty ? "طاولة \(ownerName)" : tableName }
 
     /// قائمة الموجودين مقروءة: اللاعبين ثم المشاهدين
     var membersText: String {
@@ -341,13 +345,15 @@ enum Tables {
         "password-required": "هذه الطاولة بكلمة مرور",
         "bad-password": "كلمة المرور من 4 إلى 20 حرف",
         "pro-only": "هذي الميزة للمشتركين في الباقة الاحترافية",
+        "bad-title": "اسم الطاولة من حرفين إلى ٢٤ حرف: حروف وأرقام ومسافات",
     ]
     static func error(_ e: Error, _ fallback: String) -> String { errors[(e as? ApiError)?.code ?? ""] ?? fallback }
 
     /// password = طاولة ثابتة بكلمة مرور (الباقة الاحترافية)
-    static func create(isPrivate: Bool, kind: String, variant: String, password: String? = nil) async throws -> String {
+    static func create(isPrivate: Bool, kind: String, variant: String, password: String? = nil, title: String? = nil) async throws -> String {
         var b: JSON = ["isPrivate": isPrivate, "kind": kind, "variant": variant]
         if let password { b["password"] = password }
+        if let title { b["title"] = title }
         return try await Api.post("/tables", b).str("id")
     }
     static func join(_ id: String, password: String? = nil) async throws {
@@ -373,7 +379,8 @@ enum Tables {
                 .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? [])
                 .map { (name: $0["name"] as? String ?? "", role: $0["role"] as? String ?? "") },
             score: x["score"] as? String ?? "",
-            locked: x["locked"] as? Bool == true
+            locked: x["locked"] as? Bool == true,
+            tableName: x["title"] as? String ?? ""
         )
     }
 

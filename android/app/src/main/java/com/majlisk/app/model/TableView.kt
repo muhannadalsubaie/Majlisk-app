@@ -152,6 +152,8 @@ data class TableView(
     val optTarget: Int = 100,
     /** اسم مالك الطاولة */
     val ownerName: String = "",
+    /** اسم الطاولة (للمشترك) */
+    val title: String = "",
     /** خيارات مباراة البلوت (الباقة الاحترافية): إعلان المشاريع يدوي، والقيد والقطع */
     val manualProjects: Boolean = false,
     val qaid: Boolean = false,
@@ -199,6 +201,7 @@ data class TableView(
             optComplex = o.optJSONObject("options")?.optBoolean("complex") == true,
             optTarget = o.optJSONObject("options")?.optInt("target", 100) ?: 100,
             ownerName = o.optString("ownerName"),
+            title = o.optString("title"),
             manualProjects = o.optBoolean("manualProjects"),
             qaid = o.optBoolean("qaid"),
             sawaOn = o.optBoolean("sawaOn", true),

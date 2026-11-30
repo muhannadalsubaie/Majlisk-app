@@ -104,6 +104,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
     var isPrivate by remember { mutableStateOf(false) }
     var pinned by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -145,6 +146,12 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             }
         }
         val balance = if (profile?.unlimited == true) "لا محدود" else "${profile?.coins ?: "…"} عملة"
+        // اسم الطاولة: للمشترك (عامة أو خاصة أو بكلمة مرور)، يظهر للناس بدل اسمك
+        if (profile?.isPro == true) androidx.compose.material3.OutlinedTextField(
+            value = title, onValueChange = { title = it.take(24) }, label = { Text("👑 اسم الطاولة (اختياري)") },
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Palette.text, unfocusedTextColor = Palette.text, focusedBorderColor = Palette.gold, unfocusedBorderColor = Palette.green700, focusedLabelColor = Palette.goldSoft, unfocusedLabelColor = Palette.textDim),
+        )
         SwitchRow("طاولة خاصة", isPrivate, { isPrivate = it })
         // الطاولة الثابتة بكلمة مرور: للمشترك في الباقة الاحترافية (ما تتقفل لو فضيت)
         if (profile?.isPro == true) {
@@ -160,7 +167,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
         PrimaryButton("إنشاء الطاولة (2 🪙)", {
             busy = true; error = ""
             scope.launch {
-                runCatching { Tables.create(isPrivate, picked!!, variant, if (pinned && profile?.isPro == true) password.trim() else null) }
+                runCatching { Tables.create(isPrivate, picked!!, variant, if (pinned && profile?.isPro == true) password.trim() else null, title.trim().takeIf { it.isNotEmpty() && profile?.isPro == true }) }
                     .onSuccess { Announcer.announce("تم إنشاء الطاولة"); openTable(it) }
                     .onFailure { error = Tables.error(it, "تعذّر إنشاء الطاولة، حاول مرة أخرى"); Announcer.announce(error) }
                 busy = false
@@ -207,11 +214,11 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             // الخاصة والمقفلة بكلمة مرور: اسم اللعبة وصاحبها وحالتها بس (بدون عدد ولا أسماء الموجودين)
             val closed = r.isPrivate || r.locked
             val tag = if (r.locked) "مقفلة بكلمة مرور" else "خاصة"
-            val spoken = if (closed) "طاولة ${r.ownerName}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
-                else "طاولة ${r.ownerName}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}"
+            val spoken = if (closed) "${r.label}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
+                else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}"
             SecondaryButton(
-                if (closed) "${if (r.locked) "👑🔑" else "🔒"} طاولة ${r.ownerName} · $game · $tag · ${STATUS[r.status].orEmpty()}"
-                else "طاولة ${r.ownerName} · $game · الموجودين ${r.people} · ${STATUS[r.status].orEmpty()}",
+                if (closed) "${if (r.locked) "👑🔑" else "🔒"} ${r.label} · $game · $tag · ${STATUS[r.status].orEmpty()}"
+                else "${r.label} · $game · الموجودين ${r.people} · ${STATUS[r.status].orEmpty()}",
                 {
                     if (r.locked) { asking = r; pass = ""; passError = ""; return@SecondaryButton }
                     busy = r.id
@@ -234,7 +241,7 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
         } }
     }
     asking?.let { r ->
-        MajliskDialog("كلمة مرور طاولة ${r.ownerName}", { asking = null }) {
+        MajliskDialog("كلمة مرور ${r.label}", { asking = null }) {
             androidx.compose.material3.OutlinedTextField(
                 value = pass, onValueChange = { pass = it.filter(Char::isDigit).take(6); passError = "" }, label = { Text("كلمة المرور (٦ أرقام)") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
@@ -257,7 +264,7 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showing = null },
             confirmButton = { androidx.compose.material3.TextButton({ showing = null }) { Text("تم") } },
-            title = { Text("الموجودين في طاولة ${r.ownerName}") },
+            title = { Text("الموجودين في ${r.label}") },
             text = { Text(r.membersText) },
         )
     }

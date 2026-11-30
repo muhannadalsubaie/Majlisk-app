@@ -71,6 +71,7 @@ struct CreateTableScreen: View {
     @State private var isPrivate = false
     @State private var pinned = false
     @State private var password = ""
+    @State private var tableName = ""
     @State private var busy = false
     @State private var error = ""
 
@@ -89,6 +90,11 @@ struct CreateTableScreen: View {
                         }
                     }
                 }
+                // اسم الطاولة: للمشترك (عامة أو خاصة أو بكلمة مرور)، يظهر للناس بدل اسمك
+                if profile?.isPro == true {
+                    Field(label: "👑 اسم الطاولة (اختياري)", text: $tableName)
+                        .onChange(of: tableName) { v in if v.count > 24 { tableName = String(v.prefix(24)) } }
+                }
                 SwitchRow(label: "طاولة خاصة", isOn: isPrivate, onChange: { isPrivate = $0 })
                 // الطاولة الثابتة بكلمة مرور: للمشترك في الباقة الاحترافية (ما تتقفل لو فضيت)
                 if profile?.isPro == true {
@@ -101,7 +107,8 @@ struct CreateTableScreen: View {
                     Task { @MainActor in
                         do {
                             let pass = pinned && profile?.isPro == true ? String(password.trimmingCharacters(in: .whitespaces).prefix(20)) : nil
-                            let id = try await Tables.create(isPrivate: isPrivate, kind: game, variant: variant, password: pass)
+                            let name = tableName.trimmingCharacters(in: .whitespaces)
+                            let id = try await Tables.create(isPrivate: isPrivate, kind: game, variant: variant, password: pass, title: profile?.isPro == true && !name.isEmpty ? name : nil)
                             Announcer.announce("تم إنشاء الطاولة")
                             openTable(id)
                         } catch {
@@ -163,10 +170,10 @@ struct JoinTableScreen: View {
                 let closed = r.isPrivate || r.locked
                 let priv = r.isPrivate && !r.locked
                 let tag = r.locked ? "مقفلة بكلمة مرور" : "خاصة"
-                let spoken = closed ? "طاولة \(r.ownerName)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
-                    : "طاولة \(r.ownerName)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")"
-                MButton(closed ? "\(r.locked ? "👑🔑" : "🔒") طاولة \(r.ownerName) · \(game) · \(tag) · \(STATUS[r.status] ?? "")"
-                        : "طاولة \(r.ownerName) · \(game) · الموجودين \(r.people) · \(STATUS[r.status] ?? "")",
+                let spoken = closed ? "\(r.label)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
+                    : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")"
+                MButton(closed ? "\(r.locked ? "👑🔑" : "🔒") \(r.label) · \(game) · \(tag) · \(STATUS[r.status] ?? "")"
+                        : "\(r.label) · \(game) · الموجودين \(r.people) · \(STATUS[r.status] ?? "")",
                         enabled: busy != r.id, label: spoken) {
                     if longPressed == r.id { longPressed = nil; return }
                     if r.locked { pass = ""; passError = ""; asking = r; return }
@@ -187,7 +194,7 @@ struct JoinTableScreen: View {
         }
         .onChange(of: showing?.id) { id in if id == nil { longPressed = nil } }
         .sheet(item: $asking) { r in
-            Sheet(title: "كلمة مرور طاولة \(r.ownerName)") {
+            Sheet(title: "كلمة مرور \(r.label)") {
                 Field(label: "كلمة المرور (٦ أرقام)", text: $pass, digits: 6)
                 if !passError.isEmpty { Text(trSpoken(passError)).foregroundColor(Palette.goldSoft) }
                 MButton("دخول", .primary, enabled: !pass.trimmingCharacters(in: .whitespaces).isEmpty && busy.isEmpty) {
@@ -202,7 +209,7 @@ struct JoinTableScreen: View {
             }
         }
         .alert(item: $showing) { r in
-            Alert(title: Text(trSpoken("الموجودين في طاولة \(r.ownerName)")), message: Text(trSpoken(r.membersText)), dismissButton: .default(Text(trSpoken("تم"))))
+            Alert(title: Text(trSpoken("الموجودين في \(r.label)")), message: Text(trSpoken(r.membersText)), dismissButton: .default(Text(trSpoken("تم"))))
         }
         // كل الطاولات تطلع، والخاصة مكتوب عليها «خاصة» (بدون عدد ولا أسماء الموجودين)
         .onAppear { reg = Tables.listen { list in DispatchQueue.main.async { update(list) } } }
@@ -213,7 +220,7 @@ struct JoinTableScreen: View {
     private func update(_ list: [TableRow]) {
         let pos = Dictionary(uniqueKeysWithValues: (rows ?? []).enumerated().map { ($1.id, $0) })
         let sorted = list.enumerated().sorted { (pos[$0.element.id] ?? -1, $0.offset) < (pos[$1.element.id] ?? -1, $1.offset) }.map(\.element)
-        let sig = { (l: [TableRow]) in l.map { "\($0.id)|\($0.ownerName)|\($0.isPrivate)|\($0.people)|\($0.status)|\($0.membersText)" } }
+        let sig = { (l: [TableRow]) in l.map { "\($0.id)|\($0.label)|\($0.isPrivate)|\($0.people)|\($0.status)|\($0.membersText)" } }
         if rows == nil || sig(sorted) != sig(rows!) { rows = sorted }
     }
 }
