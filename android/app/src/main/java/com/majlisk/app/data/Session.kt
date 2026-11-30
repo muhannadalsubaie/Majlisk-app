@@ -26,6 +26,8 @@ data class Profile(
     val proAccess: Boolean = false,
     /** حساب المطوّر (يستقبل تذاكر الدعم) */
     val dev: Boolean = false,
+    /** فريق الدعم (مع المطور): يشوفون كل التذاكر ويردون عليها ويقفلونها */
+    val support: Boolean = false,
 ) {
     val isPro: Boolean get() = proUntil > System.currentTimeMillis()
 }
@@ -99,6 +101,7 @@ object Session {
                     proUntil = snap.getLong("proUntil") ?: 0L,
                     proAccess = snap.getBoolean("proAccess") == true,
                     dev = snap.getBoolean("dev") == true,
+                    support = snap.getBoolean("support") == true,
                 )
             }
         }

@@ -21,6 +21,8 @@ struct Profile: Equatable {
     var proAccess = false
     /// حساب المطوّر (يستقبل تذاكر الدعم)
     var dev = false
+    /// فريق الدعم (مع المطور): يشوفون كل التذاكر ويردون عليها ويقفلونها
+    var support = false
 }
 
 /// المستخدم الحالي ورصيده، ويتحدثان فور أي تغيير
@@ -64,7 +66,8 @@ final class Session: ObservableObject {
                 unlimited: d["unlimited"] as? Bool == true,
                 proUntil: (d["proUntil"] as? NSNumber)?.doubleValue ?? 0,
                 proAccess: d["proAccess"] as? Bool == true,
-                dev: d["dev"] as? Bool == true
+                dev: d["dev"] as? Bool == true,
+                support: d["support"] as? Bool == true
             )
             Look.pro = self?.profile?.isPro == true
             Palette.goldMode = self?.profile?.isPro == true

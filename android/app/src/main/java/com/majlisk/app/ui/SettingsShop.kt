@@ -41,7 +41,8 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     var confirmDelete by remember { mutableStateOf(false) }
     var support by remember { mutableStateOf(false) }
     if (support) {
-        val dev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }
+        // المطور وفريق الدعم: صندوق كل التذاكر
+        val dev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.support == true || it?.unlimited == true }
         SupportScreen(dev) { support = false }
         return
     }
