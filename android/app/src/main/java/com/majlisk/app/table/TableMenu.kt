@@ -52,11 +52,8 @@ private sealed interface Page {
 /** الضغط على اسم لاعب في الطاولة: تنفتح خياراته (صداقة، إبلاغ، وللمالك الطرد والكتم) */
 object PlayerMenu { val open = androidx.compose.runtime.mutableStateOf<String?>(null) }
 
-/** أسباب البلاغ (نفس ترتيب الخادم shared/report.ts). الثالث من الآخر للبلوت بس */
-private val REPORT_REASONS = listOf(
-    "qadhf" to "قذف", "insult" to "شتم وسب", "obscene" to "كلام بذيء", "sabotage" to "تخريب اللعب",
-    "falseQaid" to "قيد خطأ متعمد", "cheat" to "غش أو تواطؤ", "other" to "سبب آخر",
-)
+/** أسباب البلاغ (نفس ترتيب الخادم shared/report.ts). القيد الخاطئ للبلوت بس */
+private val REPORT_REASONS = listOf("insult" to "قذف أو شتم", "falseQaid" to "قيد خاطئ متعمد", "other" to "أخرى")
 
 /** صفحة تنفتح عليها القائمة مباشرة (من إجراءات قارئ الشاشة على زر القائمة) */
 enum class TableMenuStart { Main, Players, Invite, Friends }
@@ -260,17 +257,17 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             var reason by remember(p.uid) { mutableStateOf<String?>(null) }
             var note by remember(p.uid) { mutableStateOf("") }
             MajliskDialog("إبلاغ عن $name", { page = Page.Member(p.uid) }) {
-                Body("اختر السبب. يوصل البلاغ للدعم ومعه سجل آخر ربع ساعة في الطاولة (الدردشة والحركات).")
+                Body("اختر السبب. الخادم يتحقق من البلاغ من آخر ربع ساعة في الطاولة، ولو تحقق يوصل للدعم على طول. «أخرى» اكتب فيها وش صار.")
                 REPORT_REASONS.filter { it.first != "falseQaid" || v.kind == "baloot" }.forEach { (id, label) ->
                     if (reason == id) PrimaryButton("✓ $label", { }, description = "$label، محدد")
                     else SecondaryButton(label, { reason = id }, fill = true)
                 }
                 androidx.compose.material3.OutlinedTextField(
-                    value = note, onValueChange = { note = it.take(300) }, label = { Text("ملاحظة (اختياري)") },
+                    value = note, onValueChange = { note = it.take(300) }, label = { Text(if (reason == "other") "وش صار؟" else "ملاحظة (اختياري)") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Palette.text, unfocusedTextColor = Palette.text, focusedBorderColor = Palette.gold, unfocusedBorderColor = Palette.green700, focusedLabelColor = Palette.goldSoft, unfocusedLabelColor = Palette.textDim),
                 )
-                PrimaryButton("إرسال البلاغ", { conn.send("report", "uid" to p.uid, "reason" to reason, "note" to note.trim()); onClose() }, enabled = reason != null)
+                PrimaryButton("إرسال البلاغ", { conn.send("report", "uid" to p.uid, "reason" to reason, "note" to note.trim()); onClose() }, enabled = reason != null && (reason != "other" || note.trim().length >= 3))
                 SecondaryButton("إلغاء", { page = Page.Member(p.uid) }, fill = true)
             }
         }

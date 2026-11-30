@@ -14,11 +14,8 @@ final class PlayerMenu: ObservableObject {
     @Published var open: String?
 }
 
-/// أسباب البلاغ (نفس ترتيب الخادم shared/report.ts). «قيد خطأ» للبلوت بس
-private let REPORT_REASONS: [(String, String)] = [
-    ("qadhf", "قذف"), ("insult", "شتم وسب"), ("obscene", "كلام بذيء"), ("sabotage", "تخريب اللعب"),
-    ("falseQaid", "قيد خطأ متعمد"), ("cheat", "غش أو تواطؤ"), ("other", "سبب آخر"),
-]
+/// أسباب البلاغ (نفس ترتيب الخادم shared/report.ts). القيد الخاطئ للبلوت بس
+private let REPORT_REASONS: [(String, String)] = [("insult", "قذف أو شتم"), ("falseQaid", "قيد خاطئ متعمد"), ("other", "أخرى")]
 
 /// قائمة الطاولة: اللاعبون، دعوة صديق، مشاهدة إعلان، المحادثة الصوتية، الإعدادات، مغادرة
 struct TableMenu: View {
@@ -233,13 +230,13 @@ struct TableMenu: View {
         case .report(let u):
             let name = nameOf(u) ?? "اللاعب"
             Sheet(title: "إبلاغ عن \(name)") {
-                BodyText("اختر السبب. يوصل البلاغ للدعم ومعه سجل آخر ربع ساعة في الطاولة (الدردشة والحركات).")
+                BodyText("اختر السبب. الخادم يتحقق من البلاغ من آخر ربع ساعة في الطاولة، ولو تحقق يوصل للدعم على طول. «أخرى» اكتب فيها وش صار.")
                 ForEach(REPORT_REASONS.filter { $0.0 != "falseQaid" || view.kind == "baloot" }, id: \.0) { r in
                     if reportReason == r.0 { MButton("✓ \(r.1)", .primary, label: "\(r.1)، محدد") {} }
                     else { MButton(r.1) { reportReason = r.0 } }
                 }
-                Field(label: "ملاحظة (اختياري)", text: $reportNote)
-                MButton("إرسال البلاغ", .primary, enabled: reportReason != nil) {
+                Field(label: reportReason == "other" ? "وش صار؟" : "ملاحظة (اختياري)", text: $reportNote)
+                MButton("إرسال البلاغ", .primary, enabled: reportReason != nil && (reportReason != "other" || reportNote.trimmingCharacters(in: .whitespaces).count >= 3)) {
                     conn.send("report", ["uid": u, "reason": reportReason ?? "other", "note": String(reportNote.trimmingCharacters(in: .whitespaces).prefix(300))])
                     onClose()
                 }
