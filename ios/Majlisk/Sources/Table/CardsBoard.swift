@@ -400,7 +400,14 @@ private struct CardsTableArea: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            if let rows = c.board?.rows, !rows.isEmpty {
+            if let grid = c.board?.grid {
+                // الكمبيوتر: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
+                ComputerGrid(g: grid)
+                    .padding(6)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 18).fill(felt))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(rim, lineWidth: 3))
+            } else if let rows = c.board?.rows, !rows.isEmpty {
                 // التركس: اللاعبين في صف واحد فوق، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
                 HStack(spacing: 0) {
                     ForEach([side1, top, side2].compactMap { $0 }, id: \.seat) { s in CardsSeatTag(v: v, s: s).frame(maxWidth: .infinity) }
@@ -552,3 +559,59 @@ private func handRowsCount(_ sizes: [Int], planned: Int, avail: CGFloat, slot: C
 
 /// ورقة في اليد (رقمها واسمها): تجي مع تغيير اليد عشان نعرف اسم الورقة الجديدة
 private struct HandEntry: Equatable { let id: Int; let label: String }
+
+/// الكمبيوتر: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
+/// ومكان الورقة اللي بيدك بإطار ذهبي. قارئ الشاشة يقرأ كل صف بجملة
+struct ComputerGrid: View {
+    let g: CardsBoardInfo.Grid
+    var body: some View {
+        GeometryReader { geo in
+            let titleW: CGFloat = 26, gap: CGFloat = 3
+            let cellW = min(46, (geo.size.width - titleW - gap * 7) / 7)
+            let cellH = cellW * 1.42
+            VStack(spacing: gap) {
+                HStack(spacing: gap) {
+                    Color.clear.frame(width: titleW, height: 1)
+                    ForEach(Array(g.cols.enumerated()), id: \.offset) { _, col in
+                        Text(trSpoken(col)).font(.system(size: 11)).foregroundColor(Palette.goldSoft).frame(width: cellW).lineLimit(1)
+                    }
+                }
+                .accessibilityHidden(true)
+                ForEach(Array(g.rows.enumerated()), id: \.offset) { r, row in
+                    let red = row.suit == "H" || row.suit == "D"
+                    let sym = ["S": "♠", "H": "♥", "D": "♦", "C": "♣"][row.suit] ?? ""
+                    let spoken = "صف \(row.title): " + row.cells.enumerated().map { i, f in
+                        "\(i < g.cols.count ? g.cols[i] : "") \(f != nil ? "مكشوفة" : "مقلوبة")\(g.target?.row == r && g.target?.col == i ? "، مكان ورقتك" : "")"
+                    }.joined(separator: "، ")
+                    HStack(spacing: gap) {
+                        Text(verbatim: sym).font(.system(size: 18)).foregroundColor(red ? Color(red: 1, green: 0.54, blue: 0.5) : Color(red: 0.95, green: 0.87, blue: 0.63)).frame(width: titleW)
+                        ForEach(Array(row.cells.enumerated()), id: \.offset) { i, f in
+                            let target = g.target?.row == r && g.target?.col == i
+                            ZStack {
+                                if let f { CardsFace(c: f, w: cellW, h: cellH) }
+                                else { CardBack().padding(target ? 3 : 0) }
+                            }
+                            .frame(width: cellW, height: cellH)
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(target ? Palette.gold : .clear, lineWidth: 3))
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spokenText(spoken))
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        // الارتفاع: ٤ صفوف وسطر الأرقام (على عرض الشاشة)
+        .frame(height: min(46, (UIScreen.main.bounds.width - 60 - 26 - 21) / 7) * 1.42 * 4 + 3 * 4 + 16)
+    }
+}
+
+/// ظهر الورقة (المقلوبة)
+private struct CardBack: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 5)
+            .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.12, blue: 0.17), Color(red: 0.29, green: 0.06, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(red: 0.85, green: 0.71, blue: 0.35), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color(red: 0.85, green: 0.71, blue: 0.35).opacity(0.5), lineWidth: 0.5).padding(3))
+    }
+}

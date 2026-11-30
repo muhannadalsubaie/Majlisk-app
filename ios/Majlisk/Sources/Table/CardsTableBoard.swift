@@ -19,6 +19,10 @@ struct CardsBoardInfo {
     let progress: Progress?
     let read: String
     let draw: Draw?
+    /// الكمبيوتر: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). nil = مقلوبة، target = مكان الورقة اللي بيدك
+    struct GridRow { let suit: String, title: String, cells: [CardsCard?] }
+    struct Grid { let cols: [String], rows: [GridRow], target: (row: Int, col: Int)? }
+    let grid: Grid?
 
     init(_ b: JSON) {
         func heap(_ o: JSON?) -> Heap? { o.map { Heap(count: $0.int("count"), can: $0.bool("can"), text: $0.str("text"), card: $0.obj("card").map { CardsCard($0) }) } }
@@ -32,6 +36,11 @@ struct CardsBoardInfo {
         }
         stock = heap(b.obj("stock")); discard = heap(b.obj("discard"))
         progress = b.obj("progress").map { Progress(value: $0.int("value"), need: $0.int("need"), text: $0.str("text")) }
+        grid = b.obj("grid").map { g in
+            Grid(cols: g.strs("cols"),
+                 rows: g.objs("rows").map { r in GridRow(suit: r.str("suit"), title: r.str("title"), cells: ((r["cells"] as? [Any]) ?? []).map { ($0 as? JSON).map { CardsCard($0) } }) },
+                 target: g.obj("target").map { (row: $0.int("row"), col: $0.int("col")) })
+        }
         read = b.str("read")
         draw = b.obj("draw").map { Draw(seat: $0.int("seat"), name: $0.str("name"), count: $0.int("count")) }
     }

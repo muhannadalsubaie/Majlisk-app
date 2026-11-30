@@ -124,6 +124,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
             CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
             CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
+            CardsGameTile("الكمبيوتر", CARD_FANS.getValue("computer")) { picked = "computer"; variant = "classic" }
         }
         return
     }
@@ -319,6 +320,7 @@ val CARD_FANS = mapOf(
     "trix" to listOf("K" to "H", "Q" to "S", "J" to "D"),
     "konkan" to listOf("5" to "C", "6" to "C", "★" to "X"),
     "shayeb" to listOf("Q" to "D", "Q" to "C", "K" to "H"),
+    "computer" to listOf("7" to "H", "8" to "H", "9" to "H"),
 )
 
 @Composable

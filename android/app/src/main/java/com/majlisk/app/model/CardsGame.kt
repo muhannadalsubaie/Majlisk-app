@@ -31,11 +31,15 @@ data class CardsHeap(val count: Int, val can: Boolean, val text: String, val car
 data class CardsProgress(val value: Int, val need: Int, val text: String)
 /** الشايب: أوراق اللي تسحب منه (مقلوبة) */
 data class CardsDraw(val seat: Int, val name: String, val count: Int)
+/** الكمبيوتر: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). null = مقلوبة، target = مكان الورقة اللي بيدك (صف، عمود) */
+data class CardsGridRow(val suit: String, val title: String, val cells: List<CardFace?>)
+data class CardsGrid(val cols: List<String>, val rows: List<CardsGridRow>, val target: Pair<Int, Int>?)
 data class CardsBoardInfo(
     val title: String, val sub: String, val tone: String,
     val steps: List<CardsBoardStep>, val counter: String, val marks: List<CardsMark>, val rows: List<CardsRowInfo>,
     val stock: CardsHeap?, val discard: CardsHeap?, val progress: CardsProgress?, val read: String,
     val draw: CardsDraw? = null,
+    val grid: CardsGrid? = null,
 )
 
 data class CardsView(
@@ -93,6 +97,17 @@ data class CardsView(
                         progress = b.optJSONObject("progress")?.let { CardsProgress(it.optInt("value"), it.optInt("need"), it.optString("text")) },
                         read = b.optString("read"),
                         draw = b.optJSONObject("draw")?.let { CardsDraw(it.optInt("seat"), it.optString("name"), it.optInt("count")) },
+                        grid = b.optJSONObject("grid")?.let { g ->
+                            val cols = g.optJSONArray("cols").let { a -> if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) } }
+                            CardsGrid(
+                                cols,
+                                g.optJSONArray("rows").objs().map { r ->
+                                    val cells = r.optJSONArray("cells")
+                                    CardsGridRow(r.optString("suit"), r.optString("title"), if (cells == null) emptyList() else (0 until cells.length()).map { i -> cells.optJSONObject(i)?.let { face(it) } })
+                                },
+                                g.optJSONObject("target")?.let { it.optInt("row") to it.optInt("col") },
+                            )
+                        },
                     )
                 },
                 hand = u.optJSONArray("hand").objs().map { CardsHandCard(face(it), it.optString("label"), it.optBoolean("legal")) },

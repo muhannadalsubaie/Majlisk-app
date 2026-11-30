@@ -134,6 +134,7 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
+                CardsGameTile(name: "الكمبيوتر", cards: CARD_FANS["computer"]!) { picked = "computer"; variant = "classic" }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية
@@ -276,6 +277,7 @@ let CARD_FANS: [String: [(String, String)]] = [
     "trix": [("K", "H"), ("Q", "S"), ("J", "D")],
     "konkan": [("5", "C"), ("6", "C"), ("★", "X")],
     "shayeb": [("Q", "D"), ("Q", "C"), ("K", "H")],
+    "computer": [("7", "H"), ("8", "H"), ("9", "H")],
 ]
 
 struct GameTile: View {

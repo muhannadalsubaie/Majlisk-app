@@ -240,9 +240,9 @@ final class Online: ObservableObject {
 }
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب"]
+                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "computer": "الكمبيوتر"]
 /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
-let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb"]
+let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb", "computer"]
 
 /// المزايا المفتوحة لهالحساب من الخادم: الألعاب التجريبية (تطلع في إنشاء الطاولة وتغيير اللعبة)
 /// إعلان المطور: رسالة توصل لكل مستخدمي التطبيق مرة وحدة (المتصل الحين، واللي يفتح التطبيق بعدين).
