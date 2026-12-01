@@ -26,7 +26,8 @@ struct MainMenuScreen: View {
                 VStack(alignment: .leading) {
                     Title("مجلسك")
                     if let name = profile?.username, !name.isEmpty { Note("أهلاً \(name)") }
-                    // قائمة المتصلين ملغية (لا عدد ولا أسماء)
+                    // عدد المتصلين في التطبيق كله (مباشر)، والضغط يوديك للطاولات
+                    OnlineLine(openTable: openTable) { navigate(.joinTable) }
                 }
                 Spacer()
                 CoinsBadge(profile: profile)

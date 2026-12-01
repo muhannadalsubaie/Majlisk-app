@@ -69,7 +69,8 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             Column(Modifier.weight(1f)) {
                 Title("مجلسك")
                 if (!profile?.username.isNullOrEmpty()) Note("أهلاً ${profile?.username}")
-                // قائمة المتصلين ملغية (لا عدد ولا أسماء)
+                // عدد المتصلين في التطبيق كله (مباشر)، والضغط يوديك للطاولات
+                OnlineLine(openTable) { navigate(Route.JoinTable) }
             }
             CoinsBadge(profile)
         }

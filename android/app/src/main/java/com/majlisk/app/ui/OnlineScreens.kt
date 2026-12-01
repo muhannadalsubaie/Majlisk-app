@@ -45,16 +45,21 @@ import kotlinx.coroutines.launch
  * (أسماء المتصلين ما تطلع)، إلا حساب المطور
  */
 @Composable
-fun OnlineLine(openTable: (String) -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun OnlineLine(openTable: (String) -> Unit, openTables: () -> Unit = {}) {
+    // عدد المتصلين مباشر من السيرفر (يتحدث خلال ثانية ونص من دخول أو خروج أي أحد)
     val count by Online.count.collectAsState()
     var open by remember { mutableStateOf(false) }
     val dev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }
     val n = count
+    // الضغط يوديك للطاولات تنضم لوحدة، والمطور بالضغط المطوّل يشوف الأسماء
     Text(
-        if (n == null) "المتصلون: …" else "المتصلون: $n",
+        if (n == null) "🟢 المتصلون: …" else "🟢 المتصلون: $n",
         color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = (if (dev) Modifier.clickable(role = Role.Button, onClickLabel = com.majlisk.app.i18n.tr("عرض المتصلين")) { open = true } else Modifier)
-            .semantics { contentDescription = com.majlisk.app.i18n.tr(if (n == null) "المتصلون، جارٍ التحميل" else "المتصلون الآن $n") },
+        modifier = Modifier.combinedClickable(
+            role = Role.Button, onClickLabel = com.majlisk.app.i18n.tr("الطاولات النشطة"), onClick = openTables,
+            onLongClick = if (dev) ({ open = true }) else null, onLongClickLabel = if (dev) com.majlisk.app.i18n.tr("عرض المتصلين") else null,
+        ).semantics { contentDescription = com.majlisk.app.i18n.tr(if (n == null) "المتصلون، جارٍ التحميل" else "المتصلون الآن $n، اضغط للانضمام لطاولة") },
     )
     if (open) OnlineDialog({ open = false }, openTable)
 }

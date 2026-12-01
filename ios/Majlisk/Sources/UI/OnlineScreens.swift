@@ -3,20 +3,24 @@ import SwiftUI
 /// تحت اسمك في الشاشة الرئيسية: «المتصلون: ١٢» (يتحدث على طول)، والضغط يفتح قائمتهم
 struct OnlineLine: View {
     let openTable: (String) -> Void
+    /// الضغط: يوديك للطاولات تنضم لوحدة
+    var openTables: () -> Void = {}
     @ObservedObject private var online = Online.shared
     @ObservedObject private var session = Session.shared
     @State private var open = false
     /// العدد بس: القائمة ما تنفتح لأحد (أسماء المتصلين ما تطلع)، إلا حساب المطور
     private var dev: Bool { session.profile?.dev == true || session.profile?.unlimited == true }
     var body: some View {
-        Button { if dev { open = true } } label: {
-            Text(trSpoken(online.count.map { "المتصلون: \($0)" } ?? "المتصلون: …"))
+        // عدد المتصلين مباشر من السيرفر (يتحدث خلال ثانية ونص)، والضغط يوديك للطاولات. المطور بالضغط المطوّل يشوف الأسماء
+        Button { openTables() } label: {
+            Text(trSpoken(online.count.map { "🟢 المتصلون: \($0)" } ?? "🟢 المتصلون: …"))
                 .font(.system(size: 14, weight: .bold)).foregroundColor(Palette.goldSoft)
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in if dev { open = true } })
         .accessibilityLabel(spokenText(online.count.map { "المتصلون الآن \($0)" } ?? "المتصلون، جارٍ التحميل"))
-        .accessibilityHint(dev ? tr("يعرض أسماء المتصلين") : "")
-        .accessibilityRemoveTraits(dev ? [] : .isButton)
+        .accessibilityHint(tr("اضغط مرتين للانضمام لطاولة"))
+        .accessibilityAction(named: Text(trSpoken("عرض المتصلين"))) { if dev { open = true } }
         .sheet(isPresented: $open) { OnlineSheet(close: { open = false }, openTable: { id in open = false; openTable(id) }) }
     }
 }
