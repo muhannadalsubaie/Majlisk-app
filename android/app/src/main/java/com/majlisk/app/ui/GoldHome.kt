@@ -84,7 +84,7 @@ private fun MiniTable(modifier: Modifier) {
 }
 
 @Composable
-private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Modifier, fan: List<Pair<String, String>>? = null, onClick: () -> Unit) {
+private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Modifier, fan: List<Pair<String, String>>? = null, image: Int? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.height(104.dp).shadow(10.dp, shape)
@@ -97,6 +97,9 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
     ) {
         // ألعاب الورق: نفس مروحة الأوراق اللي في القائمة العادية (مصغّرة)
         if (fan != null) CardFan(fan, Modifier.size(72.dp, 46.dp).clearAndSetSemantics { }, scale = 0.5f)
+        // البلوت والدومينو والجاكارو واللودو: نفس صورة الطاولة اللي في القائمة العادية (مصغّرة)
+        else if (image != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image), contentDescription = null,
+            modifier = Modifier.height(46.dp).clearAndSetSemantics { }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
         else Text(icon, fontSize = 28.sp, modifier = Modifier.clearAndSetSemantics { })
         Text(name, color = Color(0xFFF4EFE2), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.clearAndSetSemantics { })
     }
@@ -151,12 +154,12 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                     modifier = Modifier.clickable(role = Role.Button) { navigate(Route.JoinTable) }.padding(8.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("بلوت", "🃏", true, Modifier.weight(1f)) { play("baloot") }
-                GameCard("دومينو", "🁫", false, Modifier.weight(1f)) { play("domino") }
+                GameCard("بلوت", "🃏", true, Modifier.weight(1f), image = com.majlisk.app.R.drawable.baloot_table) { play("baloot") }
+                GameCard("دومينو", "🁫", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.domino_table) { play("domino") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("جاكارو", "🎯", false, Modifier.weight(1f)) { play("jackaroo") }
-                GameCard("لودو", "🎲", false, Modifier.weight(1f)) { play("ludo") }
+                GameCard("جاكارو", "🎯", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.jackaroo_table) { play("jackaroo") }
+                GameCard("لودو", "🎲", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.ludo_table) { play("ludo") }
             }
             // ألعاب الورق الجديدة
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

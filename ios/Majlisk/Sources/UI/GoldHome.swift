@@ -35,11 +35,16 @@ private struct GameCard: View {
     let featured: Bool
     /// ألعاب الورق: نفس مروحة الأوراق اللي في القائمة العادية (مصغّرة)
     var fan: [(String, String)]? = nil
+    /// البلوت والدومينو والجاكارو واللودو: نفس صورة الطاولة اللي في القائمة العادية (مصغّرة)
+    var image: String? = nil
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading) {
                 if let fan { CardFan(cards: fan, scale: 0.5).frame(width: 72, height: 46) }
+                else if let image, let path = Bundle.main.path(forResource: image, ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
+                    Image(uiImage: img).resizable().scaledToFit().frame(height: 46).accessibilityHidden(true)
+                }
                 else { Text(trSpoken(icon)).font(.system(size: 28)) }
                 Spacer()
                 Text(trSpoken(name)).font(.system(size: 18, weight: .heavy)).foregroundColor(Pro.cream)
@@ -119,12 +124,12 @@ struct GoldMenuScreen: View {
                         Button(tr("انضمام إلى طاولة")) { navigate(.joinTable) }.font(.system(size: 14, weight: .bold)).foregroundColor(Pro.goldLight)
                     }
                     HStack(spacing: 14) {
-                        GameCard(name: "بلوت", icon: "🃏", featured: true) { play("baloot") }
-                        GameCard(name: "دومينو", icon: "🁫", featured: false) { play("domino") }
+                        GameCard(name: "بلوت", icon: "🃏", featured: true, image: "baloot_table") { play("baloot") }
+                        GameCard(name: "دومينو", icon: "🁫", featured: false, image: "domino_table") { play("domino") }
                     }
                     HStack(spacing: 14) {
-                        GameCard(name: "جاكارو", icon: "🎯", featured: false) { play("jackaroo") }
-                        GameCard(name: "لودو", icon: "🎲", featured: false) { play("ludo") }
+                        GameCard(name: "جاكارو", icon: "🎯", featured: false, image: "jackaroo_table") { play("jackaroo") }
+                        GameCard(name: "لودو", icon: "🎲", featured: false, image: "ludo_table") { play("ludo") }
                     }
                     // ألعاب الورق الجديدة
                     HStack(spacing: 14) {
