@@ -144,10 +144,6 @@ struct GoldMenuScreen: View {
                         GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
                         GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
-                    HStack(spacing: 14) {
-                        GameCard(name: "الساعة", icon: "🂠", featured: false, fan: CARD_FANS["computer"]) { play("computer") }
-                        Color.clear.frame(maxWidth: .infinity, minHeight: 104)
-                    }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)
             }

@@ -173,10 +173,6 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                 GameCard("كنكان", "♦️", false, Modifier.weight(1f), CARD_FANS.getValue("konkan")) { play("konkan") }
                 GameCard("شايب", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("الساعة", "🂠", false, Modifier.weight(1f), CARD_FANS.getValue("computer")) { play("computer") }
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            }
         }
     }
     if (getCoins) {

@@ -222,10 +222,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 .padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (board?.grid != null) {
-                // الساعة: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
-                ComputerGrid(board.grid)
-            } else if (trixRows.isNotEmpty()) {
+            if (trixRows.isNotEmpty()) {
                 // التركس: اللاعبين في صف واحد فوق، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     listOfNotNull(side1, top, side2).forEach { CardsSeatTag(v, it) }
@@ -454,50 +451,4 @@ private fun handRowsCount(groupSizes: List<Int>, planned: Int, avail: androidx.c
     val extra = (planned - groupSizes.sum()).coerceAtLeast(0)
     val groups = groupSizes.map { List(it) { 0 } } + if (extra > 0) listOf(List(extra) { 0 }) else emptyList()
     return packHand(groups, avail, slot).size.coerceAtLeast(1)
-}
-
-/**
- * الساعة: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
- * ومكان الورقة اللي بيدك بإطار ذهبي. قارئ الشاشة يقرأ كل صف بجملة
- */
-@Composable
-private fun ComputerGrid(g: com.majlisk.app.model.CardsGrid) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().background(Color(0xFF0F3B2A), RoundedCornerShape(18.dp)).border(3.dp, Color(0xFF6B4A2B), RoundedCornerShape(18.dp)).padding(6.dp)) {
-        val titleW = 26.dp
-        val gap = 3.dp
-        val cellW = ((maxWidth - titleW - gap * 7) / 7).coerceAtMost(46.dp)
-        val cellH = cellW * 1.42f
-        Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            // أرقام الأعمدة
-            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.clearAndSetSemantics { }) {
-                Box(Modifier.width(titleW))
-                g.cols.forEach { Text(it, color = Palette.goldSoft, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(cellW), maxLines = 1) }
-            }
-            g.rows.forEachIndexed { r, row ->
-                val sym = when (row.suit) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; else -> "♣" }
-                val red = row.suit == "H" || row.suit == "D"
-                val spoken = "صف ${row.title}: " + row.cells.mapIndexed { i, f -> "${g.cols.getOrElse(i) { "" }} ${if (f != null) "مكشوفة" else "مقلوبة"}${if (g.target == r to i) "، مكان ورقتك" else ""}" }.joinToString("، ")
-                Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr(spoken) }) {
-                    Text(sym, color = if (red) Color(0xFFFF8A80) else Color(0xFFF1DDA0), fontSize = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(titleW).clearAndSetSemantics { })
-                    row.cells.forEachIndexed { i, f ->
-                        val target = g.target == r to i
-                        Box(Modifier.size(cellW, cellH).then(if (target) Modifier.border(3.dp, Palette.gold, RoundedCornerShape(6.dp)) else Modifier).clearAndSetSemantics { }) {
-                            if (f != null) CardsFace(f, cellW.value.toInt(), cellH.value.toInt())
-                            else CardBack(Modifier.fillMaxSize().padding(if (target) 3.dp else 0.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** ظهر الورقة (المقلوبة) */
-@Composable
-private fun CardBack(modifier: Modifier) {
-    Box(
-        modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF7A1F2B), Color(0xFF4A0F18))), RoundedCornerShape(5.dp))
-            .border(1.dp, Color(0xFFD9B45A), RoundedCornerShape(5.dp)).padding(3.dp)
-            .border(0.5.dp, Color(0x88D9B45A), RoundedCornerShape(3.dp)),
-    )
 }
