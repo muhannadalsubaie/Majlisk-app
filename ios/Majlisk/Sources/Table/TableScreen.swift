@@ -100,10 +100,24 @@ struct TableScreen: View {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
+                    // كل اللي في القائمة (حسب صلاحيتك: مالك أو منضم)
                     .accessibilityActions {
+                        let owner = v.ownerUid == uid
                         Button(tr("اللاعبون")) { menuSheet = .players }
+                        if owner && v.playing && v.allPro && Session.shared.profile?.isPro == true { Button(tr("المؤقت")) { timerOpen = true } }
+                        if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
                         Button(tr("الأصدقاء")) { menuSheet = .friends }
-                        if v.ownerUid == uid { Button(tr("دعوة صديق")) { menuSheet = .invite } }
+                        Button(tr("مشاهدة إعلان")) { Ads.watch() }
+                        Button(tr(Voice.shared.joined ? "مغادرة المحادثة الصوتية" : "الانضمام للمحادثة الصوتية")) {
+                            if Voice.shared.joined { Voice.shared.leave() } else { Voice.shared.join(v.id, uid: uid) }
+                        }
+                        Button(tr("الإعدادات")) { menuSheet = .settings }
+                        if v.pinnedOwner {
+                            Button(tr("من يمكنه رؤية الطاولة")) { menuSheet = .viewers }
+                            Button(tr("تغيير كلمة المرور")) { menuSheet = .password }
+                        }
+                        if owner { Button(tr("تغيير اللعبة")) { menuSheet = .changeGame } }
+                        if owner && (v.hasGame || v.seats.contains { $0 != nil }) { Button(tr("إيقاف اللعبة")) { menuSheet = .stop } }
                         Button(tr("مغادرة الطاولة")) { confirmLeave = true }
                     }
                 // مكان زر «السجل» محجوز دائماً (في الألعاب اللي ما فيها سجل يبقى مكانه فاضي ومخفي)

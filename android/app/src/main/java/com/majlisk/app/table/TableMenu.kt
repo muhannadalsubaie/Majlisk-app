@@ -4,6 +4,8 @@ import com.majlisk.app.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +58,7 @@ object PlayerMenu { val open = androidx.compose.runtime.mutableStateOf<String?>(
 private val REPORT_REASONS = listOf("insult" to "قذف أو شتم", "falseQaid" to "قيد خاطئ متعمد", "other" to "أخرى")
 
 /** صفحة تنفتح عليها القائمة مباشرة (من إجراءات قارئ الشاشة على زر القائمة) */
-enum class TableMenuStart { Main, Players, Invite, Friends }
+enum class TableMenuStart { Main, Players, Invite, Friends, Settings, ChangeGame, Stop, Viewers, Password }
 
 /** قائمة الطاولة: اللاعبون، دعوة صديق، مشاهدة إعلان، المحادثة الصوتية، الإعدادات، مغادرة */
 @Composable
@@ -67,6 +69,11 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             TableMenuStart.Players -> Page.Players
             TableMenuStart.Invite -> Page.Invite
             TableMenuStart.Friends -> Page.Friends
+            TableMenuStart.Settings -> Page.Settings
+            TableMenuStart.ChangeGame -> Page.ChangeGame
+            TableMenuStart.Stop -> Page.Stop
+            TableMenuStart.Viewers -> Page.Viewers
+            TableMenuStart.Password -> Page.Password
         })
     }
     val voice by Voice.state.collectAsState()
@@ -84,6 +91,31 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
     fun nameOf(u: String) = v.seats.getOrNull(v.seatUids.indexOf(u))?.username ?: v.spectators.find { it.uid == u }?.username
     // أي حاضر حقيقي غيرك: تضغطه فتظهر خياراته
     fun canManage(u: String?) = !u.isNullOrEmpty() && u != uid && !u.startsWith("bot-")
+    /** قارئ الشاشة على اسم اللاعب في قائمة اللاعبين: كل خياراته بالإجراءات (حسب صلاحيتك) بدون ما تفتح صفحته */
+    fun memberActions(u: String): List<androidx.compose.ui.semantics.CustomAccessibilityAction> {
+        val name = nameOf(u) ?: return emptyList()
+        val seat = v.seatUids.indexOf(u)
+        val blocked = u in v.voiceBlocked
+        return buildList {
+            add(com.majlisk.app.i18n.A11yAction("إضافة صديق") {
+                scope.launch {
+                    runCatching { Social.requestFriend(name) }
+                        .onSuccess { Announcer.announce(if (it) "أصبح $name صديقك" else "أُرسل طلب صداقة إلى $name") }
+                        .onFailure { Announcer.announce(Social.error(it)) }
+                }
+                true
+            })
+            if (isOwner) {
+                add(com.majlisk.app.i18n.A11yAction("تعيينه مالكاً للطاولة") { conn.send("setOwner", "uid" to u); onClose(); true })
+                add(com.majlisk.app.i18n.A11yAction(if (blocked) "إلغاء الكتم في المحادثة الصوتية" else "كتم في المحادثة الصوتية") { conn.send("voiceBlock", "uid" to u, "blocked" to !blocked); true })
+                add(com.majlisk.app.i18n.A11yAction("طرد من الطاولة") { page = Page.Confirm(false, u); true })
+                add(com.majlisk.app.i18n.A11yAction("حظر من الطاولة") { page = Page.Confirm(true, u); true })
+                if (seat >= 0 && v.seats.getOrNull(seat)?.away == true) add(com.majlisk.app.i18n.A11yAction("روبوت مكانه الآن") { conn.send("botNow", "seat" to seat); true })
+                if (seat >= 0) add(com.majlisk.app.i18n.A11yAction("استبداله بمشاهد") { page = Page.Replace(seat); true })
+            }
+            add(com.majlisk.app.i18n.A11yAction("إبلاغ عن اللاعب") { page = Page.Report(u); true })
+        }
+    }
 
     when (val p = page) {
         Page.Main -> MajliskDialog("القائمة", onClose) {
@@ -183,7 +215,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 // انقطع اتصاله: ما نكتب حالة المحادثة
                 val vt = if (s == null || s.isBot || s.away) "" else voiceTag(u)
                 ItemRow {
-                    if (canManage(u)) SecondaryButton(seatLabel(i) + vt + muted, { page = Page.Member(u!!) }, modifier = Modifier.weight(1f))
+                    if (canManage(u)) SecondaryButton(seatLabel(i) + vt + muted, { page = Page.Member(u!!) }, modifier = Modifier.weight(1f).semantics { customActions = memberActions(u!!) })
                     else Text(seatLabel(i) + vt, color = Palette.text, modifier = Modifier.weight(1f))
                     // المالك يستبدل المقعد الفاضي أو الروبوت، أو نفسه (حتى أثناء اللعب: يصير مشاهد ويبقى المالك)
                     if (isOwner && !canManage(u) && (s == null || s.isBot || i == v.mySeat)) {
@@ -195,7 +227,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             Text("المشاهدون", color = Palette.goldSoft)
             if (v.spectators.isEmpty()) Note("لا يوجد مشاهدون")
             v.spectators.forEach { s ->
-                if (canManage(s.uid)) SecondaryButton("${s.username}${voiceTag(s.uid)}${if (s.uid in v.voiceBlocked) "، مكتوم" else ""}", { page = Page.Member(s.uid) }, fill = true)
+                if (canManage(s.uid)) SecondaryButton("${s.username}${voiceTag(s.uid)}${if (s.uid in v.voiceBlocked) "، مكتوم" else ""}", { page = Page.Member(s.uid) }, modifier = Modifier.semantics { customActions = memberActions(s.uid) }, fill = true)
                 else Body("${s.username}${voiceTag(s.uid)}")
             }
             SecondaryButton("رجوع", { page = Page.Main }, fill = true)

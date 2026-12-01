@@ -6,7 +6,7 @@ private enum Page: Equatable {
 }
 
 /// صفحة تنفتح عليها القائمة مباشرة (من إجراءات قارئ الشاشة على زر القائمة، أو الضغط على اسم لاعب)
-enum TableMenuStart: Identifiable, Hashable { case main, players, invite, friends, member(String); var id: Self { self } }
+enum TableMenuStart: Identifiable, Hashable { case main, players, invite, friends, member(String), settings, changeGame, stop, viewers, password; var id: Self { self } }
 
 /// الضغط على اسم لاعب في الطاولة: تنفتح خياراته (صداقة، إبلاغ، وللمالك الطرد والكتم)
 final class PlayerMenu: ObservableObject {
@@ -54,6 +54,29 @@ struct TableMenu: View {
         if let i = view.seatUids.firstIndex(of: u), let s = view.seat(i) { return s.username }
         return view.spectators.first { $0.uid == u }?.username
     }
+    /// قارئ الشاشة على اسم اللاعب في قائمة اللاعبين: كل خياراته بالإجراءات (حسب صلاحيتك) بدون ما تفتح صفحته
+    @ViewBuilder private func memberActions(_ u: String) -> some View {
+        if let name = nameOf(u) {
+            let seat = view.seatUids.firstIndex(of: u) ?? -1
+            let blocked = view.voiceBlocked.contains(u)
+            Button(tr("إضافة صديق")) {
+                Task { @MainActor in
+                    do { let became = try await Social.requestFriend(name); Announcer.announce(became ? "أصبح \(name) صديقك" : "أُرسل طلب صداقة إلى \(name)") }
+                    catch { Announcer.announce(Social.error(error)) }
+                }
+            }
+            if isOwner {
+                Button(tr("تعيينه مالكاً للطاولة")) { conn.send("setOwner", ["uid": u]); onClose() }
+                Button(tr(blocked ? "إلغاء الكتم في المحادثة الصوتية" : "كتم في المحادثة الصوتية")) { conn.send("voiceBlock", ["uid": u, "blocked": !blocked]) }
+                Button(tr("طرد من الطاولة")) { page = .confirm(ban: false, uid: u) }
+                Button(tr("حظر من الطاولة")) { page = .confirm(ban: true, uid: u) }
+                if seat >= 0 && view.seat(seat)?.away == true { Button(tr("روبوت مكانه الآن")) { conn.send("botNow", ["seat": seat]) } }
+                if seat >= 0 { Button(tr("استبداله بمشاهد")) { page = .replace(seat) } }
+            }
+            Button(tr("إبلاغ عن اللاعب")) { reportReason = nil; reportNote = ""; page = .report(u) }
+        }
+    }
+
     /// أي حاضر حقيقي غيرك: تضغطه فتظهر خياراته
     private func canManage(_ u: String?) -> Bool { guard let u, !u.isEmpty else { return false }; return u != uid && !u.hasPrefix("bot-") }
 
@@ -65,6 +88,11 @@ struct TableMenu: View {
             case .invite: page = .invite
             case .friends: page = .friends
             case .member(let u): page = .member(u)
+            case .settings: page = .settings
+            case .changeGame: page = .changeGame
+            case .stop: page = .stop
+            case .viewers: page = .viewers
+            case .password: page = .password
             }
         }
     }
@@ -157,7 +185,7 @@ struct TableMenu: View {
                     // انقطع اتصاله: ما نكتب حالة المحادثة
                     let vt = view.seat(i).map { $0.isBot || $0.away ? "" : voiceTag(u) } ?? ""
                     ItemRow {
-                        if canManage(u) { MButton(seatLabel(i) + vt + muted) { page = .member(u) } }
+                        if canManage(u) { MButton(seatLabel(i) + vt + muted) { page = .member(u) }.accessibilityActions { memberActions(u) } }
                         else { Text(trSpoken(seatLabel(i) + vt)).frame(maxWidth: .infinity, alignment: .leading) }
                         let s = view.seat(i)
                         // المالك يستبدل المقعد الفاضي أو الروبوت، أو نفسه (حتى أثناء اللعب: يصير مشاهد ويبقى المالك)
@@ -169,7 +197,7 @@ struct TableMenu: View {
                 SectionTitle("المشاهدون")
                 if view.spectators.isEmpty { Note("لا يوجد مشاهدون") }
                 ForEach(view.spectators, id: \.uid) { s in
-                    if canManage(s.uid) { MButton("\(s.username)\(voiceTag(s.uid))\(view.voiceBlocked.contains(s.uid) ? "، مكتوم" : "")") { page = .member(s.uid) } }
+                    if canManage(s.uid) { MButton("\(s.username)\(voiceTag(s.uid))\(view.voiceBlocked.contains(s.uid) ? "، مكتوم" : "")") { page = .member(s.uid) }.accessibilityActions { memberActions(s.uid) } }
                     else { BodyText("\(s.username)\(voiceTag(s.uid))") }
                 }
                 MButton("رجوع") { page = .main }

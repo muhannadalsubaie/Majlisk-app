@@ -144,6 +144,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     var menuStart by remember { mutableStateOf(TableMenuStart.Main) }
     /** الضغط على اسم لاعب: القائمة تنفتح على خياراته (صداقة، إبلاغ…) */
     var menuMember by remember { mutableStateOf<String?>(null) }
+    /** حالة المحادثة الصوتية (لإجراء «الانضمام/مغادرة المحادثة الصوتية» على زر القائمة) */
+    val voiceState by Voice.state.collectAsState()
+    val proNow = com.majlisk.app.data.Session.profile.collectAsState().value?.isPro == true
     val tappedPlayer by PlayerMenu.open
     LaunchedEffect(tappedPlayer) { tappedPlayer?.let { menuMember = it; menuOpen = true; PlayerMenu.open.value = null } }
     var historyOpen by remember { mutableStateOf(false) }
@@ -199,10 +202,23 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 // قارئ الشاشة: الإجراءات تفتح الصفحة المطلوبة على طول (بدون ما تدخل القائمة)
                 // الإجراءات على الزر نفسه (كانت على غلاف حوله، فيصير عنصر فاضي ما يفتح القائمة)
                 com.majlisk.app.ui.BackButton({ menuStart = TableMenuStart.Main; menuOpen = true }, "القائمة", Modifier.semantics {
+                    // كل اللي في القائمة (حسب صلاحيتك: مالك أو منضم)
+                    val owner = v.ownerUid == uid
+                    val open = { s: TableMenuStart -> menuMember = null; menuStart = s; menuOpen = true; true }
                     customActions = listOfNotNull(
-                        com.majlisk.app.i18n.A11yAction("اللاعبون") { menuStart = TableMenuStart.Players; menuOpen = true; true },
-                        com.majlisk.app.i18n.A11yAction("الأصدقاء") { menuStart = TableMenuStart.Friends; menuOpen = true; true },
-                        if (v.ownerUid == uid) com.majlisk.app.i18n.A11yAction("دعوة صديق") { menuStart = TableMenuStart.Invite; menuOpen = true; true } else null,
+                        com.majlisk.app.i18n.A11yAction("اللاعبون") { open(TableMenuStart.Players) },
+                        if (owner && v.playing && v.allPro && proNow) com.majlisk.app.i18n.A11yAction("المؤقت") { timerOpen = true; true } else null,
+                        if (owner) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
+                        com.majlisk.app.i18n.A11yAction("الأصدقاء") { open(TableMenuStart.Friends) },
+                        com.majlisk.app.i18n.A11yAction("مشاهدة إعلان") { com.majlisk.app.data.Ads.watch(); true },
+                        com.majlisk.app.i18n.A11yAction(if (voiceState.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية") {
+                            if (voiceState.joined) Voice.leave() else Voice.join(v.id, uid, Voice.Mode.Manual); true
+                        },
+                        com.majlisk.app.i18n.A11yAction("الإعدادات") { open(TableMenuStart.Settings) },
+                        if (v.pinnedOwner) com.majlisk.app.i18n.A11yAction("من يمكنه رؤية الطاولة") { open(TableMenuStart.Viewers) } else null,
+                        if (v.pinnedOwner) com.majlisk.app.i18n.A11yAction("تغيير كلمة المرور") { open(TableMenuStart.Password) } else null,
+                        if (owner) com.majlisk.app.i18n.A11yAction("تغيير اللعبة") { open(TableMenuStart.ChangeGame) } else null,
+                        if (owner && (v.hasGame || v.seats.any { it != null })) com.majlisk.app.i18n.A11yAction("إيقاف اللعبة") { open(TableMenuStart.Stop) } else null,
                         com.majlisk.app.i18n.A11yAction("مغادرة الطاولة") { confirmLeave = true; true },
                     )
                 })
