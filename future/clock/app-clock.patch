@@ -1,0 +1,311 @@
+diff --git a/android/app/src/main/java/com/majlisk/app/data/Tables.kt b/android/app/src/main/java/com/majlisk/app/data/Tables.kt
+index 26de76d..585adcf 100644
+--- a/android/app/src/main/java/com/majlisk/app/data/Tables.kt
++++ b/android/app/src/main/java/com/majlisk/app/data/Tables.kt
+@@ -26,10 +26,10 @@ import org.json.JSONObject
+ 
+ val GAME_NAMES = mapOf(
+     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
+-    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب",
++    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "computer" to "الساعة",
+ )
+ /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
+-val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
++val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb", "computer")
+ 
+ /** اسم اللعبة كما في الخادم (shared/games.ts → gameTitle) */
+ fun gameTitle(kind: String, variant: String?): String {
+diff --git a/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt b/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt
+index 5fc85b4..45a4add 100644
+--- a/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt
++++ b/android/app/src/main/java/com/majlisk/app/model/CardsGame.kt
+@@ -31,11 +31,15 @@ data class CardsHeap(val count: Int, val can: Boolean, val text: String, val car
+ data class CardsProgress(val value: Int, val need: Int, val text: String)
+ /** الشايب: أوراق اللي تسحب منه (مقلوبة) */
+ data class CardsDraw(val seat: Int, val name: String, val count: Int)
++/** الساعة: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). null = مقلوبة، target = مكان الورقة اللي بيدك (صف، عمود) */
++data class CardsGridRow(val suit: String, val title: String, val cells: List<CardFace?>)
++data class CardsGrid(val cols: List<String>, val rows: List<CardsGridRow>, val target: Pair<Int, Int>?)
+ data class CardsBoardInfo(
+     val title: String, val sub: String, val tone: String,
+     val steps: List<CardsBoardStep>, val counter: String, val marks: List<CardsMark>, val rows: List<CardsRowInfo>,
+     val stock: CardsHeap?, val discard: CardsHeap?, val progress: CardsProgress?, val read: String,
+     val draw: CardsDraw? = null,
++    val grid: CardsGrid? = null,
+ )
+ 
+ data class CardsView(
+@@ -93,6 +97,14 @@ data class CardsView(
+                         progress = b.optJSONObject("progress")?.let { CardsProgress(it.optInt("value"), it.optInt("need"), it.optString("text")) },
+                         read = b.optString("read"),
+                         draw = b.optJSONObject("draw")?.let { CardsDraw(it.optInt("seat"), it.optString("name"), it.optInt("count")) },
++                        grid = b.optJSONObject("grid")?.let { g ->
++                            val cols = g.optJSONArray("cols").let { a -> if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) } }
++                            CardsGrid(
++                                cols,
++                                g.optJSONArray("rows").objs().map { r ->
++                                    val cells = r.optJSONArray("cells")
++                                    CardsGridRow(r.optString("suit"), r.optString("title"), if (cells == null) emptyList() else (0 until cells.length()).map { i -> cells.optJSONObject(i)?.let { face(it) } })
++                                },
+                                 g.optJSONObject("target")?.let { it.optInt("row") to it.optInt("col") },
+                             )
+                         },
+diff --git a/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt b/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt
+index c46b7b6..d64d4f2 100644
+--- a/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt
++++ b/android/app/src/main/java/com/majlisk/app/table/CardsBoard.kt
+@@ -222,7 +222,10 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
+                 .padding(vertical = 6.dp),
+             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+         ) {
+-            if (trixRows.isNotEmpty()) {
++            if (board?.grid != null) {
++                // الساعة: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
++                ComputerGrid(board.grid)
++            } else if (trixRows.isNotEmpty()) {
+                 // التركس: اللاعبين في صف واحد فوق، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
+                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                     listOfNotNull(side1, top, side2).forEach { CardsSeatTag(v, it) }
+@@ -452,3 +455,49 @@ private fun handRowsCount(groupSizes: List<Int>, planned: Int, avail: androidx.c
+     val groups = groupSizes.map { List(it) { 0 } } + if (extra > 0) listOf(List(extra) { 0 }) else emptyList()
+     return packHand(groups, avail, slot).size.coerceAtLeast(1)
+ }
++
++/**
++ * الساعة: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
++ * ومكان الورقة اللي بيدك بإطار ذهبي. قارئ الشاشة يقرأ كل صف بجملة
++ */
++@Composable
++private fun ComputerGrid(g: com.majlisk.app.model.CardsGrid) {
++    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().background(Color(0xFF0F3B2A), RoundedCornerShape(18.dp)).border(3.dp, Color(0xFF6B4A2B), RoundedCornerShape(18.dp)).padding(6.dp)) {
++        val titleW = 26.dp
++        val gap = 3.dp
++        val cellW = ((maxWidth - titleW - gap * 7) / 7).coerceAtMost(46.dp)
++        val cellH = cellW * 1.42f
++        Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
++            // أرقام الأعمدة
++            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.clearAndSetSemantics { }) {
++                Box(Modifier.width(titleW))
++                g.cols.forEach { Text(it, color = Palette.goldSoft, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(cellW), maxLines = 1) }
++            }
++            g.rows.forEachIndexed { r, row ->
++                val sym = when (row.suit) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; else -> "♣" }
++                val red = row.suit == "H" || row.suit == "D"
++                val spoken = "صف ${row.title}: " + row.cells.mapIndexed { i, f -> "${g.cols.getOrElse(i) { "" }} ${if (f != null) "مكشوفة" else "مقلوبة"}${if (g.target == r to i) "، مكان ورقتك" else ""}" }.joinToString("، ")
++                Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr(spoken) }) {
++                    Text(sym, color = if (red) Color(0xFFFF8A80) else Color(0xFFF1DDA0), fontSize = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(titleW).clearAndSetSemantics { })
++                    row.cells.forEachIndexed { i, f ->
++                        val target = g.target == r to i
++                        Box(Modifier.size(cellW, cellH).then(if (target) Modifier.border(3.dp, Palette.gold, RoundedCornerShape(6.dp)) else Modifier).clearAndSetSemantics { }) {
++                            if (f != null) CardsFace(f, cellW.value.toInt(), cellH.value.toInt())
++                            else CardBack(Modifier.fillMaxSize().padding(if (target) 3.dp else 0.dp))
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
++
++/** ظهر الورقة (المقلوبة) */
++@Composable
++private fun CardBack(modifier: Modifier) {
++    Box(
++        modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF7A1F2B), Color(0xFF4A0F18))), RoundedCornerShape(5.dp))
++            .border(1.dp, Color(0xFFD9B45A), RoundedCornerShape(5.dp)).padding(3.dp)
++            .border(0.5.dp, Color(0x88D9B45A), RoundedCornerShape(3.dp)),
++    )
++}
+diff --git a/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt b/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt
+index fb7cef5..120158a 100644
+--- a/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt
++++ b/android/app/src/main/java/com/majlisk/app/ui/GoldHome.kt
+@@ -173,6 +173,10 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
+                 GameCard("كنكان", "♦️", false, Modifier.weight(1f), CARD_FANS.getValue("konkan")) { play("konkan") }
+                 GameCard("شايب", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
+             }
++            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
++                GameCard("الساعة", "🂠", false, Modifier.weight(1f), CARD_FANS.getValue("computer")) { play("computer") }
++                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
++            }
+         }
+     }
+     if (getCoins) {
+diff --git a/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt b/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt
+index d657aca..4c3bf96 100644
+--- a/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt
++++ b/android/app/src/main/java/com/majlisk/app/ui/MenuScreens.kt
+@@ -125,6 +125,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
+             CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
+             CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
+             CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
++            CardsGameTile("الساعة", CARD_FANS.getValue("computer")) { picked = "computer"; variant = "classic" }
+         }
+         return
+     }
+@@ -320,6 +321,7 @@ val CARD_FANS = mapOf(
+     "trix" to listOf("K" to "H", "Q" to "S", "J" to "D"),
+     "konkan" to listOf("5" to "C", "6" to "C", "★" to "X"),
+     "shayeb" to listOf("Q" to "D", "Q" to "C", "K" to "H"),
++    "computer" to listOf("7" to "H", "8" to "H", "9" to "H"),
+ )
+ 
+ @Composable
+diff --git a/ios/Majlisk/Sources/Social.swift b/ios/Majlisk/Sources/Social.swift
+index 7a89e7f..30e6113 100644
+--- a/ios/Majlisk/Sources/Social.swift
++++ b/ios/Majlisk/Sources/Social.swift
+@@ -240,9 +240,9 @@ final class Online: ObservableObject {
+ }
+ 
+ let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
+-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب"]
++                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "computer": "الساعة"]
+ /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
+-let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb"]
++let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb", "computer"]
+ 
+ /// المزايا المفتوحة لهالحساب من الخادم: الألعاب التجريبية (تطلع في إنشاء الطاولة وتغيير اللعبة)
+ /// إعلان المطور: رسالة توصل لكل مستخدمي التطبيق مرة وحدة (المتصل الحين، واللي يفتح التطبيق بعدين).
+diff --git a/ios/Majlisk/Sources/Table/CardsBoard.swift b/ios/Majlisk/Sources/Table/CardsBoard.swift
+index 9e8df35..9889ff8 100644
+--- a/ios/Majlisk/Sources/Table/CardsBoard.swift
++++ b/ios/Majlisk/Sources/Table/CardsBoard.swift
+@@ -400,7 +400,14 @@ private struct CardsTableArea: View {
+ 
+     var body: some View {
+         VStack(spacing: 6) {
+-            if let rows = c.board?.rows, !rows.isEmpty {
++            if let grid = c.board?.grid {
++                // الساعة: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
++                ComputerGrid(g: grid)
++                    .padding(6)
++                    .frame(maxWidth: .infinity)
++                    .background(RoundedRectangle(cornerRadius: 18).fill(felt))
++                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(rim, lineWidth: 3))
++            } else if let rows = c.board?.rows, !rows.isEmpty {
+                 // التركس: اللاعبين في صف واحد فوق، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
+                 HStack(spacing: 0) {
+                     ForEach([side1, top, side2].compactMap { $0 }, id: \.seat) { s in CardsSeatTag(v: v, s: s).frame(maxWidth: .infinity) }
+@@ -552,3 +559,59 @@ private func handRowsCount(_ sizes: [Int], planned: Int, avail: CGFloat, slot: C
+ 
+ /// ورقة في اليد (رقمها واسمها): تجي مع تغيير اليد عشان نعرف اسم الورقة الجديدة
+ private struct HandEntry: Equatable { let id: Int; let label: String }
++
++/// الساعة: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
++/// ومكان الورقة اللي بيدك بإطار ذهبي. قارئ الشاشة يقرأ كل صف بجملة
++struct ComputerGrid: View {
++    let g: CardsBoardInfo.Grid
++    var body: some View {
++        GeometryReader { geo in
++            let titleW: CGFloat = 26, gap: CGFloat = 3
++            let cellW = min(46, (geo.size.width - titleW - gap * 7) / 7)
++            let cellH = cellW * 1.42
++            VStack(spacing: gap) {
++                HStack(spacing: gap) {
++                    Color.clear.frame(width: titleW, height: 1)
++                    ForEach(Array(g.cols.enumerated()), id: \.offset) { _, col in
++                        Text(trSpoken(col)).font(.system(size: 11)).foregroundColor(Palette.goldSoft).frame(width: cellW).lineLimit(1)
++                    }
++                }
++                .accessibilityHidden(true)
++                ForEach(Array(g.rows.enumerated()), id: \.offset) { r, row in
++                    let red = row.suit == "H" || row.suit == "D"
++                    let sym = ["S": "♠", "H": "♥", "D": "♦", "C": "♣"][row.suit] ?? ""
++                    let spoken = "صف \(row.title): " + row.cells.enumerated().map { i, f in
++                        "\(i < g.cols.count ? g.cols[i] : "") \(f != nil ? "مكشوفة" : "مقلوبة")\(g.target?.row == r && g.target?.col == i ? "، مكان ورقتك" : "")"
++                    }.joined(separator: "، ")
++                    HStack(spacing: gap) {
++                        Text(verbatim: sym).font(.system(size: 18)).foregroundColor(red ? Color(red: 1, green: 0.54, blue: 0.5) : Color(red: 0.95, green: 0.87, blue: 0.63)).frame(width: titleW)
++                        ForEach(Array(row.cells.enumerated()), id: \.offset) { i, f in
++                            let target = g.target?.row == r && g.target?.col == i
++                            ZStack {
++                                if let f { CardsFace(c: f, w: cellW, h: cellH) }
++                                else { CardBack().padding(target ? 3 : 0) }
++                            }
++                            .frame(width: cellW, height: cellH)
++                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(target ? Palette.gold : .clear, lineWidth: 3))
++                        }
++                    }
++                    .accessibilityElement(children: .ignore)
++                    .accessibilityLabel(spokenText(spoken))
++                }
++            }
++            .frame(maxWidth: .infinity)
++        }
++        // الارتفاع: ٤ صفوف وسطر الأرقام (على عرض الشاشة)
++        .frame(height: min(46, (UIScreen.main.bounds.width - 60 - 26 - 21) / 7) * 1.42 * 4 + 3 * 4 + 16)
++    }
++}
++
++/// ظهر الورقة (المقلوبة)
++private struct CardBack: View {
++    var body: some View {
++        RoundedRectangle(cornerRadius: 5)
++            .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.12, blue: 0.17), Color(red: 0.29, green: 0.06, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing))
++            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(red: 0.85, green: 0.71, blue: 0.35), lineWidth: 1))
++            .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color(red: 0.85, green: 0.71, blue: 0.35).opacity(0.5), lineWidth: 0.5).padding(3))
++    }
++}
+diff --git a/ios/Majlisk/Sources/Table/CardsTableBoard.swift b/ios/Majlisk/Sources/Table/CardsTableBoard.swift
+index d1f0a04..90d1555 100644
+--- a/ios/Majlisk/Sources/Table/CardsTableBoard.swift
++++ b/ios/Majlisk/Sources/Table/CardsTableBoard.swift
+@@ -19,6 +19,10 @@ struct CardsBoardInfo {
+     let progress: Progress?
+     let read: String
+     let draw: Draw?
++    /// الساعة: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). nil = مقلوبة، target = مكان الورقة اللي بيدك
++    struct GridRow { let suit: String, title: String, cells: [CardsCard?] }
++    struct Grid { let cols: [String], rows: [GridRow], target: (row: Int, col: Int)? }
++    let grid: Grid?
+ 
+     init(_ b: JSON) {
+         func heap(_ o: JSON?) -> Heap? { o.map { Heap(count: $0.int("count"), can: $0.bool("can"), text: $0.str("text"), card: $0.obj("card").map { CardsCard($0) }) } }
+@@ -32,6 +36,11 @@ struct CardsBoardInfo {
+         }
+         stock = heap(b.obj("stock")); discard = heap(b.obj("discard"))
+         progress = b.obj("progress").map { Progress(value: $0.int("value"), need: $0.int("need"), text: $0.str("text")) }
++        grid = b.obj("grid").map { g in
++            Grid(cols: g.strs("cols"),
++                 rows: g.objs("rows").map { r in GridRow(suit: r.str("suit"), title: r.str("title"), cells: ((r["cells"] as? [Any]) ?? []).map { ($0 as? JSON).map { CardsCard($0) } }) },
++                 target: g.obj("target").map { (row: $0.int("row"), col: $0.int("col")) })
++        }
+         read = b.str("read")
+         draw = b.obj("draw").map { Draw(seat: $0.int("seat"), name: $0.str("name"), count: $0.int("count")) }
+     }
+diff --git a/ios/Majlisk/Sources/UI/GoldHome.swift b/ios/Majlisk/Sources/UI/GoldHome.swift
+index cdd7177..1444db1 100644
+--- a/ios/Majlisk/Sources/UI/GoldHome.swift
++++ b/ios/Majlisk/Sources/UI/GoldHome.swift
+@@ -144,6 +144,10 @@ struct GoldMenuScreen: View {
+                         GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
+                         GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
+                     }
++                    HStack(spacing: 14) {
++                        GameCard(name: "الساعة", icon: "🂠", featured: false, fan: CARD_FANS["computer"]) { play("computer") }
++                        Color.clear.frame(maxWidth: .infinity, minHeight: 104)
++                    }
+                 }
+                 .padding(.horizontal, 18).padding(.vertical, 12)
+             }
+diff --git a/ios/Majlisk/Sources/UI/MenuScreens.swift b/ios/Majlisk/Sources/UI/MenuScreens.swift
+index 42e1a6d..3710144 100644
+--- a/ios/Majlisk/Sources/UI/MenuScreens.swift
++++ b/ios/Majlisk/Sources/UI/MenuScreens.swift
+@@ -135,6 +135,7 @@ struct CreateTableScreen: View {
+                 CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
+                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
+                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
++                CardsGameTile(name: "الساعة", cards: CARD_FANS["computer"]!) { picked = "computer"; variant = "classic" }
+             }
+             .onAppear { features.refresh() }
+             // ومن قائمة الألعاب للقائمة الرئيسية
+@@ -277,6 +278,7 @@ let CARD_FANS: [String: [(String, String)]] = [
+     "trix": [("K", "H"), ("Q", "S"), ("J", "D")],
+     "konkan": [("5", "C"), ("6", "C"), ("★", "X")],
+     "shayeb": [("Q", "D"), ("Q", "C"), ("K", "H")],
++    "computer": [("7", "H"), ("8", "H"), ("9", "H")],
+ ]
+ 
+ struct GameTile: View {
