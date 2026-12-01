@@ -230,6 +230,8 @@ data class LudoView(
     val rolledValue: Int? = null,
     val rollSeq: Int = 0,
     val winner: Int?,
+    /** الفردي: اللي خلّصوا أحجارهم بالترتيب (المراكز)، وآخر واحد ينضاف لما تخلص المباراة */
+    val finishedOrder: List<Int> = emptyList(),
     val teams: Boolean,
     val moveSig: String,
     /** تحرك حجر في آخر حركة (للصوت) */
@@ -284,6 +286,7 @@ data class LudoView(
                 rolledValue = s.optJSONObject("lastRolled")?.optIntOrNull("roll"),
                 rollSeq = s.optJSONObject("lastRolled")?.optInt("seq") ?: 0,
                 winner = s.optIntOrNull("winner"),
+                finishedOrder = s.optJSONArray("finishedOrder").ints(),
                 teams = s.optJSONObject("rules")?.optBoolean("teams") == true,
                 moveSig = "${s.opt("lastMove")}|${s.optInt("turn")}|${s.optString("phase")}|${s.opt("dice")}|${s.opt("pool")}|${s.optJSONObject("lastRolled")?.optInt("seq") ?: 0}",
                 moved = last?.optJSONObject("token") != null,

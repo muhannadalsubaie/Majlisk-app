@@ -1088,6 +1088,8 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                 if (tick > 0) { spin.snapTo(0f); spin.animateTo(360f, androidx.compose.animation.core.tween(450)) }
             }
             val mine = o == mySeat && !reader
+            // الفردي: مركزه لو خلّص (الأول، الثاني…) — الأخير ما ينكتب له مركز إلا لما تخلص المباراة
+            val place = if (l.teams) null else l.finishedOrder.indexOf(o).takeIf { it >= 0 }
             val distinct = l.pool.distinct()
             // رميات هالدور (للي عليه الدور بس)
             val pool = if (turn) l.pool else emptyList()
@@ -1125,7 +1127,7 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                 Modifier.semantics(mergeDescendants = true) {
                     // وصف ثابت (ما يتغير مع كل رمية أو دور): لو تغيّر والمؤشر عليه، قارئ الشاشة يعيد قراءته ويغطي
                     // على إعلان اللاعب اللي بعدك. الرميات والدور تنسمع بالإعلانات والإيماءات
-                    contentDescription = com.majlisk.app.i18n.tr("${if (o == mySeat) "أنت" else n}${if (l.teams && o == partner) "، شريكك" else ""}، ${LUDO_COLOR_NAMES[o]}، وصل ${l.home(o)} من 4")
+                    contentDescription = com.majlisk.app.i18n.tr("${if (o == mySeat) "أنت" else n}${if (l.teams && o == partner) "، شريكك" else ""}، ${LUDO_COLOR_NAMES[o]}، وصل ${l.home(o)} من 4${place?.let { "، المركز ${LUDO_PLACES.getOrElse(it) { "${it + 1}" }}" } ?: ""}")
                 },
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1142,6 +1144,15 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                         TurnClock(v, o, turn)
                     }
                     Text("وصل ${l.home(o)}/4", color = Palette.textDim, fontSize = 11.sp)
+                }
+                // المركز بخط كبير جنب اسمه: الأول ذهبي، والأخير أحمر
+                place?.let {
+                    val last = l.phase == "over" && it == l.finishedOrder.size - 1
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
+                        Text(if (last) "😞" else if (it == 0) "🏆" else "🏅", fontSize = 22.sp)
+                        Text(LUDO_PLACES.getOrElse(it) { "${it + 1}" }, color = if (last) Color(0xFFFF8A80) else if (it == 0) Palette.gold else Palette.goldSoft,
+                            fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    }
                 }
                 dice()
             }
@@ -1463,6 +1474,9 @@ private fun DrawScope.drawStar(c: Offset, r: Float, color: Color) {
     drawPath(path, color)
 }
 
+/** مراكز اللودو الفردي */
+val LUDO_PLACES = listOf("الأول", "الثاني", "الثالث", "الرابع")
+
 // ═════════════ الأصوات والإعلانات ═════════════
 
 /** أصوات الدومينو والجاكارو واللودو ونص "دورك" (حتى والتطبيق في الخلفية) */
@@ -1474,6 +1488,8 @@ class OtherGameSounds {
     private var deal: Int? = null
     private var ludoLast: String? = null
     private var ludoTurn: Int? = null
+    /** اللودو الفردي: كم واحد خلّص (عشان صوت الفوز لكل واحد يخلّص، والخسارة للأخير) */
+    private var ludoDone: Int? = null
     /** القفلة المعلنة الحين (مقعد ونوع): صوت عادي أو دبل لكل اللاعبين أول ما تنعلن */
     private var lockSig: String? = null
 
@@ -1555,8 +1571,10 @@ class OtherGameSounds {
                     d.scores.indexOf(d.scores.maxOrNull()) == d.mySide
                 j != null && phase == "playing" && j.phase == "over" ->
                     if (j.teams) j.winnerTeam == me % 2 else j.winner == me
-                l != null && phase != "over" && l.phase == "over" ->
-                    if (l.teams) l.winner == me % 2 else l.winner == me
+                // الفرق: الفريق الفائز. الفردي: كل واحد يخلّص يسمع صوت الفوز، والأخير بس يسمع الخسارة
+                l != null && l.teams && phase != "over" && l.phase == "over" -> l.winner == me % 2
+                l != null && !l.teams && ludoDone != null && l.finishedOrder.size > (ludoDone ?: 0) && me in l.finishedOrder.drop(ludoDone ?: 0) ->
+                    !(l.phase == "over" && l.finishedOrder.lastOrNull() == me)
                 else -> null
             }
             if (won != null) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Sounds.matchEnd(won) }, 1400)
@@ -1565,6 +1583,7 @@ class OtherGameSounds {
         deal = j?.dealNo
         ludoLast = l?.lastSig
         ludoTurn = l?.turn
+        ludoDone = l?.finishedOrder?.size
         val myTurn = d?.myTurn ?: j?.myTurn ?: l?.myTurn ?: false
         val prompt = d?.prompt ?: j?.prompt ?: l?.prompt ?: ""
         if (myTurn && !wasMyTurn) Sounds.turn(Announcer.readerOn)

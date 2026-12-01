@@ -213,6 +213,8 @@ struct LudoView {
     let captures: Int
     /// آخر حركة وصّلت حجر المنزل (لصوت الدخول)
     var finished = false
+    /// الفردي: اللي خلّصوا أحجارهم بالترتيب (المراكز)، وآخر واحد ينضاف لما تخلص المباراة
+    var finishedOrder: [Int] = []
     let myTurn: Bool
     let options: [LudoOption]
     let movableOwner: Int
@@ -241,7 +243,7 @@ struct LudoView {
         seats = s.ints("seats")
         tokens = s.arr("tokens").map { (($0 as? [Any]) ?? []).map { ($0 as? NSNumber)?.intValue ?? -1 } }
         turn = s.int("turn"); phase = s.str("phase")
-        dice = s.intOrNil("dice"); lastRoll = last?.intOrNil("roll"); winner = s.intOrNil("winner")
+        dice = s.intOrNil("dice"); lastRoll = last?.intOrNil("roll"); winner = s.intOrNil("winner"); finishedOrder = s.ints("finishedOrder")
         lastSeat = last?.intOrNil("seat")
         teams = s.obj("rules")?.bool("teams") ?? false
         moveSig = jsonSig(s["lastMove"]) + "|\(s.int("turn"))|\(s.str("phase"))|\(s.intOrNil("dice") ?? -1)|\(s.ints("pool"))|\(s.obj("lastRolled")?.int("seq") ?? 0)"

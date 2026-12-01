@@ -1124,6 +1124,9 @@ struct LudoBoard: View {
         let n = o < names.count ? names[o] : ""
         let turn = l.turn == o && l.phase != "over"
         let dice = myDice(o, mySeat: mySeat)
+        // الفردي: مركزه لو خلّص (الأول، الثاني…)، والأخير ينكتب لما تخلص المباراة
+        let place: Int? = l.teams ? nil : l.finishedOrder.firstIndex(of: o)
+        let placeText = place.map { "، المركز \($0 < LUDO_PLACES.count ? LUDO_PLACES[$0] : "\($0 + 1)")" } ?? ""
         // الصورة على اليسار والنرد على يمينها (لكل اللاعبين)
         HStack(alignment: .top, spacing: 8) {
             VStack(spacing: 2) {
@@ -1139,12 +1142,21 @@ struct LudoBoard: View {
                 }
                 Text(trSpoken("وصل \(l.home(o))/4")).font(.system(size: 11)).foregroundColor(Palette.textDim)
             }
+            // المركز بخط كبير جنب اسمه: الأول ذهبي، والأخير أحمر
+            if let p = place {
+                let last = l.phase == "over" && p == l.finishedOrder.count - 1
+                VStack(spacing: 0) {
+                    Text(verbatim: last ? "😞" : p == 0 ? "🏆" : "🏅").font(.system(size: 22))
+                    Text(trSpoken(p < LUDO_PLACES.count ? LUDO_PLACES[p] : "\(p + 1)")).font(.system(size: 22, weight: .heavy)).lineLimit(1)
+                        .foregroundColor(last ? Color(red: 1, green: 0.54, blue: 0.5) : p == 0 ? Palette.gold : Palette.goldSoft)
+                }
+            }
             dice
         }
         .accessibilityElement(children: .ignore)
         // وصف ثابت (ما يتغير مع كل رمية أو دور): لو تغيّر والمؤشر عليه، VoiceOver يعيد قراءته ويغطي
         // على إعلان اللاعب اللي بعدك. الرميات والدور تنسمع بالإعلانات والإيماءات
-        .accessibilityLabel(spokenText("\(o == mySeat ? "أنت" : n)\(l.teams && o == partner ? "، شريكك" : "")، \(LUDO_COLOR_NAMES[o])، وصل \(l.home(o)) من 4"))
+        .accessibilityLabel(spokenText("\(o == mySeat ? "أنت" : n)\(l.teams && o == partner ? "، شريكك" : "")، \(LUDO_COLOR_NAMES[o])، وصل \(l.home(o)) من 4\(placeText)"))
         // النرد نفسه زر الرمي: مع VoiceOver الضغط مرتين على اسمك يرمي النرد (ثابت دائماً، وفي غير وقته يقول ليش)
         .accessibilityAddTraits(o == mySeat ? .isButton : [])
         .accessibilityHint(tr(o == mySeat ? "اضغط مرتين لرمي النرد" : ""))
@@ -1558,6 +1570,8 @@ final class OtherGameSounds {
     private var deal: Int?
     private var ludoLast: String?
     private var ludoTurn: Int?
+    /// اللودو الفردي: كم واحد خلّص (عشان صوت الفوز لكل واحد يخلّص، والخسارة للأخير)
+    private var ludoDone: Int?
     /// القفلة المعلنة الحين (مقعد ونوع): صوت عادي أو دبل لكل اللاعبين أول ما تنعلن
     private var lockSig: String?
 
@@ -1631,13 +1645,18 @@ final class OtherGameSounds {
             var won: Bool?
             if let d, phase != "matchOver", d.phase == "matchOver", d.mySide >= 0 { won = d.scores.firstIndex(of: d.scores.max() ?? 0) == d.mySide }
             else if let j, phase == "playing", j.phase == "over" { won = j.teams ? j.winnerTeam == me % 2 : j.winner == me }
-            else if let l, phase != "over", l.phase == "over" { won = l.teams ? l.winner == me % 2 : l.winner == me }
+            // الفرق: الفريق الفائز. الفردي: كل واحد يخلّص يسمع صوت الفوز، والأخير بس يسمع الخسارة
+            else if let l, l.teams, phase != "over", l.phase == "over" { won = l.winner == me % 2 }
+            else if let l, !l.teams, let done = ludoDone, l.finishedOrder.count > done, l.finishedOrder.dropFirst(done).contains(me) {
+                won = !(l.phase == "over" && l.finishedOrder.last == me)
+            }
             if let won { DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { s.matchEnd(won: won) } }
         }
         phase = d?.phase ?? j?.phase ?? l?.phase
         deal = j?.dealNo
         ludoLast = l?.lastSig
         ludoTurn = l?.turn
+        ludoDone = l?.finishedOrder.count
         let myTurn = d?.myTurn ?? j?.myTurn ?? l?.myTurn ?? false
         let prompt = d?.prompt ?? j?.prompt ?? l?.prompt ?? ""
         if myTurn && !wasMyTurn { s.turn(soft: Announcer.readerOn) }
@@ -1697,3 +1716,6 @@ struct LudoReaderChoices: View {
         .frame(maxWidth: .infinity, minHeight: 104)
     }
 }
+
+/// مراكز اللودو الفردي
+let LUDO_PLACES = ["الأول", "الثاني", "الثالث", "الرابع"]
