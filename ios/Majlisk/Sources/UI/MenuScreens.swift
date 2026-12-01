@@ -134,7 +134,7 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
-                CardsGameTile(name: "الكمبيوتر", cards: CARD_FANS["computer"]!) { picked = "computer"; variant = "classic" }
+                CardsGameTile(name: "الساعة", cards: CARD_FANS["computer"]!) { picked = "computer"; variant = "classic" }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية

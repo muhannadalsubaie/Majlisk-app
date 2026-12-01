@@ -223,7 +223,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (board?.grid != null) {
-                // الكمبيوتر: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
+                // الساعة: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
                 ComputerGrid(board.grid)
             } else if (trixRows.isNotEmpty()) {
                 // التركس: اللاعبين في صف واحد فوق، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
@@ -457,7 +457,7 @@ private fun handRowsCount(groupSizes: List<Int>, planned: Int, avail: androidx.c
 }
 
 /**
- * الكمبيوتر: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
+ * الساعة: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
  * ومكان الورقة اللي بيدك بإطار ذهبي. قارئ الشاشة يقرأ كل صف بجملة
  */
 @Composable

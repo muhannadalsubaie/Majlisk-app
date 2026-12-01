@@ -401,7 +401,7 @@ private struct CardsTableArea: View {
     var body: some View {
         VStack(spacing: 6) {
             if let grid = c.board?.grid {
-                // الكمبيوتر: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
+                // الساعة: شبكة الأوراق بعرض الشاشة (لاعب واحد، ما فيه أحد حول الطاولة)
                 ComputerGrid(g: grid)
                     .padding(6)
                     .frame(maxWidth: .infinity)
@@ -560,7 +560,7 @@ private func handRowsCount(_ sizes: [Int], planned: Int, avail: CGFloat, slot: C
 /// ورقة في اليد (رقمها واسمها): تجي مع تغيير اليد عشان نعرف اسم الورقة الجديدة
 private struct HandEntry: Equatable { let id: Int; let label: String }
 
-/// الكمبيوتر: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
+/// الساعة: ٤ صفوف (لكل نوع) × ٧ أعمدة (من السبعة للشايب). المقلوبة ظهر ورقة، والمكشوفة وجهها،
 /// ومكان الورقة اللي بيدك بإطار ذهبي. قارئ الشاشة يقرأ كل صف بجملة
 struct ComputerGrid: View {
     let g: CardsBoardInfo.Grid

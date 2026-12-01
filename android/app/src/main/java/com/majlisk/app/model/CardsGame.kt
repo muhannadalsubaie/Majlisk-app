@@ -31,7 +31,7 @@ data class CardsHeap(val count: Int, val can: Boolean, val text: String, val car
 data class CardsProgress(val value: Int, val need: Int, val text: String)
 /** الشايب: أوراق اللي تسحب منه (مقلوبة) */
 data class CardsDraw(val seat: Int, val name: String, val count: Int)
-/** الكمبيوتر: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). null = مقلوبة، target = مكان الورقة اللي بيدك (صف، عمود) */
+/** الساعة: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). null = مقلوبة، target = مكان الورقة اللي بيدك (صف، عمود) */
 data class CardsGridRow(val suit: String, val title: String, val cells: List<CardFace?>)
 data class CardsGrid(val cols: List<String>, val rows: List<CardsGridRow>, val target: Pair<Int, Int>?)
 data class CardsBoardInfo(

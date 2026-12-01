@@ -19,7 +19,7 @@ struct CardsBoardInfo {
     let progress: Progress?
     let read: String
     let draw: Draw?
-    /// الكمبيوتر: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). nil = مقلوبة، target = مكان الورقة اللي بيدك
+    /// الساعة: شبكة الأوراق (صف لكل نوع، عمود لكل رقم). nil = مقلوبة، target = مكان الورقة اللي بيدك
     struct GridRow { let suit: String, title: String, cells: [CardsCard?] }
     struct Grid { let cols: [String], rows: [GridRow], target: (row: Int, col: Int)? }
     let grid: Grid?

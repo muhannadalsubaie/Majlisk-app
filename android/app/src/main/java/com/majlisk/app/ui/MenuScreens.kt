@@ -124,7 +124,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
             CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
             CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
-            CardsGameTile("الكمبيوتر", CARD_FANS.getValue("computer")) { picked = "computer"; variant = "classic" }
+            CardsGameTile("الساعة", CARD_FANS.getValue("computer")) { picked = "computer"; variant = "classic" }
         }
         return
     }

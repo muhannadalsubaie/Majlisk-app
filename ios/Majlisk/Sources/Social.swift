@@ -240,7 +240,7 @@ final class Online: ObservableObject {
 }
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "computer": "الكمبيوتر"]
+                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "computer": "الساعة"]
 /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
 let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb", "computer"]
 
