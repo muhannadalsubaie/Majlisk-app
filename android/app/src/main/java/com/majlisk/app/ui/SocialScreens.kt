@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.majlisk.app.a11y.Announcer
 import com.majlisk.app.data.Friend
 import com.majlisk.app.data.HubState
@@ -45,8 +46,12 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
     val scope = rememberCoroutineScope()
     // نتيجة ضغطتك تُقرأ فقط، بلا سطر مكتوب فوق الشاشة
     val say: (String) -> Unit = { Announcer.announce(it) }
+    /** نتيجة محاولة الدخول لطاولة الصديق: تنقرأ، وتنكتب بالأحمر فوق «دخول طاولته» في ملفه (للمبصر) */
+    var joinMsg by remember { mutableStateOf("") }
     // الدخول لطاولة الصديق (ضغط مطوّل على اسمه، أو من ملفه)
     val joinFriend: (Friend) -> Unit = join@{ f ->
+        joinMsg = ""
+        val say: (String) -> Unit = { joinMsg = it; Announcer.announce(it) }
         val id = f.tableId
         when {
             joining -> return@join
@@ -188,8 +193,12 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
     }
     profileOf?.let { f ->
         val status = friendStatus(f)
+        LaunchedEffect(f.uid) { joinMsg = "" }
         MajliskDialog(f.username, { profileOf = null }) {
             Body(status)
+            // سبب ما قدر يدخل (خصوصية اللاعب، مقفلة، ممنوع…) بالأحمر فوق الزر
+            if (joinMsg.isNotEmpty() && f.online && f.tableId != null) Text(joinMsg, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
             if (f.online && f.tableId != null) PrimaryButton(if (f.tablePrivate) "طلب انضمام" else "دخول طاولته", { joinFriend(f) }, enabled = !joining)
             DangerButton("حذف من الأصدقاء", { profileOf = null; toRemove = f })
             SecondaryButton("رجوع", { profileOf = null }, fill = true)

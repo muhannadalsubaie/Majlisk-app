@@ -15,9 +15,12 @@ struct FriendsScreen: View {
     @State private var profileOf: Friend?
     @State private var joining = false
     @State private var refreshKey = 0
+    /// نتيجة محاولة الدخول لطاولة الصديق: تنقرأ، وتنكتب بالأحمر فوق «دخول طاولته» في ملفه (للمبصر)
+    @State private var joinMsg = ""
 
     /// نتيجة ضغطتك تُقرأ فقط، بلا سطر مكتوب فوق الشاشة
     private func say(_ t: String) { Announcer.announce(t) }
+    private func sayJoin(_ t: String) { joinMsg = t; Announcer.announce(t) }
     private func refresh() { refreshKey += 1 }
 
     /// حالة الصديق: غير متصل، أو متصل في الرئيسية، أو متصل في طاولة (واسم اللعبة، ومقفلة إن كانت)
@@ -29,13 +32,14 @@ struct FriendsScreen: View {
 
     /// الدخول لطاولة الصديق (ضغط مطوّل على اسمه، أو من ملفه)
     private func joinFriend(_ f: Friend) {
+        joinMsg = ""
         if joining { return }
         // ما هو في طاولة: الضغط المطوّل لا يسوي شي (بلا تلميحات). طاولته خاصة: طلب انضمام
         guard f.online, let id = f.tableId else { return }
         if f.tablePrivate { requestJoin(f, id); return }
         joining = true
         Task { @MainActor in
-            do { try await Tables.join(id); profileOf = nil; openTable(id) } catch { say(Tables.error(error, "تعذّر الانضمام")) }
+            do { try await Tables.join(id); profileOf = nil; openTable(id) } catch { sayJoin(Tables.error(error, "تعذّر الانضمام")) }
             joining = false
         }
     }
@@ -48,7 +52,7 @@ struct FriendsScreen: View {
             defer { joining = false }
             do {
                 var (st, mins) = try await Tables.requestJoin(id)
-                if st == "pending" { say("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته") }
+                if st == "pending" { sayJoin("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته") }
                 // ننتظر رده طول مدة الطلب (5 دقائق): قبول = ندخل على طول
                 var n = 0
                 while st == "pending" && n < 155 {
@@ -58,11 +62,11 @@ struct FriendsScreen: View {
                 }
                 switch st {
                 case "accepted": try await Tables.join(id); profileOf = nil; openTable(id)
-                case "rejected": say("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد \(minutesText(mins))")
-                case "waiting": say("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
-                default: say("انتهى طلب الانضمام بدون رد من مالك الطاولة")
+                case "rejected": sayJoin("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد \(minutesText(mins))")
+                case "waiting": sayJoin("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
+                default: sayJoin("انتهى طلب الانضمام بدون رد من مالك الطاولة")
                 }
-            } catch { say(Tables.error(error, "تعذّر إرسال طلب الانضمام")) }
+            } catch { sayJoin(Tables.error(error, "تعذّر إرسال طلب الانضمام")) }
         }
     }
 
@@ -153,9 +157,15 @@ struct FriendsScreen: View {
                 MButton("إلغاء") { adding = false }
             }
         }
+        .onChange(of: profileOf?.id) { _ in joinMsg = "" }
         .sheet(item: $profileOf) { f in
             Sheet(title: f.username) {
                 BodyText(status(f))
+                // سبب ما قدر يدخل (خصوصية اللاعب، مقفلة، ممنوع…) بالأحمر فوق الزر
+                if !joinMsg.isEmpty && f.online && f.tableId != nil {
+                    Text(trSpoken(joinMsg)).font(.system(size: 15, weight: .bold)).foregroundColor(Color(red: 1, green: 0.42, blue: 0.42))
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+                }
                 if f.online && f.tableId != nil {
                     MButton(f.tablePrivate ? "طلب انضمام" : "دخول طاولته", .primary, enabled: !joining) { joinFriend(f) }
                 }
