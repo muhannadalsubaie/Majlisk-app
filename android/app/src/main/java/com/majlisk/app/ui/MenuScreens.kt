@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -187,9 +188,23 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     var showing by remember { mutableStateOf<TableRow?>(null) }
     // طاولة ثابتة بكلمة مرور: نطلب الكلمة قبل الدخول
     var asking by remember { mutableStateOf<TableRow?>(null) }
+    /** طاولة خاصة ضغطتها: نافذة فيها «طلب الانضمام»، وحالة الطلب مكتوبة تحت */
+    var requesting by remember { mutableStateOf<TableRow?>(null) }
+    var requestStatus by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    /** يرسل طلب الانضمام لمالك الطاولة الخاصة وينتظر رده (قبول = تدخل على طول)، والحالة تنكتب في النافذة */
+    fun sendJoinRequest(r: TableRow) {
+        if (busy == r.id) return
+        busy = r.id
+        requestStatus = "جارٍ إرسال الطلب…"
+        scope.launch {
+            runCatching { askPrivateJoin(r.id, { id -> requesting = null; openTable(id) }) { requestStatus = it } }
+                .onFailure { val t = Tables.error(it, "تعذّر إرسال طلب الانضمام"); requestStatus = t; Announcer.announce(t) }
+            busy = ""
+        }
+    }
     var pass by remember { mutableStateOf("") }
     var passError by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
     DisposableEffect(Unit) {
         // ترتيب ثابت (الطاولة لا تتحرك من مكانها كل حركة لعب، والجديدة تظهر فوق)، ولا نحدّث القائمة إلا إذا تغيّر ما يُقرأ،
         // حتى لا يعيد قارئ الشاشة قراءة الطاولة المحددة كل شوي
@@ -222,24 +237,37 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
                 else "${r.label} · $game · الموجودين ${r.people} · ${STATUS[r.status].orEmpty()}",
                 {
                     if (r.locked) { asking = r; pass = ""; passError = ""; return@SecondaryButton }
+                    // الخاصة: تنفتح نافذة فيها «طلب الانضمام»
+                    if (r.isPrivate) { requesting = r; if (busy != r.id) requestStatus = ""; return@SecondaryButton }
                     busy = r.id
                     scope.launch {
-                        // الخاصة: يروح طلب انضمام لمالكها، ولو وافق تدخل على طول
-                        if (r.isPrivate) runCatching { askPrivateJoin(r.id, openTable) }
-                            .onFailure { Announcer.announce(Tables.error(it, "تعذّر إرسال طلب الانضمام")) }
-                        else runCatching { Tables.join(r.id) }
+                        runCatching { Tables.join(r.id) }
                             .onSuccess { openTable(r.id) }
                             .onFailure { Announcer.announce(Tables.error(it, "تعذّر الانضمام")) }
                         busy = ""
                     }
                 },
-                enabled = busy != r.id,
+                // قارئ الشاشة: «طلب الانضمام» إجراء على الطاولة الخاصة (يرسل على طول)
+                modifier = if (r.isPrivate && !r.locked) Modifier.semantics {
+                    customActions = listOf(com.majlisk.app.i18n.A11yAction("طلب الانضمام") { sendJoinRequest(r); true })
+                } else Modifier,
+                enabled = busy != r.id || r.isPrivate,
                 description = spoken,
                 fill = true,
                 onLongClick = if (closed) null else ({ showing = r }),
                 longClickLabel = "عرض الموجودين",
             )
         } }
+    }
+    requesting?.let { r ->
+        MajliskDialog(r.label, { requesting = null }) {
+            Body("${gameTitle(r.kind, r.variant)}، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")
+            PrimaryButton(if (busy == r.id) "بانتظار موافقة المالك…" else "طلب الانضمام", { sendJoinRequest(r) }, enabled = busy != r.id)
+            // حالة الطلب للمبصر (أُرسل، رفض، انتهى…)
+            if (requestStatus.isNotEmpty()) Text(requestStatus, color = if (busy == r.id) Palette.goldSoft else androidx.compose.ui.graphics.Color(0xFFFF6B6B),
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
+            SecondaryButton("إغلاق", { requesting = null }, fill = true)
+        }
     }
     asking?.let { r ->
         MajliskDialog("كلمة مرور ${r.label}", { asking = null }) {

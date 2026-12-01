@@ -159,6 +159,21 @@ struct JoinTableScreen: View {
     @State private var asking: TableRow?
     @State private var pass = ""
     @State private var passError = ""
+    /// طاولة خاصة ضغطتها: نافذة فيها «طلب الانضمام»، وحالة الطلب مكتوبة تحت
+    @State private var requesting: TableRow?
+    @State private var requestStatus = ""
+
+    /// يرسل طلب الانضمام لمالك الطاولة الخاصة وينتظر رده (قبول = تدخل على طول)، والحالة تنكتب في النافذة
+    private func sendJoinRequest(_ r: TableRow) {
+        guard busy != r.id else { return }
+        busy = r.id
+        requestStatus = "جارٍ إرسال الطلب…"
+        Task { @MainActor in
+            do { try await askPrivateJoin(r.id, onStatus: { requestStatus = $0 }) { id in requesting = nil; openTable(id) } }
+            catch { let t = Tables.error(error, "تعذّر إرسال طلب الانضمام"); requestStatus = t; Announcer.announce(t) }
+            busy = ""
+        }
+    }
 
     var body: some View {
         Screen {
@@ -175,25 +190,37 @@ struct JoinTableScreen: View {
                     : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")"
                 MButton(closed ? "\(r.locked ? "👑🔑" : "🔒") \(r.label) · \(game) · \(tag) · \(STATUS[r.status] ?? "")"
                         : "\(r.label) · \(game) · الموجودين \(r.people) · \(STATUS[r.status] ?? "")",
-                        enabled: busy != r.id, label: spoken) {
+                        enabled: busy != r.id || priv, label: spoken) {
                     if longPressed == r.id { longPressed = nil; return }
                     if r.locked { pass = ""; passError = ""; asking = r; return }
+                    // الخاصة: تنفتح نافذة فيها «طلب الانضمام»
+                    if priv { if busy != r.id { requestStatus = "" }; requesting = r; return }
                     busy = r.id
                     Task { @MainActor in
-                        // الخاصة: يروح طلب انضمام لمالكها، ولو وافق تدخل على طول
-                        if priv {
-                            do { try await askPrivateJoin(r.id) { openTable($0) } } catch { Announcer.announce(Tables.error(error, "تعذّر إرسال طلب الانضمام")) }
-                        } else {
-                            do { try await Tables.join(r.id); openTable(r.id) } catch { Announcer.announce(Tables.error(error, "تعذّر الانضمام")) }
-                        }
+                        do { try await Tables.join(r.id); openTable(r.id) } catch { Announcer.announce(Tables.error(error, "تعذّر الانضمام")) }
                         busy = ""
                     }
                 }
+                // قارئ الشاشة: «طلب الانضمام» إجراء على الطاولة الخاصة (يرسل على طول)
+                .accessibilityAction(named: tr("طلب الانضمام")) { if priv { sendJoinRequest(r) } }
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in if !closed { longPressed = r.id; showing = r } })
                 .accessibilityAction(named: tr("عرض الموجودين")) { if !closed { showing = r } }
             }
         }
         .onChange(of: showing?.id) { id in if id == nil { longPressed = nil } }
+        .sheet(item: $requesting) { r in
+            Sheet(title: r.label) {
+                BodyText("\(gameTitle(r.kind, r.variant))، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")
+                MButton(busy == r.id ? "بانتظار موافقة المالك…" : "طلب الانضمام", .primary, enabled: busy != r.id) { sendJoinRequest(r) }
+                // حالة الطلب للمبصر (أُرسل، رفض، انتهى…)
+                if !requestStatus.isEmpty {
+                    Text(trSpoken(requestStatus)).font(.system(size: 15, weight: .bold))
+                        .foregroundColor(busy == r.id ? Palette.goldSoft : Color(red: 1, green: 0.42, blue: 0.42))
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+                }
+                MButton("إغلاق") { requesting = nil }
+            }
+        }
         .sheet(item: $asking) { r in
             Sheet(title: "كلمة مرور \(r.label)") {
                 Field(label: "كلمة المرور (٦ أرقام)", text: $pass, digits: 6)

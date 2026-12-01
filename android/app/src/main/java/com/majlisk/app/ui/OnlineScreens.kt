@@ -73,9 +73,11 @@ private fun placeText(p: OnlinePlayer): String =
  * طلب انضمام لطاولة خاصة: يوصل لمالكها، وننتظر رده (قبول = ندخل على طول).
  * نفس الطريقة من قائمة المتصلين والأصدقاء وقائمة الطاولات
  */
-internal suspend fun askPrivateJoin(id: String, openTable: (String) -> Unit) {
+internal suspend fun askPrivateJoin(id: String, openTable: (String) -> Unit, onStatus: (String) -> Unit = {}) {
+    // كل رسالة تنقرأ، وتنكتب كمان للمبصر (onStatus)
+    val say = { t: String -> onStatus(t); Announcer.announce(t) }
     var (st, mins) = Tables.requestJoin(id)
-    if (st == "pending") Announcer.announce("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته")
+    if (st == "pending") say("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته")
     var n = 0
     while (st == "pending" && n < 155) {
         delay(2000)
@@ -84,9 +86,9 @@ internal suspend fun askPrivateJoin(id: String, openTable: (String) -> Unit) {
     }
     when (st) {
         "accepted" -> { Tables.join(id); openTable(id) }
-        "rejected" -> Announcer.announce("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد ${minutesText(mins)}")
-        "waiting" -> Announcer.announce("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
-        else -> Announcer.announce("انتهى طلب الانضمام بدون رد من مالك الطاولة")
+        "rejected" -> say("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد ${minutesText(mins)}")
+        "waiting" -> say("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
+        else -> say("انتهى طلب الانضمام بدون رد من مالك الطاولة")
     }
 }
 

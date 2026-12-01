@@ -145,9 +145,11 @@ private struct OnlineSheet: View {
 /// طلب انضمام لطاولة خاصة: يوصل لمالكها، وننتظر رده (قبول = ندخل على طول).
 /// نفس الطريقة من قائمة المتصلين وقائمة الطاولات
 @MainActor
-func askPrivateJoin(_ id: String, open: (String) -> Void) async throws {
+func askPrivateJoin(_ id: String, onStatus: (String) -> Void = { _ in }, open: (String) -> Void) async throws {
+    // كل رسالة تنقرأ، وتنكتب كمان للمبصر (onStatus)
+    func say(_ t: String) { onStatus(t); Announcer.announce(t) }
     var (st, mins) = try await Tables.requestJoin(id)
-    if st == "pending" { Announcer.announce("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته") }
+    if st == "pending" { say("أُرسل طلب الانضمام لمالك الطاولة، ننتظر موافقته") }
     var n = 0
     while st == "pending" && n < 155 {
         try? await Task.sleep(nanoseconds: 2_000_000_000)
@@ -156,8 +158,8 @@ func askPrivateJoin(_ id: String, open: (String) -> Void) async throws {
     }
     switch st {
     case "accepted": try await Tables.join(id); open(id)
-    case "rejected": Announcer.announce("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد \(minutesText(mins))")
-    case "waiting": Announcer.announce("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
-    default: Announcer.announce("انتهى طلب الانضمام بدون رد من مالك الطاولة")
+    case "rejected": say("رفض مالك الطاولة طلب الانضمام، تقدر تدخل بدعوة منه أو تحاول بعد \(minutesText(mins))")
+    case "waiting": say("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
+    default: say("انتهى طلب الانضمام بدون رد من مالك الطاولة")
     }
 }
