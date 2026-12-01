@@ -43,8 +43,12 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     if (support) {
         // المطور وفريق الدعم: صندوق كل التذاكر
         val dev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.support == true || it?.unlimited == true }
-        SupportScreen(dev) { support = false }
-        return
+        // من داخل الطاولة: الدعم بملء الشاشة فوق الطاولة (بدل ما يكون داخل نافذة الإعدادات)
+        if (embedded) androidx.compose.ui.window.Dialog(
+            onDismissRequest = { support = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) { SupportScreen(dev) { support = false } }
+        else { SupportScreen(dev) { support = false }; return }
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -101,7 +105,8 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
         com.majlisk.app.data.ChatMode.entries.forEach { m ->
             SwitchRow(m.label, chatMode == m, { if (it) com.majlisk.app.data.ChatSettings.set(m) })
         }
-        if (!embedded) {
+        // من داخل الطاولة نفس الإعدادات كاملة، إلا تسجيل الخروج وحذف الحساب
+        run {
             // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط (الخاصة تبقى بدعوة أو طلب انضمام). محفوظة على حسابك
             SectionTitle("الخصوصية")
             var privacy by remember { mutableStateOf(false) }
@@ -117,8 +122,10 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
             SectionTitle("المساعدة")
             SecondaryButton("💬 المساعدة والدعم", { support = true }, fill = true)
             SectionTitle("الحساب")
-            SecondaryButton("تسجيل الخروج", { Session.signOut() }, fill = true)
-            DangerButton("حذف الحساب", { confirmDelete = true })
+            if (!embedded) {
+                SecondaryButton("تسجيل الخروج", { Session.signOut() }, fill = true)
+                DangerButton("حذف الحساب", { confirmDelete = true })
+            }
             SecondaryButton("سياسة الخصوصية", { AuthService.openUrl(context, "$site/privacy.html") }, fill = true)
             // في آخر الإعدادات العامة فقط، بخط صغير جداً: رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
             val small = Modifier.fillMaxWidth()

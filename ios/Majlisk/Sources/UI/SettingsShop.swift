@@ -72,7 +72,8 @@ struct SettingsScreen: View {
             ForEach(ChatMode.allCases, id: \.self) { m in
                 SwitchRow(label: m.label, isOn: chatSettings.mode == m, onChange: { if $0 { chatSettings.set(m) } })
             }
-            if !embedded {
+            // من داخل الطاولة نفس الإعدادات كاملة، إلا تسجيل الخروج وحذف الحساب
+            Group {
                 // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط (الخاصة تبقى بدعوة أو طلب انضمام). محفوظة على حسابك
                 SectionTitle("الخصوصية")
                 SwitchRow(label: "خصوصية اللاعب", isOn: privacy, onChange: { on in
@@ -85,8 +86,10 @@ struct SettingsScreen: View {
                 SectionTitle("المساعدة")
                 MButton("💬 المساعدة والدعم") { support = true }
                 SectionTitle("الحساب")
-                MButton("تسجيل الخروج") { Session.shared.signOut() }
-                MButton("حذف الحساب", .danger) { confirmDelete = true }
+                if !embedded {
+                    MButton("تسجيل الخروج") { Session.shared.signOut() }
+                    MButton("حذف الحساب", .danger) { confirmDelete = true }
+                }
                 MButton("سياسة الخصوصية") { UIApplication.shared.open(URL(string: Api.site + "/privacy.html")!) }
                 // في آخر الإعدادات العامة فقط، بخط صغير جداً: رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
                 Text(trSpoken("صور الكروت: Vectorized Playing Cards لكريس أغيلار (Chris Aguilar)، رخصة LGPL-3.0. المؤثرات الصوتية: Kenney، رخصة CC0."))
