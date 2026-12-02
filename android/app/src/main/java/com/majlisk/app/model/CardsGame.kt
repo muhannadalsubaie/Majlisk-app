@@ -93,9 +93,6 @@ data class CardsView(
                         progress = b.optJSONObject("progress")?.let { CardsProgress(it.optInt("value"), it.optInt("need"), it.optString("text")) },
                         read = b.optString("read"),
                         draw = b.optJSONObject("draw")?.let { CardsDraw(it.optInt("seat"), it.optString("name"), it.optInt("count")) },
-                                g.optJSONObject("target")?.let { it.optInt("row") to it.optInt("col") },
-                            )
-                        },
                     )
                 },
                 hand = u.optJSONArray("hand").objs().map { CardsHandCard(face(it), it.optString("label"), it.optBoolean("legal")) },
