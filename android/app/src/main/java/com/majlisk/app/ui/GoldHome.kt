@@ -131,8 +131,9 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             // الرأس: صورتك بإطار ذهبي، واسمك، وعضو ذهبي، والرصيد
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
+                    // شكل بس (الملف الشخصي من «حسابي» تحت)
                     Modifier.clip(CircleShape).border(3.dp, Brush.sweepGradient(listOf(Pro.goldLight, Pro.goldDark, Pro.goldLight, Pro.gold, Pro.goldLight)), CircleShape).padding(3.dp)
-                        .clickable(role = Role.Button) { navigate(Route.Profile) }.semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr("الملف الشخصي") },
+                        .clearAndSetSemantics { },
                 ) { Avatar(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid, profile?.username.orEmpty(), 50.dp) }
                 Column(Modifier.weight(1f)) {
                     Text(profile?.username.orEmpty(), color = Color(0xFFF4EFE2), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })

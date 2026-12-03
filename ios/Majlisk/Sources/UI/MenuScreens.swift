@@ -20,9 +20,8 @@ struct MainMenuScreen: View {
     var body: some View {
         Screen(scroll: false) {
             HStack(spacing: 10) {
-                // صورتك الدائرية: تفتح الملف الشخصي
-                Button { navigate(.profile) } label: { Avatar(uid: Session.shared.uid, name: profile?.username ?? "", size: 48) }
-                    .buttonStyle(.plain).accessibilityLabel(spokenText("الملف الشخصي"))
+                // صورتك الدائرية: شكل بس (الملف الشخصي من زره تحت)
+                Avatar(uid: Session.shared.uid, name: profile?.username ?? "", size: 48).accessibilityHidden(true)
                 VStack(alignment: .leading) {
                     Title("مجلسك")
                     if let name = profile?.username, !name.isEmpty { Note("أهلاً \(name)") }

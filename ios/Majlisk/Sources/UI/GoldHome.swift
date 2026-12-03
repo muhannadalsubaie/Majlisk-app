@@ -95,12 +95,11 @@ struct GoldMenuScreen: View {
                 VStack(spacing: 16) {
                     // الرأس: صورتك بإطار ذهبي، واسمك، وعضو ذهبي، والرصيد
                     HStack(spacing: 12) {
-                        Button { navigate(.profile) } label: {
-                            Avatar(uid: Session.shared.uid, name: profile?.username ?? "", size: 50)
-                                .padding(3)
-                                .overlay(Circle().stroke(AngularGradient(colors: [Pro.goldLight, Pro.goldDark, Pro.goldLight, Pro.gold, Pro.goldLight], center: .center), lineWidth: 3))
-                        }
-                        .buttonStyle(.plain).accessibilityLabel(spokenText("الملف الشخصي"))
+                        // شكل بس (الملف الشخصي من «حسابي» تحت)
+                        Avatar(uid: Session.shared.uid, name: profile?.username ?? "", size: 50)
+                            .padding(3)
+                            .overlay(Circle().stroke(AngularGradient(colors: [Pro.goldLight, Pro.goldDark, Pro.goldLight, Pro.gold, Pro.goldLight], center: .center), lineWidth: 3))
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(trSpoken(profile?.username ?? "")).font(.system(size: 18, weight: .heavy)).foregroundColor(Pro.cream).lineLimit(1).accessibilityAddTraits(.isHeader)
                             Text(trSpoken("👑 عضو ذهبي")).font(.system(size: 12, weight: .bold)).foregroundColor(Pro.goldLight)

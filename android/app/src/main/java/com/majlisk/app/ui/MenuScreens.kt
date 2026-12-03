@@ -62,9 +62,8 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
     var getCoins by remember { mutableStateOf(false) }
     Screen(scroll = false) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // صورتك الدائرية: تفتح الملف الشخصي
-            Box(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { navigate(Route.Profile) }
-                .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr("الملف الشخصي") }) {
+            // صورتك الدائرية: شكل بس (الملف الشخصي من زره تحت)
+            Box(Modifier.clearAndSetSemantics { }) {
                 Avatar(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid, profile?.username.orEmpty(), 48.dp)
             }
             Column(Modifier.weight(1f)) {
