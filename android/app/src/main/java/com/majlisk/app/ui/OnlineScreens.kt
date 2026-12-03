@@ -45,21 +45,16 @@ import kotlinx.coroutines.launch
  * (أسماء المتصلين ما تطلع)، إلا حساب المطور
  */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-fun OnlineLine(openTable: (String) -> Unit, openTables: () -> Unit = {}) {
-    // عدد المتصلين مباشر من السيرفر (يتحدث خلال ثانية ونص من دخول أو خروج أي أحد)
+fun OnlineLine(openTable: (String) -> Unit, @Suppress("UNUSED_PARAMETER") openTables: () -> Unit = {}) {
+    // عدد المتصلين مباشر من السيرفر (يتحدث خلال ثانية ونص من دخول أو خروج أي أحد)، والضغط يفتح قائمة أسمائهم كاملة
     val count by Online.count.collectAsState()
     var open by remember { mutableStateOf(false) }
-    val dev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }
     val n = count
-    // الضغط يوديك للطاولات تنضم لوحدة، والمطور بالضغط المطوّل يشوف الأسماء
     Text(
         if (n == null) "🟢 المتصلون: …" else "🟢 المتصلون: $n",
         color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.combinedClickable(
-            role = Role.Button, onClickLabel = com.majlisk.app.i18n.tr("الطاولات النشطة"), onClick = openTables,
-            onLongClick = if (dev) ({ open = true }) else null, onLongClickLabel = if (dev) com.majlisk.app.i18n.tr("عرض المتصلين") else null,
-        ).semantics { contentDescription = com.majlisk.app.i18n.tr(if (n == null) "المتصلون، جارٍ التحميل" else "المتصلون الآن $n، اضغط للانضمام لطاولة") },
+        modifier = Modifier.clickable(role = Role.Button, onClickLabel = com.majlisk.app.i18n.tr("عرض المتصلين")) { open = true }
+            .semantics { contentDescription = com.majlisk.app.i18n.tr(if (n == null) "المتصلون، جارٍ التحميل" else "المتصلون الآن $n") },
     )
     if (open) OnlineDialog({ open = false }, openTable)
 }
@@ -126,7 +121,8 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
     var player by remember { mutableStateOf<OnlinePlayer?>(null) }
     val sent = remember { mutableStateListOf<String>() }
     var joining by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { Online.requestList() }
+    // القائمة تتحدث لحالها مع كل دخول أو خروج (بدون زر تحديث)
+    LaunchedEffect(count) { Online.requestList() }
     val enter = { p: OnlinePlayer -> if (!joining) { joining = true; joinTableOf(p, scope, { onClose(); openTable(it) }) { joining = false } } }
     val addFriend = { p: OnlinePlayer ->
         scope.launch {
@@ -186,7 +182,6 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
                 }
             }
         }
-        SecondaryButton("تحديث القائمة", { Online.requestList() }, fill = true)
         SecondaryButton("إغلاق", onClose, fill = true)
     }
     player?.let { p ->
