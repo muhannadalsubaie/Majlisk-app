@@ -160,18 +160,36 @@ struct BodyText: View {
 struct TopBar<Actions: View>: View {
     let title: String
     var onBack: (() -> Void)?
+    /// صفحة تبويب (الرئيسية، الأصدقاء، الطاولات، الشكل، الباقة، حسابي، الإعدادات): في الواجهة الذهبية التبويب تحت يكفي، بدون «رجوع»
+    var tabRoot = false
     @ViewBuilder var actions: () -> Actions
     var body: some View {
         HStack(spacing: 8) {
             Title(title).frame(maxWidth: .infinity, alignment: .leading)
             actions()
-            if let onBack { SmallButton("رجوع", action: onBack) }
+            if let onBack { TopBarBack(tabRoot: tabRoot, action: onBack) }
         }
     }
 }
 
+/// زر «رجوع» أعلى الصفحة: يختفي في صفحات التبويب داخل الواجهة الذهبية
+private struct TopBarBack: View {
+    let tabRoot: Bool
+    let action: () -> Void
+    @Environment(\.inGoldTabs) private var inGoldTabs
+    var body: some View {
+        if !(tabRoot && inGoldTabs) { SmallButton("رجوع", action: action) }
+    }
+}
+
 extension TopBar where Actions == EmptyView {
-    init(_ title: String, onBack: (() -> Void)? = nil) { self.title = title; self.onBack = onBack; self.actions = { EmptyView() } }
+    init(_ title: String, onBack: (() -> Void)? = nil, tabRoot: Bool = false) { self.title = title; self.onBack = onBack; self.tabRoot = tabRoot; self.actions = { EmptyView() } }
+}
+
+/// الشاشة معروضة داخل تبويبات الواجهة الذهبية (شريط التبويب تحت)
+private struct InGoldTabsKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var inGoldTabs: Bool { get { self[InGoldTabsKey.self] } set { self[InGoldTabsKey.self] = newValue } }
 }
 
 /// مفتاح تشغيل/إيقاف بعنوان ووصف: الصف كله عنصر واحد لـ VoiceOver

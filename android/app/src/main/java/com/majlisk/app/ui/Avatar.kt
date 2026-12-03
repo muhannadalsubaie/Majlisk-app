@@ -114,7 +114,7 @@ fun ProfileScreen(profile: com.majlisk.app.data.Profile?, onBack: () -> Unit) {
         if (uri != null) runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()?.let(upload)
     }
     Screen {
-        TopBar("الملف الشخصي", onBack = onBack)
+        TopBar("الملف الشخصي", onBack = onBack, tabRoot = true)
         androidx.compose.foundation.layout.Column(
             androidx.compose.ui.Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,

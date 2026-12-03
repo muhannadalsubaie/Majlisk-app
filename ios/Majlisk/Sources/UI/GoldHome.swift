@@ -174,7 +174,7 @@ struct GoldTabs<Content: View>: View {
     @ViewBuilder let content: () -> Content
     var body: some View {
         VStack(spacing: 0) {
-            content().frame(maxHeight: .infinity)
+            content().frame(maxHeight: .infinity).environment(\.inGoldTabs, true)
             HStack(spacing: 0) {
                 NavItem(icon: "🏠", label: "الرئيسية", active: current == .menu) { navigate(.menu) }
                 NavItem(icon: "👥", label: "الأصدقاء", active: current == .friends) { navigate(.friends) }

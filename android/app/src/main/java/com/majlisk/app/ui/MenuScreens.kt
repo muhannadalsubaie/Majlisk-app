@@ -220,7 +220,7 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
         onDispose { reg.remove() }
     }
     Screen {
-        TopBar("الطاولات النشطة", onBack = { navigate(Route.Menu) })
+        TopBar("الطاولات النشطة", onBack = { navigate(Route.Menu) }, tabRoot = true)
         when {
             rows == null -> Text("جارٍ التحميل…", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             rows!!.isEmpty() -> Text("لا توجد طاولات الآن — أنشئ طاولة جديدة.", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

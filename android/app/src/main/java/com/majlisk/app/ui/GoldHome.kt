@@ -191,7 +191,9 @@ val GOLD_TABS = setOf(Route.Menu, Route.Friends, Route.JoinTable, Route.Look, Ro
 @Composable
 fun GoldTabs(current: Route, navigate: (Route) -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color(0xFF0B0F14))) {
-        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { content() }
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalInGoldTabs provides true) { content() }
+        }
         Row(
             Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color(0xFF232D38), Color(0xFF141B22))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))

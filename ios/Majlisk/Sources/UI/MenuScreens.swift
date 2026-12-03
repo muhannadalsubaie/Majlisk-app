@@ -177,7 +177,7 @@ struct JoinTableScreen: View {
 
     var body: some View {
         Screen {
-            TopBar("الطاولات النشطة", onBack: { navigate(.menu) })
+            TopBar("الطاولات النشطة", onBack: { navigate(.menu) }, tabRoot: true)
             if rows == nil { BodyText("جارٍ التحميل…") }
             else if rows!.isEmpty { BodyText("لا توجد طاولات الآن — أنشئ طاولة جديدة.") }
             ForEach(rows ?? []) { r in

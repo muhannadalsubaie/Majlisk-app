@@ -105,7 +105,7 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
     LaunchedEffect(tab) { if (tab == 2) bans = runCatching { Social.listBans() }.getOrDefault(emptyList()) }
 
     Screen {
-        TopBar("الأصدقاء", onBack = { navigate(Route.Menu) }) {
+        TopBar("الأصدقاء", onBack = { navigate(Route.Menu) }, tabRoot = true) {
             SmallButton("إضافة صديق", { adding = true })
         }
         // تبويبات بخط ذهبي تحت المختار (كالتطبيق الحالي)

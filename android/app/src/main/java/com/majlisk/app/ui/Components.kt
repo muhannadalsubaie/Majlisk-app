@@ -108,13 +108,18 @@ fun SectionTitle(text: String) {
 
 /** شريط أعلى الشاشة: العنوان، وزر الرجوع في نهاية الصف */
 @Composable
-fun TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun TopBar(title: String, onBack: (() -> Unit)? = null, tabRoot: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
+    // صفحات التبويب الذهبية (الرئيسية، الأصدقاء، الطاولات، الشكل، الباقة، حسابي، الإعدادات): التبويب تحت يكفي، بدون «رجوع»
+    val hideBack = tabRoot && LocalInGoldTabs.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.weight(1f)) { Title(title) }
         actions()
-        if (onBack != null) BackButton(onBack)
+        if (onBack != null && !hideBack) BackButton(onBack)
     }
 }
+
+/** الشاشة معروضة داخل تبويبات الواجهة الذهبية (شريط التبويب تحت) */
+val LocalInGoldTabs = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
  * زر بارز ثلاثي الأبعاد: تدرّج لوني من الأعلى للأسفل وظل تحته، وينضغط للداخل عند اللمس.

@@ -85,7 +85,7 @@ fun LookScreen(onBack: () -> Unit) {
     var game by remember { mutableStateOf("baloot") }
     val pick = { f: () -> Unit -> f(); Look.save() }
     Screen {
-        TopBar("تخصيص الشكل", onBack = onBack)
+        TopBar("تخصيص الشكل", onBack = onBack, tabRoot = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو").forEach { (id, label) ->
                 if (game == id) GoldButton(label, {}, Modifier.weight(1f)) else SecondaryButton(label, { game = id }, Modifier.weight(1f), fill = true)

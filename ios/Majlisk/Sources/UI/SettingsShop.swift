@@ -25,7 +25,7 @@ struct SettingsScreen: View {
 
     @ViewBuilder private var settings: some View {
         Screen {
-            TopBar("الإعدادات", onBack: onBack)
+            TopBar("الإعدادات", onBack: onBack, tabRoot: true)
             SectionTitle("اللغة")
             HStack { LanguageButton(); Spacer() }
             SectionTitle("الصوت")

@@ -72,7 +72,7 @@ struct FriendsScreen: View {
 
     var body: some View {
         Screen {
-            TopBar(title: "الأصدقاء", onBack: { navigate(.menu) }) {
+            TopBar(title: "الأصدقاء", onBack: { navigate(.menu) }, tabRoot: true) {
                 SmallButton("إضافة صديق") { adding = true }
             }
             Picker(tr("القائمة"), selection: $tab) {
