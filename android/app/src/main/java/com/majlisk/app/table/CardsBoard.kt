@@ -84,7 +84,7 @@ fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modif
 }
 
 /** كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعبى ٥ ثواني ويتفضى */
-private object SeatReveal { val shown = androidx.compose.runtime.mutableStateMapOf<Int, String>() }
+private object SeatReveal { val shown = androidx.compose.runtime.mutableStateMapOf<Int, List<com.majlisk.app.model.CardFace>>() }
 
 /** لاعب حول الطاولة: صورته (ومؤقت الدور حولها)، واسمه، وكم ورقة معه، وملاحظته */
 @Composable
@@ -105,10 +105,13 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
         Text(if (me) "أنت" else s.name, color = Palette.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text("🂠 ${s.count}", color = Palette.textDim, fontSize = 11.sp)
         Text(s.note.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 11.sp, maxLines = 1)
-        // التريكس فرق: رقم ٢ اللي معه، بخط واضح لمدة ٥ ثواني (قارئ الشاشة يسمعها من الإعلان)
-        SeatReveal.shown[s.seat]?.let { r ->
-            Text(r, color = Palette.gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp, vertical = 1.dp).clearAndSetSemantics { })
+        // التريكس فرق: أوراق رقم ٢ اللي معه مكشوفة جنب بعض لمدة ٥ ثواني (قارئ الشاشة يسمعها من الإعلان)
+        SeatReveal.shown[s.seat]?.takeIf { it.isNotEmpty() }?.let { cards ->
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.clearAndSetSemantics { }) {
+                // على قد عرض اسم اللاعب: ورقتين بحجم واضح، وأكثر تصغر شوي
+                val w = when (cards.size) { 1, 2 -> 32; 3 -> 23; else -> 17 }
+                cards.forEach { CardsFace(it, w, (w * 1.45f).toInt()) }
+            }
         }
     }
 }

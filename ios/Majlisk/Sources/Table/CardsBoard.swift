@@ -42,7 +42,7 @@ struct CardsView {
     let board: CardsBoardInfo?
     /// كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعرض ٥ ثواني أول ما يتغير المفتاح
     let revealKey: String
-    let reveal: [Int: String]
+    let reveal: [Int: [CardsCard]]
 
     init(_ c: JSON) {
         let u = c.obj("ui") ?? [:]
@@ -59,7 +59,7 @@ struct CardsView {
         piles = u.objs("piles").map { p in Pile(id: p.str("id"), title: p.str("title"), text: p.str("text"), cards: p.objs("cards").map { CardsCard($0) }, group: p.str("group")) }
         board = u.obj("board").map { CardsBoardInfo($0) }
         revealKey = u.obj("reveal")?.str("key") ?? ""
-        reveal = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.str("text")) }, uniquingKeysWith: { a, _ in a })
+        reveal = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.objs("cards").map { CardsCard($0) }) }, uniquingKeysWith: { a, _ in a })
         hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal")) }
         select = u.bool("select")
         buttons = u.objs("buttons").map { Button(id: $0.str("id"), label: $0.str("label"), primary: $0.bool("primary"), needsSelection: $0.bool("needsSelection")) }
@@ -108,9 +108,9 @@ struct CardsFace: View {
 /// كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعبى ٥ ثواني ويتفضى
 final class SeatReveal: ObservableObject {
     static let shared = SeatReveal()
-    @Published var shown: [Int: String] = [:]
+    @Published var shown: [Int: [CardsCard]] = [:]
     private var key = ""
-    func show(_ key: String, _ items: [Int: String]) {
+    func show(_ key: String, _ items: [Int: [CardsCard]]) {
         guard key != self.key else { return }
         self.key = key
         shown = items
@@ -133,10 +133,11 @@ private struct CardsSeatTag: View {
             Text(trSpoken(me ? "أنت" : s.name)).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
             Text(verbatim: "🂠 \(s.count)").font(.system(size: 11)).foregroundColor(Palette.textDim)
             Text(trSpoken(s.note.isEmpty ? " " : s.note)).font(.system(size: 11)).foregroundColor(Palette.goldSoft).lineLimit(1)
-            // التريكس فرق: رقم ٢ اللي معه، بخط واضح لمدة ٥ ثواني (قارئ الشاشة يسمعها من الإعلان)
-            if let r = reveal.shown[s.seat] {
-                Text(trSpoken(r)).font(.system(size: 13, weight: .heavy)).foregroundColor(Palette.gold).multilineTextAlignment(.center)
-                    .padding(.horizontal, 4).padding(.vertical, 1).background(Color.black.opacity(0.8)).clipShape(RoundedRectangle(cornerRadius: 6))
+            // التريكس فرق: أوراق رقم ٢ اللي معه مكشوفة جنب بعض لمدة ٥ ثواني (قارئ الشاشة يسمعها من الإعلان)
+            if let cards = reveal.shown[s.seat], !cards.isEmpty {
+                // على قد عرض اسم اللاعب: ورقتين بحجم واضح، وأكثر تصغر شوي
+                let w: CGFloat = cards.count <= 2 ? 32 : cards.count == 3 ? 23 : 17
+                HStack(spacing: 2) { ForEach(cards, id: \.id) { CardsFace(c: $0, w: w, h: w * 1.45) } }
                     .accessibilityHidden(true)
             }
         }
