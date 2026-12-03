@@ -83,6 +83,9 @@ fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modif
     }
 }
 
+/** كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعبى ٥ ثواني ويتفضى */
+private object SeatReveal { val shown = androidx.compose.runtime.mutableStateMapOf<Int, String>() }
+
 /** لاعب حول الطاولة: صورته (ومؤقت الدور حولها)، واسمه، وكم ورقة معه، وملاحظته */
 @Composable
 private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
@@ -102,6 +105,11 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
         Text(if (me) "أنت" else s.name, color = Palette.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text("🂠 ${s.count}", color = Palette.textDim, fontSize = 11.sp)
         Text(s.note.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 11.sp, maxLines = 1)
+        // التريكس فرق: رقم ٢ اللي معه، بخط واضح لمدة ٥ ثواني (قارئ الشاشة يسمعها من الإعلان)
+        SeatReveal.shown[s.seat]?.let { r ->
+            Text(r, color = Palette.gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp, vertical = 1.dp).clearAndSetSemantics { })
+        }
     }
 }
 
@@ -206,6 +214,11 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         LaunchedEffect(doneKey) { doneHidden = false; if (doneKey.isNotEmpty()) { delay(850); doneHidden = true } }
         val centerShown = if (c.centerDone && doneHidden) emptyList() else c.center
         val board = c.board
+        // كشف رقم ٢ (التريكس فرق): يطلع جنب الأسماء ٥ ثواني أول ما يجي
+        LaunchedEffect(c.revealKey) {
+            SeatReveal.shown.clear()
+            if (c.revealKey.isNotEmpty() && c.reveal.isNotEmpty()) { SeatReveal.shown.putAll(c.reveal); delay(5000); SeatReveal.shown.clear() }
+        }
         val trixRows = board?.rows.orEmpty()
         // فيه مجموعات تحت الطاولة (تنزيلات الكنكان): الطاولة أصغر عشان تبان كلها
         // الكنكان: مكان التنزيلات محجوز من أول اللعبة (والطاولة بحجمها الصغير)، فلما تزيد التنزيلات ما تنزل الطاولة ولا تتحرك

@@ -59,6 +59,9 @@ data class CardsView(
     val readRight: String,
     val fx: CardsFx?,
     val board: CardsBoardInfo?,
+    /** كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعرض ٥ ثواني أول ما يتغير المفتاح */
+    val revealKey: String = "",
+    val reveal: Map<Int, String> = emptyMap(),
 ) {
     companion object {
         private fun face(o: JSONObject?) = CardFace(o?.optInt("id") ?: 0, o?.optString("r").orEmpty(), o?.optString("s").orEmpty())
@@ -95,6 +98,8 @@ data class CardsView(
                         draw = b.optJSONObject("draw")?.let { CardsDraw(it.optInt("seat"), it.optString("name"), it.optInt("count")) },
                     )
                 },
+                revealKey = u.optJSONObject("reveal")?.optString("key").orEmpty(),
+                reveal = u.optJSONObject("reveal")?.optJSONArray("items").objs().associate { it.optInt("seat") to it.optString("text") },
                 hand = u.optJSONArray("hand").objs().map { CardsHandCard(face(it), it.optString("label"), it.optBoolean("legal")) },
                 select = u.optBoolean("select"),
                 buttons = u.optJSONArray("buttons").objs().map { CardsButton(it.optString("id"), it.optString("label"), it.optBoolean("primary"), it.optBoolean("needsSelection")) },

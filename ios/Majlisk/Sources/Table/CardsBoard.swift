@@ -40,6 +40,9 @@ struct CardsView {
     let fxBy: Int?
     /// لوحة اللعبة على الطاولة (عقد التريكس، سحب وأرض الكنكان)
     let board: CardsBoardInfo?
+    /// كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعرض ٥ ثواني أول ما يتغير المفتاح
+    let revealKey: String
+    let reveal: [Int: String]
 
     init(_ c: JSON) {
         let u = c.obj("ui") ?? [:]
@@ -55,6 +58,8 @@ struct CardsView {
         centerDone = u.bool("centerDone")
         piles = u.objs("piles").map { p in Pile(id: p.str("id"), title: p.str("title"), text: p.str("text"), cards: p.objs("cards").map { CardsCard($0) }, group: p.str("group")) }
         board = u.obj("board").map { CardsBoardInfo($0) }
+        revealKey = u.obj("reveal")?.str("key") ?? ""
+        reveal = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.str("text")) }, uniquingKeysWith: { a, _ in a })
         hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal")) }
         select = u.bool("select")
         buttons = u.objs("buttons").map { Button(id: $0.str("id"), label: $0.str("label"), primary: $0.bool("primary"), needsSelection: $0.bool("needsSelection")) }
@@ -100,10 +105,25 @@ struct CardsFace: View {
     }
 }
 
+/// كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعبى ٥ ثواني ويتفضى
+final class SeatReveal: ObservableObject {
+    static let shared = SeatReveal()
+    @Published var shown: [Int: String] = [:]
+    private var key = ""
+    func show(_ key: String, _ items: [Int: String]) {
+        guard key != self.key else { return }
+        self.key = key
+        shown = items
+        guard !items.isEmpty else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in if self?.key == key { self?.shown = [:] } }
+    }
+}
+
 /// لاعب حول الطاولة: صورته (ومؤقت الدور حولها)، واسمه، وكم ورقة معه، وملاحظته
 private struct CardsSeatTag: View {
     let v: TableView
     let s: CardsView.Seat
+    @ObservedObject var reveal = SeatReveal.shared
     var body: some View {
         let me = s.seat == v.mySeat
         let target = v.seatUid(s.seat)
@@ -113,6 +133,12 @@ private struct CardsSeatTag: View {
             Text(trSpoken(me ? "أنت" : s.name)).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
             Text(verbatim: "🂠 \(s.count)").font(.system(size: 11)).foregroundColor(Palette.textDim)
             Text(trSpoken(s.note.isEmpty ? " " : s.note)).font(.system(size: 11)).foregroundColor(Palette.goldSoft).lineLimit(1)
+            // التريكس فرق: رقم ٢ اللي معه، بخط واضح لمدة ٥ ثواني (قارئ الشاشة يسمعها من الإعلان)
+            if let r = reveal.shown[s.seat] {
+                Text(trSpoken(r)).font(.system(size: 13, weight: .heavy)).foregroundColor(Palette.gold).multilineTextAlignment(.center)
+                    .padding(.horizontal, 4).padding(.vertical, 1).background(Color.black.opacity(0.8)).clipShape(RoundedRectangle(cornerRadius: 6))
+                    .accessibilityHidden(true)
+            }
         }
         .frame(width: 76)
         // الضغط على اسم اللاعب: خياراته (صداقة، إبلاغ…)
@@ -378,7 +404,9 @@ struct CardsBoard: View {
             guard !key.isEmpty else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) { if doneKey == key { doneHidden = true } }
         }
-        .onAppear { Gestures.shared.set("cards") { read($0) } }
+        .onAppear { Gestures.shared.set("cards") { read($0) }; SeatReveal.shared.show(c.revealKey, c.reveal) }
+        // كشف رقم ٢ (التريكس فرق): يطلع جنب الأسماء ٥ ثواني أول ما يجي
+        .onChange(of: c.revealKey) { _ in SeatReveal.shared.show(c.revealKey, c.reveal) }
         .onDisappear { Gestures.shared.clear("cards") }
     }
 }
