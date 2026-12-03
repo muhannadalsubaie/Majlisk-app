@@ -536,14 +536,14 @@ private struct TurnEvent: Equatable {
     static func == (a: TurnEvent, b: TurnEvent) -> Bool { a.mine == b.mine }
 }
 
-/// عرض خانة الورقة في اليد (من الأكبر للأصغر): يصغر لين تدخل اليد في ٣ أسطر
-private let HAND_SLOTS: [CGFloat] = [46, 42, 38, 34, 31]
-private let HAND_CARD_GAP: CGFloat = 4
-private let HAND_GROUP_GAP: CGFloat = 12
+/// عرض خانة الورقة في اليد (من الأكبر للأصغر): أكبر حجم يخلي اليد في صفين (ولو ما صار ففي ٣)
+private let HAND_SLOTS: [CGFloat] = [54, 52, 50, 48, 46, 44, 42, 40, 38, 36, 34, 31]
+private let HAND_CARD_GAP: CGFloat = 2
+private let HAND_GROUP_GAP: CGFloat = 8
 private let HAND_ROW_GAP: CGFloat = 4
 
-/// مجموعات اليد في أسطر بدون تراكب: المجموعة كاملة في سطر لو تكفّى، وإلا تنزل لسطر جديد،
-/// والمجموعة الأطول من سطر كامل تنقسم
+/// مجموعات اليد في أسطر بدون تراكب: كل مجموعة جنب اللي قبلها بفاصل صغير، ولو ما دخلت كاملة
+/// يتعبّى باقي السطر منها وتكمل في السطر الجاي (عشان تكبر الأوراق في صفين)
 private func packHand<G>(_ groups: [G], sizes: [Int], avail: CGFloat, slot: CGFloat, split: (G, Range<Int>) -> G) -> [[G]] {
     guard avail > 0 else { return [] }
     func width(_ n: Int) -> CGFloat { slot * CGFloat(n) + HAND_CARD_GAP * CGFloat(max(n - 1, 0)) }
@@ -556,16 +556,16 @@ private func packHand<G>(_ groups: [G], sizes: [Int], avail: CGFloat, slot: CGFl
             let rest = n - from
             let inRow = !(rows.last?.isEmpty ?? true)
             let start = inRow ? used + HAND_GROUP_GAP : 0
-            if inRow && start + width(rest) <= avail {
+            // كم ورقة تدخل في باقي السطر الحالي
+            let room = inRow ? max(0, Int((avail - start + HAND_CARD_GAP) / (slot + HAND_CARD_GAP))) : 0
+            if inRow && room >= rest {
                 rows[rows.count - 1].append(split(g, from..<n)); used = start + width(rest); from = n
-            } else if rest <= cap || !inRow {
+            } else if inRow && room >= 1 {
+                // المجموعة ما دخلت كاملة: نعبّي باقي السطر منها والباقي يكمل في السطر الجاي (عشان الأوراق تكبر)
+                rows[rows.count - 1].append(split(g, from..<(from + room))); used = start + width(room); from += room
+            } else {
                 let take = min(rest, cap)
                 rows.append([split(g, from..<(from + take))]); used = width(take); from += take
-            } else {
-                // أطول من سطر كامل: يكمل في السطر الحالي لو فيه مكان لورقتين أو أكثر، والباقي ينزل
-                let room = Int((avail - start + HAND_CARD_GAP) / (slot + HAND_CARD_GAP))
-                if room >= 2 { rows[rows.count - 1].append(split(g, from..<(from + room))); used = start + width(room); from += room }
-                else { let take = min(rest, cap); rows.append([split(g, from..<(from + take))]); used = width(take); from += take }
             }
         }
     }

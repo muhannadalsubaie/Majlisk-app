@@ -425,15 +425,15 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
     }
 }
 
-/** عرض خانة الورقة في اليد (من الأكبر للأصغر): يصغر لين تدخل اليد في ٣ أسطر */
-private val HAND_SLOTS = listOf(46.dp, 42.dp, 38.dp, 34.dp, 31.dp)
-private val HAND_CARD_GAP = 4.dp
-private val HAND_GROUP_GAP = 12.dp
+/** عرض خانة الورقة في اليد (من الأكبر للأصغر): أكبر حجم يخلي اليد في صفين (ولو ما صار ففي ٣) */
+private val HAND_SLOTS = listOf(54.dp, 52.dp, 50.dp, 48.dp, 46.dp, 44.dp, 42.dp, 40.dp, 38.dp, 36.dp, 34.dp, 31.dp)
+private val HAND_CARD_GAP = 2.dp
+private val HAND_GROUP_GAP = 8.dp
 private val HAND_ROW_GAP = 4.dp
 
 /**
- * يرتّب المجموعات في أسطر بدون تراكب: المجموعة تبقى كاملة في سطر لو تكفّى، وإلا تنزل لسطر جديد،
- * والمجموعة الأطول من سطر كامل تنقسم على أكثر من سطر
+ * يرتّب المجموعات في أسطر بدون تراكب: كل مجموعة جنب اللي قبلها بفاصل صغير، ولو ما دخلت كاملة
+ * يتعبّى باقي السطر منها وتكمل في السطر الجاي (عشان تكبر الأوراق في صفين)
  */
 private fun <T> packHand(groups: List<List<T>>, avail: androidx.compose.ui.unit.Dp, slot: androidx.compose.ui.unit.Dp): List<List<List<T>>> {
     val rows = mutableListOf<MutableList<List<T>>>()
@@ -446,16 +446,16 @@ private fun <T> packHand(groups: List<List<T>>, avail: androidx.compose.ui.unit.
         while (rest.isNotEmpty()) {
             val inRow = rows.isNotEmpty() && rows.last().isNotEmpty()
             val start = if (inRow) used + HAND_GROUP_GAP else 0.dp
-            if (inRow && start + width(rest.size) <= avail) {
+            // كم ورقة تدخل في باقي السطر الحالي
+            val room = if (inRow) ((avail - start + HAND_CARD_GAP) / (slot + HAND_CARD_GAP)).toInt() else 0
+            if (inRow && room >= rest.size) {
                 rows.last().add(rest); used = start + width(rest.size); rest = emptyList()
-            } else if (rest.size <= cap || !inRow) {
+            } else if (inRow && room >= 1) {
+                // المجموعة ما دخلت كاملة: نعبّي باقي السطر منها والباقي يكمل في السطر الجاي (عشان الأوراق تكبر)
+                rows.last().add(rest.take(room)); used = start + width(room); rest = rest.drop(room)
+            } else {
                 val take = minOf(rest.size, cap)
                 rows.add(mutableListOf(rest.take(take))); used = width(take); rest = rest.drop(take)
-            } else {
-                // أطول من سطر كامل: يكمل في السطر الحالي لو فيه مكان لورقتين أو أكثر، والباقي ينزل
-                val room = ((avail - start + HAND_CARD_GAP) / (slot + HAND_CARD_GAP)).toInt()
-                if (room >= 2) { rows.last().add(rest.take(room)); used = start + width(room); rest = rest.drop(room) }
-                else { val take = minOf(rest.size, cap); rows.add(mutableListOf(rest.take(take))); used = width(take); rest = rest.drop(take) }
             }
         }
     }
