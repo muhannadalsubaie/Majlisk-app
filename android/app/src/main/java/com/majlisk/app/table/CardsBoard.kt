@@ -5,6 +5,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -118,6 +120,60 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
 }
 
 /**
+ * الكنكان: مربعات اللاعبين فوق الطاولة. فردي: كل لاعب بمربعه (اسمه، أوراقه، نازل، نقاطه) جنب بعض، وتصغر كل ما زادوا.
+ * فرق: كل شريكين بمربعيهم داخل مربع كبير للفريق، وتحتهم نقاط الفريق. اللي عليه الدور: إطار ذهبي و⏱
+ */
+@Composable
+private fun KonkanPlayers(v: TableView, c: CardsView) {
+    val seats = c.seats
+    val teams = v.optTeams && seats.size == 4 && c.scores.size == 2
+    val big = seats.size <= 4
+    val nameSp = if (big) 14.sp else if (seats.size <= 5) 13.sp else 11.sp
+    val infoSp = if (big) 12.sp else 10.sp
+    val gold = Palette.gold
+    val box: @Composable (com.majlisk.app.model.CardsSeat, Int?, Modifier) -> Unit = { s, score, mod ->
+        val me = s.seat == v.mySeat
+        val target = v.seatUids.getOrNull(s.seat)
+        val human = !me && target != null && !target.startsWith("bot-") && v.seats.getOrNull(s.seat)?.isBot != true
+        val name = if (me) "أنت" else s.name
+        Column(
+            mod.background(Color(0xFF173D2C), RoundedCornerShape(12.dp))
+                .then(if (s.turn) Modifier.border(2.dp, gold, RoundedCornerShape(12.dp)) else Modifier)
+                .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
+                .clearAndSetSemantics {
+                    contentDescription = tr("$name، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${score?.let { "، النقاط $it" } ?: ""}${if (s.turn) "، عليه الدور" else ""}")
+                    if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
+                }
+                .padding(horizontal = 4.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(if (s.turn) "⏱ $name" else name, color = if (s.turn) gold else Palette.text, fontSize = nameSp, fontWeight = FontWeight.Bold, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text("🂠 ${s.count}${if (s.note.isNotEmpty()) " · ${s.note}" else ""}", color = Palette.textDim, fontSize = infoSp, maxLines = 1)
+            if (score != null) Text("$score", color = gold, fontSize = if (big) 18.sp else 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (teams) 8.dp else 5.dp)) {
+        if (teams) {
+            (0..1).forEach { t ->
+                val pair = seats.filterIndexed { i, _ -> i % 2 == t }
+                val turn = pair.any { it.turn }
+                Column(
+                    Modifier.weight(1f).background(Color(0xFF12301F), RoundedCornerShape(16.dp))
+                        .border(if (turn) 2.dp else 1.dp, if (turn) gold else Color(0xFF2C5A40), RoundedCornerShape(16.dp))
+                        .padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { pair.forEach { box(it, null, Modifier.weight(1f)) } }
+                    val (tn, tv) = c.scores[t]
+                    Text("$tv", color = gold, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { contentDescription = tr("$tn $tv") })
+                }
+            }
+        } else seats.forEachIndexed { i, s -> box(s, c.scores.getOrNull(i)?.second, Modifier.weight(1f)) }
+    }
+}
+
+/**
  * لوحة ألعاب الورق الجديدة (طرنيب، تريكس، كنكان، شايب): نفس الشكل للأربع، والخادم يحدد المحتوى.
  * كل جزء له مكان محجوز (الحالة، النقاط، اللاعبين، الأرض، الأزرار، الأوراق) فالشاشة ما تتحرك.
  */
@@ -188,8 +244,11 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // الحالة: سطر واحد ثابت
         Text(c.status.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
+        // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
+        val konkanBoxes = c.game == "konkan"
+        if (konkanBoxes) KonkanPlayers(v, c)
         // النقاط
-        Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             c.scores.forEach { (name, value) ->
                 Column(
                     Modifier.weight(1f).background(Color(0xFF173D2C), RoundedCornerShape(10.dp)).padding(vertical = 3.dp)
@@ -252,11 +311,12 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                         .border(3.dp, Color(0xFF6B4A2B), RoundedCornerShape(22.dp)),
                 ) { TrixRows(trixRows) }
             } else {
-                Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     topRow.forEach { CardsSeatTag(v, it) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side1?.let { CardsSeatTag(v, it) } }
+                    if (!konkanBoxes) Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side1?.let { CardsSeatTag(v, it) } }
+                    else Spacer(Modifier.width(30.dp))
                     // وسط الطاولة: الأكلة الحالية (وفوقها الأوراق الخطرة وعداد العقد)، أو السحب والأرض (الكنكان)، أو كومة الأزواج (الشايب)
                     val heaps = board?.stock != null || board?.discard != null
                     val marks = board?.marks.orEmpty()
@@ -305,11 +365,12 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                             }
                         }
                     }
-                    Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side2?.let { CardsSeatTag(v, it) } }
+                    if (!konkanBoxes) Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side2?.let { CardsSeatTag(v, it) } }
+                    else Spacer(Modifier.width(30.dp))
                 }
             }
             // المشاهد: أول لاعب تحت الطاولة
-            if (myIdx < 0) c.seats.firstOrNull()?.let { CardsSeatTag(v, it) }
+            if (myIdx < 0 && !konkanBoxes) c.seats.firstOrNull()?.let { CardsSeatTag(v, it) }
         }
         // المجموعات (تنزيلات الكنكان، صفوف التركس): تنضغط في الكنكان للصق المحدد عليها
         // التنزيلات تتمرر داخل مكانها الثابت (ما تكبر وتدفع الطاولة)

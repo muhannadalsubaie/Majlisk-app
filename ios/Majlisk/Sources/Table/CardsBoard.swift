@@ -120,6 +120,61 @@ final class SeatReveal: ObservableObject {
 }
 
 /// لاعب حول الطاولة: صورته (ومؤقت الدور حولها)، واسمه، وكم ورقة معه، وملاحظته
+/// الكنكان: مربعات اللاعبين فوق الطاولة. فردي: كل لاعب بمربعه (اسمه، أوراقه، نازل، نقاطه) جنب بعض، وتصغر كل ما زادوا.
+/// فرق: كل شريكين بمربعيهم داخل مربع كبير للفريق، وتحتهم نقاط الفريق. اللي عليه الدور: إطار ذهبي و⏱
+private struct KonkanPlayers: View {
+    let v: TableView
+    let c: CardsView
+    private var teams: Bool { v.optTeams && c.seats.count == 4 && c.scores.count == 2 }
+    private var big: Bool { c.seats.count <= 4 }
+    private var boxFill: Color { Color(red: 0.09, green: 0.24, blue: 0.17) }
+
+    @ViewBuilder private func box(_ s: CardsView.Seat, score: Int?) -> some View {
+        let me = s.seat == v.mySeat
+        let target = v.seatUid(s.seat)
+        let human = !me && !target.isEmpty && !target.hasPrefix("bot-") && v.seat(s.seat)?.isBot != true
+        let name = me ? "أنت" : s.name
+        let nameSize: CGFloat = big ? 14 : c.seats.count <= 5 ? 13 : 11
+        VStack(spacing: 2) {
+            Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: nameSize, weight: .bold))
+                .foregroundColor(s.turn ? Palette.gold : Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+            Text(verbatim: "🂠 \(s.count)" + (s.note.isEmpty ? "" : " · " + tr(s.note))).font(.system(size: big ? 12 : 10))
+                .foregroundColor(Palette.textDim).lineLimit(1).minimumScaleFactor(0.7)
+            if let score { Text(verbatim: "\(score)").font(.system(size: big ? 18 : 15, weight: .bold)).foregroundColor(Palette.gold) }
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 5).padding(.horizontal, 4)
+        .background(RoundedRectangle(cornerRadius: 12).fill(boxFill))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(s.turn ? Palette.gold : .clear, lineWidth: 2))
+        .contentShape(Rectangle())
+        .onTapGesture { if human { PlayerMenu.shared.open = target } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText("\(name)، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.note.isEmpty ? "" : "، \(s.note)")\(score.map { "، النقاط \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
+        .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { if human { PlayerMenu.shared.open = target } }
+    }
+
+    var body: some View {
+        HStack(spacing: teams ? 8 : 5) {
+            if teams {
+                ForEach(0..<2, id: \.self) { t in
+                    let pair = c.seats.enumerated().filter { $0.offset % 2 == t }.map { $0.element }
+                    let turn = pair.contains { $0.turn }
+                    VStack(spacing: 4) {
+                        HStack(spacing: 5) { ForEach(pair, id: \.seat) { box($0, score: nil) } }
+                        Text(verbatim: "\(c.scores[t].1)").font(.system(size: 18, weight: .bold)).foregroundColor(Palette.gold)
+                            .accessibilityLabel(spokenText("\(c.scores[t].0) \(c.scores[t].1)"))
+                    }
+                    .padding(6)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Color(red: 0.07, green: 0.19, blue: 0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(turn ? Palette.gold : Color(red: 0.17, green: 0.35, blue: 0.25), lineWidth: turn ? 2 : 1))
+                }
+            } else {
+                ForEach(Array(c.seats.enumerated()), id: \.element.seat) { i, s in box(s, score: i < c.scores.count ? c.scores[i].1 : nil) }
+            }
+        }
+    }
+}
+
 private struct CardsSeatTag: View {
     let v: TableView
     let s: CardsView.Seat
@@ -259,8 +314,10 @@ struct CardsBoard: View {
             // الحالة: سطر واحد ثابت
             Text(trSpoken(c.status.isEmpty ? " " : c.status)).font(.system(size: 14, weight: .bold)).foregroundColor(Palette.goldSoft)
                 .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+            // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
+            if c.game == "konkan" { KonkanPlayers(v: v, c: c) }
             // النقاط
-            HStack(spacing: 6) {
+            if c.game != "konkan" { HStack(spacing: 6) {
                 ForEach(Array(c.scores.enumerated()), id: \.offset) { _, s in
                     VStack(spacing: 0) {
                         Text(trSpoken(s.0)).font(.system(size: 11)).foregroundColor(Palette.textDim).lineLimit(1)
@@ -271,7 +328,7 @@ struct CardsBoard: View {
                     .accessibilityElement(children: .ignore).accessibilityLabel(spokenText("\(s.0) \(s.1)"))
                 }
             }
-            .frame(minHeight: 34)
+            .frame(minHeight: 34) }
             // الطاولة مثل البلوت: اللاعبين حولها (اللي بعدك على جنب، واللي قدامك فوق) ووسطها الأرض
             let myIdx = c.seats.firstIndex { $0.seat == v.mySeat }
             let n = c.seats.count
@@ -449,6 +506,10 @@ private struct CardsTableArea: View {
                     .background(RoundedRectangle(cornerRadius: 22).fill(felt))
                     .overlay(RoundedRectangle(cornerRadius: 22).stroke(rim, lineWidth: 3))
             } else {
+                if c.game == "konkan" {
+                    // الكنكان: اللاعبين في المربعات فوق، والسحب والأرض بعرض الشاشة تحتها على طول
+                    middle.padding(.horizontal, 30)
+                } else {
                 HStack(spacing: 0) {
                     ForEach(topRow, id: \.seat) { s in CardsSeatTag(v: v, s: s).frame(maxWidth: .infinity) }
                 }
@@ -458,9 +519,10 @@ private struct CardsTableArea: View {
                     middle
                     ZStack { if let side2 { CardsSeatTag(v: v, s: side2) } }.frame(width: 76)
                 }
+                }
             }
             // المشاهد: أول لاعب تحت الطاولة
-            if watcher, let first = c.seats.first { CardsSeatTag(v: v, s: first) }
+            if watcher && c.game != "konkan", let first = c.seats.first { CardsSeatTag(v: v, s: first) }
         }
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 24).fill(RadialGradient(colors: [Color(red: 0.11, green: 0.30, blue: 0.22).opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: 260)))
