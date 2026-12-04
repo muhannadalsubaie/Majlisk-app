@@ -29,8 +29,8 @@ enum Announcer {
             let text = n.userInfo?[UIAccessibility.announcementStringValueUserInfoKey] as? String
             let ok = n.userInfo?[UIAccessibility.announcementWasSuccessfulUserInfoKey] as? Bool ?? true
             guard let cur = current, text == cur else { return }
-            // انقطع (VoiceOver قرأ شي ثاني فوقه): نعيده مرة وحدة
-            if !ok && retries < 1 {
+            // انقطع (VoiceOver قرأ شي ثاني فوقه، مثل انتقال المؤشر): نعيده (لين مرتين)
+            if !ok && retries < 2 {
                 retries += 1
                 post(cur, queued: true)
                 return
@@ -92,6 +92,30 @@ enum Announcer {
         }
     }
 
+    /**
+     * أحداث حركة وحدة. القصيرة تنقرأ جملة وحدة (بدون فواصل بينها)، والطويلة (مثل «سوا» وأوراق الكل)
+     * كل حدث لحاله بالطابور: لو انقطعت القراءة (المؤشر انتقل مثلاً) ينعاد الحدث الحالي بس، مو كل شي من البداية
+     */
+    static func announceEvents(_ events0: [String]) {
+        let events = events0.filter { !$0.isEmpty }
+        guard !events.isEmpty else { return }
+        let joined = events.joined(separator: "، ")
+        let parts = events.count > 1 && joined.count > 140 ? events.map { tr($0) } : [tr(joined)]
+        DispatchQueue.main.async {
+            guard !paused, UIApplication.shared.applicationState == .active else { return }
+            listen()
+            if Date() < interruptUntil {
+                interruptUntil = .distantPast
+                queue = Array(parts.dropFirst())
+                retries = 1
+                post(parts[0], queued: false)
+            } else {
+                queue.append(contentsOf: parts)
+                pump()
+            }
+        }
+    }
+
     /// يُقرأ الآن (ردّ إيماءة أو زر قراءة سريعة): يقطع القديم، واللي ينتظر في الطابور قديم فينمسح
     static func announceNow(_ text0: String) {
         guard !text0.isEmpty else { return }
@@ -100,7 +124,7 @@ enum Announcer {
             guard !paused else { return }
             listen()
             queue.removeAll()
-            retries = 1 // ما نعيده لو انقطع: الجديد أهم
+            retries = 2 // ما نعيده لو انقطع: الجديد أهم
             post(text, queued: false)
         }
     }

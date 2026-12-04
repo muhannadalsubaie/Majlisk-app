@@ -242,6 +242,8 @@ struct BalootBoard: View {
     @AccessibilityFocusState private var slotFocus: Int?
     /// مكان الورقة اللي لعبتها: لو كانت آخر ورقة في اليد (مكانها يختفي) ننقل المؤشر للي قبلها
     @State private var playedPos: Int?
+    /// مؤشر VoiceOver على ورقة من أوراقك (يبقى صحيح حتى لو اختفت الورقة اللي عليها المؤشر)
+    @State private var focusInHand = false
     /// البلوت مع إعلان المشاريع يدوي: الورقة الثانية من الشايب والبنت تنتظر جوابك (تعلن بلوت أو لا)
     @State private var balootAsk: Card?
     @State private var prevGame: GameView?
@@ -384,9 +386,9 @@ struct BalootBoard: View {
                 // القيد والقطع: تسجيلة، وإعلان مشروع، وسوا (بعد الشراء، مكان أزرار الصن والحكم)
                 // (نهاية المباراة: زر التسجيلة يبقى عشر ثواني بعد آخر أكلة)
                 if (v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && !g.actions.qaidTargets.isEmpty)) && (!g.actions.qaidTargets.isEmpty || !g.actions.declareKinds.isEmpty || g.actions.canSawa || g.actions.canShowProject) {
-                    QaidButtons(v: v, g: g, act: act)
+                    QaidButtons(v: v, g: g, act: act, onSawa: sawaFocus)
                 } else if g.actions.canSawa {
-                    MButton("سوا", .primary) { act(["type": "sawa"]) }
+                    MButton("سوا", .primary) { sawaFocus(); act(["type": "sawa"]) }
                 }
                 // إعلان المشاريع يدوي (خيار الباقة الاحترافية): أعلن مشروعك قبل ما تلعب ورقتك، وإلا يروح عليك
                 if g.actions.canProject && v.manualProjects {
@@ -413,6 +415,12 @@ struct BalootBoard: View {
                 if let mine = mySeat {
                     // سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
                     Text(seatNote(g, mine).map { trSpoken("أنت: \($0)") } ?? AttributedString(" ")).font(.system(size: 13)).foregroundColor(Palette.goldSoft).lineLimit(1).frame(maxWidth: .infinity)
+                        // عنوان «أوراقك» ثابت دائماً (حتى لو خلصت أوراقك): لما تختفي آخر ورقة (لعبتها، انلعبت تلقائياً، أو «سوا»)
+                        // ينتقل له مؤشر VoiceOver بدل ما يقفز لأعلى الشاشة ويقطع قراءة الأحداث
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(trSpoken(seatNote(g, mine).map { "أوراقك، أنت: \($0)" } ?? (g.myHand.isEmpty ? "أوراقك: ما عندك أوراق" : "أوراقك"))))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($slotFocus, equals: -1)
                     // أوراقك في أسفل الشاشة، أكبر قليلاً من أوراق الطاولة
                     // أوراقك مروحة على قوس كأنها في يدك: كل ورقة فوق التي على يسارها، فيبقى رمزها (في زاويتها اليسرى) ظاهراً
                     let hand = sortHand(g.myHand)
@@ -474,6 +482,11 @@ struct BalootBoard: View {
             Button(tr("لا"), role: .cancel) { balootAsk = nil; act(["type": "play", "card": c.json]) }
         }
         .onDisappear { Gestures.shared.clear("baloot") }
+        // المؤشر على ورقة: نتذكره. طلع منها وأوراقك موجودة: انتقلت بنفسك لعنصر ثاني
+        // (لو أوراقك خلصت فالورقة اختفت من تحته، ونبقيه محسوب عشان ننقله لعنوان «أوراقك»)
+        .onChange(of: slotFocus) { f in
+            if let f { focusInHand = f >= 0 } else if !g.myHand.isEmpty { focusInHand = false }
+        }
         .onChange(of: conn.version) { _ in
             Gestures.shared.set("baloot") { read($0) }
             settleFocus()
@@ -521,12 +534,27 @@ struct BalootBoard: View {
 
     private func toHand() { if let t = sortHand(g.myHand).last { pendingFocus = t } }
 
+    /// ضغطت «سوا»: الزر يختفي، فالمؤشر ينتقل لعنوان «أوراقك» الحين (قبل ما توصل قراءة أوراق الكل فما يقطعها)
+    private func sawaFocus() {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        slotFocus = -1
+    }
+
     /// وصلت الحالة الجديدة
     private func settleFocus() {
         let hand = g.myHand
         // خلصت الأوراق (نهاية الجولة): ننسى مكان المؤشر في اليد. لو بقي محفوظ، أول ما تتوزع الأوراق الجديدة
         // يرجع المؤشر لنفس المكان ويقرأ الورقة، فيقطع قراءة النتيجة
-        if hand.isEmpty { playedPos = nil; slotFocus = nil; return }
+        // ولو كان المؤشر على أوراقك (آخر ورقة انلعبت، أو «سوا»): ننقله لعنوان «أوراقك» الثابت،
+        // فما يقفز لأعلى الشاشة (يقطع قراءة أوراق السوا والنتيجة) ولا يرجع لورقة لما تتوزع الأوراق الجديدة
+        if hand.isEmpty {
+            playedPos = nil
+            if focusInHand && UIAccessibility.isVoiceOverRunning {
+                focusInHand = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { slotFocus = -1 }
+            } else if slotFocus != -1 { slotFocus = nil }
+            return
+        }
         // لعبت آخر ورقة في اليد: مكانها اختفى، ننقل المؤشر للمكان اللي قبله
         if let p = playedPos, hand.count < p + 1 || hand.count == 0 {
             playedPos = nil
@@ -1079,6 +1107,8 @@ private struct QaidButtons: View {
     let v: TableView
     let g: GameView
     let act: (JSON) -> Void
+    /// ضغطت «سوا»: الزر بيختفي، فننقل مؤشر VoiceOver لعنوان «أوراقك» قبل ما توصل قراءة الأوراق
+    var onSawa: () -> Void = {}
     @State private var qaidOpen = false
     @State private var target: Int?
     @State private var projectOpen = false
@@ -1091,7 +1121,7 @@ private struct QaidButtons: View {
             // فرش المشروع: زر صغير فوق مكان «إعلان مشروع» (يفتح اختيار الأوراق تحت)
             // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله. ما تضغطه = تلعب عادي ويروح المشروع
             if g.actions.canShowProject { SmallButton("فرش المشروع", primary: true) { act(["type": "showProject"]) } }
-            if g.actions.canSawa { SmallButton("سوا", primary: true) { act(["type": "sawa"]) } }
+            if g.actions.canSawa { SmallButton("سوا", primary: true) { onSawa(); act(["type": "sawa"]) } }
         }
         .frame(maxWidth: .infinity)
         .onChange(of: g.actions.canShowProject) { can in if !can { hub.choosing = false } }
