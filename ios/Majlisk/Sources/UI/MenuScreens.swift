@@ -79,17 +79,7 @@ struct CreateTableScreen: View {
         if let game = picked {
             Screen {
                 TopBar("طاولة \(gameTitle(game, variant))", onBack: { picked = nil })
-                // النسخة (عادي/كمبلكس، فردي/فرق) تنختار من خانة المقاعد داخل الطاولة، فما تطلع هنا. يبقى هدف الدومينو بس
-                let variants: [(String, String)] = game == "domino" ? [("classic", "100"), ("t150", "150"), ("t200", "200")] : []
-                if !variants.isEmpty {
-                    Text(trSpoken(game == "domino" ? "هدف المباراة (نقاط)" : "النسخة")).foregroundColor(Palette.textDim).accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 10) {
-                        ForEach(variants, id: \.0) { opt in
-                            if variant == opt.0 { MButton("✓ \(opt.1)", .primary, label: "\(opt.1)، محددة") {} }
-                            else { MButton(opt.1) { variant = opt.0 } }
-                        }
-                    }
-                }
+                // النسخة (عادي/كمبلكس، فردي/فرق) وهدف الدومينو تنختار من صفحة المقاعد داخل الطاولة، فما تطلع هنا
                 // اسم الطاولة: للمشترك (عامة أو خاصة أو بكلمة مرور)، يظهر للناس بدل اسمك
                 if profile?.isPro == true {
                     Field(label: "👑 اسم الطاولة (اختياري)", text: $tableName)

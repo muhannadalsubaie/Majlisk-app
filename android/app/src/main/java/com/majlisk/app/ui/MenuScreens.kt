@@ -130,20 +130,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
     }
     Screen {
         TopBar("طاولة ${gameTitle(picked!!, variant)}", onBack = { picked = null })
-        // النسخة (عادي/كمبلكس، فردي/فرق) تنختار من خانة المقاعد داخل الطاولة، فما تطلع هنا. يبقى هدف الدومينو بس
-        val variants = when (picked) {
-            "domino" -> listOf("classic" to "100", "t150" to "150", "t200" to "200")
-            else -> emptyList()
-        }
-        if (variants.isNotEmpty()) {
-            Text(if (picked == "domino") "هدف المباراة (نقاط)" else "النسخة", color = Palette.textDim, modifier = Modifier.semantics { heading() })
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                variants.forEach { (id, label) ->
-                    if (variant == id) PrimaryButton("✓ $label", { }, modifier = Modifier.weight(1f), description = "$label، محددة")
-                    else SecondaryButton(label, { variant = id }, modifier = Modifier.weight(1f), fill = true)
-                }
-            }
-        }
+        // النسخة (عادي/كمبلكس، فردي/فرق) وهدف الدومينو تنختار من صفحة المقاعد داخل الطاولة، فما تطلع هنا
         val balance = if (profile?.unlimited == true) "لا محدود" else "${profile?.coins ?: "…"} عملة"
         // اسم الطاولة: للمشترك (عامة أو خاصة أو بكلمة مرور)، يظهر للناس بدل اسمك
         if (profile?.isPro == true) androidx.compose.material3.OutlinedTextField(
