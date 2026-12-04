@@ -130,10 +130,8 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
     }
     Screen {
         TopBar("طاولة ${gameTitle(picked!!, variant)}", onBack = { picked = null })
+        // النسخة (عادي/كمبلكس، فردي/فرق) تنختار من خانة المقاعد داخل الطاولة، فما تطلع هنا. يبقى هدف الدومينو بس
         val variants = when (picked) {
-            "jackaroo" -> listOf("classic" to "عادي", "complex" to "كمبلكس")
-            "ludo" -> listOf("classic" to "فردي", "teams" to "فرق")
-            "trix" -> listOf("classic" to "فردي", "teams" to "فرق", "complex" to "كمبلكس فردي", "cteams" to "كمبلكس فرق")
             "domino" -> listOf("classic" to "100", "t150" to "150", "t200" to "200")
             else -> emptyList()
         }
