@@ -363,6 +363,8 @@ struct CardsBoard: View {
                 .onChange(of: geo.size.width) { w in handWidth = w; planHand() }
             }
             .frame(height: watcher && c.hand.isEmpty ? 0 : slotW * 1.4 * CGFloat(keptRows) + HAND_ROW_GAP * CGFloat(keptRows - 1))
+            // الشاشة ما كفّت: الطاولة هي اللي تصغر (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
+            .layoutPriority(1)
             .onChange(of: c.hand.count) { _ in planHand() }
             // الاسم يجي مع القيمة الجديدة نفسها: داخل onChange «c» ممكن تكون اليد القديمة (ما فيها الورقة الجديدة)،
             // فكان ما يلقى الورقة وما يقول شي
@@ -516,7 +518,7 @@ private struct CardsTableArea: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: h, maxHeight: h)
+        .frame(maxWidth: .infinity, minHeight: hasRows ? h : 90, idealHeight: h, maxHeight: h)
         if heaps {
             oval
         } else {

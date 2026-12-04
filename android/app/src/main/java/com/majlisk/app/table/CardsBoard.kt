@@ -235,6 +235,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
         Column(
             Modifier.fillMaxWidth()
+                // الشاشة ما كفّت: الطاولة هي اللي تصغر شوي (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
+                .then(if (!hasRows) Modifier.weight(10f, fill = false) else Modifier)
                 .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x661B4D39), Color.Transparent)), RoundedCornerShape(24.dp))
                 .padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -259,7 +261,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     val heaps = board?.stock != null || board?.discard != null
                     val marks = board?.marks.orEmpty()
                     Box(
-                        Modifier.weight(1f).height(if (marks.isNotEmpty()) 200.dp else if (hasRows) 112.dp else 160.dp)
+                        Modifier.weight(1f).then(if (hasRows) Modifier.height(112.dp) else Modifier.heightIn(min = 90.dp).height(if (marks.isNotEmpty()) 200.dp else 160.dp))
                             .background(Color(0xFF0F3B2A), RoundedCornerShape(70.dp))
                             .border(3.dp, Color(0xFF6B4A2B), RoundedCornerShape(70.dp))
                             .then(if (heaps) Modifier else Modifier.semantics(mergeDescendants = true) {
