@@ -6,7 +6,6 @@ struct SettingsScreen: View {
     let embedded: Bool
     let onBack: () -> Void
     @State private var muted = Prefs.muted
-    @State private var effects = Double(Prefs.effectsVolume)
     @AppStorage("handStyle") private var handStyle = "fan"
     @ObservedObject private var i18nNames = I18n.shared
     @State private var annText = ""
@@ -30,15 +29,8 @@ struct SettingsScreen: View {
             HStack { LanguageButton(); Spacer() }
             SectionTitle("الصوت")
             SwitchRow(label: "كتم عام لجميع الأصوات", isOn: muted, onChange: { muted = $0; Prefs.muted = $0 })
-            // مستوى صوت المؤثرات: 70% المستوى الأصلي، وتقدر ترفعه لين 100% أو تنزله (كل خطوة 5%)
-            Text(trSpoken("مستوى صوت المؤثرات: \(Int(effects))%")).foregroundColor(Palette.text).accessibilityHidden(true)
-            Slider(value: $effects, in: 0...100, step: 5, onEditingChanged: { editing in
-                if !editing { Prefs.effectsVolume = Int(effects); Sounds.shared.preview() }
-            })
-            .tint(Palette.gold)
-            .accessibilityLabel(spokenText("مستوى صوت المؤثرات"))
-            .accessibilityValue("\(Int(effects))%")
-            .onChange(of: effects) { v in Prefs.effectsVolume = Int(v) }
+            // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
+            ForEach(SoundGroup.allCases) { SoundGroupRow(group: $0) }
             SectionTitle("شكل الورق")
             // اختيارك أنت فقط ويتحفظ على جوالك
             SwitchRow(label: "مروحة (الأوراق فوق بعض)", isOn: handStyle == "fan", onChange: { if $0 { handStyle = "fan" } })
@@ -146,5 +138,30 @@ struct ShopScreen: View {
             }
         }
         .task { packs = await Store.loadPacks() }
+    }
+}
+
+/// مجموعة أصوات في الإعدادات: مفتاح تشغيل، وتحته شريط مستواها (لو مشغّلة)
+private struct SoundGroupRow: View {
+    let group: SoundGroup
+    @State private var on: Bool
+    @State private var level: Double
+    init(group: SoundGroup) {
+        self.group = group
+        _on = State(initialValue: Prefs.soundOn(group))
+        _level = State(initialValue: Double(Prefs.soundVolume(group)))
+    }
+    var body: some View {
+        SwitchRow(label: group.label, isOn: on, onChange: { on = $0; Prefs.setSoundOn(group, $0); if $0 { Sounds.shared.preview(group) } })
+        if on {
+            Text(trSpoken("المستوى: \(Int(level))%")).font(.system(size: 14)).foregroundColor(Palette.textDim).accessibilityHidden(true)
+            Slider(value: $level, in: 0...100, step: 5, onEditingChanged: { editing in
+                if !editing { Prefs.setSoundVolume(group, Int(level)); Sounds.shared.preview(group) }
+            })
+            .tint(Palette.gold)
+            .accessibilityLabel(spokenText("مستوى صوت \(group.label)"))
+            .accessibilityValue("\(Int(level))%")
+            .onChange(of: level) { v in Prefs.setSoundVolume(group, Int(v)) }
+        }
     }
 }

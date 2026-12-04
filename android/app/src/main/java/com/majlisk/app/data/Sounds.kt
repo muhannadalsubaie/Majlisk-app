@@ -60,7 +60,7 @@ object Sounds {
         pool.setOnLoadCompleteListener { p, id, status ->
             if (status != 0) return@setOnLoadCompleteListener
             loaded += id
-            if (openPending && id == ids["app-open"]) { openPending = false; if (!Prefs.muted) { val g = 0.8f * level(); p.play(id, g, g, 1, 0, 1f) } }
+            if (openPending && id == ids["app-open"]) { openPending = false; if (!Prefs.muted && Prefs.soundOn(SoundGroup.GAME)) { val g = 0.8f * level(SoundGroup.GAME); p.play(id, g, g, 1, 0, 1f) } }
         }
         for (name in FILES) {
             runCatching { c.assets.openFd("sounds/$name.mp3").use { ids[name] = pool.load(it, 1) } }
@@ -70,18 +70,23 @@ object Sounds {
 
     private fun play(name: String, at: Double = 0.0, gain: Float = 0.8f, rate: Float = 1f, vary: Boolean = true) {
         if (Prefs.muted) return
+        // مجموعة الصوت (الإعدادات): مطفية = ما يطلع، وإلا بمستواها
+        val group = SoundGroup.of(name)
+        if (!Prefs.soundOn(group)) return
         val id = ids[name] ?: return
         val r = (rate * if (vary) 0.95f + Random.nextFloat() * 0.1f else 1f).coerceIn(0.5f, 2f)
-        val g = (gain * level()).coerceIn(0f, 1f)
+        val g = (gain * level(group)).coerceIn(0f, 1f)
         val run = Runnable { pool.play(id, g, g, 1, 0, r) }
         if (at <= 0) run.run() else main.postDelayed(run, (at * 1000).toLong())
     }
 
     /** مستوى المؤثرات من الإعدادات: الملفات مرفوعة ٣ ديسيبل، فـ70% = المستوى الأصلي و100% = أعلى منه بـ30% */
-    private fun level() = Prefs.effectsVolume / 100f
+    private fun level(group: SoundGroup) = Prefs.soundVolume(group) / 100f
 
     /** تجربة المستوى بعد تحريك الشريط في الإعدادات */
     fun preview() = play("card1", gain = 1f, vary = false)
+    /** تجربة مستوى مجموعة بعد تحريك شريطها في الإعدادات */
+    fun preview(group: SoundGroup) = play(group.sample, gain = 1f, vary = false)
 
     private fun pick(vararg names: String) = names[Random.nextInt(names.size)]
 
@@ -250,5 +255,24 @@ object Sounds {
         if (!once("gahwa")) return
         repeat(3) { play("bid", at = it * 0.2, gain = 0.9f, vary = false) }
         play("cup1", at = 0.7, gain = 0.9f)
+    }
+}
+
+/** مجموعات الأصوات في الإعدادات: كل صوت ينتمي لوحدة منها (من اسم ملفه) */
+enum class SoundGroup(val key: String, val label: String, val sample: String) {
+    TABLE("table", "أصوات الطاولة والمحادثة الصوتية (دخول وخروج)", "table-join"),
+    GAME("game", "مؤثرات اللعب", "card1"),
+    SPEECH("speech", "الأصوات المنطوقة (حكم، صن، دبل، دورك…)", "voice-hokm"),
+    ALERTS("alerts", "التنبيهات والدردشة (المايك، الرسائل، الدعوات)", "chat-msg");
+
+    companion object {
+        private val TABLE_SOUNDS = setOf("table-join", "table-leave", "voice-join", "voice-leave")
+        private val ALERT_SOUNDS = setOf("mic-on", "mic-off", "chat-msg", "join-request", "invite-in", "voice-invite", "notify")
+        fun of(name: String): SoundGroup = when {
+            name in TABLE_SOUNDS -> TABLE
+            name in ALERT_SOUNDS -> ALERTS
+            name.startsWith("voice-") || name.startsWith("c-konkan-") -> SPEECH
+            else -> GAME
+        }
     }
 }

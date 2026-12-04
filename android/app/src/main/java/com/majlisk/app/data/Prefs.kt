@@ -28,6 +28,12 @@ object Prefs {
         get() = sp.getInt("effectsVolume", 70)
         set(v) { sp.edit().putInt("effectsVolume", v.coerceIn(0, 100)).apply() }
 
+    /** مجموعات الأصوات (الإعدادات): كل مجموعة تشتغل وتطفى لحالها، ولها مستواها (يبدأ من مستوى المؤثرات القديم) */
+    fun soundOn(g: SoundGroup): Boolean = sp.getBoolean("snd_${g.key}_on", true)
+    fun setSoundOn(g: SoundGroup, on: Boolean) { sp.edit().putBoolean("snd_${g.key}_on", on).apply() }
+    fun soundVolume(g: SoundGroup): Int = sp.getInt("snd_${g.key}_vol", effectsVolume)
+    fun setSoundVolume(g: SoundGroup, v: Int) { sp.edit().putInt("snd_${g.key}_vol", v.coerceIn(0, 100)).apply() }
+
     /** الدردشة الكتابية: read / silent / off */
     var chatMode: String
         get() = sp.getString("chatMode", "read") ?: "read"

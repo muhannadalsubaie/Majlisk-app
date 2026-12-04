@@ -152,6 +152,11 @@ enum Prefs {
         get { UserDefaults.standard.bool(forKey: "muted") }
         set { UserDefaults.standard.set(newValue, forKey: "muted") }
     }
+    /// مجموعات الأصوات (الإعدادات): كل مجموعة تشتغل وتطفى لحالها، ولها مستواها (يبدأ من مستوى المؤثرات القديم)
+    static func soundOn(_ g: SoundGroup) -> Bool { UserDefaults.standard.object(forKey: "snd_\(g.rawValue)_on") as? Bool ?? true }
+    static func setSoundOn(_ g: SoundGroup, _ on: Bool) { UserDefaults.standard.set(on, forKey: "snd_\(g.rawValue)_on") }
+    static func soundVolume(_ g: SoundGroup) -> Int { UserDefaults.standard.object(forKey: "snd_\(g.rawValue)_vol") as? Int ?? effectsVolume }
+    static func setSoundVolume(_ g: SoundGroup, _ v: Int) { UserDefaults.standard.set(min(100, max(0, v)), forKey: "snd_\(g.rawValue)_vol") }
     /// مستوى صوت المؤثرات من 0 إلى 100 (70 = المستوى الأصلي، وفوقه مجال 30% للرفع)
     static var effectsVolume: Int {
         get { UserDefaults.standard.object(forKey: "effectsVolume") as? Int ?? 70 }

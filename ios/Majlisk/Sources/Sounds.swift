@@ -43,11 +43,14 @@ final class Sounds {
 
     private func play(_ name: String, at: Double = 0, gain: Float = 0.8, vary: Bool = true) {
         if Prefs.muted { return }
+        // مجموعة الصوت (الإعدادات): مطفية = ما يطلع، وإلا بمستواها
+        let group = SoundGroup.of(name)
+        guard Prefs.soundOn(group) else { return }
         guard let d = data[name] else { return }
         let run = { [weak self] in
             guard let self else { return }
             // مستوى المؤثرات من الإعدادات: الملفات مرفوعة ٣ ديسيبل، فـ70% = المستوى الأصلي و100% = أعلى بـ30%
-            let g = min(1, gain * (vary ? Float.random(in: 0.9...1) : 1) * Float(Prefs.effectsVolume) / 100)
+            let g = min(1, gain * (vary ? Float.random(in: 0.9...1) : 1) * Float(Prefs.soundVolume(group)) / 100)
             // المحادثة الصوتية شغّالة: الصوت ينخلط في صوت المحادثة نفسه، فما ينخفض لما تفتح الميكروفون
             if let dev = VoiceAudioDevice.active, let url = self.urls[name] { dev.effects.play(name, url: url, gain: g); return }
             guard let p = try? AVAudioPlayer(data: d) else { return }
@@ -64,6 +67,8 @@ final class Sounds {
 
     /// تجربة المستوى بعد تحريك الشريط في الإعدادات
     func preview() { play("card1", gain: 1, vary: false) }
+    /// تجربة مستوى مجموعة بعد تحريك شريطها في الإعدادات
+    func preview(_ g: SoundGroup) { play(g.sample, gain: 1, vary: false) }
 
     private func pick(_ names: String...) -> String { names.randomElement()! }
 
@@ -178,15 +183,15 @@ final class Sounds {
     func collect() { play("trick-collect", gain: 1, vary: false) }
 
     func turn(soft: Bool) {
-        guard !Prefs.muted else { return }
+        guard !Prefs.muted, Prefs.soundOn(.speech) else { return }
         // مشغّل جديد كل مرة (المحادثة الصوتية تغيّر إعدادات الصوت فيتعطل المشغّل القديم)،
         // وبصوت واضح حتى مع VoiceOver (كان خافتاً معه فما ينسمع)
         DispatchQueue.main.async { [weak self] in
             // نغمة الدور (ملف voice-turn)
             guard let self else { return }
-            if let dev = VoiceAudioDevice.active, let url = self.urls["voice-turn"] { dev.effects.play("voice-turn", url: url, gain: Float(Prefs.effectsVolume) / 100); return }
+            if let dev = VoiceAudioDevice.active, let url = self.urls["voice-turn"] { dev.effects.play("voice-turn", url: url, gain: Float(Prefs.soundVolume(.speech)) / 100); return }
             guard let d = self.data["voice-turn"], let p = try? AVAudioPlayer(data: d) else { return }
-            p.volume = min(1, Float(Prefs.effectsVolume) / 100)
+            p.volume = min(1, Float(Prefs.soundVolume(.speech)) / 100)
             p.play()
             self.playing.removeAll { !$0.isPlaying }
             self.playing.append(p)
@@ -234,5 +239,30 @@ final class Sounds {
         guard once("gahwa") else { return }
         for i in 0..<3 { play("bid", at: Double(i) * 0.2, gain: 0.9, vary: false) }
         play("cup1", at: 0.7, gain: 0.9)
+    }
+}
+
+/// مجموعات الأصوات في الإعدادات: كل صوت ينتمي لوحدة منها (من اسم ملفه)
+enum SoundGroup: String, CaseIterable, Identifiable {
+    case table, game, speech, alerts
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .table: return "أصوات الطاولة والمحادثة الصوتية (دخول وخروج)"
+        case .game: return "مؤثرات اللعب"
+        case .speech: return "الأصوات المنطوقة (حكم، صن، دبل، دورك…)"
+        case .alerts: return "التنبيهات والدردشة (المايك، الرسائل، الدعوات)"
+        }
+    }
+    var sample: String {
+        switch self { case .table: return "table-join"; case .game: return "card1"; case .speech: return "voice-hokm"; case .alerts: return "chat-msg" }
+    }
+    private static let tableSounds: Set<String> = ["table-join", "table-leave", "voice-join", "voice-leave"]
+    private static let alertSounds: Set<String> = ["mic-on", "mic-off", "chat-msg", "join-request", "invite-in", "voice-invite", "notify"]
+    static func of(_ name: String) -> SoundGroup {
+        if tableSounds.contains(name) { return .table }
+        if alertSounds.contains(name) { return .alerts }
+        if name.hasPrefix("voice-") || name.hasPrefix("c-konkan-") { return .speech }
+        return .game
     }
 }

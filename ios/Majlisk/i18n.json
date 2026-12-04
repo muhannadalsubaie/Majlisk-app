@@ -6342,5 +6342,29 @@
  "مايكك مقفول، ما تقدر تفتحه الحين": {
   "en": "Your mic is locked, you can't turn it on now",
   "fr": "Votre micro est bloqué, vous ne pouvez pas l'activer maintenant"
+ },
+ "أصوات الطاولة والمحادثة الصوتية (دخول وخروج)": {
+  "en": "Table and voice chat sounds (join and leave)",
+  "fr": "Sons de la table et du chat vocal (arrivée et départ)"
+ },
+ "مؤثرات اللعب": {
+  "en": "Game effects",
+  "fr": "Effets du jeu"
+ },
+ "الأصوات المنطوقة (حكم، صن، دبل، دورك…)": {
+  "en": "Spoken voices (bids, double, your turn…)",
+  "fr": "Voix parlées (annonces, contre, votre tour…)"
+ },
+ "التنبيهات والدردشة (المايك، الرسائل، الدعوات)": {
+  "en": "Alerts and chat (mic, messages, invites)",
+  "fr": "Alertes et discussion (micro, messages, invitations)"
+ },
+ "المستوى: {0}%": {
+  "en": "Level: {0}%",
+  "fr": "Niveau : {0}%"
+ },
+ "مستوى صوت {0}": {
+  "en": "{0} volume",
+  "fr": "Volume : {0}"
  }
 }

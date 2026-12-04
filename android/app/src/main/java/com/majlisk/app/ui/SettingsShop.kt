@@ -37,7 +37,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     var muted by remember { mutableStateOf(Prefs.muted) }
-    var effects by remember { mutableStateOf(Prefs.effectsVolume) }
     var confirmDelete by remember { mutableStateOf(false) }
     var support by remember { mutableStateOf(false) }
     if (support) {
@@ -60,19 +59,8 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
         com.majlisk.app.i18n.LanguageButton()
         SectionTitle("الصوت")
         SwitchRow("كتم عام لجميع الأصوات", muted, { muted = it; Prefs.muted = it })
-        // مستوى صوت المؤثرات: 70% المستوى الأصلي، وتقدر ترفعه لين 100% أو تنزله (كل خطوة 5%)
-        Text("مستوى صوت المؤثرات: $effects%", color = Palette.text, fontSize = 15.sp)
-        androidx.compose.material3.Slider(
-            value = effects.toFloat(),
-            onValueChange = { effects = (Math.round(it / 5f) * 5) },
-            onValueChangeFinished = { Prefs.effectsVolume = effects; com.majlisk.app.data.Sounds.preview() },
-            valueRange = 0f..100f, steps = 19,
-            colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Palette.gold, activeTrackColor = Palette.gold, inactiveTrackColor = Palette.green700),
-            modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = com.majlisk.app.i18n.tr("مستوى صوت المؤثرات")
-                stateDescription = "$effects%"
-            },
-        )
+        // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
+        com.majlisk.app.data.SoundGroup.entries.forEach { SoundGroupRow(it) }
         SectionTitle("شكل الورق")
         // اختيارك أنت فقط ويتحفظ على جوالك
         SwitchRow("مروحة (الأوراق فوق بعض)", Prefs.handStyle.value == "fan", { if (it) Prefs.setHandStyle("fan") })
@@ -183,5 +171,27 @@ fun ShopScreen(profile: Profile?, navigate: (Route) -> Unit) {
                 }, primary = true, enabled = busy.isEmpty(), description = "شراء $spoken")
             }
         }
+    }
+}
+
+/** مجموعة أصوات في الإعدادات: مفتاح تشغيل، وتحته شريط مستواها (لو مشغّلة) */
+@Composable
+private fun SoundGroupRow(g: com.majlisk.app.data.SoundGroup) {
+    var on by remember { mutableStateOf(Prefs.soundOn(g)) }
+    var level by remember { mutableStateOf(Prefs.soundVolume(g)) }
+    SwitchRow(g.label, on, { on = it; Prefs.setSoundOn(g, it); if (it) com.majlisk.app.data.Sounds.preview(g) })
+    if (on) {
+        Text("المستوى: $level%", color = com.majlisk.app.ui.Palette.textDim, fontSize = 14.sp)
+        androidx.compose.material3.Slider(
+            value = level.toFloat(),
+            onValueChange = { level = (Math.round(it / 5f) * 5) },
+            onValueChangeFinished = { Prefs.setSoundVolume(g, level); com.majlisk.app.data.Sounds.preview(g) },
+            valueRange = 0f..100f, steps = 19,
+            colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = com.majlisk.app.ui.Palette.gold, activeTrackColor = com.majlisk.app.ui.Palette.gold, inactiveTrackColor = com.majlisk.app.ui.Palette.green700),
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = com.majlisk.app.i18n.tr("مستوى صوت ${g.label}")
+                stateDescription = "$level%"
+            },
+        )
     }
 }
