@@ -328,7 +328,7 @@ struct CardsBoard: View {
             // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
             if let pr = c.board?.progress { KonkanProgress(p: pr) }
             // الأزرار: مكان محجوز دايماً
-            // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد، ومرفوعة فوق طرف الطاولة شوي، عشان اليد تبان صفين كاملين
+            // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد
             let compactButtons = shownButtons.count >= 5
             WrapLayout(spacing: compactButtons ? 4 : 6) {
                 // أوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار
@@ -337,8 +337,12 @@ struct CardsBoard: View {
                 }
                 if c.over && isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn, small: true) }
             }
-            .frame(maxWidth: .infinity, minHeight: watcher && !(c.over && isOwner) ? 0 : (compactButtons ? 36 : 44))
-            .padding(.top, compactButtons ? -18 : 0)
+            // الأزرار ما تاخذ إلا مكانها المحجوز (44)، ولو طلعت أطول ترتفع فوق طرف الطاولة وتغطيه
+            // (مؤقتة، تختفي قبل اللعب)، فالطاولة ما تصغر ولا اليد تنقص
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            // الكنكان: أزراره طول اللعب، فتاخذ مكانها كامل (ما تغطي التنزيلات)
+            .frame(minHeight: watcher && !(c.over && isOwner) ? 0 : 44, maxHeight: c.game == "konkan" ? nil : (watcher && !(c.over && isOwner) ? 0 : 44), alignment: .bottom)
             .zIndex(1)
             if !watcher { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: 12)).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب

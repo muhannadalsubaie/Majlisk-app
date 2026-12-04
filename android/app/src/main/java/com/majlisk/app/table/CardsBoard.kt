@@ -339,14 +339,19 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
         board?.progress?.let { KonkanProgress(it) }
         // الأزرار: مكان محجوز دايماً
-        // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد، ومرفوعة فوق طرف الطاولة شوي، عشان اليد تبان صفين كاملين
+        // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد.
+        // الأزرار ما تاخذ إلا مكانها المحجوز (44)، ولو طلعت أطول ترتفع فوق طرف الطاولة وتغطيه
+        // (مؤقتة، تختفي قبل اللعب)، فالطاولة ما تصغر ولا اليد تنقص
         val compactButtons = shownButtons.size >= 5
-        FlowRow(Modifier.fillMaxWidth().heightIn(min = if (watcher && !(c.over && isOwner)) 0.dp else if (compactButtons) 36.dp else 44.dp)
-            .then(if (compactButtons) Modifier.layout { m, k ->
-                val pl = m.measure(k); val up = 18.dp.roundToPx()
-                layout(pl.width, (pl.height - up).coerceAtLeast(0)) { pl.place(0, -up) }
-            } else Modifier),
-            horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val reservedButtons = if (watcher && !(c.over && isOwner)) 0.dp else 44.dp
+        FlowRow(Modifier.fillMaxWidth().heightIn(min = reservedButtons)
+            .layout { m, k ->
+                val pl = m.measure(k.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+                // الكنكان: أزراره طول اللعب، فتاخذ مكانها كامل (ما تغطي التنزيلات)
+                val h = if (c.game == "konkan") maxOf(pl.height, reservedButtons.roundToPx()) else minOf(pl.height, reservedButtons.roundToPx())
+                layout(pl.width, h) { pl.place(0, h - pl.height) }
+            },
+            horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)) {
             // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
             shownButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons) }
             if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
