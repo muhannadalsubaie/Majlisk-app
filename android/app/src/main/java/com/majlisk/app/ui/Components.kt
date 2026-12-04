@@ -245,7 +245,7 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, desc
             .background(Palette.green800, RoundedCornerShape(14.dp))
             .border(1.dp, if (checked) Palette.gold else Palette.green700, RoundedCornerShape(14.dp))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .semantics(mergeDescendants = true) { stateDescription = com.majlisk.app.i18n.tr(if (checked) "مفعّل" else "متوقف") }
+            .semantics(mergeDescendants = true) { stateDescription = com.majlisk.app.i18n.tr(if (checked) "مفعّل" else "غير مفعّل") }
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {

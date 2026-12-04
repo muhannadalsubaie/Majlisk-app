@@ -13,7 +13,7 @@ data class ChatMessage(val uid: String, val name: String, val text: String, val 
 enum class ChatMode(val key: String, val label: String) {
     READ("read", "توصلني ويقرأها قارئ الشاشة"),
     SILENT("silent", "توصلني بدون قراءة (أرجع لها بنفسي)"),
-    OFF("off", "مطفأة (ما توصلني ولا أرسل)"),
+    OFF("off", "غير مفعّلة (ما توصلني ولا أرسل)"),
 }
 
 object ChatSettings {

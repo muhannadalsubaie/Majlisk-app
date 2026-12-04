@@ -214,6 +214,7 @@ struct SwitchRow: View {
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(isOn ? Palette.gold : Palette.green700, lineWidth: 1))
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(trSpoken(isOn ? "مفعّل" : "غير مفعّل")))
     }
 }
 

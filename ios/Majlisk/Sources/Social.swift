@@ -428,7 +428,7 @@ enum ChatMode: String, CaseIterable {
         switch self {
         case .read: return "توصلني ويقرأها قارئ الشاشة"
         case .silent: return "توصلني بدون قراءة (أرجع لها بنفسي)"
-        case .off: return "مطفأة (ما توصلني ولا أرسل)"
+        case .off: return "غير مفعّلة (ما توصلني ولا أرسل)"
         }
     }
 }
