@@ -6338,5 +6338,9 @@
  "انقفل مايكك في المحادثة الصوتية": {
   "en": "Your mic was turned off in voice chat",
   "fr": "Votre micro a été coupé dans le chat vocal"
+ },
+ "مايكك مقفول، ما تقدر تفتحه الحين": {
+  "en": "Your mic is locked, you can't turn it on now",
+  "fr": "Votre micro est bloqué, vous ne pouvez pas l'activer maintenant"
  }
 }

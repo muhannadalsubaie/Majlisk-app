@@ -156,27 +156,37 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     /// فتح/كتم الميكروفون. أول فتح يطلب إذن الميكروفون وينشره في الجلسة
     func setMuted(_ m: Bool) {
         guard isJoined else { return }
-        // كتمه مالك الطاولة: لا يستطيع فتح الميكروفون حتى يلغي المالك الكتم
+        // كتمه مالك الطاولة (أو حظره المطوّر من الصوت): لا يستطيع فتح الميكروفون
         if !m && members.first(where: { $0.uid == myUid })?.blocked == true {
-            Announcer.announce("كتمك مالك الطاولة، لا يمكنك فتح الميكروفون الآن"); return
+            Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين"); return
         }
         if let mic {
-            mic.isEnabled = !m
-            // مقفل: المعالجة مطفأة (صوت اللعب كامل)، مفتوح: إلغاء الصدى بلا خفض للأصوات
-            audioDevice.setTalking(!m)
-            update(muted: m)
-            DispatchQueue.main.async { Sounds.shared.micToggle(!m) }
-            Announcer.announce(m ? "الميكروفون مغلق" : "الميكروفون مفتوح")
             let sid = sessionId
+            if m {
+                // القفل فوري
+                mic.isEnabled = false
+                audioDevice.setTalking(false)
+                update(muted: true)
+                DispatchQueue.main.async { Sounds.shared.micToggle(false) }
+                Announcer.announce("الميكروفون مغلق")
+                Task { [self] in _ = try? await request(["op": "mute", "sessionId": sid ?? "", "muted": true]) }
+                return
+            }
+            // الفتح: الخادم يوافق أول (المحظور من المطوّر ما ينفتح مايكه ولا لحظة)
             Task { [self] in
-                do { _ = try await request(["op": "mute", "sessionId": sid ?? "", "muted": m]) }
+                do { _ = try await request(["op": "mute", "sessionId": sid ?? "", "muted": false]) }
                 catch let e as ApiError where e.code == "voice-banned" {
-                    // حظر المطوّر من المحادثة الصوتية: يرجع الميكروفون مغلق
-                    mic.isEnabled = false
-                    audioDevice.setTalking(false)
-                    update(muted: true)
                     DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") }
-                } catch {}
+                    return
+                } catch { return }
+                await MainActor.run {
+                    guard members.first(where: { $0.uid == myUid })?.blocked != true else { return }
+                    mic.isEnabled = true
+                    audioDevice.setTalking(true)
+                    update(muted: false)
+                    Sounds.shared.micToggle(true)
+                    Announcer.announce("الميكروفون مفتوح")
+                }
             }
             return
         }

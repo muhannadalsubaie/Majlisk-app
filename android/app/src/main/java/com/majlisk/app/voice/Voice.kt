@@ -190,24 +190,35 @@ object Voice {
     /** فتح/كتم الميكروفون. أول فتح يطلب إذن الميكروفون وينشره في الجلسة */
     fun setMuted(muted: Boolean) {
         if (!_state.value.joined) return
-        // كتمه مالك الطاولة: لا يستطيع فتح الميكروفون حتى يلغي المالك الكتم
+        // كتمه مالك الطاولة (أو حظره المطوّر من الصوت): لا يستطيع فتح الميكروفون
         if (!muted && members.find { it.uid == myUid }?.blocked == true) {
-            Announcer.announce("كتمك مالك الطاولة، لا يمكنك فتح الميكروفون الآن"); return
+            Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين"); return
         }
         mic?.let { track ->
-            track.setEnabled(!muted)
-            set { copy(muted = muted) }
-            setTalking(!muted)
-            com.majlisk.app.data.Sounds.micToggle(!muted)
-            Announcer.announce(if (muted) "الميكروفون مغلق" else "الميكروفون مفتوح")
+            if (muted) {
+                // القفل فوري
+                track.setEnabled(false)
+                set { copy(muted = true) }
+                setTalking(false)
+                com.majlisk.app.data.Sounds.micToggle(false)
+                Announcer.announce("الميكروفون مغلق")
+                voiceScope.launch { runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", true)) } }
+                return
+            }
+            // الفتح: الخادم يوافق أول (المحظور من المطوّر ما ينفتح مايكه ولا لحظة)
             voiceScope.launch {
-                runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", muted)) }.onFailure { e ->
-                    // حظر المطوّر من المحادثة الصوتية: يرجع الميكروفون مغلق
-                    if ((e as? ApiError)?.code == "voice-banned") {
-                        track.setEnabled(false); set { copy(muted = true) }; setTalking(false)
-                        com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
-                    }
+                val r = runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", false)) }
+                val err = r.exceptionOrNull()
+                if ((err as? ApiError)?.code == "voice-banned") {
+                    com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
+                    return@launch
                 }
+                if (err != null || members.find { it.uid == myUid }?.blocked == true) return@launch
+                track.setEnabled(true)
+                set { copy(muted = false) }
+                setTalking(true)
+                com.majlisk.app.data.Sounds.micToggle(true)
+                Announcer.announce("الميكروفون مفتوح")
             }
             return
         }
