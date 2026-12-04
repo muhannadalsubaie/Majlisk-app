@@ -241,12 +241,12 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
             return
         }
         missingTask?.cancel(); missingTask = nil
-        // كتمني المالك وميكروفوني مفتوح: نغلقه فوراً
+        // كتمني المالك (أو حظرني المطوّر من الصوت) وميكروفوني مفتوح: نغلقه فوراً
         if members.first(where: { $0.uid == myUid })?.blocked == true, let mic, !isMuted {
             mic.isEnabled = false
             audioDevice.setTalking(false)
             update(muted: true)
-            Announcer.announce("كتمك مالك الطاولة في المحادثة الصوتية")
+            Announcer.announce("انقفل مايكك في المحادثة الصوتية")
         }
         syncNow()
     }

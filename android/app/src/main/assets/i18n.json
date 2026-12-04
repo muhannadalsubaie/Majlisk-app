@@ -6334,5 +6334,9 @@
  "⛔ حظر المطوّر": {
   "en": "⛔ Developer ban",
   "fr": "⛔ Bannissement développeur"
+ },
+ "انقفل مايكك في المحادثة الصوتية": {
+  "en": "Your mic was turned off in voice chat",
+  "fr": "Votre micro a été coupé dans le chat vocal"
  }
 }

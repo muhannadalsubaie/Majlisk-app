@@ -278,12 +278,12 @@ object Voice {
             return
         }
         missingJob?.cancel(); missingJob = null
-        // كتمني المالك وميكروفوني مفتوح: نغلقه فوراً
+        // كتمني المالك (أو حظرني المطوّر من الصوت) وميكروفوني مفتوح: نغلقه فوراً
         if (members.find { it.uid == myUid }?.blocked == true && mic != null && !s.muted) {
             mic?.setEnabled(false)
             set { copy(muted = true) }
             setTalking(false)
-            Announcer.announce("كتمك مالك الطاولة في المحادثة الصوتية")
+            Announcer.announce("انقفل مايكك في المحادثة الصوتية")
         }
         voiceScope.launch {
             lock.withLock {
