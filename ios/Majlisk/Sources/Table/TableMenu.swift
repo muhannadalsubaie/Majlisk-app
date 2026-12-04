@@ -2,7 +2,7 @@ import SwiftUI
 
 private enum Page: Equatable {
     case main, players, invite, friends, settings, stop, changeGame, password, viewers
-    case replace(Int), member(String), confirm(ban: Bool, uid: String), report(String)
+    case replace(Int), member(String), confirm(ban: Bool, uid: String), report(String), devBan(String)
 }
 
 /// صفحة تنفتح عليها القائمة مباشرة (من إجراءات قارئ الشاشة على زر القائمة، أو الضغط على اسم لاعب)
@@ -39,6 +39,8 @@ struct TableMenu: View {
 
     private var view: TableView { conn.view ?? v }
     private var isOwner: Bool { view.ownerUid == uid }
+    /// المطوّر: يقدر يحظر أي لاعب من قائمته (دردشة، صوت، قيد)
+    private var isDev: Bool { Session.shared.profile?.dev == true || Session.shared.profile?.unlimited == true }
 
     /// بجانب اسم كل لاعب (غير الروبوت): في المحادثة الصوتية أو خارجها
     private func voiceTag(_ u: String) -> String {
@@ -237,6 +239,8 @@ struct TableMenu: View {
                     }
                     // البلاغ: يوصل للدعم مع سجل الطاولة القريب
                     MButton("🚩 إبلاغ عن اللاعب", label: "إبلاغ عن \(name)") { reportReason = nil; reportNote = ""; page = .report(u) }
+                    // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد) مؤقت أو دائم
+                    if isDev { MButton("⛔ حظر المطوّر", .danger) { page = .devBan(u) } }
                 }
                 MButton("رجوع") { page = .players }
             }
@@ -254,6 +258,12 @@ struct TableMenu: View {
                     + (view.playing && view.seatUids.contains(u) ? " يحل روبوت مكانه في اللعب." : ""))
                 MButton(ban ? "حظر" : "طرد", .danger) { conn.send(ban ? "ban" : "kick", ["uid": u]); page = .players }
                 MButton("إلغاء") { page = .member(u) }
+            }
+        case .devBan(let u):
+            let name = nameOf(u) ?? "اللاعب"
+            Sheet(title: "حظر \(name)") {
+                BanBox(name: name, key: "uid", value: u)
+                MButton("رجوع") { page = .member(u) }
             }
         case .report(let u):
             let name = nameOf(u) ?? "اللاعب"

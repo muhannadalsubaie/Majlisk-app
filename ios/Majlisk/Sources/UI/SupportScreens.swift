@@ -177,7 +177,7 @@ private struct TicketView: View {
                 // الصور مع أول رسالة
                 if i == 0 { ForEach(0..<t.images, id: \.self) { TicketImage(id: t.id, index: $0) } }
             }
-            if canBan && !t.targetUid.isEmpty { BanBox(t: t) }
+            if canBan && !t.targetUid.isEmpty { BanBox(name: t.targetName, key: "id", value: t.id) }
             if t.status != "closed" {
                 Field(label: asDev ? "الرد على \(t.username)" : "أضف رسالة", text: $reply)
                 MButton(busy ? "جارٍ…" : "إرسال الرد", .primary, enabled: !reply.trimmingCharacters(in: .whitespaces).isEmpty && !busy) {
@@ -197,9 +197,11 @@ private struct TicketView: View {
     }
 }
 
-/// حظر المطوّر من تذكرة البلاغ: يختار وش يمنع (دردشة، صوت، قيد) والمدة، أو يفك الحظر
-private struct BanBox: View {
-    let t: Ticket
+/// حظر المطوّر (من تذكرة البلاغ: key "id"، أو من قائمة اللاعب: key "uid"): يختار وش يمنع (دردشة، صوت، قيد) والمدة، أو يفك الحظر
+struct BanBox: View {
+    let name: String
+    let key: String
+    let value: String
     @State private var status: JSON?
     @State private var types: Set<String> = []
     @State private var days = 1
@@ -225,7 +227,7 @@ private struct BanBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitle("⛔ حظر \(t.targetName)")
+            SectionTitle("⛔ حظر \(name)")
             Note(status == nil ? "جارٍ التحميل…" : current.isEmpty ? "مو محظور" : "محظور من: \(current.joined(separator: "، "))")
             Text(trSpoken("وش تمنع؟")).font(.system(size: 13)).foregroundColor(Palette.goldSoft)
             ForEach(kinds, id: \.0) { k, label in
@@ -239,12 +241,12 @@ private struct BanBox: View {
                 }
             }
             MButton(busy ? "جارٍ…" : "حظر", .danger, enabled: !types.isEmpty && !busy) {
-                call("/support/ban", ["id": t.id, "types": Array(types), "days": days], "تم الحظر")
+                call("/support/ban", [key: value, "types": Array(types), "days": days], "تم الحظر")
             }
-            if !current.isEmpty { MButton("فك الحظر", enabled: !busy) { call("/support/unban", ["id": t.id], "تم فك الحظر") } }
+            if !current.isEmpty { MButton("فك الحظر", enabled: !busy) { call("/support/unban", [key: value], "تم فك الحظر") } }
         }
         .padding(12)
         .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 16))
-        .task(id: t.id) { status = (try? await Api.post("/support/ban-status", ["id": t.id]))?.obj("ban") ?? [:] }
+        .task(id: value) { status = (try? await Api.post("/support/ban-status", [key: value]))?.obj("ban") ?? [:] }
     }
 }

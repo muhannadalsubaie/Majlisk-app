@@ -211,7 +211,7 @@ private fun TicketView(t: Ticket, asDev: Boolean, canBan: Boolean, onBack: () ->
             // الصور مع أول رسالة
             if (i == 0) (0 until t.images).forEach { TicketImage(t.id, it) }
         }
-        if (canBan && t.targetUid.isNotEmpty()) BanBox(t)
+        if (canBan && t.targetUid.isNotEmpty()) BanBox(t.targetName, "id", t.id)
         if (t.status != "closed") {
             OutlinedTextField(value = reply, onValueChange = { reply = it }, label = { Text(if (asDev) "الرد على ${t.username}" else "أضف رسالة") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp), colors = fieldColors)
@@ -232,15 +232,15 @@ private fun TicketView(t: Ticket, asDev: Boolean, canBan: Boolean, onBack: () ->
 private val BAN_TYPES = listOf("chat" to "الدردشة الكتابية", "voice" to "المحادثة الصوتية", "qaid" to "تسجيل القيد")
 private val BAN_DAYS = listOf(1 to "يوم", 7 to "أسبوع", 30 to "شهر", 0 to "دائم")
 
-/** حظر المطوّر من تذكرة البلاغ: يختار وش يمنع (دردشة، صوت، قيد) والمدة، أو يفك الحظر */
+/** حظر المطوّر (من تذكرة البلاغ: key="id"، أو من قائمة اللاعب في الطاولة: key="uid") */
 @Composable
-private fun BanBox(t: Ticket) {
+fun BanBox(name: String, key: String, value: String) {
     val scope = rememberCoroutineScope()
-    var status by remember(t.id) { mutableStateOf<JSONObject?>(null) }
-    var types by remember(t.id) { mutableStateOf(setOf<String>()) }
-    var days by remember(t.id) { mutableStateOf(1) }
+    var status by remember(value) { mutableStateOf<JSONObject?>(null) }
+    var types by remember(value) { mutableStateOf(setOf<String>()) }
+    var days by remember(value) { mutableStateOf(1) }
     var busy by remember { mutableStateOf(false) }
-    LaunchedEffect(t.id) { status = runCatching { Api.post("/support/ban-status", jsonOf("id" to t.id)).optJSONObject("ban") }.getOrNull() ?: JSONObject() }
+    LaunchedEffect(value) { status = runCatching { Api.post("/support/ban-status", jsonOf(key to value)).optJSONObject("ban") }.getOrNull() ?: JSONObject() }
     val call = { path: String, body: JSONObject, done: String ->
         busy = true
         scope.launch {
@@ -251,7 +251,7 @@ private fun BanBox(t: Ticket) {
         }
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.green800).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle("⛔ حظر ${t.targetName}")
+        SectionTitle("⛔ حظر ${name}")
         val current = BAN_TYPES.mapNotNull { (k, label) -> status?.takeIf { it.has(k) }?.optLong(k)?.let { u -> "$label ${if (u == 0L) "(دائم)" else "(لين ${time(u)})"}" } }
         Note(when { status == null -> "جارٍ التحميل…"; current.isEmpty() -> "مو محظور"; else -> "محظور من: ${current.joinToString("، ")}" })
         Text("وش تمنع؟", color = Palette.goldSoft, fontSize = 13.sp)
@@ -265,8 +265,8 @@ private fun BanBox(t: Ticket) {
             BAN_DAYS.forEach { (d, label) -> SmallButton(label, { days = d }, primary = days == d, description = "$label${if (days == d) "، محددة" else ""}") }
         }
         DangerButton(if (busy) "جارٍ…" else "حظر", {
-            if (types.isNotEmpty() && !busy) call("/support/ban", jsonOf("id" to t.id, "types" to JSONArray(types.toList()), "days" to days), "تم الحظر")
+            if (types.isNotEmpty() && !busy) call("/support/ban", jsonOf(key to value, "types" to JSONArray(types.toList()), "days" to days), "تم الحظر")
         })
-        if (current.isNotEmpty()) SecondaryButton("فك الحظر", { if (!busy) call("/support/unban", jsonOf("id" to t.id), "تم فك الحظر") }, fill = true)
+        if (current.isNotEmpty()) SecondaryButton("فك الحظر", { if (!busy) call("/support/unban", jsonOf(key to value), "تم فك الحظر") }, fill = true)
     }
 }

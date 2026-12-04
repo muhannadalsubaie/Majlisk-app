@@ -12,6 +12,7 @@ struct FriendsScreen: View {
     @State private var adding = false
     @State private var newName = ""
     @State private var toRemove: Friend?
+    @State private var showBan: String?
     @State private var profileOf: Friend?
     @State private var joining = false
     @State private var refreshKey = 0
@@ -172,6 +173,11 @@ struct FriendsScreen: View {
                 MButton("حذف من الأصدقاء", .danger) {
                     profileOf = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { toRemove = f }
+                }
+                // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد) مؤقت أو دائم
+                if Session.shared.profile?.dev == true || Session.shared.profile?.unlimited == true {
+                    if showBan == f.uid { BanBox(name: f.username, key: "uid", value: f.uid) }
+                    else { MButton("⛔ حظر المطوّر", .danger) { showBan = f.uid } }
                 }
                 MButton("رجوع") { profileOf = nil }
             }

@@ -201,6 +201,12 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
             if (f.online && f.tableId != null) PrimaryButton(if (f.tablePrivate) "طلب انضمام" else "دخول طاولته", { joinFriend(f) }, enabled = !joining)
             DangerButton("حذف من الأصدقاء", { profileOf = null; toRemove = f })
+            // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد) مؤقت أو دائم
+            val isDev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }
+            if (isDev) {
+                var showBan by remember(f.uid) { mutableStateOf(false) }
+                if (showBan) BanBox(f.username, "uid", f.uid) else DangerButton("⛔ حظر المطوّر", { showBan = true })
+            }
             SecondaryButton("رجوع", { profileOf = null }, fill = true)
         }
     }

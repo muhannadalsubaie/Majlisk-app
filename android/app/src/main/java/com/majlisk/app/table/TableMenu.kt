@@ -49,6 +49,8 @@ private sealed interface Page {
     data class Member(val uid: String) : Page
     data class Confirm(val ban: Boolean, val uid: String) : Page
     data class Report(val uid: String) : Page
+    /** حظر المطوّر (دردشة، صوت، قيد) من قائمة اللاعب */
+    data class DevBan(val uid: String) : Page
 }
 
 /** الضغط على اسم لاعب في الطاولة: تنفتح خياراته (صداقة، إبلاغ، وللمالك الطرد والكتم) */
@@ -76,6 +78,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             TableMenuStart.Password -> Page.Password
         })
     }
+    /** المطوّر: يقدر يحظر أي لاعب من قائمته (دردشة، صوت، قيد) */
+    val isDev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }
     val voice by Voice.state.collectAsState()
     val isOwner = v.ownerUid == uid
     val scope = rememberCoroutineScope()
@@ -268,6 +272,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                     }
                     // البلاغ: يوصل للدعم مع سجل الطاولة القريب
                     SecondaryButton("🚩 إبلاغ عن اللاعب", { page = Page.Report(u) }, fill = true, description = "إبلاغ عن $name")
+                    // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد) مؤقت أو دائم
+                    if (isDev) DangerButton("⛔ حظر المطوّر", { page = Page.DevBan(u) })
                 }
                 SecondaryButton("رجوع", { page = Page.Players }, fill = true)
             }
@@ -282,6 +288,13 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 )
                 DangerButton(if (p.ban) "حظر" else "طرد", { conn.send(if (p.ban) "ban" else "kick", "uid" to p.uid); page = Page.Players })
                 SecondaryButton("إلغاء", { page = Page.Member(p.uid) }, fill = true)
+            }
+        }
+        is Page.DevBan -> {
+            val name = nameOf(p.uid) ?: "اللاعب"
+            MajliskDialog("حظر $name", { page = Page.Member(p.uid) }) {
+                com.majlisk.app.ui.BanBox(name, "uid", p.uid)
+                SecondaryButton("رجوع", { page = Page.Member(p.uid) }, fill = true)
             }
         }
         is Page.Report -> {
