@@ -86,20 +86,21 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     }
 
     SectionTitle("المقاعد")
-    // «دق ولد» (لمالك الطاولة، البلوت، للجميع): يختار من الموجودين ٤ أو أكثر، وينختار ٤ عشوائياً على الفريقين
-    if (isOwner && v.kind == "baloot") {
+    // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة: يختار من الموجودين، وينختار اللاعبين عشوائياً
+    if (isOwner && v.kind in DRAW_KINDS) {
+        val name = drawName(v.kind)
         var daq by remember { mutableStateOf(false) }
-        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) { SmallButton("دق ولد", { daq = true }, primary = true) }
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) { SmallButton(name, { daq = true }, primary = true) }
         if (daq) {
-            val people = v.seats.mapIndexedNotNull { i, s -> if (s != null && !s.isBot) (v.seatUids.getOrNull(i) ?: "") to s.username else null }.filter { it.first.isNotEmpty() } +
-                v.spectators.map { it.uid to it.username }
+            val people = (v.seats.mapIndexedNotNull { i, s -> if (s != null && !s.isBot) (v.seatUids.getOrNull(i) ?: "") to s.username else null }.filter { it.first.isNotEmpty() } +
+                v.spectators.map { it.uid to it.username }).distinctBy { it.first }
             var picked by remember { mutableStateOf(people.map { it.first }.toSet()) }
-            com.majlisk.app.ui.MajliskDialog("دق ولد", { daq = false }) {
-                Note("اختر اللاعبين (أربعة أو أكثر)، وينختار منهم أربعة عشوائياً ويتوزعون على الفريقين.")
+            com.majlisk.app.ui.MajliskDialog(name, { daq = false }) {
+                Note(drawNote(v.kind, v.optTeams))
                 people.forEach { (u, name) ->
                     com.majlisk.app.ui.SwitchRow(name, u in picked, { on -> picked = if (on) picked + u else picked - u })
                 }
-                PrimaryButton("دق ولد", { conn.send("daqWalad", "uids" to org.json.JSONArray(picked.toList())); daq = false }, enabled = picked.size >= 4)
+                PrimaryButton(name, { conn.send("daqWalad", "uids" to org.json.JSONArray(picked.toList())); daq = false }, enabled = picked.size >= drawMin(v.kind))
                 SecondaryButton("إلغاء", { daq = false }, fill = true)
             }
         }
@@ -258,4 +259,14 @@ fun NewMatchButton(label: String, v: TableView, conn: TableConnection) {
     var setup by remember { mutableStateOf(false) }
     PrimaryButton(label, { setup = true })
     if (setup) StartMatchDialog(v, conn) { setup = false }
+}
+
+/** الألعاب اللي فيها «دق ولد» (البلوت) أو «قرعة» (التركس والطرنيب والدومينو) */
+private val DRAW_KINDS = setOf("baloot", "trix", "tarneeb", "domino")
+private fun drawName(kind: String) = if (kind == "baloot") "دق ولد" else "قرعة"
+private fun drawMin(kind: String) = if (kind == "domino") 2 else 4
+private fun drawNote(kind: String, teams: Boolean) = when {
+    kind == "domino" -> "اختر اللاعبين (اثنين أو أكثر)، ويُختار منهم حتى أربعة عشوائياً ويتوزّعون على المقاعد."
+    kind == "trix" && !teams -> "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على المقاعد."
+    else -> "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على الفريقين."
 }

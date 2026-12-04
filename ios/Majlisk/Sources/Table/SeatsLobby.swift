@@ -10,26 +10,38 @@ func occupantLabel(_ v: TableView, _ i: Int) -> String {
 private struct Candidate: Identifiable { let id: String; let label: String }
 private struct Team: Identifiable { let id: String; let seats: [Int] }
 
-/// «دق ولد»: يختار المالك من الموجودين (أربعة أو أكثر)، وينختار منهم أربعة عشوائياً على الفريقين
+/// الألعاب اللي فيها «دق ولد» (البلوت) أو «قرعة» (التركس والطرنيب والدومينو)
+private let drawKinds: Set<String> = ["baloot", "trix", "tarneeb", "domino"]
+private func drawName(_ kind: String) -> String { kind == "baloot" ? "دق ولد" : "قرعة" }
+private func drawNote(_ kind: String, _ teams: Bool) -> String {
+    if kind == "domino" { return "اختر اللاعبين (اثنين أو أكثر)، ويُختار منهم حتى أربعة عشوائياً ويتوزّعون على المقاعد." }
+    if kind == "trix" && !teams { return "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على المقاعد." }
+    return "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على الفريقين."
+}
+
+/// «دق ولد» / «قرعة»: يختار المالك من الموجودين، وينختار منهم اللاعبين عشوائياً
 private struct DaqWaladSheet: View {
     let people: [Person]
+    let kind: String
+    let teams: Bool
     let conn: TableConnection
     let close: () -> Void
     @State private var picked: Set<String>
-    init(people: [Person], conn: TableConnection, close: @escaping () -> Void) {
+    init(people: [Person], kind: String, teams: Bool, conn: TableConnection, close: @escaping () -> Void) {
         // بدون تكرار (نفس الشخص ما ينعرض مرتين)، والكل مختار في البداية
         var seen = Set<String>()
         self.people = people.filter { seen.insert($0.uid).inserted }
+        self.kind = kind; self.teams = teams
         self.conn = conn; self.close = close
         _picked = State(initialValue: Set(people.map(\.uid)))
     }
     var body: some View {
-        Sheet(title: "دق ولد") {
-            Note("اختر اللاعبين (أربعة أو أكثر)، وينختار منهم أربعة عشوائياً ويتوزعون على الفريقين.")
+        Sheet(title: drawName(kind)) {
+            Note(drawNote(kind, teams))
             ForEach(people, id: \.uid) { p in
                 SwitchRow(label: p.username, isOn: picked.contains(p.uid), onChange: { on in if on { picked.insert(p.uid) } else { picked.remove(p.uid) } })
             }
-            MButton("دق ولد", .primary, enabled: picked.count >= 4) { conn.send("daqWalad", ["uids": Array(picked)]); close() }
+            MButton(drawName(kind), .primary, enabled: picked.count >= (kind == "domino" ? 2 : 4)) { conn.send("daqWalad", ["uids": Array(picked)]); close() }
             MButton("إلغاء", action: close)
         }
     }
@@ -111,9 +123,9 @@ struct SeatsLobby: View {
         VStack(alignment: .leading, spacing: 10) {
             options
             SectionTitle("المقاعد")
-            // «دق ولد» (لمالك الطاولة، البلوت، للجميع): يختار من الموجودين ٤ أو أكثر، وينختار ٤ عشوائياً على الفريقين
-            if isOwner && v.kind == "baloot" {
-                HStack { SmallButton("دق ولد", primary: true) { daq = true }; Spacer() }
+            // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة
+            if isOwner && drawKinds.contains(v.kind) {
+                HStack { SmallButton(drawName(v.kind), primary: true) { daq = true }; Spacer() }
             }
             // الكنكان والشايب: حتى 7 مقاعد بدون فرق
             ForEach(v.seats.count > 4 ? [Team(id: "اللاعبون", seats: Array(0..<v.seats.count))] : [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])]) { team in
@@ -142,7 +154,7 @@ struct SeatsLobby: View {
             else { BodyText("بانتظار مالك الطاولة لبدء المباراة") }
         }
         // النافذة لها حالتها الخاصة: كانت تفتح على نسخة قديمة من الاختيار (الكل مطفي، والمفاتيح ما تتحرك)
-        .sheet(isPresented: $daq) { DaqWaladSheet(people: daqPeople, conn: conn) { daq = false } }
+        .sheet(isPresented: $daq) { DaqWaladSheet(people: daqPeople, kind: v.kind, teams: v.optTeams, conn: conn) { daq = false } }
         .sheet(isPresented: $setup) { StartMatchSheet(v: v, conn: conn) { setup = false } }
         .sheet(item: $panel) { p in
             switch p {

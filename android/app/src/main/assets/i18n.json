@@ -6294,5 +6294,41 @@
  "الدردشة غير مفعّلة عندك": {
   "en": "Chat is turned off for you",
   "fr": "La discussion est désactivée pour vous"
+ },
+ "قرعة": {
+  "en": "Draw lots",
+  "fr": "Tirage au sort"
+ },
+ "اختر اللاعبين (اثنين أو أكثر)، ويُختار منهم حتى أربعة عشوائياً ويتوزّعون على المقاعد.": {
+  "en": "Choose the players (two or more); up to four of them are picked at random and placed on the seats.",
+  "fr": "Choisissez les joueurs (deux ou plus) ; jusqu'à quatre sont tirés au sort et placés sur les sièges."
+ },
+ "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على المقاعد.": {
+  "en": "Choose the players (four or more); four of them are picked at random and placed on the seats.",
+  "fr": "Choisissez les joueurs (quatre ou plus) ; quatre sont tirés au sort et placés sur les sièges."
+ },
+ "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على الفريقين.": {
+  "en": "Choose the players (four or more); four of them are picked at random and split into the two teams.",
+  "fr": "Choisissez les joueurs (quatre ou plus) ; quatre sont tirés au sort et répartis en deux équipes."
+ },
+ "اختر لاعبين اثنين أو أكثر": {
+  "en": "Choose two or more players",
+  "fr": "Choisissez deux joueurs ou plus"
+ },
+ "قرعة: الفريق الأول {0} و{1}، والفريق الثاني {2} و{3}": {
+  "en": "Draw: team one {0} and {1}, team two {2} and {3}",
+  "fr": "Tirage : équipe un {0} et {1}, équipe deux {2} et {3}"
+ },
+ "قرعة: {0}، {1}": {
+  "en": "Draw: {0}, {1}",
+  "fr": "Tirage : {0}, {1}"
+ },
+ "قرعة: {0}، {1}، {2}": {
+  "en": "Draw: {0}, {1}, {2}",
+  "fr": "Tirage : {0}, {1}, {2}"
+ },
+ "قرعة: {0}، {1}، {2}، {3}": {
+  "en": "Draw: {0}, {1}, {2}, {3}",
+  "fr": "Tirage : {0}, {1}, {2}, {3}"
  }
 }
