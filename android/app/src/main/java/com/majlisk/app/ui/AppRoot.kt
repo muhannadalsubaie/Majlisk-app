@@ -88,9 +88,9 @@ fun AppRoot() {
         else -> when (screen) {
             Route.Splash -> SplashScreen {
                 if (user == null) { screen = Route.Auth; return@SplashScreen }
-                // أُغلق التطبيق وأنت في طاولة قبل أقل من دقيقة: نرجعك لها إن كنت ما زلت فيها
+                // أُغلق التطبيق وأنت في طاولة قبل أقل من ٣ دقائق: نرجعك لها إن كنت ما زلت فيها
                 val last = Prefs.lastTable
-                if (last != null && System.currentTimeMillis() - Prefs.lastTableAt < 60_000) {
+                if (last != null && System.currentTimeMillis() - Prefs.lastTableAt < 180_000) {
                     scope.launch {
                         val member = runCatching { Api.get("/tables/$last/member").optBoolean("member") }.getOrDefault(false)
                         if (member) openTable(last) else screen = Route.Menu

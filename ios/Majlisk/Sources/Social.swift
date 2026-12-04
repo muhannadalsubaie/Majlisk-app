@@ -447,6 +447,8 @@ final class TableConnection: ObservableObject {
     /// يزيد مع كل حالة جديدة من الخادم (لمقارنة الحالة السابقة بالجديدة)
     @Published private(set) var version = 0
     @Published private(set) var connected = false
+    /** هل هذا الاتصال محسوب في إبقاء التطبيق شغّال بالخلفية (TableKeepAlive) */
+    private var keepAliveOn = false
     @Published private(set) var closed = false
     /// أخرجه المالك أو حظره: لا نعيد الاتصال
     @Published private(set) var kicked: String?
@@ -491,6 +493,7 @@ final class TableConnection: ObservableObject {
     func start() {
         guard loop == nil else { return }
         pathMonitor.start(queue: .global(qos: .utility))
+        if !keepAliveOn { keepAliveOn = true; TableKeepAlive.shared.table(true) }
         loop = Task { [weak self] in
             var retry = 0
             while let self, !self.stopped {
@@ -766,6 +769,7 @@ final class TableConnection: ObservableObject {
     func send(_ type: String, _ extra: JSON = [:]) { send(extra.merging(["type": type]) { a, _ in a }) }
 
     func stop() {
+        if keepAliveOn { keepAliveOn = false; TableKeepAlive.shared.table(false) }
         stopped = true
         pathMonitor.cancel()
         ws?.cancel(with: .goingAway, reason: nil)

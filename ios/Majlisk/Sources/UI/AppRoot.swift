@@ -127,10 +127,10 @@ struct AppRoot: View {
         offer = true
     }
 
-    /// بعد البداية: لو أُغلق التطبيق وأنت في طاولة قبل أقل من دقيقة نرجعك لها
+    /// بعد البداية: لو أُغلق التطبيق وأنت في طاولة قبل أقل من ٣ دقائق نرجعك لها
     private func afterSplash() {
         guard session.uid != nil else { route = .auth; return }
-        guard let last = Prefs.lastTable, Date().timeIntervalSince1970 - Prefs.lastTableAt < 60 else { route = .menu; return }
+        guard let last = Prefs.lastTable, Date().timeIntervalSince1970 - Prefs.lastTableAt < 180 else { route = .menu; return }
         Task { @MainActor in
             let member = (try? await Api.get("/tables/\(last)/member"))?.bool("member") ?? false
             if member { open(last) } else { route = .menu }
