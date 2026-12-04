@@ -127,7 +127,7 @@ object Hub {
                     if (!current) { Session.scope.launch { lock() }; break }
                 }
                 val closed = kotlinx.coroutines.CompletableDeferred<Unit>()
-                ws = Api.http.newWebSocket(Request.Builder().url(Api.wsUrl("/me/ws", token) + "&device=" + Prefs.deviceId).build(), object : WebSocketListener() {
+                ws = Api.http.newWebSocket(Request.Builder().url(Api.wsUrl("/me/ws", token) + "&device=" + Prefs.deviceId + "&hw=a-" + java.net.URLEncoder.encode(Prefs.hwId, "UTF-8")).build(), object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         retry = 0
                         // فتحت التطبيق (أو رجع الاتصال): إعلان المطور اللي فاتك

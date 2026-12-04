@@ -109,7 +109,7 @@ final class Hub: ObservableObject {
                     await MainActor.run { self?.lock() }
                     break
                 }
-                let url = URL(string: Api.wsURL("/me/ws", token: token).absoluteString + "&device=" + Prefs.deviceId)!
+                let url = URL(string: Api.wsURL("/me/ws", token: token).absoluteString + "&device=" + Prefs.deviceId + "&hw=i-" + Prefs.hwId)!
                 let ws = URLSession.shared.webSocketTask(with: url)
                 self?.task = ws
                 ws.resume()
@@ -697,6 +697,9 @@ final class TableConnection: ObservableObject {
                 if self.optimistic != nil && (mid.isEmpty || mid == self.optimisticMid) { self.revertOptimistic() }
                 if self.resent { self.resent = false } else { Announcer.announce(text) }
             }
+        case "notice":
+            let text = msg.str("message")
+            DispatchQueue.main.async { TableNotice.shared.show(text) }
         case "kicked":
             stopped = true
             let banned = msg.bool("banned")
@@ -782,4 +785,18 @@ func isBidLine(_ e: String) -> Bool {
 func inflateRaw(_ data: Data) -> String? {
     guard let out = try? (data as NSData).decompressed(using: .zlib) else { return nil }
     return String(data: out as Data, encoding: .utf8)
+}
+
+/// تنبيه يطلع على شاشة الطاولة لحظة (مثل حظر المطوّر: «أنت ممنوع من الدردشة الكتابية»)
+final class TableNotice: ObservableObject {
+    static let shared = TableNotice()
+    @Published var text: String?
+    private var token = 0
+    func show(_ t: String) {
+        guard !t.isEmpty else { return }
+        token += 1; let mine = token
+        text = t
+        Announcer.announce(t)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if self.token == mine { self.text = nil } }
+    }
 }

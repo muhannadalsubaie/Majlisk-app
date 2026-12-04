@@ -414,6 +414,7 @@ class TableConnection(val tableId: String) {
                 }
                 if (resent) resent = false else Announcer.announce(msg.optString("message"))
             }
+            "notice" -> TableNotice.show(msg.optString("message"))
             "kicked" -> {
                 stopped = true
                 val banned = msg.optBoolean("banned")
@@ -541,5 +542,15 @@ object Features {
             val a = o.optJSONArray("betaGames")
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
         }
+    }
+}
+
+/** تنبيه يطلع على شاشة الطاولة لحظة (مثل حظر المطوّر: «أنت ممنوع من الدردشة الكتابية») */
+object TableNotice {
+    val state = MutableStateFlow<Pair<String, Long>?>(null)
+    fun show(text: String) {
+        if (text.isBlank()) return
+        state.value = text to System.nanoTime()
+        Announcer.announce(text)
     }
 }

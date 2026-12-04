@@ -1,3 +1,4 @@
+import Security
 import UIKit
 
 /**
@@ -147,6 +148,18 @@ enum Prefs {
         set { UserDefaults.standard.set(newValue, forKey: "lastTableAt") }
     }
     /// رقم هالجوال (ثابت): الحساب يكون مسجل في جوال واحد بس
+    /** رقم الجهاز الثابت (محفوظ في Keychain فيبقى لو حذف التطبيق ونزّله): لحظر المطوّر على مستوى الجوال */
+    static var hwId: String {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "majlisk", kSecAttrAccount as String: "hw",
+                                kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: CFTypeRef?
+        if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data, let s = String(data: d, encoding: .utf8), !s.isEmpty { return s }
+        let s = UUID().uuidString
+        let add: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "majlisk", kSecAttrAccount as String: "hw",
+                                  kSecValueData as String: Data(s.utf8), kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
+        SecItemAdd(add as CFDictionary, nil)
+        return s
+    }
     static var deviceId: String {
         if let d = UserDefaults.standard.string(forKey: "deviceId") { return d }
         let d = UUID().uuidString

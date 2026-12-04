@@ -172,6 +172,8 @@ struct TableScreen: View {
         .overlay(alignment: .bottomLeading) {
             if chatSettings.mode != .off && !chatOpen { ChatToast(conn: conn) }
         }
+        // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
+        .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)
         .overlay(alignment: .top) {
             if !conn.connected {
@@ -1168,6 +1170,20 @@ private struct ShowProjectPanel: View {
             .padding(10)
             .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold, lineWidth: 1))
+        }
+    }
+}
+
+/// تنبيه لحظة فوق الطاولة (٤ ثواني)، وقارئ الشاشة يقرأه من نفسه
+struct NoticeBanner: View {
+    @ObservedObject var notice = TableNotice.shared
+    var body: some View {
+        if let t = notice.text {
+            Text(trSpoken(t)).font(.system(size: 15, weight: .bold)).foregroundColor(Palette.text).multilineTextAlignment(.center)
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Palette.danger.opacity(0.95)))
+                .padding(.horizontal, 24)
+                .accessibilityHidden(true)
         }
     }
 }

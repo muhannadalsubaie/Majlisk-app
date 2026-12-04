@@ -272,6 +272,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
         if (chatMode != com.majlisk.app.data.ChatMode.OFF && !chatOpen) ChatToast(conn, Modifier.align(Alignment.BottomStart))
+        // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
+        NoticeBanner(Modifier.align(Alignment.TopCenter).padding(top = 100.dp))
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)
         if (!connected) Note("انقطع الاتصال — جارٍ إعادة المحاولة…", Modifier.align(Alignment.TopCenter).padding(top = 60.dp)
             .background(Palette.green900.copy(alpha = 0.92f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
@@ -1141,5 +1143,19 @@ private fun ShowProjectPanel(v: TableView, g: GameView, act: (org.json.JSONObjec
             act(jsonOf("type" to "showProject", "cards" to arr)); picked = emptySet(); choosing = false
         }, enabled = picked.size >= 3)
         SecondaryButton("إلغاء", { choosing = false; picked = emptySet() }, fill = true)
+    }
+}
+
+/** تنبيه لحظة فوق الطاولة (٤ ثواني)، وقارئ الشاشة يقرأه من نفسه */
+@Composable
+fun NoticeBanner(modifier: Modifier = Modifier) {
+    val n by com.majlisk.app.data.TableNotice.state.collectAsState()
+    var shown by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(n) { val x = n ?: return@LaunchedEffect; shown = x.first; kotlinx.coroutines.delay(4000); shown = null }
+    shown?.let {
+        Text(it, color = Palette.text, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = modifier.padding(horizontal = 24.dp).background(Palette.danger.copy(alpha = 0.95f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp).clearAndSetSemantics { })
     }
 }

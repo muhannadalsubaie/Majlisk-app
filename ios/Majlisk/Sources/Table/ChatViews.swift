@@ -88,6 +88,8 @@ struct ChatSheet: View {
                 .accessibilityLabel(spokenText("اكتب رسالة"))
                 .accessibilityFocused($inputFocus)
                 .id("chat-input")
+            // تنبيه (مثل حظر المطوّر من الدردشة) يطلع هنا بعد، لأن النافذة تغطي الطاولة
+            NoticeBanner()
             MButton("إرسال", .primary, enabled: !text.trimmingCharacters(in: .whitespaces).isEmpty) {
                 conn.sendChat(text); text = ""
             }

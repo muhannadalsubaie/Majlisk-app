@@ -132,6 +132,8 @@ fun ChatDialog(conn: TableConnection, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth().focusRequester(inputFocus).bringIntoViewRequester(bring)
                 .semantics { contentDescription = com.majlisk.app.i18n.tr("اكتب رسالة") },
         )
+        // تنبيه (مثل حظر المطوّر من الدردشة) يطلع هنا بعد، لأن النافذة تغطي الطاولة
+        NoticeBanner()
         PrimaryButton("إرسال", { conn.sendChat(text); text = "" }, enabled = text.isNotBlank())
         SecondaryButton("إغلاق", onClose, fill = true)
     }

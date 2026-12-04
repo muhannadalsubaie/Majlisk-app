@@ -200,7 +200,15 @@ object Voice {
             setTalking(!muted)
             com.majlisk.app.data.Sounds.micToggle(!muted)
             Announcer.announce(if (muted) "الميكروفون مغلق" else "الميكروفون مفتوح")
-            voiceScope.launch { runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", muted)) } }
+            voiceScope.launch {
+                runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", muted)) }.onFailure { e ->
+                    // حظر المطوّر من المحادثة الصوتية: يرجع الميكروفون مغلق
+                    if ((e as? ApiError)?.code == "voice-banned") {
+                        track.setEnabled(false); set { copy(muted = true) }; setTalking(false)
+                        com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
+                    }
+                }
+            }
             return
         }
         if (muted) return
@@ -242,7 +250,9 @@ object Voice {
                     // يُتخلَّص منه مع الاتصال عند المغادرة؛ هنا نوقفه فقط
                     mic?.setEnabled(false); mic = null
                     set { copy(busy = false, muted = true) }
-                    Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى")
+                    // حظر المطوّر من المحادثة الصوتية: رسالة واضحة على الشاشة
+                    if ((e as? ApiError)?.code == "voice-banned") com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
+                    else Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى")
                 }
             }
         }

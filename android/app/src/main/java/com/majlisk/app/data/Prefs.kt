@@ -42,6 +42,8 @@ object Prefs {
         set(v) { sp.edit().putLong("lastTableAt", v).apply() }
 
     /** رقم هالجوال (ثابت): الحساب يكون مسجل في جوال واحد بس */
+    /** رقم الجهاز الثابت (ما يتغيّر لو حذف التطبيق ونزّله من جديد): لحظر المطوّر على مستوى الجوال */
+    val hwId: String get() = runCatching { android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.ANDROID_ID) }.getOrNull().orEmpty()
     val deviceId: String
         get() = sp.getString("deviceId", null) ?: java.util.UUID.randomUUID().toString().also { sp.edit().putString("deviceId", it).apply() }
     /** الحساب اللي سجّل هالجوال نفسه جواله عند الخادم (عشان ما نعيدها كل ما فتحت التطبيق) */

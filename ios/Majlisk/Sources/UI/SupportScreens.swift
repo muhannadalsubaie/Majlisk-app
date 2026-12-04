@@ -9,12 +9,15 @@ struct Ticket: Identifiable, Equatable {
     let at: Double
     let status: String
     let messages: [Message]
+    /// البلاغ: الحساب المبلَّغ عنه (المطوّر يحظره من هنا)
+    let targetUid: String, targetName: String
     var kindLabel: String { kind == "complaint" ? "شكوى" : "استفسار" }
     var statusLabel: String { status == "answered" ? "تم الرد" : status == "closed" ? "مغلقة" : "بانتظار الرد" }
     init(_ o: JSON) {
         id = o.str("id"); username = o.str("username"); kind = o.str("kind"); images = o.int("images")
         at = (o["at"] as? NSNumber)?.doubleValue ?? 0; status = o.str("status")
         messages = o.objs("messages").map { Message(from: $0.str("from"), text: $0.str("text"), at: ($0["at"] as? NSNumber)?.doubleValue ?? 0) }
+        targetUid = o.obj("target")?.str("uid") ?? ""; targetName = o.obj("target")?.str("name") ?? ""
     }
 }
 
@@ -42,11 +45,12 @@ struct SupportScreen: View {
     @State private var all = false
     @State private var tickets: [Ticket]?
     @State private var reload = 0
+    @State private var canBan = false
 
     var body: some View {
         Group {
             if let kind { NewTicketView(kind: kind) { self.kind = nil; reload += 1 } }
-            else if let t = open { TicketView(t: t, asDev: dev && all, onBack: { open = nil; reload += 1 }, onChanged: { reload += 1 }) }
+            else if let t = open { TicketView(t: t, asDev: dev && all, canBan: canBan && all, onBack: { open = nil; reload += 1 }, onChanged: { reload += 1 }) }
             else {
                 Screen {
                     TopBar(all ? "تذاكر الدعم" : "المساعدة والدعم", onBack: onBack)
@@ -66,7 +70,9 @@ struct SupportScreen: View {
             }
         }
         .task(id: "\(all)-\(reload)") {
-            let list = (try? await Api.post("/support/list", ["all": all]))?.objs("tickets").map(Ticket.init) ?? []
+            let r = try? await Api.post("/support/list", ["all": all])
+            canBan = r?.bool("canBan") ?? false
+            let list = r?.objs("tickets").map(Ticket.init) ?? []
             tickets = list
             if let o = open { open = list.first { $0.id == o.id } ?? o }
         }
@@ -150,6 +156,7 @@ private struct TicketImage: View {
 private struct TicketView: View {
     let t: Ticket
     let asDev: Bool
+    let canBan: Bool
     let onBack: () -> Void
     let onChanged: () -> Void
     @State private var reply = ""
@@ -170,6 +177,7 @@ private struct TicketView: View {
                 // الصور مع أول رسالة
                 if i == 0 { ForEach(0..<t.images, id: \.self) { TicketImage(id: t.id, index: $0) } }
             }
+            if canBan && !t.targetUid.isEmpty { BanBox(t: t) }
             if t.status != "closed" {
                 Field(label: asDev ? "الرد على \(t.username)" : "أضف رسالة", text: $reply)
                 MButton(busy ? "جارٍ…" : "إرسال الرد", .primary, enabled: !reply.trimmingCharacters(in: .whitespaces).isEmpty && !busy) {
@@ -186,5 +194,57 @@ private struct TicketView: View {
                 }
             }
         }
+    }
+}
+
+/// حظر المطوّر من تذكرة البلاغ: يختار وش يمنع (دردشة، صوت، قيد) والمدة، أو يفك الحظر
+private struct BanBox: View {
+    let t: Ticket
+    @State private var status: JSON?
+    @State private var types: Set<String> = []
+    @State private var days = 1
+    @State private var busy = false
+    private let kinds = [("chat", "الدردشة الكتابية"), ("voice", "المحادثة الصوتية"), ("qaid", "تسجيل القيد")]
+    private let periods = [(1, "يوم"), (7, "أسبوع"), (30, "شهر"), (0, "دائم")]
+
+    private var current: [String] {
+        kinds.compactMap { k, label in
+            guard let st = status, let u = st[k] as? NSNumber else { return nil }
+            return "\(label) \(u.doubleValue == 0 ? "(دائم)" : "(لين \(timeText(u.doubleValue)))")"
+        }
+    }
+
+    private func call(_ path: String, _ body: JSON, _ done: String) {
+        busy = true
+        Task { @MainActor in
+            if let r = try? await Api.post(path, body) { status = r.obj("ban") ?? [:]; Announcer.announce(done) }
+            else { Announcer.announce("تعذّر، حاول مرة ثانية") }
+            busy = false
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle("⛔ حظر \(t.targetName)")
+            Note(status == nil ? "جارٍ التحميل…" : current.isEmpty ? "مو محظور" : "محظور من: \(current.joined(separator: "، "))")
+            Text(trSpoken("وش تمنع؟")).font(.system(size: 13)).foregroundColor(Palette.goldSoft)
+            ForEach(kinds, id: \.0) { k, label in
+                if types.contains(k) { MButton("✓ \(label)", .primary, label: "\(label)، محدد") { types.remove(k) } }
+                else { MButton(label) { types.insert(k) } }
+            }
+            Text(trSpoken("المدة")).font(.system(size: 13)).foregroundColor(Palette.goldSoft)
+            HStack(spacing: 6) {
+                ForEach(periods, id: \.0) { d, label in
+                    SmallButton(label, primary: days == d, label: "\(label)\(days == d ? "، محددة" : "")") { days = d }
+                }
+            }
+            MButton(busy ? "جارٍ…" : "حظر", .danger, enabled: !types.isEmpty && !busy) {
+                call("/support/ban", ["id": t.id, "types": Array(types), "days": days], "تم الحظر")
+            }
+            if !current.isEmpty { MButton("فك الحظر", enabled: !busy) { call("/support/unban", ["id": t.id], "تم فك الحظر") } }
+        }
+        .padding(12)
+        .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 16))
+        .task(id: t.id) { status = (try? await Api.post("/support/ban-status", ["id": t.id]))?.obj("ban") ?? [:] }
     }
 }

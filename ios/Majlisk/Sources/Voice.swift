@@ -168,7 +168,16 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
             DispatchQueue.main.async { Sounds.shared.micToggle(!m) }
             Announcer.announce(m ? "الميكروفون مغلق" : "الميكروفون مفتوح")
             let sid = sessionId
-            Task { _ = try? await request(["op": "mute", "sessionId": sid ?? "", "muted": m]) }
+            Task { [self] in
+                do { _ = try await request(["op": "mute", "sessionId": sid ?? "", "muted": m]) }
+                catch let e as ApiError where e.code == "voice-banned" {
+                    // حظر المطوّر من المحادثة الصوتية: يرجع الميكروفون مغلق
+                    mic.isEnabled = false
+                    audioDevice.setTalking(false)
+                    update(muted: true)
+                    DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") }
+                } catch {}
+            }
             return
         }
         if m { return }
@@ -206,7 +215,9 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 mic?.isEnabled = false
                 mic = nil
                 update(muted: true, busy: false)
-                Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى")
+                // حظر المطوّر من المحادثة الصوتية: رسالة واضحة على الشاشة
+                if (error as? ApiError)?.code == "voice-banned" { DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") } }
+                else { Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى") }
             }
         }
     }
