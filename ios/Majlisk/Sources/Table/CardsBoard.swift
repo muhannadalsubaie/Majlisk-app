@@ -328,14 +328,18 @@ struct CardsBoard: View {
             // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
             if let pr = c.board?.progress { KonkanProgress(p: pr) }
             // الأزرار: مكان محجوز دايماً
-            WrapLayout(spacing: 6) {
+            // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد، ومرفوعة فوق طرف الطاولة شوي، عشان اليد تبان صفين كاملين
+            let compactButtons = shownButtons.count >= 5
+            WrapLayout(spacing: compactButtons ? 4 : 6) {
                 // أوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار
                 ForEach(shownButtons, id: \.id) { b in
-                    SmallButton(b.label, primary: b.primary) { press(b.id, b.needsSelection) }
+                    SmallButton(b.label, primary: b.primary, compact: compactButtons) { press(b.id, b.needsSelection) }
                 }
                 if c.over && isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn, small: true) }
             }
-            .frame(maxWidth: .infinity, minHeight: watcher && !(c.over && isOwner) ? 0 : 44)
+            .frame(maxWidth: .infinity, minHeight: watcher && !(c.over && isOwner) ? 0 : (compactButtons ? 36 : 44))
+            .padding(.top, compactButtons ? -18 : 0)
+            .zIndex(1)
             if !watcher { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: 12)).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
             // اليد: الأوراق جنب بعض بدون تراكب (كل ورقة تنضغط بسهولة)، وكل مجموعة (نوع، أو رقم في الشايب) مع بعض.

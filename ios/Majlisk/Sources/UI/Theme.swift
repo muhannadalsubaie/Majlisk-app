@@ -77,16 +77,19 @@ struct SmallButton: View {
     var primary = false
     var enabled = true
     var label: String? = nil
+    var compact = false
     let action: () -> Void
-    init(_ title: String, primary: Bool = false, enabled: Bool = true, label: String? = nil, action: @escaping () -> Void) {
-        self.title = title; self.primary = primary; self.enabled = enabled; self.label = label; self.action = action
+    init(_ title: String, primary: Bool = false, enabled: Bool = true, label: String? = nil, compact: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.primary = primary; self.enabled = enabled; self.label = label; self.compact = compact; self.action = action
     }
     var body: some View {
         Button(action: action) {
             Text(trSpoken(title))
-                .font(.system(size: 15, weight: .bold))
-                .frame(minWidth: 64, minHeight: 42)
-                .padding(.horizontal, 12)
+                .font(.system(size: compact ? 12 : 15, weight: .bold))
+                .lineLimit(1)
+                .fixedSize(horizontal: compact, vertical: false)
+                .frame(minWidth: compact ? 0 : 64, minHeight: compact ? 36 : 42)
+                .padding(.horizontal, compact ? 7 : 12)
         }
         .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))
         .opacity(enabled ? 1 : 0.5)

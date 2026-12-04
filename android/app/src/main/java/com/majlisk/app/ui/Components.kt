@@ -138,6 +138,7 @@ fun RaisedButton(
     minHeight: Dp = 52.dp,
     padding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     fontSize: TextUnit = 18.sp,
+    maxLines: Int = Int.MAX_VALUE,
     /** ضغطة مطولة (اختياري)، وتظهر لقارئ الشاشة إجراءً باسم longClickLabel */
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
@@ -174,7 +175,7 @@ fun RaisedButton(
         contentAlignment = Alignment.Center,
     ) {
         // له وصف خاص: النص الظاهر ما يُقرأ (كان قارئ الشاشة يقرأ الوصف ثم النص، فتنقرأ الطاولة مرتين)
-        Text(text, color = content, fontSize = fontSize, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        Text(text, color = content, fontSize = fontSize, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = maxLines, softWrap = maxLines > 1,
             modifier = if (description != null) Modifier.clearAndSetSemantics { } else Modifier)
     }
 }
@@ -201,8 +202,15 @@ fun BackButton(onClick: () -> Unit, text: String = "رجوع", modifier: Modifie
 
 /** زر صغير (المزايدة، وأزرار صفوف المقاعد) */
 @Composable
-fun SmallButton(text: String, onClick: () -> Unit, primary: Boolean = false, enabled: Boolean = true, description: String? = null) =
-    RaisedButton(
+fun SmallButton(text: String, onClick: () -> Unit, primary: Boolean = false, enabled: Boolean = true, description: String? = null, compact: Boolean = false) =
+    if (compact) RaisedButton(
+        text, onClick,
+        base = if (primary) Palette.gold else Palette.green700,
+        content = if (primary) Palette.green900 else Palette.text,
+        border = if (primary) null else Palette.gold,
+        enabled = enabled, description = description,
+        minHeight = 36.dp, padding = PaddingValues(horizontal = 7.dp, vertical = 5.dp), fontSize = 12.sp, maxLines = 1,
+    ) else RaisedButton(
         text, onClick, Modifier.widthIn(min = 64.dp),
         base = if (primary) Palette.gold else Palette.green700,
         content = if (primary) Palette.green900 else Palette.text,

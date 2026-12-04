@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -336,9 +337,16 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
         board?.progress?.let { KonkanProgress(it) }
         // الأزرار: مكان محجوز دايماً
-        FlowRow(Modifier.fillMaxWidth().heightIn(min = if (watcher && !(c.over && isOwner)) 0.dp else 44.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد، ومرفوعة فوق طرف الطاولة شوي، عشان اليد تبان صفين كاملين
+        val compactButtons = shownButtons.size >= 5
+        FlowRow(Modifier.fillMaxWidth().heightIn(min = if (watcher && !(c.over && isOwner)) 0.dp else if (compactButtons) 36.dp else 44.dp)
+            .then(if (compactButtons) Modifier.layout { m, k ->
+                val pl = m.measure(k); val up = 18.dp.roundToPx()
+                layout(pl.width, (pl.height - up).coerceAtLeast(0)) { pl.place(0, -up) }
+            } else Modifier),
+            horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
-            shownButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary) }
+            shownButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons) }
             if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
         }
         // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
