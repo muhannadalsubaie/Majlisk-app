@@ -7682,5 +7682,9 @@
  "لازم تبقي ورقة ترميها في الأرض": {
   "en": "You must keep one card to discard",
   "fr": "Vous devez garder une carte à défausser"
+ },
+ "أكثر شي تنزّل وتلصق {0} ورقة في الجولة، وآخر ورقة لازم ترميها": {
+  "en": "You can put down (melds and layoffs) at most {0} cards per round, and the last card must be discarded",
+  "fr": "Vous pouvez poser (combinaisons et ajouts) au plus {0} cartes par manche, et la dernière carte doit être défaussée"
  }
 }
