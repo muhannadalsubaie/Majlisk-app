@@ -140,11 +140,11 @@ private struct KonkanPlayers: View {
         let name = me ? "أنت" : s.name
         let nameSize: CGFloat = big ? 14 : c.seats.count <= 5 ? 13 : 11
         VStack(spacing: 2) {
-            Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: nameSize, weight: .bold))
+            Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: fsT(nameSize), weight: .bold))
                 .foregroundColor(s.turn ? Palette.gold : Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-            Text(verbatim: "🂠 \(s.count)" + (s.note.isEmpty ? "" : " · " + tr(s.note))).font(.system(size: big ? 12 : 10))
+            Text(verbatim: "🂠 \(s.count)" + (s.note.isEmpty ? "" : " · " + tr(s.note))).font(.system(size: fsT(big ? 12 : 10)))
                 .foregroundColor(Palette.textDim).lineLimit(1).minimumScaleFactor(0.7)
-            if let score { Text(verbatim: "\(score)").font(.system(size: big ? 18 : 15, weight: .bold)).foregroundColor(Palette.gold) }
+            if let score { Text(verbatim: "\(score)").font(.system(size: fsT(big ? 18 : 15), weight: .bold)).foregroundColor(Palette.gold) }
         }
         .frame(maxWidth: .infinity).padding(.vertical, 5).padding(.horizontal, 4)
         .background(RoundedRectangle(cornerRadius: 12).fill(boxFill))
@@ -164,7 +164,7 @@ private struct KonkanPlayers: View {
                     let turn = pair.contains { $0.turn }
                     VStack(spacing: 4) {
                         HStack(spacing: 5) { ForEach(pair, id: \.seat) { box($0, score: nil) } }
-                        Text(verbatim: "\(c.scores[t].1)").font(.system(size: 18, weight: .bold)).foregroundColor(Palette.gold)
+                        Text(verbatim: "\(c.scores[t].1)").font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.gold)
                             .accessibilityLabel(spokenText("\(c.scores[t].0) \(c.scores[t].1)"))
                     }
                     .padding(6)
@@ -189,9 +189,9 @@ private struct CardsSeatTag: View {
         let human = !me && !target.isEmpty && !target.hasPrefix("bot-") && v.seat(s.seat)?.isBot != true
         VStack(spacing: 1) {
             TurnAvatar(v: v, seat: s.seat, turn: s.turn, uid: v.seatUid(s.seat), name: s.name, size: 44)
-            Text(trSpoken(me ? "أنت" : s.name)).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
-            Text(verbatim: "🂠 \(s.count)").font(.system(size: 11)).foregroundColor(Palette.textDim)
-            Text(trSpoken(s.note.isEmpty ? " " : s.note)).font(.system(size: 11)).foregroundColor(Palette.goldSoft).lineLimit(1)
+            Text(trSpoken(me ? "أنت" : s.name)).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
+            Text(verbatim: "🂠 \(s.count)").font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
+            Text(trSpoken(s.note.isEmpty ? " " : s.note)).font(.system(size: fsT(11))).foregroundColor(Palette.goldSoft).lineLimit(1)
             // التريكس فرق: أوراق رقم ٢ اللي معه مكشوفة جنب بعض طول التركس (قارئ الشاشة يقراها مع اسمه)
             if let cards = reveal.shown[s.seat], !cards.isEmpty {
                 // على قد عرض اسم اللاعب: ورقتين بحجم واضح، وأكثر تصغر شوي
@@ -316,7 +316,7 @@ struct CardsBoard: View {
     var body: some View {
         VStack(spacing: 6) {
             // الحالة: سطر واحد ثابت
-            Text(trSpoken(c.status.isEmpty ? " " : c.status)).font(.system(size: 14, weight: .bold)).foregroundColor(Palette.goldSoft)
+            Text(trSpoken(c.status.isEmpty ? " " : c.status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
                 .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
             // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
             if c.game == "konkan" { KonkanPlayers(v: v, c: c) }
@@ -324,8 +324,8 @@ struct CardsBoard: View {
             if c.game != "konkan" { HStack(spacing: 6) {
                 ForEach(Array(c.scores.enumerated()), id: \.offset) { _, s in
                     VStack(spacing: 0) {
-                        Text(trSpoken(s.0)).font(.system(size: 11)).foregroundColor(Palette.textDim).lineLimit(1)
-                        Text(verbatim: "\(s.1)").font(.system(size: 18, weight: .bold)).foregroundColor(Palette.gold)
+                        Text(trSpoken(s.0)).font(.system(size: fsT(11))).foregroundColor(Palette.textDim).lineLimit(1)
+                        Text(verbatim: "\(s.1)").font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.gold)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 3)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.09, green: 0.24, blue: 0.17)))
@@ -363,10 +363,10 @@ struct CardsBoard: View {
                         let canLay = c.select && c.myTurn && p.id.hasPrefix("meld:")
                         // الكنكان: تنزيلات كل لاعب تحت اسمه
                         if !p.group.isEmpty && (k == 0 || shownPiles[k - 1].group != p.group) {
-                            Text(trSpoken(p.group)).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.gold).frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+                            Text(trSpoken(p.group)).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.gold).frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
                         }
                         HStack(spacing: 3) {
-                            Text(trSpoken(p.title)).font(.system(size: 12)).foregroundColor(Palette.goldSoft).lineLimit(1).frame(width: 56, alignment: .leading)
+                            Text(trSpoken(p.title)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).lineLimit(1).frame(width: 56, alignment: .leading)
                             // صف طويل (التركس يوصل 13 ورقة): الأوراق فوق بعض شوي عشان يبان الصف كامل
                             HStack(spacing: p.cards.count > 8 ? -8 : 3) {
                                 ForEach(Array(p.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: 24, h: 34) }
@@ -405,7 +405,7 @@ struct CardsBoard: View {
             // الكنكان: أزراره طول اللعب، فتاخذ مكانها كامل (ما تغطي التنزيلات)
             .frame(minHeight: watcher && !(c.over && isOwner) ? 0 : 44, maxHeight: c.game == "konkan" ? nil : (watcher && !(c.over && isOwner) ? 0 : 44), alignment: .bottom)
             .zIndex(1)
-            if !watcher { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: 12)).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
+            if !watcher { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
             // اليد: الأوراق جنب بعض بدون تراكب (كل ورقة تنضغط بسهولة)، وكل مجموعة (نوع، أو رقم في الشايب) مع بعض.
             // لو ما كفّى السطر تنزل لسطر تحته. المكان ثابت طول اللعبة فالشاشة ما تطلع وتنزل
@@ -583,7 +583,7 @@ private struct CardsTableArea: View {
                 }
                 .padding(.top, marks.isEmpty ? 8 : 62).padding(.bottom, counter.isEmpty ? 8 : 20).padding(.horizontal, 18)
                 if !counter.isEmpty {
-                    Text(trSpoken(counter)).font(.system(size: 11, weight: .bold)).foregroundColor(boardTone(b?.tone ?? "")).lineLimit(1)
+                    Text(trSpoken(counter)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(boardTone(b?.tone ?? "")).lineLimit(1)
                         .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
                 }
             }

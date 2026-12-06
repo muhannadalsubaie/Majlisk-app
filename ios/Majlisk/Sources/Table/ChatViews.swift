@@ -7,7 +7,7 @@ struct ChatButton: View {
     var body: some View {
         Button(action: open) {
             Text(trSpoken(conn.unread > 0 ? "💬 الدردشة (\(conn.unread))" : "💬 الدردشة"))
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: fsT(13), weight: .bold))
                 .padding(.horizontal, 12).padding(.vertical, 6)
                 .frame(maxWidth: 200, minHeight: 40)
                 .foregroundColor(Palette.green900)
@@ -28,7 +28,7 @@ struct ChatToast: View {
         Group {
             if let m = shown {
                 Text(m.text)
-                    .font(.system(size: 13))
+                    .font(.system(size: fsT(13)))
                     .lineLimit(3)
                     .foregroundColor(Palette.text)
                     .padding(.horizontal, 10).padding(.vertical, 6)
@@ -70,8 +70,8 @@ struct ChatSheet: View {
                 HStack {
                     if m.mine { Spacer(minLength: 40) }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(trSpoken(m.mine ? "أنت" : m.name)).font(.system(size: 12)).foregroundColor(Palette.goldSoft)
-                        Text(trSpoken(m.text)).font(.system(size: 15)).foregroundColor(Palette.text)
+                        Text(trSpoken(m.mine ? "أنت" : m.name)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft)
+                        Text(trSpoken(m.text)).font(.system(size: fsT(15))).foregroundColor(Palette.text)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(m.mine ? Color(red: 0.23, green: 0.37, blue: 0.18) : Palette.green700)
@@ -88,7 +88,7 @@ struct ChatSheet: View {
                 .submitLabel(.send)
                 .onSubmit { if !text.trimmingCharacters(in: .whitespaces).isEmpty { conn.sendChat(text); text = "" } }
                 .onChange(of: text) { t in if t.count > 200 { text = String(t.prefix(200)) } }
-                .font(.system(size: 15)).foregroundColor(Palette.text)
+                .font(.system(size: fsT(15))).foregroundColor(Palette.text)
                 .padding(.horizontal, 14).frame(minHeight: 46)
                 .background(Palette.green800)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -136,7 +136,7 @@ struct ChatBar<Mic: View>: View {
                         VStack(alignment: .leading, spacing: 3) {
                             ForEach(conn.chat) { m in
                                 (Text(trSpoken("\(m.mine ? "أنت" : m.name): ")).foregroundColor(Palette.goldSoft) + Text(trSpoken(m.text)).foregroundColor(Palette.text))
-                                    .font(.system(size: 13))
+                                    .font(.system(size: fsT(13)))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .modifier(ChatPersonTap(m: m))
                                     .id(m.id)
@@ -158,7 +158,7 @@ struct ChatBar<Mic: View>: View {
                     .submitLabel(.send)
                     .onSubmit(send)
                     .onChange(of: text) { t in if t.count > 200 { text = String(t.prefix(200)) } }
-                    .font(.system(size: 14))
+                    .font(.system(size: fsT(14)))
                     .foregroundColor(Palette.text)
                     .padding(.horizontal, 14).frame(minHeight: 44)
                     .background(Palette.green800)
@@ -168,7 +168,7 @@ struct ChatBar<Mic: View>: View {
                 // زر الإرسال (مكان زر الدردشة)
                 Button(action: send) {
                     Text(trSpoken("إرسال ➤"))
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: fsT(13), weight: .bold))
                         .padding(.horizontal, 14).frame(minHeight: 44)
                         .foregroundColor(Palette.green900)
                         .background(canSend ? Palette.gold : Palette.goldSoft.opacity(0.5))

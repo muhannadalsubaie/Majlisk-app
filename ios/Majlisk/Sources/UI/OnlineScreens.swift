@@ -12,7 +12,7 @@ struct OnlineLine: View {
         // عدد المتصلين مباشر من السيرفر (يتحدث خلال ثانية ونص)، والضغط يفتح قائمة أسمائهم كاملة
         Button { open = true } label: {
             Text(trSpoken(online.count.map { "🟢 المتصلون: \($0)" } ?? "🟢 المتصلون: …"))
-                .font(.system(size: 14, weight: .bold)).foregroundColor(Palette.goldSoft)
+                .font(.system(size: fs(14), weight: .bold)).foregroundColor(Palette.goldSoft)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenText(online.count.map { "المتصلون الآن \($0)" } ?? "المتصلون، جارٍ التحميل"))
@@ -95,16 +95,16 @@ private struct OnlineSheet: View {
         ItemRow {
             Avatar(uid: p.uid, name: p.username, size: 38)
             VStack(alignment: .leading, spacing: 2) {
-                Text(trSpoken(p.me ? "\(p.username) (أنت)" : p.username)).font(.system(size: 16, weight: .bold)).foregroundColor(Palette.text)
-                Text(trSpoken(placeText(p))).font(.system(size: 13)).foregroundColor(Palette.textDim)
+                Text(trSpoken(p.me ? "\(p.username) (أنت)" : p.username)).font(.system(size: fs(16), weight: .bold)).foregroundColor(Palette.text)
+                Text(trSpoken(placeText(p))).font(.system(size: fs(13))).foregroundColor(Palette.textDim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { player = p }
             .onLongPressGesture { enter(p) }
             if p.me { EmptyView() }
-            else if friend { Text(trSpoken("صديقك")).font(.system(size: 13)).foregroundColor(Palette.goldSoft) }
-            else if sent.contains(p.uid) { Text(trSpoken("أُرسل")).font(.system(size: 13)).foregroundColor(Palette.textDim) }
+            else if friend { Text(trSpoken("صديقك")).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
+            else if sent.contains(p.uid) { Text(trSpoken("أُرسل")).font(.system(size: fs(13))).foregroundColor(Palette.textDim) }
             else if req { MButton("قبول", .primary, fill: false) { acceptFriend(p) } }
             else { MButton("إضافة صديق", fill: false) { addFriend(p) } }
         }

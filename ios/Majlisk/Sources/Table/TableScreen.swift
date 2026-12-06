@@ -128,7 +128,7 @@ struct TableScreen: View {
                 // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
                 // سطرين بالكثير ويصغر الخط لو طال (كان ينكسر خمسة أسطر جنب الأزرار ويدف الطاولة والأوراق لتحت)
                 Text(trSpoken("\(v.tableName.isEmpty ? "" : "\(v.tableName) · ")طاولة \(v.title)\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
-                    .font(.system(size: 13)).lineLimit(2).minimumScaleFactor(0.6)
+                    .font(.system(size: fsT(13))).lineLimit(2).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
             if !v.hasGame {
@@ -286,7 +286,7 @@ struct BalootBoard: View {
             let themLabel = mySeat == nil ? "\(text.name(1)) و\(text.name(3))" : "لهم"
             HStack(spacing: 10) {
                 ScoreBox(label: usLabel, value: us, mine: mySeat != nil)
-                Text(trSpoken("152")).font(.system(size: 13)).foregroundColor(Palette.textDim)
+                Text(trSpoken("152")).font(.system(size: fsT(13))).foregroundColor(Palette.textDim)
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .overlay(Capsule().stroke(Palette.green700, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                 ScoreBox(label: themLabel, value: them, mine: false)
@@ -296,7 +296,7 @@ struct BalootBoard: View {
             .accessibilityLabel(spokenText("النقاط: \(usLabel) \(us)، \(themLabel) \(them). الفوز عند 152"))
 
             // سطر المشتري: محجوز دائماً (قبل الشراء يبقى فاضي) فالطاولة ما تنزل وترجع
-            Text(text.statusLine().map { trSpoken($0) } ?? AttributedString(" ")).font(.system(size: 15, weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+            Text(text.statusLine().map { trSpoken($0) } ?? AttributedString(" ")).font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
 
             // اللاعبون حول الطاولة: الشريك في الأعلى، والخصمان يميناً ويساراً، ووسط الطاولة دائرة
             // كل شي ياخذ مكانه الحقيقي ويترتب تحت بعض (الاسم، ثم الطاولة، ثم الأزرار، ثم أوراقك): ما يطلع شي فوق شي
@@ -327,7 +327,7 @@ struct BalootBoard: View {
                 if let mine = mySeat, !text.faces(mine).isEmpty, !actionsSlotFree(g) {
                     let myFaces = text.faces(mine)
                     VStack(spacing: 2) {
-                        Text(trSpoken("مشروعك")).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.goldSoft)
+                        Text(trSpoken("مشروعك")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.goldSoft)
                         ProjectFaces(sorted: myFaces, maxWidth: 110, onTap: { ProjectSpot.shared.spot = Spot(title: "مشروعك", cards: myFaces) })
                     }
                     .padding(.trailing, 6).padding(.bottom, 4)
@@ -347,7 +347,7 @@ struct BalootBoard: View {
                 if let mine = mySeat, !text.faces(mine).isEmpty, actionsSlotFree(g) {
                     let myFaces = text.faces(mine)
                     HStack(spacing: 8) {
-                        Text(trSpoken("مشروعك")).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.goldSoft)
+                        Text(trSpoken("مشروعك")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.goldSoft)
                         ProjectFaces(sorted: myFaces, maxWidth: 90, onTap: { ProjectSpot.shared.spot = Spot(title: "مشروعك", cards: myFaces) })
                     }
                     .frame(maxWidth: .infinity, maxHeight: BALOOT_ACTIONS_SLOT)
@@ -356,7 +356,7 @@ struct BalootBoard: View {
                 if g.phase == "matchOver" && g.outcomeStatus == "won" {
                     // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
                     let w = g.outcomeWinner ?? 0
-                    Text(trSpoken(mySeat == nil ? "فاز فريق \(text.name(w)) و\(text.name(w + 2))" : w == myTeam ? "🎉 فاز فريقك!" : "فاز الفريق الآخر")).font(.system(size: 21, weight: .bold)).foregroundColor(Palette.goldSoft)
+                    Text(trSpoken(mySeat == nil ? "فاز فريق \(text.name(w)) و\(text.name(w + 2))" : w == myTeam ? "🎉 فاز فريقك!" : "فاز الفريق الآخر")).font(.system(size: fsT(21), weight: .bold)).foregroundColor(Palette.goldSoft)
                 }
                 // (القيد: بعد آخر أكلة فيه مهلة للتسجيلة، والنتيجة وزر المباراة الجديدة بعدها)
                 if g.phase == "matchOver" && g.outcomeStatus == "won" && v.ownerUid == uid { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn) }
@@ -414,7 +414,7 @@ struct BalootBoard: View {
                 // يد اللاعب
                 if let mine = mySeat {
                     // سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
-                    Text(seatNote(g, mine).map { trSpoken("أنت: \($0)") } ?? AttributedString(" ")).font(.system(size: 13)).foregroundColor(Palette.goldSoft).lineLimit(1).frame(maxWidth: .infinity)
+                    Text(seatNote(g, mine).map { trSpoken("أنت: \($0)") } ?? AttributedString(" ")).font(.system(size: fsT(13))).foregroundColor(Palette.goldSoft).lineLimit(1).frame(maxWidth: .infinity)
                         // عنوان «أوراقك» ثابت دائماً (حتى لو خلصت أوراقك): لما تختفي آخر ورقة (لعبتها، انلعبت تلقائياً، أو «سوا»)
                         // ينتقل له مؤشر VoiceOver بدل ما يقفز لأعلى الشاشة ويقطع قراءة الأحداث
                         .accessibilityElement(children: .ignore)
@@ -591,7 +591,7 @@ struct BalootBoard: View {
             shape.stroke(Palette.gold.opacity(0.33), lineWidth: 1).padding(10)
             if (g.phase == "bidding" || g.phase == "doubling" || g.phase == "waraq"), let q = g.qaba {
                 VStack(spacing: 4) {
-                    Text(trSpoken("ورقة الأرض")).font(.system(size: 14)).foregroundColor(Palette.textDim)
+                    Text(trSpoken("ورقة الأرض")).font(.system(size: fsT(14))).foregroundColor(Palette.textDim)
                     TableCard(card: q)
                 }
                 .offset(y: -4)
@@ -729,8 +729,8 @@ private struct ScoreBox: View {
     let mine: Bool
     var body: some View {
         VStack(spacing: 2) {
-            Text(trSpoken(label)).font(.system(size: 12, weight: .semibold)).foregroundColor(Palette.textDim)
-            Text(trSpoken("\(value)")).font(.system(size: 24, weight: .bold)).foregroundColor(Palette.gold)
+            Text(trSpoken(label)).font(.system(size: fsT(12), weight: .semibold)).foregroundColor(Palette.textDim)
+            Text(trSpoken("\(value)")).font(.system(size: fsT(24), weight: .bold)).foregroundColor(Palette.gold)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.vertical, 5)
@@ -795,12 +795,12 @@ private struct PlayerTag: View {
         let who = VStack(spacing: 4) {
             TurnAvatar(v: v, seat: seat, turn: turn, uid: v.seatUid(seat), name: s?.username ?? "", size: 40)
             Text(trSpoken(label))
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: fsT(13), weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.7)
             // ملاحظة اللاعب (اشترى، دبل…): للشريك فوق الطاولة سطرها محجوز دائماً فالطاولة ما تتحرك
-            if let note { Text(trSpoken(note)).font(.system(size: 12)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center).lineLimit(1) }
-            else if wide || partner { Text(" ").font(.system(size: 12)) }
+            if let note { Text(trSpoken(note)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center).lineLimit(1) }
+            else if wide || partner { Text(" ").font(.system(size: fsT(12))) }
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(Color.clear)
@@ -967,7 +967,7 @@ private struct SpotPanel: View {
         let rows = stride(from: 0, to: spot.cards.count, by: 5).map { Array(spot.cards[$0..<min($0 + 5, spot.cards.count)]) }
         let shape = RoundedRectangle(cornerRadius: 20)
         VStack(spacing: 10) {
-            Text(trSpoken(spot.title)).font(.system(size: 16, weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
+            Text(trSpoken(spot.title)).font(.system(size: fsT(16), weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
             ForEach(0..<rows.count, id: \.self) { r in
                 HStack(spacing: 6) {
                     ForEach(0..<rows[r].count, id: \.self) { i in
@@ -1209,7 +1209,7 @@ struct NoticeBanner: View {
     @ObservedObject var notice = TableNotice.shared
     var body: some View {
         if let t = notice.text {
-            Text(trSpoken(t)).font(.system(size: 15, weight: .bold)).foregroundColor(Palette.text).multilineTextAlignment(.center)
+            Text(trSpoken(t)).font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.text).multilineTextAlignment(.center)
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Palette.danger.opacity(0.95)))
                 .padding(.horizontal, 24)

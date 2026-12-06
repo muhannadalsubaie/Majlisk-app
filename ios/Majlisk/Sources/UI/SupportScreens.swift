@@ -112,7 +112,7 @@ private struct NewTicketView: View {
             }
             if images.count < 4 {
                 PhotosPicker(selection: $picks, maxSelectionCount: 4 - images.count, matching: .images) {
-                    Text(trSpoken("📎 إرفاق صور (\(images.count) من 4)")).font(.system(size: 18, weight: .bold)).frame(maxWidth: .infinity, minHeight: 50)
+                    Text(trSpoken("📎 إرفاق صور (\(images.count) من 4)")).font(.system(size: fs(18), weight: .bold)).frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(RaisedStyle(base: Palette.green700, fg: Palette.text, border: Palette.gold))
                 .onChange(of: picks) { items in
@@ -167,9 +167,9 @@ private struct TicketView: View {
             Note("\(t.statusLabel) · \(timeText(t.at))")
             ForEach(Array(t.messages.enumerated()), id: \.offset) { i, m in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(trSpoken(m.from == "dev" ? "الدعم" : asDev ? t.username : "أنت")).font(.system(size: 13, weight: .bold)).foregroundColor(Palette.goldSoft)
-                    Text(trSpoken(m.text)).font(.system(size: 16)).foregroundColor(Palette.text).fixedSize(horizontal: false, vertical: true)
-                    Text(trSpoken(timeText(m.at))).font(.system(size: 11)).foregroundColor(Palette.textDim)
+                    Text(trSpoken(m.from == "dev" ? "الدعم" : asDev ? t.username : "أنت")).font(.system(size: fs(13), weight: .bold)).foregroundColor(Palette.goldSoft)
+                    Text(trSpoken(m.text)).font(.system(size: fs(16))).foregroundColor(Palette.text).fixedSize(horizontal: false, vertical: true)
+                    Text(trSpoken(timeText(m.at))).font(.system(size: fs(11))).foregroundColor(Palette.textDim)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                 .background(m.from == "dev" ? Palette.green700 : Palette.green800).clipShape(RoundedRectangle(cornerRadius: 16))
@@ -229,12 +229,12 @@ struct BanBox: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle("⛔ حظر \(name)")
             Note(status == nil ? "جارٍ التحميل…" : current.isEmpty ? "مو محظور" : "محظور من: \(current.joined(separator: "، "))")
-            Text(trSpoken("وش تمنع؟")).font(.system(size: 13)).foregroundColor(Palette.goldSoft)
+            Text(trSpoken("وش تمنع؟")).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft)
             ForEach(kinds, id: \.0) { k, label in
                 if types.contains(k) { MButton("✓ \(label)", .primary, label: "\(label)، محدد") { types.remove(k) } }
                 else { MButton(label) { types.insert(k) } }
             }
-            Text(trSpoken("المدة")).font(.system(size: 13)).foregroundColor(Palette.goldSoft)
+            Text(trSpoken("المدة")).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft)
             HStack(spacing: 6) {
                 ForEach(periods, id: \.0) { d, label in
                     SmallButton(label, primary: days == d, label: "\(label)\(days == d ? "، محددة" : "")") { days = d }

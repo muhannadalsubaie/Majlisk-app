@@ -56,7 +56,7 @@ struct MButton: View {
     var body: some View {
         Button(action: action) {
             Text(trSpoken(title))
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: fs(18), weight: .bold))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: fill ? .infinity : nil, minHeight: 50)
                 .padding(.horizontal, 14)
@@ -85,7 +85,7 @@ struct SmallButton: View {
     var body: some View {
         Button(action: action) {
             Text(trSpoken(title))
-                .font(.system(size: compact ? 12 : 15, weight: .bold))
+                .font(.system(size: fs(compact ? 12 : 15), weight: .bold))
                 .lineLimit(1)
                 .fixedSize(horizontal: compact, vertical: false)
                 .frame(minWidth: compact ? 0 : 64, minHeight: compact ? 36 : 42)
@@ -135,7 +135,7 @@ struct Title: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(trSpoken(text)).font(.system(size: 26, weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+        Text(trSpoken(text)).font(.system(size: fs(26), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -143,20 +143,20 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(trSpoken(text)).font(.system(size: 21, weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+        Text(trSpoken(text)).font(.system(size: fs(21), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
     }
 }
 
 struct Note: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(trSpoken(text)).font(.system(size: 14)).foregroundColor(Palette.textDim).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(trSpoken(text)).font(.system(size: fs(14))).foregroundColor(Palette.textDim).fixedSize(horizontal: false, vertical: true) }
 }
 
 struct BodyText: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(trSpoken(text)).font(.system(size: 18)).foregroundColor(Palette.text).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(trSpoken(text)).font(.system(size: fs(18))).foregroundColor(Palette.text).fixedSize(horizontal: false, vertical: true) }
 }
 
 /// شريط أعلى الشاشة: العنوان، وزر الرجوع
@@ -223,7 +223,7 @@ struct SwitchRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: Binding(get: { isOn }, set: onChange)) {
-                Text(trSpoken(label)).font(.system(size: 18)).foregroundColor(Palette.text)
+                Text(trSpoken(label)).font(.system(size: fs(18))).foregroundColor(Palette.text)
             }
             .tint(Palette.gold)
         }
@@ -258,7 +258,7 @@ struct Sheet<Content: View>: View {
             Palette.green800.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(trSpoken(title)).font(.system(size: 21, weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+                    Text(trSpoken(title)).font(.system(size: fs(21), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
                     content()
                 }.padding(16)
             }

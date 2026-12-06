@@ -225,11 +225,23 @@ func spokenText(_ s0: String) -> Text {
 }
 
 
+/// حجم الخط يكبر ويصغر مع إعداد حجم الخط في الجوال (Dynamic Type)، بحد أعلى ١٫٦ ضعف حتى ما تخرب الشاشات
+func fs(_ size: CGFloat) -> CGFloat { size * fontFactor(max: 1.6) }
+/// الطاولة وبطاقات الألعاب: مساحتها محدودة، فالتكبير لين ١٫٢٥ ضعف بس
+func fsT(_ size: CGFloat) -> CGFloat { size * fontFactor(max: 1.25) }
+private func fontFactor(max hi: CGFloat) -> CGFloat {
+    let f = UIFontMetrics(forTextStyle: .body).scaledValue(for: 100) / 100
+    return min(max(f, 0.85), hi)
+}
+
 /// الجذر: اتجاه الشاشة من لغة التطبيق، ويعاد بناؤه كله لما تتغير اللغة
 struct LangRoot<Content: View>: View {
     @ObservedObject private var i18n = I18n.shared
+    /// تغيّر حجم الخط من إعدادات الجوال: الشاشات تنرسم من جديد بالحجم الجديد
+    @Environment(\.dynamicTypeSize) private var typeSize
     let content: () -> Content
     var body: some View {
+        let _ = typeSize
         content()
             // اللغة بس تعيد بناء التطبيق كله. تسميات الأوراق لا: كانت تعيد بناءه وأنت على الطاولة
             // فينقطع الاتصال وتطلع من المحادثة الصوتية. التسميات الجديدة تطلع مع أول تحديث للشاشة والإعلانات

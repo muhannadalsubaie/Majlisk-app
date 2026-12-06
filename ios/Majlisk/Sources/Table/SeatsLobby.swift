@@ -148,7 +148,7 @@ struct SeatsLobby: View {
             }
             // سطر المشاهدين محجوز دائماً (سطر واحد، وVoiceOver يقرأه كامل): لما يدخل أو يطلع مشاهد ما تنزل الأزرار تحته
             Text(trSpoken("المشاهدون: " + (v.spectators.isEmpty ? "لا أحد" : v.spectators.map { $0.uid == uid ? "\($0.username) (أنت)" : $0.username }.joined(separator: "، "))))
-                .font(.system(size: 14)).foregroundColor(Palette.textDim).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+                .font(.system(size: fsT(14))).foregroundColor(Palette.textDim).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
             // «بدء المباراة» يفتح نافذة إعدادات المباراة: فيها وقت كل دور (قائمة منسدلة) وأي إعدادات تنضاف بعدين، ثم «ابدأ»
             if isOwner { MButton("بدء المباراة", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) { setup = true } }
             else { BodyText("بانتظار مالك الطاولة لبدء المباراة") }
@@ -313,7 +313,7 @@ struct VoiceButton: View {
         // نفس ألوان زر الميكروفون في التطبيق الحالي: ذهبي مفتوح، وأخضر بإطار ذهبي مغلق، وباهت خارج المحادثة
         let on = joined && !muted
         Text(trSpoken("🎤 \(status)"))
-            .font(.system(size: 13, weight: .bold))
+            .font(.system(size: fsT(13), weight: .bold))
             .lineLimit(2)
             .padding(.horizontal, 12).padding(.vertical, 6)
             .frame(maxWidth: 200, minHeight: 40)
@@ -378,7 +378,7 @@ struct StartMatchSheet: View {
                 }
             } label: {
                 Text(trSpoken("وقت كل دور: \(turnLimitLabel(turnLimit)) ▾"))
-                    .font(.system(size: 18, weight: .bold)).foregroundColor(Palette.text)
+                    .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.text)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.6), lineWidth: 1))

@@ -164,7 +164,7 @@ struct FriendsScreen: View {
                 BodyText(status(f))
                 // سبب ما قدر يدخل (خصوصية اللاعب، مقفلة، ممنوع…) بالأحمر فوق الزر
                 if !joinMsg.isEmpty && f.online && f.tableId != nil {
-                    Text(trSpoken(joinMsg)).font(.system(size: 15, weight: .bold)).foregroundColor(Color(red: 1, green: 0.42, blue: 0.42))
+                    Text(trSpoken(joinMsg)).font(.system(size: fs(15), weight: .bold)).foregroundColor(Color(red: 1, green: 0.42, blue: 0.42))
                         .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
                 }
                 if f.online && f.tableId != nil {

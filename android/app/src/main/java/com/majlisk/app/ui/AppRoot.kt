@@ -76,7 +76,7 @@ fun AppRoot() {
         // المشترك: علامات التبويب ثابتة تحت، وكل تبويب يفتح فوقها (ما يفتح صفحة مستقلة)
         profile?.isPro == true && screen in GOLD_TABS -> GoldTabs(screen, navigate) {
             when (screen) {
-                Route.Menu -> GoldMenuScreen(profile, navigate, openTable)
+                Route.Menu -> FontCap(1.25f) { GoldMenuScreen(profile, navigate, openTable) }
                 Route.JoinTable -> JoinTableScreen(navigate, openTable)
                 Route.Friends -> FriendsScreen(hub, navigate, openTable)
                 Route.Settings -> SettingsScreen(onBack = { screen = Route.Menu }, embedded = false)
@@ -99,7 +99,7 @@ fun AppRoot() {
             }
             Route.Auth -> AuthScreen { screen = Route.Menu }
             // المشترك في الباقة الاحترافية: يفتح على الواجهة الذهبية على طول
-            Route.Menu -> if (profile?.isPro == true) GoldMenuScreen(profile, navigate, openTable) else MainMenuScreen(profile, navigate, openTable)
+            Route.Menu -> FontCap(1.25f) { if (profile?.isPro == true) GoldMenuScreen(profile, navigate, openTable) else MainMenuScreen(profile, navigate, openTable) }
             Route.CreateTable -> CreateTableScreen(profile, navigate, openTable)
             Route.JoinTable -> JoinTableScreen(navigate, openTable)
             Route.Friends -> FriendsScreen(hub, navigate, openTable)
@@ -110,7 +110,7 @@ fun AppRoot() {
             Route.Gift -> GiftScreen { screen = Route.Pro }
             // تخصيص الشكل: للمشترك (غيره يروح لشاشة الباقة)
             Route.Look -> if (profile?.isPro == true) LookScreen { screen = Route.Menu } else ProScreen(profile, onBack = { screen = Route.Menu }, onGift = { screen = Route.Gift })
-            Route.Table -> tableId?.let { id -> TableScreen(id, user?.uid.orEmpty()) { Prefs.lastTable = null; screen = Route.Menu } } ?: run { screen = Route.Menu }
+            Route.Table -> tableId?.let { id -> FontCap(1.25f) { TableScreen(id, user?.uid.orEmpty()) { Prefs.lastTable = null; screen = Route.Menu } } } ?: run { screen = Route.Menu }
         }
     }
 
@@ -190,4 +190,18 @@ fun AppRoot() {
             onCancel = { confirmExit = false },
         )
     }
+}
+
+/**
+ * حجم الخط يكبر مع إعداد الجوال، بحد أعلى حتى ما تخرب الشاشة:
+ * التطبيق كله لين ١٫٦ ضعف، والطاولة وقائمة الألعاب (مساحتها محدودة) لين ١٫٢٥
+ */
+@androidx.compose.runtime.Composable
+fun FontCap(max: Float, content: @androidx.compose.runtime.Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    if (d.fontScale <= max) { content(); return }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, max),
+        content = content,
+    )
 }

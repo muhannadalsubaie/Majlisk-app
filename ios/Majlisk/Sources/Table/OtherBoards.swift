@@ -50,8 +50,8 @@ private struct ScoreTile: View {
     let label: String, value: String, mine: Bool
     var body: some View {
         VStack(spacing: 2) {
-            Text(trSpoken(label)).font(.system(size: 14)).foregroundColor(Palette.textDim).multilineTextAlignment(.center)
-            Text(trSpoken(value)).font(.system(size: 26, weight: .bold)).foregroundColor(Palette.gold)
+            Text(trSpoken(label)).font(.system(size: fsT(14))).foregroundColor(Palette.textDim).multilineTextAlignment(.center)
+            Text(trSpoken(value)).font(.system(size: fsT(26), weight: .bold)).foregroundColor(Palette.gold)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 8)
         .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 14))
@@ -72,7 +72,7 @@ private struct PlayerLine: View {
         HStack(spacing: 8) {
             if let color { Circle().fill(color).frame(width: 12, height: 12) }
             if let avatar { Avatar(uid: avatar.0, name: avatar.1, size: 30) }
-            Text(trSpoken(text)).font(.system(size: 15, weight: turn ? .bold : .regular)).foregroundColor(Palette.text)
+            Text(trSpoken(text)).font(.system(size: fsT(15), weight: turn ? .bold : .regular)).foregroundColor(Palette.text)
             Spacer(minLength: 0)
             if let roll { DiceView(value: roll, color: color ?? Palette.gold, size: 26) }
         }
@@ -195,8 +195,8 @@ private struct DominoSeatTag: View {
     var body: some View {
         VStack(spacing: 2) {
             Avatar(uid: uid, name: name, size: 32)
-            Text(trSpoken(name)).font(.system(size: 12, weight: turn ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
-            Text(trSpoken("\(count) قطع")).font(.system(size: 11)).foregroundColor(Palette.textDim)
+            Text(trSpoken(name)).font(.system(size: fsT(12), weight: turn ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(trSpoken("\(count) قطع")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
         }
         .padding(4)
         .background(Color.clear).clipShape(RoundedRectangle(cornerRadius: 10))
@@ -341,7 +341,7 @@ struct DominoBoard: View {
                 ForEach(Array(d.scores.enumerated()), id: \.offset) { side, n in
                     let mine = side == d.mySide
                     Text(trSpoken("\(mine && d.players == 4 ? "فريقك" : (side < d.sideNames.count ? d.sideNames[side] : "")) \(n)"))
-                        .font(.system(size: 15, weight: .bold)).foregroundColor(mine ? Palette.gold : Palette.text).lineLimit(1)
+                        .font(.system(size: fsT(15), weight: .bold)).foregroundColor(mine ? Palette.gold : Palette.text).lineLimit(1)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -385,7 +385,7 @@ struct DominoBoard: View {
             .overlay {
                 if d.phase != "playing" {
                     VStack(spacing: 10) {
-                        Text(trSpoken(dominoTurnText(v, d))).font(.system(size: 17, weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
+                        Text(trSpoken(dominoTurnText(v, d))).font(.system(size: fsT(17), weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
                         if d.phase == "matchOver" && isOwner { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn) }
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12)
@@ -415,7 +415,7 @@ struct DominoBoard: View {
                 .background(Circle().fill(Color(red: 0.09, green: 0.24, blue: 0.17)))
                 .overlay(Circle().stroke(Palette.gold.opacity(turn ? 1 : 0.7), lineWidth: turn ? 3 : 2))
             HStack(spacing: 3) {
-                Text(trSpoken("\(n) · \(count)")).font(.system(size: 11, weight: .bold)).foregroundColor(turn ? Palette.gold : Palette.text).lineLimit(1)
+                Text(trSpoken("\(n) · \(count)")).font(.system(size: fsT(11), weight: .bold)).foregroundColor(turn ? Palette.gold : Palette.text).lineLimit(1)
                     .padding(.horizontal, 6).padding(.vertical, 1)
                     .background(Color(red: 0.06, green: 0.16, blue: 0.12).opacity(0.8)).clipShape(RoundedRectangle(cornerRadius: 8))
                 TurnClock(v: v, seat: seat, turn: turn)
@@ -508,7 +508,7 @@ struct DominoHand: View {
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 52)
-                Text(trSpoken("قطعك")).font(.system(size: 1)).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
+                Text(trSpoken("قطعك")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
                 // مكان القطع محجوز لسطرين دائماً: لما تقل قطعك (أو تزيد بالسحب) ما تتحرك الشاشة
                 Wrap(items: d.hand.enumerated().map { DominoSlot(id: $0.offset, h: $0.element) }, spacing: 8) { slot in
                     let h = slot.h
@@ -575,7 +575,7 @@ struct DominoLogView: View {
             let lines = entry?.lines ?? []
             if lines.isEmpty { Note(entry == nil ? "ما فيه حركات بعد." : "ما انلعبت حجار في هذه الجولة بعد.") }
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                Text(trSpoken(line)).font(.system(size: 16)).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
+                Text(trSpoken(line)).font(.system(size: fsT(16))).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 8) {
                 if page > 0 { MButton("الجولة السابقة") { page -= 1 } }
@@ -632,10 +632,10 @@ struct JackarooBoard: View {
                     let color = JK_COLOR_NAMES[o].hasPrefix("ال") ? String(JK_COLOR_NAMES[o].dropFirst(2)) : JK_COLOR_NAMES[o]
                     VStack(spacing: 0) {
                         HStack(spacing: 3) {
-                            Text(trSpoken(who)).font(.system(size: 13, weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
+                            Text(trSpoken(who)).font(.system(size: fsT(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
                             TurnClock(v: v, seat: o, turn: turn)
                         }
-                        Text(trSpoken("\(j.safeOf(o))/4")).font(.system(size: 22, weight: .bold)).foregroundColor(Palette.goldSoft)
+                        Text(trSpoken("\(j.safeOf(o))/4")).font(.system(size: fsT(22), weight: .bold)).foregroundColor(Palette.goldSoft)
                     }
                     .padding(.vertical, 6).padding(.horizontal, 4)
                     .frame(width: 84)
@@ -654,7 +654,7 @@ struct JackarooBoard: View {
                     HStack(spacing: -10) {
                         ForEach(Array(j.centerCards.enumerated()), id: \.offset) { i, c in
                             Text(trSpoken("\(c.rank)\(c.symbol)"))
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.system(size: fsT(15), weight: .bold))
                                 .foregroundColor(c.red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
                                 .frame(width: 40, height: 58)
                                 .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 6))
@@ -675,7 +675,7 @@ struct JackarooBoard: View {
                     let wonText = !j.teams ? (j.winner != nil && j.winner == mySeat ? "🎉 فزت!" : "فاز \(names[j.winner ?? 0])")
                         : mySeat == nil ? "فاز فريق \(names[w]) و\(names[w + 2])" : w == myTeam ? "🎉 فاز فريقك!" : "فاز الفريق الآخر"
                     VStack(spacing: 10) {
-                        Text(trSpoken(wonText)).font(.system(size: 18, weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
+                        Text(trSpoken(wonText)).font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
                         if isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn) }
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12)
@@ -685,7 +685,7 @@ struct JackarooBoard: View {
                 }
             }
             if mySeat != nil {
-                Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: 1)).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
+                Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
                 // سطر محجوز دائماً (يطلع فيه تنبيه الحرق) فالشاشة ما تتحرك
                 Text(j.burning ? trSpoken("لا لعب صالح: اختر ورقة لحرقها") : AttributedString(" ")).foregroundColor(Palette.goldSoft).lineLimit(1).frame(maxWidth: .infinity).accessibilityHidden(true)
                 // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر
@@ -699,7 +699,7 @@ struct JackarooBoard: View {
                         else { playedPos = slot.id; picked = h }
                     } label: {
                         Text(trSpoken("\(h.card.rank)\(h.card.symbol)"))
-                            .font(.system(size: 22, weight: .bold))
+                            .font(.system(size: fsT(22), weight: .bold))
                             .foregroundColor(h.card.red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
                             .frame(width: 58, height: 84)
                             .background(j.myTurn && !h.usable ? Color(red: 0.81, green: 0.79, blue: 0.73) : .white)
@@ -734,7 +734,7 @@ struct JackarooBoard: View {
                     }
                     .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                     ForEach(Array(p.lines.enumerated()), id: \.offset) { _, line in
-                        Text(trSpoken(line)).font(.system(size: 16)).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(trSpoken(line)).font(.system(size: fsT(16))).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 MButton("إغلاق", .primary) { posOpen = false }
@@ -760,8 +760,8 @@ struct JackarooBoard: View {
             VStack(spacing: 2) {
                 Avatar(uid: v.seatUid(seat), name: n, size: 32)
                     .padding(2).overlay(Circle().stroke(JK_COLORS[seat], lineWidth: 2))
-                Text(trSpoken(n)).font(.system(size: 12, weight: turn ? .bold : .regular)).foregroundColor(Palette.text).lineLimit(1)
-                Text(trSpoken("\(cards) أوراق")).font(.system(size: 11)).foregroundColor(Palette.textDim)
+                Text(trSpoken(n)).font(.system(size: fsT(12), weight: turn ? .bold : .regular)).foregroundColor(Palette.text).lineLimit(1)
+                Text(trSpoken("\(cards) أوراق")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
             }
             .padding(4)
             .background(Color.clear).clipShape(RoundedRectangle(cornerRadius: 10))
@@ -1135,19 +1135,19 @@ struct LudoBoard: View {
                     .overlay(Circle().stroke(turn ? Palette.gold : LUDO_COLORS[o], lineWidth: 3))
                 HStack(spacing: 3) {
                     Text(trSpoken("\(n)\(o == mySeat ? " (أنت)" : l.teams && o == partner ? " (شريكك)" : "")"))
-                        .font(.system(size: 13, weight: turn ? .bold : .regular)).foregroundColor(Palette.text).lineLimit(1)
+                        .font(.system(size: fsT(13), weight: turn ? .bold : .regular)).foregroundColor(Palette.text).lineLimit(1)
                         .padding(.horizontal, 6).padding(.vertical, 1)
                         .background(Color.black.opacity(0.4)).clipShape(RoundedRectangle(cornerRadius: 8))
                     TurnClock(v: v, seat: o, turn: turn)
                 }
-                Text(trSpoken("وصل \(l.home(o))/4")).font(.system(size: 11)).foregroundColor(Palette.textDim)
+                Text(trSpoken("وصل \(l.home(o))/4")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
             }
             // المركز بخط كبير جنب اسمه: الأول ذهبي، والأخير أحمر
             if let p = place {
                 let last = l.phase == "over" && p == l.finishedOrder.count - 1
                 VStack(spacing: 0) {
-                    Text(verbatim: last ? "😞" : p == 0 ? "🏆" : "🏅").font(.system(size: 22))
-                    Text(trSpoken(p < LUDO_PLACES.count ? LUDO_PLACES[p] : "\(p + 1)")).font(.system(size: 22, weight: .heavy)).lineLimit(1)
+                    Text(verbatim: last ? "😞" : p == 0 ? "🏆" : "🏅").font(.system(size: fsT(22)))
+                    Text(trSpoken(p < LUDO_PLACES.count ? LUDO_PLACES[p] : "\(p + 1)")).font(.system(size: fsT(22), weight: .heavy)).lineLimit(1)
                         .foregroundColor(last ? Color(red: 1, green: 0.54, blue: 0.5) : p == 0 ? Palette.gold : Palette.goldSoft)
                 }
             }
@@ -1212,7 +1212,7 @@ struct LudoBoard: View {
             let won = l.winner != nil && mySeat != nil && (l.teams ? l.winner == mySeat! % 2 : l.winner == mySeat)
             VStack(spacing: 10) {
                 Text(trSpoken(won ? "🎉 فزت!" : l.teams ? "فاز فريق \(names[w]) و\(names[(w + 2) % 4])" : "فاز \(w < names.count ? names[w] : "")"))
-                    .font(.system(size: 18, weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
+                    .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
                 if isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn) }
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -1308,7 +1308,7 @@ struct LudoBoard: View {
                     }
                     .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                     ForEach(Array(p.tokens.enumerated()), id: \.offset) { _, line in
-                        Text(trSpoken(line)).font(.system(size: 16)).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(trSpoken(line)).font(.system(size: fsT(16))).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 MButton("إغلاق", .primary) { logOpen = false }

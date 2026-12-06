@@ -193,7 +193,7 @@ struct UsernameField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Field(label: "اسم المستخدم", text: $name)
-            if !hint.isEmpty { Text(trSpoken(hint)).font(.system(size: 15)).foregroundColor(ok ? Palette.online : Palette.textDim) }
+            if !hint.isEmpty { Text(trSpoken(hint)).font(.system(size: fs(15))).foregroundColor(ok ? Palette.online : Palette.textDim) }
         }
         .task(id: name) {
             ok = false
@@ -265,7 +265,7 @@ struct AuthScreen: View {
             }
             // آخر شي، نص صغير بلا مربع
             Link(tr("سياسة الخصوصية"), destination: URL(string: Api.site + "/privacy.html")!)
-                .font(.system(size: 12)).foregroundColor(Palette.textDim)
+                .font(.system(size: fs(12))).foregroundColor(Palette.textDim)
                 .frame(maxWidth: .infinity)
         }
     }

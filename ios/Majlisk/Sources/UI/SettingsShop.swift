@@ -49,7 +49,7 @@ struct SettingsScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.green700, lineWidth: 1))
                     .foregroundColor(Palette.text)
                     .accessibilityLabel(spokenText("نص الإعلان"))
-                Text(trSpoken("يوصل لكل اللي يفتحون التطبيق مرة وحدة (المتصلين الحين واللي يدخلون بعدين)، وما يقدرون يردون عليه.")).font(.system(size: 12)).foregroundColor(Palette.textDim)
+                Text(trSpoken("يوصل لكل اللي يفتحون التطبيق مرة وحدة (المتصلين الحين واللي يدخلون بعدين)، وما يقدرون يردون عليه.")).font(.system(size: fs(12))).foregroundColor(Palette.textDim)
                 MButton("إرسال للكل", .primary, enabled: !annText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                     let t = String(annText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000))
                     Task { let ok = await Announce.shared.send(t); await MainActor.run { annMsg = ok ? "انرسل الإعلان" : "ما انرسل، جرّب مرة ثانية"; if ok { annText = "" } } }
@@ -57,7 +57,7 @@ struct SettingsScreen: View {
                 MButton("مسح الإعلان الحالي") {
                     Task { let ok = await Announce.shared.send(""); await MainActor.run { annMsg = ok ? "انمسح الإعلان، ما بيطلع لأحد بعد الحين" : "ما انمسح، جرّب مرة ثانية" } }
                 }
-                if !annMsg.isEmpty { Text(trSpoken(annMsg)).font(.system(size: 13)).foregroundColor(Palette.goldSoft) }
+                if !annMsg.isEmpty { Text(trSpoken(annMsg)).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
             }
             SectionTitle("الدردشة الكتابية")
             // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
@@ -74,7 +74,7 @@ struct SettingsScreen: View {
                 })
                 .task { if let r = try? await Api.post("/profile/privacy"), let on = r["on"] as? Bool { privacy = on } }
                 Text(trSpoken("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام."))
-                    .font(.system(size: 13)).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
                 SectionTitle("المساعدة")
                 MButton("💬 المساعدة والدعم") { support = true }
                 SectionTitle("الحساب")
@@ -85,11 +85,11 @@ struct SettingsScreen: View {
                 MButton("سياسة الخصوصية") { UIApplication.shared.open(URL(string: Api.site + "/privacy.html")!) }
                 // في آخر الإعدادات العامة فقط، بخط صغير جداً: رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
                 Text(trSpoken("صور الكروت: Vectorized Playing Cards لكريس أغيلار (Chris Aguilar)، رخصة LGPL-3.0. المؤثرات الصوتية: Kenney، رخصة CC0."))
-                    .font(.system(size: 10)).foregroundColor(Palette.textDim)
+                    .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
                 Link(tr("مصدر صور الكروت"), destination: URL(string: "https://github.com/richardschneider/cardsJS/tree/master/cards")!)
-                    .font(.system(size: 10)).foregroundColor(Palette.textDim)
+                    .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
                 Link(tr("رخصة صور الكروت"), destination: URL(string: "https://www.gnu.org/licenses/lgpl-3.0.html")!)
-                    .font(.system(size: 10)).foregroundColor(Palette.textDim)
+                    .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
             }
         }
         .confirm("حذف الحساب", isPresented: $confirmDelete,
@@ -154,7 +154,7 @@ private struct SoundGroupRow: View {
     var body: some View {
         SwitchRow(label: group.label, isOn: on, onChange: { on = $0; Prefs.setSoundOn(group, $0); if $0 { Sounds.shared.preview(group) } })
         if on {
-            Text(trSpoken("المستوى: \(Int(level))%")).font(.system(size: 14)).foregroundColor(Palette.textDim).accessibilityHidden(true)
+            Text(trSpoken("المستوى: \(Int(level))%")).font(.system(size: fs(14))).foregroundColor(Palette.textDim).accessibilityHidden(true)
             Slider(value: $level, in: 0...100, step: 5, onEditingChanged: { editing in
                 if !editing { Prefs.setSoundVolume(group, Int(level)); Sounds.shared.preview(group) }
             })

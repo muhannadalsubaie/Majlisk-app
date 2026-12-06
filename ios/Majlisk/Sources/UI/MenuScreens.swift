@@ -7,7 +7,7 @@ struct CoinsBadge: View {
         let unlimited = profile?.unlimited == true
         let coins = profile?.coins
         Text(trSpoken(unlimited ? "🪙 ∞" : "🪙 \(coins.map(String.init) ?? "…")"))
-            .font(.system(size: 18, weight: .bold)).foregroundColor(Palette.gold)
+            .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.gold)
             .accessibilityLabel(spokenText(unlimited ? "رصيدك عملات لا محدودة، حساب المطوّر" : coins == nil ? "الرصيد غير متاح بعد" : "رصيدك \(coins!) عملة"))
     }
 }
@@ -203,7 +203,7 @@ struct JoinTableScreen: View {
                 MButton(busy == r.id ? "بانتظار موافقة المالك…" : "طلب الانضمام", .primary, enabled: busy != r.id) { sendJoinRequest(r) }
                 // حالة الطلب للمبصر (أُرسل، رفض، انتهى…)
                 if !requestStatus.isEmpty {
-                    Text(trSpoken(requestStatus)).font(.system(size: 15, weight: .bold))
+                    Text(trSpoken(requestStatus)).font(.system(size: fsT(15), weight: .bold))
                         .foregroundColor(busy == r.id ? Palette.goldSoft : Color(red: 1, green: 0.42, blue: 0.42))
                         .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
                 }
@@ -251,7 +251,7 @@ struct CardsGameTile: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(trSpoken(name)).font(.system(size: 30, weight: .bold)).frame(maxWidth: .infinity, alignment: .leading)
+                Text(trSpoken(name)).font(.system(size: fsT(30), weight: .bold)).frame(maxWidth: .infinity, alignment: .leading)
                 CardFan(cards: cards, scale: 0.9)
                 .frame(width: 130, height: 110)
             }
@@ -302,7 +302,7 @@ struct GameTile: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(trSpoken(name)).font(.system(size: 30, weight: .bold)).frame(maxWidth: .infinity, alignment: .leading)
+                Text(trSpoken(name)).font(.system(size: fsT(30), weight: .bold)).frame(maxWidth: .infinity, alignment: .leading)
                 if let path = Bundle.main.path(forResource: image, ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
                     Image(uiImage: img).resizable().scaledToFit().frame(height: 128)
                 }
@@ -329,7 +329,7 @@ private struct CrownLogo: View {
                     Logo(size: 160).padding(.top, 44)
                     Crown().frame(width: 104, height: 64)
                 }
-                Text(trSpoken(label)).font(.system(size: 22, weight: .heavy)).foregroundColor(Palette.gold)
+                Text(trSpoken(label)).font(.system(size: fsT(22), weight: .heavy)).foregroundColor(Palette.gold)
             }
         }
         .buttonStyle(.plain)

@@ -45,9 +45,9 @@ private struct GameCard: View {
                 else if let image, let path = Bundle.main.path(forResource: image, ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
                     Image(uiImage: img).resizable().scaledToFit().frame(height: 46).accessibilityHidden(true)
                 }
-                else { Text(trSpoken(icon)).font(.system(size: 28)) }
+                else { Text(trSpoken(icon)).font(.system(size: fsT(28))) }
                 Spacer()
-                Text(trSpoken(name)).font(.system(size: 18, weight: .heavy)).foregroundColor(Pro.cream)
+                Text(trSpoken(name)).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(Pro.cream)
             }
             .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading).padding(14)
             .background(LinearGradient(colors: featured ? [Color(red: 0.12, green: 0.48, blue: 0.35), Color(red: 0.07, green: 0.28, blue: 0.21)] : [Color(red: 0.17, green: 0.23, blue: 0.29), Color(red: 0.09, green: 0.13, blue: 0.17)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -68,8 +68,8 @@ private struct NavItem: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 3) {
-                Text(trSpoken(icon)).font(.system(size: 20))
-                Text(trSpoken(label)).font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundColor(active ? Pro.goldLight : Pro.dim)
+                Text(trSpoken(icon)).font(.system(size: fsT(20)))
+                Text(trSpoken(label)).font(.system(size: fsT(10), weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundColor(active ? Pro.goldLight : Pro.dim)
             }
             .frame(maxWidth: .infinity, minHeight: 56)
         }
@@ -101,13 +101,13 @@ struct GoldMenuScreen: View {
                             .overlay(Circle().stroke(AngularGradient(colors: [Pro.goldLight, Pro.goldDark, Pro.goldLight, Pro.gold, Pro.goldLight], center: .center), lineWidth: 3))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(trSpoken(profile?.username ?? "")).font(.system(size: 18, weight: .heavy)).foregroundColor(Pro.cream).lineLimit(1).accessibilityAddTraits(.isHeader)
-                            Text(trSpoken("👑 عضو ذهبي")).font(.system(size: 12, weight: .bold)).foregroundColor(Pro.goldLight)
+                            Text(trSpoken(profile?.username ?? "")).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(Pro.cream).lineLimit(1).accessibilityAddTraits(.isHeader)
+                            Text(trSpoken("👑 عضو ذهبي")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Pro.goldLight)
                         }
                         Spacer()
                         Button { getCoins = true } label: {
                             Text(trSpoken(profile?.unlimited == true ? "🪙 ∞" : "🪙 \(profile?.coins.map(String.init) ?? "…")"))
-                                .font(.system(size: 15, weight: .heavy)).foregroundColor(Pro.cream)
+                                .font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Pro.cream)
                                 .padding(.horizontal, 14).padding(.vertical, 8)
                                 .background(LinearGradient(colors: [Color(red: 0.137, green: 0.176, blue: 0.22), Color(red: 0.078, green: 0.106, blue: 0.133)], startPoint: .top, endPoint: .bottom))
                                 .clipShape(Capsule())
@@ -122,9 +122,9 @@ struct GoldMenuScreen: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
                     // الألعاب
                     HStack {
-                        Text(trSpoken("الألعاب")).font(.system(size: 17, weight: .heavy)).foregroundColor(Pro.cream).accessibilityAddTraits(.isHeader)
+                        Text(trSpoken("الألعاب")).font(.system(size: fsT(17), weight: .heavy)).foregroundColor(Pro.cream).accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Button(tr("انضمام إلى طاولة")) { navigate(.joinTable) }.font(.system(size: 14, weight: .bold)).foregroundColor(Pro.goldLight)
+                        Button(tr("انضمام إلى طاولة")) { navigate(.joinTable) }.font(.system(size: fsT(14), weight: .bold)).foregroundColor(Pro.goldLight)
                     }
                     HStack(spacing: 14) {
                         GameCard(name: "بلوت", icon: "🃏", featured: true, image: "baloot_table") { play("baloot") }

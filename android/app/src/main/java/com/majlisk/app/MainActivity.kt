@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
             // اتجاه الشاشة من لغة التطبيق (مو لغة الجهاز): العربي من اليمين، والإنجليزي والفرنسي من اليسار
             com.majlisk.app.i18n.I18n.init()
             CompositionLocalProvider(LocalLayoutDirection provides if (com.majlisk.app.i18n.I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                MajliskTheme { AppRoot() }
+                MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { AppRoot() } }
             }
         }
     }

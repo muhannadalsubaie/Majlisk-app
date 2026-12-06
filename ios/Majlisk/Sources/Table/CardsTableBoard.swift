@@ -55,17 +55,17 @@ struct CardsBoardHeader: View {
         let tone = boardTone(b.tone)
         VStack(spacing: 3) {
             if !b.title.isEmpty {
-                Text(trSpoken(b.title)).font(.system(size: 18, weight: .heavy)).foregroundColor(tone).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Text(trSpoken(b.title)).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(tone).lineLimit(1).accessibilityAddTraits(.isHeader)
             }
             if !b.sub.isEmpty {
-                Text(trSpoken(b.sub)).font(.system(size: 12)).foregroundColor(Palette.textDim).multilineTextAlignment(.center).lineLimit(2)
+                Text(trSpoken(b.sub)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).multilineTextAlignment(.center).lineLimit(2)
             }
             if !b.steps.isEmpty {
                 WrapLayout(spacing: 4) {
                     ForEach(Array(b.steps.enumerated()), id: \.offset) { _, st in
                         let now = st.state == "now"
                         Text(trSpoken(st.state == "done" ? "✓ \(st.label)" : st.label))
-                            .font(.system(size: 11, weight: now ? .bold : .regular))
+                            .font(.system(size: fsT(11), weight: now ? .bold : .regular))
                             .foregroundColor(now ? Color(red: 0.1, green: 0.08, blue: 0.02) : st.state == "done" ? Palette.textDim : Palette.text)
                             .padding(.horizontal, 8).padding(.vertical, 2)
                             .background(Capsule().fill(now ? tone : Color.white.opacity(0.08)))
@@ -90,13 +90,13 @@ struct CardsMarksRow: View {
             ForEach(Array(b.marks.enumerated()), id: \.offset) { _, m in
                 VStack(spacing: 1) {
                     // اللي دبّل الورقة: اسمه فوقها (السطر محجوز دايماً فالطاولة ما تتحرك)
-                    Text(verbatim: m.dblBy.isEmpty ? " " : "×2 \(m.dblBy)").font(.system(size: small ? 8 : 9, weight: .bold)).foregroundColor(Palette.gold).lineLimit(1).frame(width: small ? 44 : 52)
+                    Text(verbatim: m.dblBy.isEmpty ? " " : "×2 \(m.dblBy)").font(.system(size: fsT(small ? 8 : 9), weight: .bold)).foregroundColor(Palette.gold).lineLimit(1).frame(width: small ? 44 : 52)
                     CardsFace(c: m.card, w: small ? 20 : 26, h: small ? 29 : 38).opacity(m.by == nil ? 1 : 0.4)
                         // مدبلة (الكمبلكس): علامة ×2
                         .overlay(alignment: .topTrailing) {
-                            if m.doubled { Text(verbatim: "×2").font(.system(size: 9, weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.08, blue: 0.02)).padding(.horizontal, 2).background(RoundedRectangle(cornerRadius: 4).fill(Palette.gold)) }
+                            if m.doubled { Text(verbatim: "×2").font(.system(size: fsT(9), weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.08, blue: 0.02)).padding(.horizontal, 2).background(RoundedRectangle(cornerRadius: 4).fill(Palette.gold)) }
                         }
-                    Text(trSpoken(m.by ?? " ")).font(.system(size: small ? 8 : 9)).foregroundColor(boardTone(b.tone)).lineLimit(1).frame(width: small ? 40 : 44)
+                    Text(trSpoken(m.by ?? " ")).font(.system(size: fsT(small ? 8 : 9))).foregroundColor(boardTone(b.tone)).lineLimit(1).frame(width: small ? 40 : 44)
                 }
             }
         }
@@ -108,7 +108,7 @@ struct CardsMarksRow: View {
 struct TrixRows: View {
     let rows: [CardsBoardInfo.RowInfo]
     private func slot(_ label: String, _ mine: Bool) -> some View {
-        Text(trSpoken(label)).font(.system(size: 9)).foregroundColor(mine ? Palette.gold : Palette.textDim).lineLimit(1).minimumScaleFactor(0.6)
+        Text(trSpoken(label)).font(.system(size: fsT(9))).foregroundColor(mine ? Palette.gold : Palette.textDim).lineLimit(1).minimumScaleFactor(0.6)
             .frame(width: 24, height: 34)
             .background(RoundedRectangle(cornerRadius: 6).fill(mine ? Palette.gold.opacity(0.35) : Color.white.opacity(0.06)))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(mine ? Palette.gold : Color.white.opacity(0.33), style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
@@ -118,7 +118,7 @@ struct TrixRows: View {
             ForEach(rows, id: \.id) { r in
                 let red = r.id.hasSuffix("H") || r.id.hasSuffix("D")
                 HStack(spacing: 6) {
-                    Text(trSpoken(r.title)).font(.system(size: 12, weight: .bold)).foregroundColor(red ? Color(red: 0.94, green: 0.6, blue: 0.6) : Palette.text).lineLimit(1).frame(width: 40, alignment: .leading)
+                    Text(trSpoken(r.title)).font(.system(size: fsT(12), weight: .bold)).foregroundColor(red ? Color(red: 0.94, green: 0.6, blue: 0.6) : Palette.text).lineLimit(1).frame(width: 40, alignment: .leading)
                     HStack(spacing: 3) {
                         if let low = r.low { slot(low, r.lowMine) }
                         HStack(spacing: r.cards.count > 6 ? -11 : 2) {
@@ -156,7 +156,7 @@ struct KonkanHeaps: View {
                 Button(action: onStock) {
                     VStack(spacing: 2) {
                         ZStack { CardBack(); CardBack().offset(x: 3, y: 3) }
-                        Text(trSpoken("السحب \(st.count)")).font(.system(size: 10)).foregroundColor(Palette.textDim)
+                        Text(trSpoken("السحب \(st.count)")).font(.system(size: fsT(10))).foregroundColor(Palette.textDim)
                     }
                     .padding(4)
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(st.can ? Palette.gold : .clear, lineWidth: 2))
@@ -169,7 +169,7 @@ struct KonkanHeaps: View {
                     VStack(spacing: 2) {
                         if let card = d.card { CardsFace(c: card, w: 40, h: 58) }
                         else { RoundedRectangle(cornerRadius: 7).stroke(Color.white.opacity(0.33), lineWidth: 1).frame(width: 40, height: 58) }
-                        Text(trSpoken("الأرض \(d.count)")).font(.system(size: 10)).foregroundColor(Palette.textDim)
+                        Text(trSpoken("الأرض \(d.count)")).font(.system(size: fsT(10))).foregroundColor(Palette.textDim)
                     }
                     .padding(4)
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(d.can ? Palette.gold : .clear, lineWidth: 2))
@@ -189,7 +189,7 @@ struct KonkanProgress: View {
         let frac = min(1, max(0, CGFloat(p.value) / CGFloat(max(p.need, 1))))
         let color = done ? Color(red: 0.50, green: 0.81, blue: 0.60) : Palette.gold
         VStack(alignment: .leading, spacing: 3) {
-            Text(trSpoken(p.text)).font(.system(size: 12)).foregroundColor(done ? color : Palette.goldSoft).lineLimit(2)
+            Text(trSpoken(p.text)).font(.system(size: fsT(12))).foregroundColor(done ? color : Palette.goldSoft).lineLimit(2)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.13))
@@ -219,7 +219,7 @@ struct ShayebDrawRow: View {
     }
     var body: some View {
         VStack(spacing: 3) {
-            Text(trSpoken("اسحب من \(d.name)")).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.goldSoft)
+            Text(trSpoken("اسحب من \(d.name)")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.goldSoft)
             HStack(spacing: d.count > 9 ? -8 : 4) {
                 ForEach(0..<d.count, id: \.self) { i in
                     let on = picked == i
