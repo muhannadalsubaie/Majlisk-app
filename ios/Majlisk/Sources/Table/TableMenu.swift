@@ -82,6 +82,35 @@ struct TableMenu: View {
     /// أي حاضر حقيقي غيرك: تضغطه فتظهر خياراته
     private func canManage(_ u: String?) -> Bool { guard let u, !u.isEmpty else { return false }; return u != uid && !u.hasPrefix("bot-") }
 
+    /// مستوى الصفحة: القائمة، ثم صفحاتها (اللاعبون…)، ثم لاعب، ثم إجراء عليه
+    private func level(_ p: Page) -> Int {
+        switch p {
+        case .main: return 0
+        case .players, .invite, .friends, .settings, .stop, .changeGame, .password, .viewers: return 1
+        case .member, .replace: return 2
+        case .confirm, .report, .devBan: return 3
+        }
+    }
+    private var startPage: Page {
+        switch start {
+        case .main: return .main
+        case .players: return .players
+        case .invite: return .invite
+        case .friends: return .friends
+        case .member(let u): return .member(u)
+        case .settings: return .settings
+        case .changeGame: return .changeGame
+        case .stop: return .stop
+        case .viewers: return .viewers
+        case .password: return .password
+        }
+    }
+    /// الرجوع ما يطلع فوق الصفحة اللي انفتحت عليها القائمة: لو فتحتها من اسم لاعب، الرجوع (أو بعد إجراء) يقفلها
+    /// ويرجعك للطاولة على طول، بدل ما يمر على قائمة اللاعبين ثم القائمة
+    private func go(_ p: Page) {
+        if level(p) < level(startPage) { onClose() } else { page = p }
+    }
+
     var body: some View {
         pages.onAppear {
             switch start {
@@ -106,29 +135,29 @@ struct TableMenu: View {
                 if isOwner {
                     SwitchRow(label: "طاولة خاصة", isOn: view.isPrivate, onChange: { conn.send("setPrivate", ["isPrivate": $0]) })
                 } else { Note(view.isPrivate ? "طاولة خاصة: الدخول بالدعوة فقط" : "طاولة عامة") }
-                MButton("اللاعبون") { page = .players }
+                MButton("اللاعبون") { go(.players) }
                 if let onTimer { MButton("⏱ المؤقت") { onTimer() } }
-                if isOwner { MButton("دعوة صديق") { page = .invite } }
-                MButton("الأصدقاء") { page = .friends }
+                if isOwner { MButton("دعوة صديق") { go(.invite) } }
+                MButton("الأصدقاء") { go(.friends) }
                 MButton("مشاهدة إعلان (+2 🪙)") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Ads.watch() } }
                 MButton(voice.joined ? "مغادرة المحادثة الصوتية" : "الانضمام للمحادثة الصوتية", enabled: !voice.busy) {
                     if voice.joined { Voice.shared.leave() } else { Voice.shared.join(view.id, uid: uid) }
                     onClose()
                 }
-                MButton("الإعدادات") { page = .settings }
+                MButton("الإعدادات") { go(.settings) }
                 // الطاولة الثابتة: المالك يغيّر كلمة المرور
                 // (لصاحبها الأصلي بس، مو اللي ورث الملكية وهو غايب)
                 if view.pinnedOwner {
                     // الطاولة الثابتة مخفية عن القائمة: تختار من أصدقائك مين يشوفها
-                    MButton("👁 من يمكنه رؤية الطاولة") { picked = Set(view.pinnedViewers); page = .viewers }
-                    MButton("🔒 تغيير كلمة المرور") { page = .password }
+                    MButton("👁 من يمكنه رؤية الطاولة") { picked = Set(view.pinnedViewers); go(.viewers) }
+                    MButton("🔒 تغيير كلمة المرور") { go(.password) }
                     // إلغاء الرقم السري: ترجع طاولة عامة عادية، ولو غادرها الكل تنحذف تلقائي
                     MButton("إلغاء الرقم السري") { conn.send("removePassword"); onClose() }
                     // حذف الطاولة: ضغطتين (الثانية تأكيد)
                     MButton(sureDelete ? "تأكيد حذف الطاولة" : "حذف الطاولة", .danger) { if sureDelete { conn.send("deleteTable"); onClose() } else { sureDelete = true } }
                 }
-                if isOwner { MButton("تغيير اللعبة") { page = .changeGame } }
-                if isOwner && (view.hasGame || view.seats.contains { $0 != nil }) { MButton("إيقاف اللعبة", .danger) { page = .stop } }
+                if isOwner { MButton("تغيير اللعبة") { go(.changeGame) } }
+                if isOwner && (view.hasGame || view.seats.contains { $0 != nil }) { MButton("إيقاف اللعبة", .danger) { go(.stop) } }
                 MButton("مغادرة الطاولة", .danger, action: onLeave)
                 MButton("إغلاق القائمة", action: onClose)
             }
@@ -137,8 +166,8 @@ struct TableMenu: View {
             Sheet(title: "كلمة مرور الطاولة") {
                 Field(label: "كلمة المرور الجديدة (٦ أرقام)", text: $newPass, digits: 6)
                 Note("اللي داخل الطاولة الحين يبقى، والجديد يدخل بكلمة المرور الجديدة.")
-                MButton("حفظ", .primary, enabled: newPass.count == 6) { conn.send("setPassword", ["password": newPass]); newPass = ""; page = .main }
-                MButton("رجوع") { page = .main }
+                MButton("حفظ", .primary, enabled: newPass.count == 6) { conn.send("setPassword", ["password": newPass]); newPass = ""; go(.main) }
+                MButton("رجوع") { go(.main) }
             }
         case .viewers:
             Sheet(title: "من يمكنه رؤية الطاولة") {
@@ -147,14 +176,14 @@ struct TableMenu: View {
                 ForEach(hub.state.friends) { f in
                     SwitchRow(label: f.username, isOn: picked.contains(f.uid), onChange: { on in if on { picked.insert(f.uid) } else { picked.remove(f.uid) } })
                 }
-                MButton("حفظ", .primary) { conn.send("setViewers", ["uids": Array(picked)]); page = .main }
-                MButton("رجوع") { page = .main }
+                MButton("حفظ", .primary) { conn.send("setViewers", ["uids": Array(picked)]); go(.main) }
+                MButton("رجوع") { go(.main) }
             }
         case .stop:
             Sheet(title: "إيقاف اللعبة") {
                 BodyText("إيقاف نهائي: تُلغى المباراة وترجع النتيجة صفر صفر، ويصبح الجميع مشاهدين والمقاعد فارغة. بعدها تختار أنت من يلعب من صفحة اللاعبين.")
                 MButton("إيقاف اللعبة", .danger) { conn.send("stop"); onClose() }
-                MButton("إلغاء") { page = .main }
+                MButton("إلغاء") { go(.main) }
             }
         case .changeGame:
             // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
@@ -164,21 +193,21 @@ struct TableMenu: View {
                 ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES).filter { $0 != view.kind }, id: \.self) { k in
                     MButton(gameTitle(k, "classic"), .primary) { conn.send("changeGame", ["kind": k]); onClose() }
                 }
-                MButton("رجوع") { page = .main }
+                MButton("رجوع") { go(.main) }
             }
         case .invite:
-            InviteFriendsSheet(tableId: view.id, seat: nil, title: "دعوة صديق") { page = .main }
+            InviteFriendsSheet(tableId: view.id, seat: nil, title: "دعوة صديق") { go(.main) }
         case .friends:
             // قائمة الأصدقاء كاملة (الأصدقاء، الطلبات، المحظورون) من داخل الطاولة
             // دخول طاولة صديق من هنا: تطلع من طاولتك وتنتقل لطاولته على طول
-            FriendsScreen(hub: hub.state, navigate: { _ in page = .main }, openTable: { id in
+            FriendsScreen(hub: hub.state, navigate: { _ in go(.main) }, openTable: { id in
                 if id == view.id { onClose(); return }
                 conn.send("leave")
                 onClose()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Push.shared.switchTable = id }
             })
         case .settings:
-            SettingsScreen(embedded: true) { page = .main }
+            SettingsScreen(embedded: true) { go(.main) }
         case .players:
             Sheet(title: "اللاعبون") {
                 ForEach(0..<max(v.seats.count, 4), id: \.self) { i in
@@ -187,22 +216,22 @@ struct TableMenu: View {
                     // انقطع اتصاله: ما نكتب حالة المحادثة
                     let vt = view.seat(i).map { $0.isBot || $0.away ? "" : voiceTag(u) } ?? ""
                     ItemRow {
-                        if canManage(u) { MButton(seatLabel(i) + vt + muted) { page = .member(u) }.accessibilityActions { memberActions(u) } }
+                        if canManage(u) { MButton(seatLabel(i) + vt + muted) { go(.member(u)) }.accessibilityActions { memberActions(u) } }
                         else { Text(trSpoken(seatLabel(i) + vt)).frame(maxWidth: .infinity, alignment: .leading) }
                         let s = view.seat(i)
                         // المالك يستبدل المقعد الفاضي أو الروبوت، أو نفسه (حتى أثناء اللعب: يصير مشاهد ويبقى المالك)
                         if isOwner && !canManage(u) && (s == nil || s!.isBot || i == view.mySeat) {
-                            SmallButton("استبدال", label: i == view.mySeat ? "استبدال نفسك بمشاهد" : "استبدال \(s?.username ?? "المقعد الفارغ")") { page = .replace(i) }
+                            SmallButton("استبدال", label: i == view.mySeat ? "استبدال نفسك بمشاهد" : "استبدال \(s?.username ?? "المقعد الفارغ")") { go(.replace(i)) }
                         }
                     }
                 }
                 SectionTitle("المشاهدون")
                 if view.spectators.isEmpty { Note("لا يوجد مشاهدون") }
                 ForEach(view.spectators, id: \.uid) { s in
-                    if canManage(s.uid) { MButton("\(s.username)\(voiceTag(s.uid))\(view.voiceBlocked.contains(s.uid) ? "، مكتوم" : "")") { page = .member(s.uid) }.accessibilityActions { memberActions(s.uid) } }
+                    if canManage(s.uid) { MButton("\(s.username)\(voiceTag(s.uid))\(view.voiceBlocked.contains(s.uid) ? "، مكتوم" : "")") { go(.member(s.uid)) }.accessibilityActions { memberActions(s.uid) } }
                     else { BodyText("\(s.username)\(voiceTag(s.uid))") }
                 }
-                MButton("رجوع") { page = .main }
+                MButton("رجوع") { go(.main) }
             }
         case .member(let u):
             let name = nameOf(u)
@@ -228,21 +257,21 @@ struct TableMenu: View {
                     if isOwner {
                         MButton("تعيينه مالكاً للطاولة") { conn.send("setOwner", ["uid": u]); onClose() }
                         MButton(blocked ? "إلغاء الكتم في المحادثة الصوتية" : "كتم في المحادثة الصوتية") {
-                            conn.send("voiceBlock", ["uid": u, "blocked": !blocked]); page = .players
+                            conn.send("voiceBlock", ["uid": u, "blocked": !blocked]); go(.players)
                         }
-                        MButton("طرد من الطاولة", .danger) { page = .confirm(ban: false, uid: u) }
-                        MButton("حظر من الطاولة", .danger) { page = .confirm(ban: true, uid: u) }
+                        MButton("طرد من الطاولة", .danger) { go(.confirm(ban: false, uid: u)) }
+                        MButton("حظر من الطاولة", .danger) { go(.confirm(ban: true, uid: u)) }
                         if seat >= 0 && view.seat(seat)?.away == true {
-                            MButton("روبوت مكانه الآن") { conn.send("botNow", ["seat": seat]); page = .players }
+                            MButton("روبوت مكانه الآن") { conn.send("botNow", ["seat": seat]); go(.players) }
                         }
-                        if seat >= 0 { MButton("استبداله بمشاهد") { page = .replace(seat) } }
+                        if seat >= 0 { MButton("استبداله بمشاهد") { go(.replace(seat)) } }
                     }
                     // البلاغ: يوصل للدعم مع سجل الطاولة القريب
-                    MButton("🚩 إبلاغ عن اللاعب", label: "إبلاغ عن \(name)") { reportReason = nil; reportNote = ""; page = .report(u) }
+                    MButton("🚩 إبلاغ عن اللاعب", label: "إبلاغ عن \(name)") { reportReason = nil; reportNote = ""; go(.report(u)) }
                     // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد) مؤقت أو دائم
-                    if isDev { MButton("⛔ حظر المطوّر", .danger) { page = .devBan(u) } }
+                    if isDev { MButton("⛔ حظر المطوّر", .danger) { go(.devBan(u)) } }
                 }
-                MButton("رجوع") { page = .players }
+                MButton("رجوع") { go(.players) }
             }
             .task(id: u) {
                 if friendState[u] == nil {
@@ -256,14 +285,14 @@ struct TableMenu: View {
                 BodyText((ban ? "سيخرج من الطاولة، ولن يستطيع دخول هذه الطاولة ولا أي طاولة تملكها."
                     : "سيخرج من الطاولة. يستطيع دخول أي طاولة أخرى فوراً، والعودة لهذه الطاولة بعد ساعة، أو قبلها لو أرسلت له دعوة.")
                     + (view.playing && view.seatUids.contains(u) ? " يحل روبوت مكانه في اللعب." : ""))
-                MButton(ban ? "حظر" : "طرد", .danger) { conn.send(ban ? "ban" : "kick", ["uid": u]); page = .players }
-                MButton("إلغاء") { page = .member(u) }
+                MButton(ban ? "حظر" : "طرد", .danger) { conn.send(ban ? "ban" : "kick", ["uid": u]); go(.players) }
+                MButton("إلغاء") { go(.member(u)) }
             }
         case .devBan(let u):
             let name = nameOf(u) ?? "اللاعب"
             Sheet(title: "حظر \(name)") {
                 BanBox(name: name, key: "uid", value: u)
-                MButton("رجوع") { page = .member(u) }
+                MButton("رجوع") { go(.member(u)) }
             }
         case .report(let u):
             let name = nameOf(u) ?? "اللاعب"
@@ -278,19 +307,19 @@ struct TableMenu: View {
                     conn.send("report", ["uid": u, "reason": reportReason ?? "other", "note": String(reportNote.trimmingCharacters(in: .whitespaces).prefix(300))])
                     onClose()
                 }
-                MButton("إلغاء") { page = .member(u) }
+                MButton("إلغاء") { go(.member(u)) }
             }
         case .replace(let seat):
             Sheet(title: "من يجلس مكان \(view.seat(seat)?.username ?? "المقعد الفارغ")؟") {
                 ForEach(view.spectators, id: \.uid) { s in
-                    MButton(s.username, .primary) { conn.send("replace", ["seat": seat, "uid": s.uid]); page = .players }
+                    MButton(s.username, .primary) { conn.send("replace", ["seat": seat, "uid": s.uid]); go(.players) }
                 }
                 // روبوت مكانه (حتى أثناء اللعب: ياخذ أوراق المقعد)
                 if view.seat(seat)?.isBot != true {
-                    MButton("روبوت (1 🪙)", .primary, label: "روبوت، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); page = .players }
+                    MButton("روبوت (1 🪙)", .primary, label: "روبوت، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); go(.players) }
                 }
                 if view.spectators.isEmpty { Note("ما فيه مشاهدين. تقدر تحط روبوت، أو تدعو صديق وبعد ما يدخل يطلع هنا.") }
-                MButton("رجوع") { page = .players }
+                MButton("رجوع") { go(.players) }
             }
         }
     }
