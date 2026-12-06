@@ -23,7 +23,7 @@ final class Sounds {
         "domino-shuffle", "domino-tile", "dice", "step1", "step2", "marble1", "marble2", "deal", "capture", "jackaroo-card", "voice-first", "voice-second", "voice-paper", "voice-sawa", "voice-ekka", "domino-end", "proj-baloot", "trump-cut", "hand-end",
         "illegal", "voice-invite", "invite-in", "notify", "join-request", "chat-msg", "jk-home", "ludo-home", "jk-back", "jk-swap", "proj-reveal",
         // تغيير اللعبة، وجلّة الدومينو، والتسجيلة صحيحة وغلط
-        "game-change", "domino-pass", "qaid-right", "qaid-wrong", "domino-last", "domino-draw", "domino-lock", "domino-lock-normal", "domino-lock-double", "domino-ghashim",
+        "game-change", "owner-change", "domino-pass", "qaid-right", "qaid-wrong", "domino-last", "domino-draw", "domino-lock", "domino-lock-normal", "domino-lock-double", "domino-ghashim",
         // ألعاب الورق الجديدة: الأصوات اللي اختارها صاحب التطبيق
         "c-shuffle", "c-deal", "c-card", "c-collect", "c-round", "c-win", "c-lose", "c-bid", "c-pass", "c-cut", "c-kaboot", "c-contract", "c-row", "c-draw", "c-take", "c-meld", "c-layoff", "c-open", "c-hand", "c-pair", "c-shayeb", "c-trump", "c-undo", "c-trix-king", "c-trix-queen", "c-trix-jack", "c-trix-finish", "c-konkan-3", "c-konkan-2", "c-konkan-1",
     ]
@@ -124,6 +124,8 @@ final class Sounds {
     func dominoLast(at: Double = 0) { play("domino-last", at: at, gain: 1, vary: false) }
     /// تغيّرت اللعبة داخل الطاولة
     func gameChange() { play("game-change", gain: 0.9, vary: false) }
+    /// انتقلت ملكية الطاولة لأحد ثاني
+    func ownerChange() { play("owner-change", gain: 0.9, vary: false) }
     /// القيد: التسجيلة صحيحة أو غلط
     func qaid(_ correct: Bool) { play(correct ? "qaid-right" : "qaid-wrong", gain: 0.9, vary: false) }
     /// نهاية الصكة في الدومينو: هارب هادئ

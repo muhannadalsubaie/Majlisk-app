@@ -69,8 +69,6 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     }
     if (v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan") choice("فردي", "فرق", v.optTeams) { conn.send("setOptions", "teams" to it) }
     if (v.kind == "jackaroo" || v.kind == "trix") choice("عادي", "كومبلكس", v.optComplex) { conn.send("setOptions", "complex" to it) }
-    // التريكس فرق: كشف أوراق ٢ في عقد التركس أو بدون
-    if (v.kind == "trix" && v.optTeams) choice("بدون كشف", "كشف الثنينات", v.optTwos) { conn.send("setOptions", "twos" to it) }
     // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
     if (v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan") {
         if (isOwner) {
@@ -227,6 +225,8 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     var qaid by remember { mutableStateOf(v.qaid) }
     var sawa by remember { mutableStateOf(true) }
     var autoLast by remember { mutableStateOf(true) }
+    // التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
+    var twos by remember { mutableStateOf(v.optTwos) }
     MajliskDialog("إعدادات المباراة", onDismiss) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
             SecondaryButton("وقت كل دور: ${turnLimitLabel(limit)} ▾", { open = true }, fill = true, description = "وقت كل دور، ${turnLimitLabel(limit)}، قائمة")
@@ -240,6 +240,8 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
             }
         }
         Note("لو خلص وقت اللاعب، الروبوت يلعب عنه أفضل حركة.")
+        if (v.kind == "trix" && v.optTeams)
+            com.majlisk.app.ui.SwitchRow("كشف الثنينات", twos, { twos = it }, description = "في عقد التركس تنكشف أوراق ٢ للكل طول العقد")
         if (v.kind == "baloot") {
             if (pro) {
                 com.majlisk.app.ui.SwitchRow("إعلان المشاريع يدوي", manual, { manual = it }, description = "كل لاعب يعلن مشروعه بنفسه قبل ورقته الأولى")
@@ -250,7 +252,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
             } else if (com.majlisk.app.data.Session.profile.collectAsState().value?.proAccess == true)
                 Note("👑 إعلان المشاريع يدوي، والقيد والقطع، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
         }
-        PrimaryButton("ابدأ", { onDismiss(); conn.send("start", "turnLimit" to limit, "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast)) }, enabled = seated in v.startCounts)
+        PrimaryButton("ابدأ", { onDismiss(); conn.send("start", "turnLimit" to limit, "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
         SecondaryButton("إلغاء", onDismiss, fill = true)
     }
 }

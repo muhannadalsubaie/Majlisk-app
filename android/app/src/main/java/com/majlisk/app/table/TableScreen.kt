@@ -191,6 +191,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     val kindNow = v.kind
     var lastKind by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(kindNow) { if (lastKind != null && lastKind != kindNow) Sounds.gameChange(); lastKind = kindNow }
+    // انتقلت ملكية الطاولة (مو أول ما تدخل)
+    val ownerNow = v.ownerUid
+    var lastOwner by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(ownerNow) { if (lastOwner != null && lastOwner != ownerNow && ownerNow.isNotEmpty()) Sounds.ownerChange(); if (ownerNow.isNotEmpty()) lastOwner = ownerNow }
     // متابعة المنضمين للمحادثة الصوتية صارت في اتصال الطاولة نفسه (تشتغل والتطبيق في الخلفية)
 
     val leave = { conn.send("leave"); exit() }

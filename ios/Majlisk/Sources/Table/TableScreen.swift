@@ -20,6 +20,7 @@ struct TableScreen: View {
     @State private var menuSheet: TableMenuStart?
     /// اللعبة الحالية في الطاولة: لما تتغير يشتغل صوت تغيير اللعبة
     @State private var lastKind: String?
+    @State private var lastOwner: String?
     @State private var chatOpen = false
     @ObservedObject private var chatSettings = ChatSettings.shared
     /// شكل الدردشة (من الإعدادات): inline على الشاشة مباشرة، bubble فقاعة
@@ -90,6 +91,12 @@ struct TableScreen: View {
             guard let k else { return }
             if let old = lastKind, old != k { Sounds.shared.gameChange() }
             lastKind = k
+        }
+        // انتقلت ملكية الطاولة (مو أول ما تدخل)
+        .onChange(of: conn.view?.ownerUid) { o in
+            guard let o, !o.isEmpty else { return }
+            if let old = lastOwner, old != o { Sounds.shared.ownerChange() }
+            lastOwner = o
         }
         .onReceive(NotificationCenter.default.publisher(for: .appForeground)) { _ in conn.reconnectNow(); Voice.shared.onForeground() }
     }

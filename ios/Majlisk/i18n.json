@@ -7646,5 +7646,9 @@
  "بدون كشف الثنينات": {
   "en": "2s hidden",
   "fr": "2 cachés"
+ },
+ "في عقد التركس تنكشف أوراق ٢ للكل طول العقد": {
+  "en": "In the Trix contract, the 2s are shown to everyone for the whole contract",
+  "fr": "Dans le contrat Trix, les 2 sont visibles par tous pendant tout le contrat"
  }
 }

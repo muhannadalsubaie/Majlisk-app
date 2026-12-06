@@ -99,10 +99,6 @@ struct SeatsLobby: View {
         if v.kind == "jackaroo" || v.kind == "trix" {
             choice("عادي", "كومبلكس", second: v.optComplex) { conn.send("setOptions", ["complex": $0]) }
         }
-        // التريكس فرق: كشف أوراق ٢ في عقد التركس أو بدون
-        if v.kind == "trix" && v.optTeams {
-            choice("بدون كشف", "كشف الثنينات", second: v.optTwos) { conn.send("setOptions", ["twos": $0]) }
-        }
         // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
         if v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan" {
             if isOwner {
@@ -365,6 +361,8 @@ struct StartMatchSheet: View {
     @State private var qaid: Bool
     @State private var sawa = true
     @State private var autoLast = true
+    /// التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
+    @State private var twos: Bool
     private var pro: Bool { session.profile?.isPro == true }
 
     init(v: TableView, conn: TableConnection, close: @escaping () -> Void) {
@@ -372,6 +370,7 @@ struct StartMatchSheet: View {
         // خيارات المباراة اللي قبلها تبقى محددة (يقدر يغيرها)
         _manual = State(initialValue: v.manualProjects)
         _qaid = State(initialValue: v.qaid)
+        _twos = State(initialValue: v.optTwos)
     }
 
     var body: some View {
@@ -389,6 +388,9 @@ struct StartMatchSheet: View {
             }
             .accessibilityLabel(spokenText("وقت كل دور، \(turnLimitLabel(turnLimit))"))
             Note("لو خلص وقت اللاعب، الروبوت يلعب عنه أفضل حركة.")
+            if v.kind == "trix" && v.optTeams {
+                SwitchRow(label: "كشف الثنينات", isOn: twos, onChange: { twos = $0 })
+            }
             if v.kind == "baloot" {
                 if pro {
                     SwitchRow(label: "إعلان المشاريع يدوي", isOn: manual, onChange: { manual = $0 })
@@ -402,7 +404,7 @@ struct StartMatchSheet: View {
             }
             MButton("ابدأ", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {
                 close()
-                conn.send("start", ["turnLimit": turnLimit, "manualProjects": pro && manual, "qaid": pro && qaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast])
+                conn.send("start", ["turnLimit": turnLimit, "manualProjects": pro && manual, "qaid": pro && qaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
             }
             MButton("إلغاء") { close() }
         }
