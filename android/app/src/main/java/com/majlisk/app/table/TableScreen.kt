@@ -235,7 +235,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 }
                 Text(
                     // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
-                    "${if (v.title.isNotEmpty()) "${v.title} · " else ""}طاولة ${if (v.kind == "domino") "دومينو ${v.optTarget}" else gameTitle(v.kind, v.variant)}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}",
+                    "${if (v.title.isNotEmpty()) "${v.title} · " else ""}طاولة ${gameTitle(v.kind, v.variant)}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}",
                     color = Palette.textDim,
                     // سطرين بالكثير (كان ينكسر أسطر كثيرة جنب الأزرار ويدف الطاولة والأوراق لتحت)
                     fontSize = 13.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

@@ -94,12 +94,13 @@ private object SeatReveal {
 
 /** لاعب حول الطاولة: صورته (ومؤقت الدور حولها)، واسمه، وكم ورقة معه، وملاحظته */
 @Composable
-private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
+/** small: صف التركس (الأربعة جنب بعض فوق الطاولة)، أصغر شوي */
+private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat, small: Boolean = false) {
     val me = s.seat == v.mySeat
     val target = v.seatUids.getOrNull(s.seat)
     val human = !me && target != null && !target.startsWith("bot-") && v.seats.getOrNull(s.seat)?.isBot != true
     Column(
-        Modifier.width(76.dp)
+        Modifier.width(if (small) 68.dp else 76.dp)
             // الضغط على اسم اللاعب: خياراته (صداقة، إبلاغ…)
             .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
             .semantics(mergeDescendants = true) {
@@ -108,15 +109,15 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TurnAvatar(v, s.seat, s.turn, v.seatUids.getOrNull(s.seat), s.name, 44.dp)
-        Text(if (me) "أنت" else s.name, color = Palette.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text("🂠 ${s.count}", color = Palette.textDim, fontSize = 11.sp)
-        Text(s.note.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 11.sp, maxLines = 1)
+        TurnAvatar(v, s.seat, s.turn, v.seatUids.getOrNull(s.seat), s.name, if (small) 34.dp else 44.dp)
+        Text(if (me) "أنت" else s.name, color = Palette.text, fontSize = if (small) 11.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text("🂠 ${s.count}", color = Palette.textDim, fontSize = if (small) 10.sp else 11.sp)
+        if (!small || s.note.isNotEmpty()) Text(s.note.ifEmpty { " " }, color = Palette.goldSoft, fontSize = if (small) 10.sp else 11.sp, maxLines = 1)
         // التريكس فرق: أوراق رقم ٢ اللي معه مكشوفة جنب بعض طول التركس (قارئ الشاشة يقراها مع اسمه)
         SeatReveal.shown[s.seat]?.takeIf { it.isNotEmpty() }?.let { cards ->
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.clearAndSetSemantics { }) {
                 // على قد عرض اسم اللاعب: ورقتين بحجم واضح، وأكثر تصغر شوي
-                val w = when (cards.size) { 1, 2 -> 32; 3 -> 23; else -> 17 }
+                val w = when (cards.size) { 1, 2 -> if (small) 28 else 32; 3 -> if (small) 21 else 23; else -> if (small) 15 else 17 }
                 cards.forEach { CardsFace(it, w, (w * 1.45f).toInt()) }
             }
         }
@@ -305,9 +306,10 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (trixRows.isNotEmpty()) {
-                // التركس: اللاعبين في صف واحد فوق، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
+                // التركس: اللاعبين الأربعة (وأنت معهم) في صف واحد فوق بحجم أصغر، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOfNotNull(side1, top, side2).forEach { CardsSeatTag(v, it) }
+                    val all = if (myIdx >= 0) listOf(c.seats[myIdx]) + others else c.seats
+                    all.forEach { CardsSeatTag(v, it, small = true) }
                 }
                 Box(
                     Modifier.fillMaxWidth()
@@ -374,7 +376,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 }
             }
             // المشاهد: أول لاعب تحت الطاولة
-            if (myIdx < 0 && !konkanBoxes) c.seats.firstOrNull()?.let { CardsSeatTag(v, it) }
+            if (myIdx < 0 && !konkanBoxes && trixRows.isEmpty()) c.seats.firstOrNull()?.let { CardsSeatTag(v, it) }
         }
         // المجموعات (تنزيلات الكنكان، صفوف التركس): تنضغط في الكنكان للصق المحدد عليها
         // التنزيلات تتمرر داخل مكانها الثابت (ما تكبر وتدفع الطاولة)

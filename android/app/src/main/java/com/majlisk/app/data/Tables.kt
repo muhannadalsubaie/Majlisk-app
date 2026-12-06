@@ -39,7 +39,6 @@ fun gameTitle(kind: String, variant: String?): String {
         kind == "trix" -> base + (if (variant == "complex" || variant == "cteams") " كمبلكس" else "") + (if (variant == "teams" || variant == "cteams") " فرق" else "")
         kind == "ludo" && variant == "teams" -> "$base فرق"
         kind == "konkan" && variant == "teams" -> "$base فرق"
-        kind == "domino" -> "$base ${if (variant == "t150") 150 else if (variant == "t200") 200 else 100}"
         else -> base
     }
 }

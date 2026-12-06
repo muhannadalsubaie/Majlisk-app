@@ -218,7 +218,7 @@ struct TableView {
     var pinnedOwner = false
     var pinnedViewers: [String] = []
     /// عنوان الطاولة: اسم اللعبة (والدومينو بهدفه)
-    var title: String { kind == "domino" ? "دومينو \(optTarget)" : gameTitle(kind, variant) }
+    var title: String { gameTitle(kind, variant) }
 
     var hasGame: Bool { game != nil || otherGame }
     var playing: Bool {

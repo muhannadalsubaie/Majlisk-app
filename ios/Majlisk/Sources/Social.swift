@@ -295,7 +295,6 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
     if kind == "trix" { return base + (variant == "complex" || variant == "cteams" ? " كمبلكس" : "") + (variant == "teams" || variant == "cteams" ? " فرق" : "") }
     if kind == "ludo" && variant == "teams" { return base + " فرق" }
     if kind == "konkan" && variant == "teams" { return base + " فرق" }
-    if kind == "domino" { return base + (variant == "t150" ? " 150" : variant == "t200" ? " 200" : " 100") }
     return base
 }
 
