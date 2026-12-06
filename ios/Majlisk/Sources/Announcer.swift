@@ -2,7 +2,7 @@ import Security
 import UIKit
 
 /**
- * إعلانات VoiceOver (رجعنا لطريقة ما قبل ثنائي اللغة): كل إعلان جملة وحدة بدون تعليم لغة،
+ * إعلانات VoiceOver (رجعنا لطريقة ما قبل ثنائي اللغة): كل إعلان جملة وحدة بدون تعليم لغة في العربي (والإنجليزي والفرنسي بلغتها)،
  * وVoiceOver يقرأ كل شي بصوته العربي. أحداث اللعب تُصفّ وتُقرأ بالترتيب، وردود الإيماءات تُقرأ فوراً.
  * والإضافة الوحيدة: اللي يوصل وأنت برا التطبيق ما يتجمع (ما يعيد لك كل اللي صار لما ترجع).
  */
@@ -51,7 +51,8 @@ enum Announcer {
     private static func post(_ text: String, queued: Bool) {
         current = text
         busyUntil = Date().addingTimeInterval(readTime(text))
-        let s = NSAttributedString(string: text, attributes: [.accessibilitySpeechQueueAnnouncement: queued])
+        // الإنجليزي والفرنسي: كل قطعة بلغتها (العربي يبقى بدون تعليم مثل قبل)
+        let s = spokenAttributed(text, [.accessibilitySpeechQueueAnnouncement: queued])
         UIAccessibility.post(notification: .announcement, argument: s)
         // احتياط: لو ما وصل بلاغ الانتهاء نكمل بعد الوقت التقريبي
         let mine = text
