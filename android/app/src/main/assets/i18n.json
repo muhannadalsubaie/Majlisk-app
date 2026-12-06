@@ -7626,5 +7626,25 @@
  "أوراق ٢: {0}": {
   "en": "The 2s: {0}",
   "fr": "Les 2 : {0}"
+ },
+ "التريكس: بدون كشف الثنينات": {
+  "en": "Trix: 2s hidden",
+  "fr": "Trix : 2 cachés"
+ },
+ "التريكس: كشف الثنينات": {
+  "en": "Trix: 2s revealed",
+  "fr": "Trix : 2 révélés"
+ },
+ "بدون كشف": {
+  "en": "Hidden",
+  "fr": "Cachés"
+ },
+ "كشف الثنينات": {
+  "en": "Reveal the 2s",
+  "fr": "Révéler les 2"
+ },
+ "بدون كشف الثنينات": {
+  "en": "2s hidden",
+  "fr": "2 cachés"
  }
 }

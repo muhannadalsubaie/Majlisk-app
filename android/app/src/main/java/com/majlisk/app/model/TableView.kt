@@ -149,6 +149,8 @@ data class TableView(
     /** خيارات اللعبة من صفحة المقاعد: فرق، كمبلكس، هدف الدومينو */
     val optTeams: Boolean = true,
     val optComplex: Boolean = false,
+    /** التريكس فرق: كشف أوراق ٢ */
+    val optTwos: Boolean = true,
     val optTarget: Int = 100,
     /** اسم مالك الطاولة */
     val ownerName: String = "",
@@ -199,6 +201,7 @@ data class TableView(
             clockDeadline = o.optJSONObject("clock")?.takeIf { !it.isNull("remainingMs") && it.has("remainingMs") }?.let { System.currentTimeMillis() + it.optLong("remainingMs") },
             optTeams = o.optJSONObject("options")?.optBoolean("teams", true) ?: true,
             optComplex = o.optJSONObject("options")?.optBoolean("complex") == true,
+            optTwos = o.optJSONObject("options")?.optBoolean("twos", true) ?: true,
             optTarget = o.optJSONObject("options")?.optInt("target", 100) ?: 100,
             ownerName = o.optString("ownerName"),
             title = o.optString("title"),

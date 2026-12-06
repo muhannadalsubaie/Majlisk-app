@@ -69,6 +69,8 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     }
     if (v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan") choice("فردي", "فرق", v.optTeams) { conn.send("setOptions", "teams" to it) }
     if (v.kind == "jackaroo" || v.kind == "trix") choice("عادي", "كومبلكس", v.optComplex) { conn.send("setOptions", "complex" to it) }
+    // التريكس فرق: كشف أوراق ٢ في عقد التركس أو بدون
+    if (v.kind == "trix" && v.optTeams) choice("بدون كشف", "كشف الثنينات", v.optTwos) { conn.send("setOptions", "twos" to it) }
     // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
     if (v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan") {
         if (isOwner) {

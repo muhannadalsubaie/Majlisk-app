@@ -199,6 +199,8 @@ struct TableView {
     var clockDeadline: Date?
     /// خيارات اللعبة من صفحة المقاعد: فرق، كمبلكس، هدف الدومينو
     let optTeams: Bool, optComplex: Bool, optTarget: Int
+    /// التريكس فرق: كشف أوراق ٢
+    let optTwos: Bool
     /// اسم مالك الطاولة
     let ownerName: String
     /// اسم الطاولة (للمشترك)
@@ -251,6 +253,7 @@ struct TableView {
         clockDeadline = (clock["remainingMs"] as? NSNumber).map { Date().addingTimeInterval($0.doubleValue / 1000) }
         let opts = o.obj("options") ?? [:]
         optTeams = opts.bool("teams"); optComplex = opts.bool("complex"); optTarget = opts.int("target", 100)
+        optTwos = (opts["twos"] as? NSNumber)?.boolValue ?? true
         ownerName = o.str("ownerName")
         tableName = o.str("title")
         manualProjects = o.bool("manualProjects")
