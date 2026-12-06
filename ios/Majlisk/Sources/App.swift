@@ -49,6 +49,13 @@ final class MajliskWindow: UIWindow {
         if rootViewController?.presentedViewController != nil { return false }
         return Gestures.shared.fire(dir)
     }
+
+    /// إيماءة الرجوع (حرف Z بإصبعين) وصلت للنافذة وما تعامل معها أحد: تضغط زر «رجوع» الظاهر.
+    /// لو فيه نافذة مفتوحة فوق (ورقة سفلية…) نخلي النظام يقفلها مثل العادة
+    override func accessibilityPerformEscape() -> Bool {
+        if rootViewController?.presentedViewController != nil { return super.accessibilityPerformEscape() }
+        return BackGesture.perform() || super.accessibilityPerformEscape()
+    }
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {

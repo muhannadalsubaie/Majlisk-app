@@ -180,8 +180,27 @@ private struct TopBarBack: View {
     let tabRoot: Bool
     let action: () -> Void
     @Environment(\.inGoldTabs) private var inGoldTabs
+    @State private var id = UUID()
     var body: some View {
-        if !(tabRoot && inGoldTabs) { SmallButton("رجوع", action: action) }
+        if !(tabRoot && inGoldTabs) {
+            SmallButton("رجوع", action: action)
+                // إيماءة الرجوع في VoiceOver (حرف Z بإصبعين) تضغط هالزر، من أي مكان في الشاشة
+                .onAppear { BackGesture.push(id, action) }
+                .onDisappear { BackGesture.remove(id) }
+        }
+    }
+}
+
+/// إيماءة الرجوع (VoiceOver: حرف Z بإصبعين): زر «رجوع» الظاهر الحين (آخر شاشة ظهرت).
+/// النافذة (MajliskWindow) توصلها لما ما يكون فيه عنصر ثاني تعامل معها
+enum BackGesture {
+    private static var stack: [(id: UUID, action: () -> Void)] = []
+    static func push(_ id: UUID, _ action: @escaping () -> Void) { remove(id); stack.append((id, action)) }
+    static func remove(_ id: UUID) { stack.removeAll { $0.id == id } }
+    static func perform() -> Bool {
+        guard let top = stack.last else { return false }
+        top.action()
+        return true
     }
 }
 
