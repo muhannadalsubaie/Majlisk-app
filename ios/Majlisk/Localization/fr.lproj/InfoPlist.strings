@@ -1,0 +1,3 @@
+/* Messages d'autorisation dans la langue du téléphone */
+"NSMicrophoneUsageDescription" = "Le micro est utilisé uniquement quand vous l'activez vous-même pour parler avec les joueurs dans le chat vocal de la table.";
+"NSCameraUsageDescription" = "Majlisk n'utilise pas la caméra. La bibliothèque du chat vocal inclut une prise en charge vidéo qui n'est pas utilisée dans l'application.";

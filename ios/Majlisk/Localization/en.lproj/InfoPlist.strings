@@ -1,0 +1,3 @@
+/* Permission messages in the phone's language */
+"NSMicrophoneUsageDescription" = "The microphone is used only when you turn it on yourself to talk with players in the table's voice chat.";
+"NSCameraUsageDescription" = "Majlisk does not use the camera. The voice chat library includes video support that is not used in the app.";

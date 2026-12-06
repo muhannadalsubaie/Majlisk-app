@@ -36,6 +36,9 @@ targets:
       # قاموس الترجمة (إنجليزي وفرنسي)
       - path: Majlisk/i18n.json
         buildPhase: resources
+      # لغات التطبيق للنظام (عربي وإنجليزي وفرنسي): أزرار النظام ورسائل الأذونات تطلع بلغة الجوال
+      - path: Majlisk/Localization
+        buildPhase: resources
     dependencies:
       - package: Firebase
         product: FirebaseAuth
@@ -62,6 +65,7 @@ targets:
         CFBundleShortVersionString: "2.0"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en, fr]
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
