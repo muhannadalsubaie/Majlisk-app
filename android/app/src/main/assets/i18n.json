@@ -6366,5 +6366,1265 @@
  "مستوى صوت {0}": {
   "en": "{0} volume",
   "fr": "Volume : {0}"
+ },
+ "{0} · {1} · الموجودين {2} · {3}": {
+  "en": "{0} · {1} · present {2} · {3}",
+  "fr": "{0} · {1} · présents {2} · {3}"
+ },
+ "{0}، {1}، عدد الموجودين {2}، {3}": {
+  "en": "{0}, {1}, present {2}, {3}",
+  "fr": "{0}, {1}, présents {2}, {3}"
+ },
+ "{0}، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.": {
+  "en": "{0}, private table. You send a join request to its owner, and if they accept you're in right away.",
+  "fr": "{0}, table privée. Vous envoyez une demande au propriétaire, et s'il accepte vous entrez tout de suite."
+ },
+ "{0} · طاولة {1}": {
+  "en": "{0} · Table {1}",
+  "fr": "{0} · Table {1}"
+ },
+ "، المركز {0}": {
+  "en": ", place {0}",
+  "fr": ", place {0}"
+ },
+ "الأول": {
+  "en": "1st",
+  "fr": "1er"
+ },
+ "الثاني": {
+  "en": "2nd",
+  "fr": "2e"
+ },
+ "الثالث": {
+  "en": "3rd",
+  "fr": "3e"
+ },
+ "الرابع": {
+  "en": "4th",
+  "fr": "4e"
+ },
+ "أخرى": {
+  "en": "Other",
+  "fr": "Autre"
+ },
+ "يوم": {
+  "en": "Day",
+  "fr": "Jour"
+ },
+ "أسبوع": {
+  "en": "Week",
+  "fr": "Semaine"
+ },
+ "شهر": {
+  "en": "Month",
+  "fr": "Mois"
+ },
+ "دائم": {
+  "en": "Permanent",
+  "fr": "Permanent"
+ },
+ "أنت ممنوع من المحادثة الصوتية": {
+  "en": "You're banned from voice chat",
+  "fr": "Vous êtes banni du chat vocal"
+ },
+ "أوراقك: ما عندك أوراق": {
+  "en": "Your cards: you have no cards",
+  "fr": "Vos cartes : vous n'avez pas de cartes"
+ },
+ "إبلاغ عن {0}": {
+  "en": "Report {0}",
+  "fr": "Signaler {0}"
+ },
+ "إبلاغ عن اللاعب": {
+  "en": "Report player",
+  "fr": "Signaler le joueur"
+ },
+ "🚩 إبلاغ عن اللاعب": {
+  "en": "🚩 Report player",
+  "fr": "🚩 Signaler le joueur"
+ },
+ "إرسال البلاغ": {
+  "en": "Send report",
+  "fr": "Envoyer le signalement"
+ },
+ "إرسال للكل": {
+  "en": "Send to everyone",
+  "fr": "Envoyer à tous"
+ },
+ "إعلان المطور": {
+  "en": "Developer announcement",
+  "fr": "Annonce du développeur"
+ },
+ "📢 إعلان": {
+  "en": "📢 Announcement",
+  "fr": "📢 Annonce"
+ },
+ "نص الإعلان": {
+  "en": "Announcement text",
+  "fr": "Texte de l'annonce"
+ },
+ "انرسل الإعلان": {
+  "en": "Announcement sent",
+  "fr": "Annonce envoyée"
+ },
+ "انمسح الإعلان، ما بيطلع لأحد بعد الحين": {
+  "en": "Announcement cleared, no one will see it from now on",
+  "fr": "Annonce effacée, plus personne ne la verra"
+ },
+ "ما انرسل، جرّب مرة ثانية": {
+  "en": "Not sent, try again",
+  "fr": "Non envoyé, réessayez"
+ },
+ "ما انمسح، جرّب مرة ثانية": {
+  "en": "Not cleared, try again",
+  "fr": "Non effacé, réessayez"
+ },
+ "مسح الإعلان الحالي": {
+  "en": "Clear current announcement",
+  "fr": "Effacer l'annonce actuelle"
+ },
+ "يوصل لكل اللي يفتحون التطبيق مرة وحدة (المتصلين الحين واللي يدخلون بعدين)، وما يقدرون يردون عليه.": {
+  "en": "Everyone who opens the app sees it once (those online now and those who come later), and they can't reply to it.",
+  "fr": "Tous ceux qui ouvrent l'application la voient une fois (connectés maintenant et plus tard), sans pouvoir y répondre."
+ },
+ "اختر السبب. الخادم يتحقق من البلاغ من آخر ربع ساعة في الطاولة، ولو تحقق يوصل للدعم على طول. «أخرى» اكتب فيها وش صار.": {
+  "en": "Choose a reason. The server checks the report against the last 15 minutes at the table, and if confirmed it goes straight to support. For «Other», write what happened.",
+  "fr": "Choisissez un motif. Le serveur vérifie le signalement sur le dernier quart d'heure à la table, et s'il est confirmé il part directement au support. Pour « Autre », décrivez ce qui s'est passé."
+ },
+ "قذف أو شتم": {
+  "en": "Insults or abuse",
+  "fr": "Insultes ou injures"
+ },
+ "قيد خاطئ متعمد": {
+  "en": "Deliberate false Qaid call",
+  "fr": "Fausse annonce de Qaid volontaire"
+ },
+ "ملاحظة (اختياري)": {
+  "en": "Note (optional)",
+  "fr": "Note (facultatif)"
+ },
+ "وش صار؟": {
+  "en": "What happened?",
+  "fr": "Que s'est-il passé ?"
+ },
+ "اسحب كرت {0}": {
+  "en": "Draw card {0}",
+  "fr": "Piocher la carte {0}"
+ },
+ "اسحب من {0}": {
+  "en": "Draw from {0}",
+  "fr": "Piocher chez {0}"
+ },
+ "اسحب من {0}: معه {1} مقلوبة. اختر كرت من الإجراءات": {
+  "en": "Draw from {0}: they have {1} face down. Pick a card from the actions",
+  "fr": "Piocher chez {0} : {1} face cachée. Choisissez une carte dans les actions"
+ },
+ "كرت {0}": {
+  "en": "Card {0}",
+  "fr": "Carte {0}"
+ },
+ "الأرض {0}": {
+  "en": "Discard {0}",
+  "fr": "Défausse {0}"
+ },
+ "السحب {0}": {
+  "en": "Stock {0}",
+  "fr": "Pioche {0}"
+ },
+ "محدد {0}": {
+  "en": "{0} selected",
+  "fr": "{0} sélectionnée(s)"
+ },
+ "شلت التحديد": {
+  "en": "Selection cleared",
+  "fr": "Sélection effacée"
+ },
+ "حدد أوراق أول": {
+  "en": "Select cards first",
+  "fr": "Sélectionnez d'abord des cartes"
+ },
+ "العقود: {0}": {
+  "en": "Contracts: {0}",
+  "fr": "Contrats : {0}"
+ },
+ "{0} انلعب": {
+  "en": "{0} played",
+  "fr": "{0} joué"
+ },
+ "{0} الحين": {
+  "en": "{0} now",
+  "fr": "{0} en cours"
+ },
+ "{0} باقي": {
+  "en": "{0} left",
+  "fr": "{0} restant"
+ },
+ "التسجيلة: {0} سجّل على {1}، {2}، {3}.": {
+  "en": "Foul: {0} called on {1}, {2}, {3}.",
+  "fr": "Faute : {0} a signalé {1}, {2}, {3}."
+ },
+ "صحيحة": {
+  "en": "correct",
+  "fr": "correcte"
+ },
+ "غلط": {
+  "en": "wrong",
+  "fr": "fausse"
+ },
+ "اسم الطاولة فيه كلمة غير لائقة، اختر اسماً آخر": {
+  "en": "The table name has an inappropriate word, choose another name",
+  "fr": "Le nom de la table contient un mot inapproprié, choisissez-en un autre"
+ },
+ "اسم الطاولة من حرفين إلى ٢٤ حرف: حروف وأرقام ومسافات": {
+  "en": "Table name: 2 to 24 characters, letters, numbers and spaces",
+  "fr": "Nom de la table : 2 à 24 caractères, lettres, chiffres et espaces"
+ },
+ "الاسم فيه كلمة غير لائقة، اختر اسماً آخر": {
+  "en": "The name has an inappropriate word, choose another name",
+  "fr": "Le nom contient un mot inapproprié, choisissez-en un autre"
+ },
+ "المؤقت": {
+  "en": "Timer",
+  "fr": "Minuteur"
+ },
+ "المدة": {
+  "en": "Duration",
+  "fr": "Durée"
+ },
+ "الموجودين في {0}": {
+  "en": "Who's at {0}",
+  "fr": "Présents à {0}"
+ },
+ "باقتك الاحترافية": {
+  "en": "Your Pro plan",
+  "fr": "Votre forfait Pro"
+ },
+ "بانتظار موافقة المالك…": {
+  "en": "Waiting for the owner's approval…",
+  "fr": "En attente de l'accord du propriétaire…"
+ },
+ "جارٍ إرسال الطلب…": {
+  "en": "Sending request…",
+  "fr": "Envoi de la demande…"
+ },
+ "طلب الانضمام": {
+  "en": "Request to join",
+  "fr": "Demander à rejoindre"
+ },
+ "خاصة": {
+  "en": "Private",
+  "fr": "Privée"
+ },
+ "مقفلة بكلمة مرور": {
+  "en": "Password protected",
+  "fr": "Protégée par mot de passe"
+ },
+ "كلمة مرور {0}": {
+  "en": "Password for {0}",
+  "fr": "Mot de passe de {0}"
+ },
+ "تغيير كلمة المرور": {
+  "en": "Change password",
+  "fr": "Changer le mot de passe"
+ },
+ "مشاهدة إعلان": {
+  "en": "Watch an ad",
+  "fr": "Regarder une pub"
+ },
+ "تريكس": {
+  "en": "Trix",
+  "fr": "Trix"
+ },
+ "طرنيب": {
+  "en": "Tarneeb",
+  "fr": "Tarneeb"
+ },
+ "كنكان": {
+  "en": "Konkan",
+  "fr": "Konkan"
+ },
+ "تسجيل القيد": {
+  "en": "Qaid calls",
+  "fr": "Annonces de Qaid"
+ },
+ "تسميات الأوراق": {
+  "en": "Card names",
+  "fr": "Noms des cartes"
+ },
+ "تسميات خليجية (أكة، شايب، بنت، ولد…)": {
+  "en": "Gulf names (Ekka, Shayeb, Bint, Walad…)",
+  "fr": "Noms du Golfe (Ekka, Shayeb, Bint, Walad…)"
+ },
+ "تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)": {
+  "en": "Levantine names (Oss, Kebba, Dinari, Bastouni, Sinak…)",
+  "fr": "Noms du Levant (Oss, Kebba, Dinari, Bastouni, Sinak…)"
+ },
+ "تعذّر، حاول مرة ثانية": {
+  "en": "Couldn't do it, try again",
+  "fr": "Impossible, réessayez"
+ },
+ "تم الحظر": {
+  "en": "Banned",
+  "fr": "Banni"
+ },
+ "تم فك الحظر": {
+  "en": "Ban lifted",
+  "fr": "Bannissement levé"
+ },
+ "فك الحظر": {
+  "en": "Lift ban",
+  "fr": "Lever le bannissement"
+ },
+ "حظر {0}": {
+  "en": "Ban {0}",
+  "fr": "Bannir {0}"
+ },
+ "⛔ حظر {0}": {
+  "en": "⛔ Ban {0}",
+  "fr": "⛔ Bannir {0}"
+ },
+ "محظور من: {0}": {
+  "en": "Banned from: {0}",
+  "fr": "Banni de : {0}"
+ },
+ "مو محظور": {
+  "en": "Not banned",
+  "fr": "Pas banni"
+ },
+ "وش تمنع؟": {
+  "en": "What to ban?",
+  "fr": "Que bannir ?"
+ },
+ "حسناً": {
+  "en": "OK",
+  "fr": "OK"
+ },
+ "خيارات {0}": {
+  "en": "{0} options",
+  "fr": "Options de {0}"
+ },
+ "خيارات اللاعب": {
+  "en": "Player options",
+  "fr": "Options du joueur"
+ },
+ "لا أحد": {
+  "en": "No one",
+  "fr": "Personne"
+ },
+ "رجعت للطاولة": {
+  "en": "Back at the table",
+  "fr": "De retour à la table"
+ },
+ "رجعت للمحادثة الصوتية، والميكروفون مغلق": {
+  "en": "Back in voice chat, microphone off",
+  "fr": "De retour dans le chat vocal, micro coupé"
+ },
+ "ما تحتاج تسحب، عندك قطعة تصلح": {
+  "en": "No need to draw, you have a tile that fits",
+  "fr": "Pas besoin de piocher, vous avez un domino qui convient"
+ },
+ "هالحجر ما يتحرك": {
+  "en": "This piece can't move",
+  "fr": "Ce pion ne peut pas bouger"
+ },
+ "هذا الحساب ما يستقبل دعوات": {
+  "en": "This account doesn't accept invitations",
+  "fr": "Ce compte n'accepte pas les invitations"
+ },
+ "هذا الحساب ما يستقبل طلبات صداقة": {
+  "en": "This account doesn't accept friend requests",
+  "fr": "Ce compte n'accepte pas les demandes d'ami"
+ },
+ "👑 اسم الطاولة (اختياري)": {
+  "en": "👑 Table name (optional)",
+  "fr": "👑 Nom de la table (facultatif)"
+ },
+ "🟢 المتصلون: {0}": {
+  "en": "🟢 Online: {0}",
+  "fr": "🟢 En ligne : {0}"
+ },
+ "🟢 المتصلون: …": {
+  "en": "🟢 Online: …",
+  "fr": "🟢 En ligne : …"
+ },
+ "{0}طاولة {1}": {
+  "en": "{0}Table {1}",
+  "fr": "{0}Table {1}"
+ },
+ " ؛ الأكلة لـ{0}": {
+  "en": " ; trick to {0}",
+  "fr": " ; pli pour {0}"
+ },
+ "{0} {1}، آخرها {2} و{3}": {
+  "en": "{0} {1}, last ones {2} and {3}",
+  "fr": "{0} {1}, dernières {2} et {3}"
+ },
+ "{0} أخذ {1} من الأرض": {
+  "en": "{0} took {1} from the discard pile",
+  "fr": "{0} a pris {1} de la défausse"
+ },
+ "{0} أعلن قفلة{1}": {
+  "en": "{0} called a lock{1}",
+  "fr": "{0} a annoncé un blocage{1}"
+ },
+ "{0} اختار {1}": {
+  "en": "{0} chose {1}",
+  "fr": "{0} a choisi {1}"
+ },
+ "{0} العقد": {
+  "en": "{0} the contract",
+  "fr": "{0} le contrat"
+ },
+ "{0} باس": {
+  "en": "{0} passed",
+  "fr": "{0} passe"
+ },
+ "{0} بدّل الجوكر بـ{1}": {
+  "en": "{0} swapped the Joker for {1}",
+  "fr": "{0} a échangé le Joker contre {1}"
+ },
+ "{0} جاهز": {
+  "en": "{0} is ready",
+  "fr": "{0} est prêt"
+ },
+ "{0} خلص {1}": {
+  "en": "{0} finished {1}",
+  "fr": "{0} a fini {1}"
+ },
+ "{0} خلص ورقه ونجا": {
+  "en": "{0} ran out of cards and is safe",
+  "fr": "{0} n'a plus de cartes et s'en sort"
+ },
+ "{0} خلّص{1}": {
+  "en": "{0} went out{1}",
+  "fr": "{0} a fini{1}"
+ },
+ "{0} دبّل {1}": {
+  "en": "{0} doubled {1}",
+  "fr": "{0} a doublé {1}"
+ },
+ "{0} ديمن −{1}": {
+  "en": "{0} Diamonds −{1}",
+  "fr": "{0} Carreaux −{1}"
+ },
+ "{0} رجّع {1} للأرض": {
+  "en": "{0} put {1} back on the discard pile",
+  "fr": "{0} a remis {1} sur la défausse"
+ },
+ "{0} رجّع الجوكر مكانه": {
+  "en": "{0} put the Joker back",
+  "fr": "{0} a remis le Joker"
+ },
+ "{0} رجّع تنزيله": {
+  "en": "{0} took back their meld",
+  "fr": "{0} a repris sa pose"
+ },
+ "{0} رمى زوج {1} و{2}": {
+  "en": "{0} discarded a pair: {1} and {2}",
+  "fr": "{0} a jeté une paire : {1} et {2}"
+ },
+ "{0} سحب من {1}": {
+  "en": "{0} drew from {1}",
+  "fr": "{0} a pioché chez {1}"
+ },
+ "{0} سحب ورقة": {
+  "en": "{0} drew a card",
+  "fr": "{0} a pioché une carte"
+ },
+ "{0} طلب {1}": {
+  "en": "{0} bid {1}",
+  "fr": "{0} annonce {1}"
+ },
+ "{0} عنده {1}": {
+  "en": "{0} has {1}",
+  "fr": "{0} a {1}"
+ },
+ "{0} فتح بـ{1}": {
+  "en": "{0} opened with {1}",
+  "fr": "{0} a ouvert avec {1}"
+ },
+ "{0} قفلة{1}": {
+  "en": "{0} lock{1}",
+  "fr": "{0} blocage{1}"
+ },
+ "{0} لصق {1}": {
+  "en": "{0} laid off {1}",
+  "fr": "{0} a ajouté {1}"
+ },
+ "{0} ما تعوّض أي جوكر نازل": {
+  "en": "{0} doesn't replace any Joker on the table",
+  "fr": "{0} ne remplace aucun Joker posé"
+ },
+ "{0} معه {1} {2}: يختار من يبدأ، هو أو شريكه": {
+  "en": "{0} has {1} {2}: chooses who starts, them or their partner",
+  "fr": "{0} a {1} {2} : choisit qui commence, lui ou son partenaire"
+ },
+ "{0} نزّل {1}": {
+  "en": "{0} melded {1}",
+  "fr": "{0} a posé {1}"
+ },
+ "{0} يختار العقد": {
+  "en": "{0} chooses the contract",
+  "fr": "{0} choisit le contrat"
+ },
+ "{0}. العقود الباقية: {1}": {
+  "en": "{0}. Contracts left: {1}",
+  "fr": "{0}. Contrats restants : {1}"
+ },
+ "{0}: الفريق الأول {1} و{2}، والفريق الثاني {3} و{4}": {
+  "en": "{0}: first team {1} and {2}, second team {3} and {4}",
+  "fr": "{0} : première équipe {1} et {2}, deuxième équipe {3} et {4}"
+ },
+ "{0}: تقدر تدبل {1}، أو بدون دبل": {
+  "en": "{0}: you can double {1}, or no double",
+  "fr": "{0} : vous pouvez doubler {1}, ou sans double"
+ },
+ "{0}، جولة إضافية (تعادل)": {
+  "en": "{0}, extra round (tie)",
+  "fr": "{0}, manche supplémentaire (égalité)"
+ },
+ "أخذت الجوكر: سوّ فيه تنزيل جديد، أو رجّعه مكانه": {
+  "en": "You took the Joker: make a new meld with it, or put it back",
+  "fr": "Vous avez pris le Joker : faites une nouvelle pose avec, ou remettez-le"
+ },
+ "أرسلت بلاغات كثيرة، جرّب بعد شوي": {
+  "en": "You've sent too many reports, try again later",
+  "fr": "Trop de signalements envoyés, réessayez plus tard"
+ },
+ "أضافك {0} لأصدقائه": {
+  "en": "{0} added you as a friend",
+  "fr": "{0} vous a ajouté en ami"
+ },
+ "أعلنت هالمشروع": {
+  "en": "You already declared this project",
+  "fr": "Vous avez déjà annoncé ce projet"
+ },
+ "أكل الشايب −{0}": {
+  "en": "took the King −{0}",
+  "fr": "a pris le Roi −{0}"
+ },
+ "أنت ممنوع من {0}": {
+  "en": "You're banned from {0}",
+  "fr": "Vous êtes banni de {0}"
+ },
+ "أنت ممنوع من {0} ({1})": {
+  "en": "You're banned from {0} ({1})",
+  "fr": "Vous êtes banni de {0} ({1})"
+ },
+ "أوراق {0} مقلوبة، معه {1}. اختر كرت من 1 إلى {2}": {
+  "en": "{0}'s cards are face down, they have {1}. Pick a card from 1 to {2}",
+  "fr": "Les cartes de {0} sont face cachée, il en a {1}. Choisissez une carte de 1 à {2}"
+ },
+ "أُلغي الرقم السري للطاولة الثابتة": {
+  "en": "The pinned table's password was removed",
+  "fr": "Le mot de passe de la table fixe a été supprimé"
+ },
+ "اختر الطرنيب": {
+  "en": "Choose trump",
+  "fr": "Choisissez l'atout"
+ },
+ "اختر تنزيل": {
+  "en": "Choose a meld",
+  "fr": "Choisissez une pose"
+ },
+ "اختر ورقة": {
+  "en": "Choose a card",
+  "fr": "Choisissez une carte"
+ },
+ "ارمِ أزواجك: حدد ورقتين نفس الرقم واضغط ارمِ الزوج، ولما تخلص اضغط جاهز": {
+  "en": "Discard your pairs: select two cards of the same rank and press Discard pair, and when done press Ready",
+  "fr": "Jetez vos paires : sélectionnez deux cartes de même valeur et appuyez sur Jeter la paire, puis sur Prêt"
+ },
+ "ارمِ الزوج": {
+  "en": "Discard pair",
+  "fr": "Jeter la paire"
+ },
+ "ارمِ المحدد": {
+  "en": "Discard selected",
+  "fr": "Jeter la sélection"
+ },
+ "اسحب أول": {
+  "en": "Draw first",
+  "fr": "Piochez d'abord"
+ },
+ "اسحب ورقة": {
+  "en": "Draw a card",
+  "fr": "Piocher une carte"
+ },
+ "اكتب وش صار في الملاحظة": {
+  "en": "Write what happened in the note",
+  "fr": "Décrivez ce qui s'est passé dans la note"
+ },
+ "الأرض": {
+  "en": "Discard pile",
+  "fr": "Défausse"
+ },
+ "الأرض فاضية": {
+  "en": "The discard pile is empty",
+  "fr": "La défausse est vide"
+ },
+ "الأرض: {0}{1}": {
+  "en": "Discard pile: {0}{1}",
+  "fr": "Défausse : {0}{1}"
+ },
+ "الأكلات: فريق {0} {1}، فريق {2} {3}. النقاط {4} مقابل {5}، اللعب إلى {6}": {
+  "en": "Tricks: team {0} {1}, team {2} {3}. Points {4} to {5}, playing to {6}",
+  "fr": "Plis : équipe {0} {1}, équipe {2} {3}. Points {4} contre {5}, partie en {6}"
+ },
+ "الأكلة {0} من 13": {
+  "en": "Trick {0} of 13",
+  "fr": "Pli {0} sur 13"
+ },
+ "الأوراق ما تركب على هالتنزيل": {
+  "en": "These cards don't fit this meld",
+  "fr": "Ces cartes ne vont pas sur cette pose"
+ },
+ "الأوراق: {0}": {
+  "en": "Cards: {0}",
+  "fr": "Cartes : {0}"
+ },
+ "البنات": {
+  "en": "Queens",
+  "fr": "Dames"
+ },
+ "التركس": {
+  "en": "Trix",
+  "fr": "Trix"
+ },
+ "الجوكر اللي أخذته لازم تسوي فيه تنزيل جديد، أو رجّعه مكانه": {
+  "en": "You must make a new meld with the Joker you took, or put it back",
+  "fr": "Vous devez faire une nouvelle pose avec le Joker pris, ou le remettre"
+ },
+ "الجولة {0}، السحب {1}{2}": {
+  "en": "Round {0}, stock {1}{2}",
+  "fr": "Manche {0}, pioche {1}{2}"
+ },
+ "الديمن": {
+  "en": "Diamonds",
+  "fr": "Carreaux"
+ },
+ "السحب: {0} ورقة{1}": {
+  "en": "Stock: {0} cards{1}",
+  "fr": "Pioche : {0} cartes{1}"
+ },
+ "الشايب: شايب الهاص. في الأرض {0} {1}": {
+  "en": "The odd card: King of Hearts. On the table {0} {1}",
+  "fr": "La carte maudite : Roi de cœur. Sur la table {0} {1}"
+ },
+ "الطرنيب {0}": {
+  "en": "Trump {0}",
+  "fr": "Atout {0}"
+ },
+ "الطلب {0} لـ{1}{2}": {
+  "en": "Bid {0} by {1}{2}",
+  "fr": "Annonce {0} par {1}{2}"
+ },
+ "الطلب {0} لـ{1}، يختار الطرنيب": {
+  "en": "Bid {0} by {1}, choosing trump",
+  "fr": "Annonce {0} par {1}, choisit l'atout"
+ },
+ "الطلب من 7 إلى 13": {
+  "en": "Bid from 7 to 13",
+  "fr": "Annonce de 7 à 13"
+ },
+ "العقد انلعب في هالمملكة": {
+  "en": "That contract was already played in this kingdom",
+  "fr": "Ce contrat a déjà été joué dans ce royaume"
+ },
+ "القفلة معلنة": {
+  "en": "The lock is already called",
+  "fr": "Le blocage est déjà annoncé"
+ },
+ "الكل قال بس، توزيع جديد": {
+  "en": "Everyone passed, new deal",
+  "fr": "Tout le monde a passé, nouvelle donne"
+ },
+ "الكنكان فرق لأربعة لاعبين": {
+  "en": "Team Konkan is for four players",
+  "fr": "Le Konkan en équipes se joue à quatre"
+ },
+ "الكنكان من 2 إلى 7 لاعبين": {
+  "en": "Konkan is for 2 to 7 players",
+  "fr": "Le Konkan se joue de 2 à 7 joueurs"
+ },
+ "اللاعب ما عاد في الطاولة": {
+  "en": "The player is no longer at the table",
+  "fr": "Le joueur n'est plus à la table"
+ },
+ "اللطوش": {
+  "en": "Tricks",
+  "fr": "Plis"
+ },
+ "اللعب بدأ": {
+  "en": "Play has started",
+  "fr": "La partie a commencé"
+ },
+ "اللعب ما بدأ": {
+  "en": "Play hasn't started",
+  "fr": "La partie n'a pas commencé"
+ },
+ "اللي ياكل شايب الهاص عليه −75": {
+  "en": "Whoever takes the King of Hearts gets −75",
+  "fr": "Qui prend le Roi de cœur a −75"
+ },
+ "اللي يوصل {0} تنتهي المباراة، والأقل يفوز": {
+  "en": "When someone reaches {0} the match ends, and the lowest wins",
+  "fr": "Quand quelqu'un atteint {0} le match se termine, et le plus bas gagne"
+ },
+ "المزايدة": {
+  "en": "Bidding",
+  "fr": "Enchères"
+ },
+ "المملكة": {
+  "en": "Kingdom",
+  "fr": "Royaume"
+ },
+ "النقاط: {0}": {
+  "en": "Points: {0}",
+  "fr": "Points : {0}"
+ },
+ "النقاط: {0}. اللي يوصل {1} تنتهي المباراة، والأقل يفوز": {
+  "en": "Points: {0}. When someone reaches {1} the match ends, and the lowest wins",
+  "fr": "Points : {0}. Quand quelqu'un atteint {1} le match se termine, et le plus bas gagne"
+ },
+ "الورقة ما تنزل هنا": {
+  "en": "This card can't go here",
+  "fr": "Cette carte ne peut pas aller ici"
+ },
+ "الورقة ما عادت في التنزيل": {
+  "en": "The card is no longer in the meld",
+  "fr": "La carte n'est plus dans la pose"
+ },
+ "الورقتين لازم نفس الرقم": {
+  "en": "Both cards must be the same rank",
+  "fr": "Les deux cartes doivent avoir la même valeur"
+ },
+ "انتهت التوزيعة": {
+  "en": "The deal is over",
+  "fr": "La donne est terminée"
+ },
+ "انتهت الجولة": {
+  "en": "The round is over",
+  "fr": "La manche est terminée"
+ },
+ "انتهت اللعبة، خسر {0}، بقى معه الشايب": {
+  "en": "Game over, {0} lost, left holding the King",
+  "fr": "Partie terminée, {0} a perdu, il garde le Roi"
+ },
+ "انتهت، خسر {0}": {
+  "en": "Over, {0} lost",
+  "fr": "Terminé, {0} a perdu"
+ },
+ "انتهت، فاز {0}": {
+  "en": "Over, {0} won",
+  "fr": "Terminé, {0} a gagné"
+ },
+ "انتهت، فاز فريق {0}": {
+  "en": "Over, team {0} won",
+  "fr": "Terminé, l'équipe {0} a gagné"
+ },
+ "انتهى {0}: {1}": {
+  "en": "{0} is over: {1}",
+  "fr": "{0} terminé : {1}"
+ },
+ "باس": {
+  "en": "Pass",
+  "fr": "Passe"
+ },
+ "باقي {0} أيام": {
+  "en": "{0} days left",
+  "fr": "{0} jours restants"
+ },
+ "باقي {0} ساعات": {
+  "en": "{0} hours left",
+  "fr": "{0} heures restantes"
+ },
+ "باقي ساعة": {
+  "en": "1 hour left",
+  "fr": "1 heure restante"
+ },
+ "باقي يوم": {
+  "en": "1 day left",
+  "fr": "1 jour restant"
+ },
+ "باقي يومين": {
+  "en": "2 days left",
+  "fr": "2 jours restants"
+ },
+ "بدأ التريكس{0}{1}. أول مملكة لـ{2}، معه 7 هاص، يختار العقد": {
+  "en": "Trix started{0}{1}. First kingdom goes to {2}, who has the 7 of Hearts and chooses the contract",
+  "fr": "Le Trix a commencé{0}{1}. Premier royaume pour {2}, qui a le 7 de cœur et choisit le contrat"
+ },
+ "بدأ الشايب بين {0} لاعبين، والشايب هو شايب الهاص. ارموا أزواجكم، ولما تخلصون اضغطوا جاهز": {
+  "en": "Old Maid started with {0} players, the odd card is the King of Hearts. Discard your pairs, then press Ready",
+  "fr": "Le Pouilleux a commencé à {0} joueurs, la carte maudite est le Roi de cœur. Jetez vos paires, puis appuyez sur Prêt"
+ },
+ "بدأ الطرنيب، اللعب إلى {0}. يبدأ المزايدة {1}": {
+  "en": "Tarneeb started, playing to {0}. {1} opens the bidding",
+  "fr": "Le Tarneeb a commencé, partie en {0}. {1} ouvre les enchères"
+ },
+ "بدأ الكنكان {0}. يبدأ {1}، معه 15 ورقة ويرمي ورقة": {
+  "en": "Konkan started {0}. {1} starts with 15 cards and discards one",
+  "fr": "Le Konkan a commencé {0}. {1} commence avec 15 cartes et en jette une"
+ },
+ "بدأ اللعب، دور {0}": {
+  "en": "Play started, {0}'s turn",
+  "fr": "La partie commence, au tour de {0}"
+ },
+ "بدّل الجوكر": {
+  "en": "Swap the Joker",
+  "fr": "Échanger le Joker"
+ },
+ "بين {0} لاعبين": {
+  "en": "with {0} players",
+  "fr": "à {0} joueurs"
+ },
+ "تدبل البنات بس": {
+  "en": "You can only double Queens",
+  "fr": "Vous ne pouvez doubler que les Dames"
+ },
+ "تدبل شايب الهاص أو بنت بس": {
+  "en": "You can only double the King of Hearts or a Queen",
+  "fr": "Vous ne pouvez doubler que le Roi de cœur ou une Dame"
+ },
+ "تدبل شايب الهاص بس": {
+  "en": "You can only double the King of Hearts",
+  "fr": "Vous ne pouvez doubler que le Roi de cœur"
+ },
+ "تراجع عن التنزيل": {
+  "en": "Undo meld",
+  "fr": "Annuler la pose"
+ },
+ "تعادل! جولة إضافية تركس لين ينكسر التعادل": {
+  "en": "Tie! Extra Trix rounds until the tie is broken",
+  "fr": "Égalité ! Manches de Trix supplémentaires jusqu'à départager"
+ },
+ "تعذّر إرسال البلاغ، حاول مرة ثانية": {
+  "en": "Couldn't send the report, try again",
+  "fr": "Impossible d'envoyer le signalement, réessayez"
+ },
+ "تم إرسال بلاغك": {
+  "en": "Your report was sent",
+  "fr": "Votre signalement a été envoyé"
+ },
+ "تنزيل {0}، {1}": {
+  "en": "Meld {0}, {1}",
+  "fr": "Pose {0}, {1}"
+ },
+ "تنزيلك {0} من {1}{2}": {
+  "en": "Your melds {0} of {1}{2}",
+  "fr": "Vos poses {0} sur {1}{2}"
+ },
+ "تنزيلك {0}، لازم {1} أو أكثر (أو تراجع)": {
+  "en": "Your melds are {0}, you need {1} or more (or undo)",
+  "fr": "Vos poses font {0}, il faut {1} ou plus (ou annulez)"
+ },
+ "توزيعة جديدة، {0} يختار العقد": {
+  "en": "New deal, {0} chooses the contract",
+  "fr": "Nouvelle donne, {0} choisit le contrat"
+ },
+ "جاب فريق {0} طلبه: {1} أكلات{2}، ياخذ {3}": {
+  "en": "Team {0} made their bid: {1} tricks{2}, scores {3}",
+  "fr": "L'équipe {0} a réussi son annonce : {1} plis{2}, marque {3}"
+ },
+ "جاهز": {
+  "en": "Ready",
+  "fr": "Prêt"
+ },
+ "جوكر": {
+  "en": "Joker",
+  "fr": "Joker"
+ },
+ "جوكر بدل {0}": {
+  "en": "Joker as {0}",
+  "fr": "Joker pour {0}"
+ },
+ "جوكر واحد بس في كل تنزيل": {
+  "en": "Only one Joker per meld",
+  "fr": "Un seul Joker par pose"
+ },
+ "جولة إضافية (تعادل)، تركس": {
+  "en": "Extra round (tie), Trix",
+  "fr": "Manche supplémentaire (égalité), Trix"
+ },
+ "جولة إضافية تركس، يبدأ {0}": {
+  "en": "Extra Trix round, {0} starts",
+  "fr": "Manche de Trix supplémentaire, {0} commence"
+ },
+ "جولة جديدة، يبدأ {0}": {
+  "en": "New round, {0} starts",
+  "fr": "Nouvelle manche, {0} commence"
+ },
+ "جولة جديدة، يبدأ المزايدة {0}": {
+  "en": "New round, {0} opens the bidding",
+  "fr": "Nouvelle manche, {0} ouvre les enchères"
+ },
+ "حدد أوراق من يدك": {
+  "en": "Select cards from your hand",
+  "fr": "Sélectionnez des cartes de votre main"
+ },
+ "حدد الأوراق واضغط زر": {
+  "en": "Select the cards and press a button",
+  "fr": "Sélectionnez les cartes et appuyez sur un bouton"
+ },
+ "حدد ورقة من يدك": {
+  "en": "Select a card from your hand",
+  "fr": "Sélectionnez une carte de votre main"
+ },
+ "حدد ورقة وحدة تبدّل فيها الجوكر": {
+  "en": "Select one card to swap the Joker with",
+  "fr": "Sélectionnez une carte à échanger contre le Joker"
+ },
+ "حدد ورقة وحدة ترميها": {
+  "en": "Select one card to discard",
+  "fr": "Sélectionnez une carte à jeter"
+ },
+ "حدد ورقتين": {
+  "en": "Select two cards",
+  "fr": "Sélectionnez deux cartes"
+ },
+ "حذف المالك الطاولة الثابتة": {
+  "en": "The owner deleted the pinned table",
+  "fr": "Le propriétaire a supprimé la table fixe"
+ },
+ "حركة غير معروفة": {
+  "en": "Unknown move",
+  "fr": "Coup inconnu"
+ },
+ "خذ {0}": {
+  "en": "Take {0}",
+  "fr": "Prendre {0}"
+ },
+ "خسر {0}، بقى معه الشايب": {
+  "en": "{0} lost, left holding the King",
+  "fr": "{0} a perdu, il garde le Roi"
+ },
+ "خلصت الدبل": {
+  "en": "Done doubling",
+  "fr": "Fin du double"
+ },
+ "دبّل {0}": {
+  "en": "Double {0}",
+  "fr": "Doubler {0}"
+ },
+ "دبّل ×2": {
+  "en": "Doubled ×2",
+  "fr": "Doublé ×2"
+ },
+ "دور {0} في المزايدة": {
+  "en": "{0}'s turn to bid",
+  "fr": "Au tour de {0} d'annoncer"
+ },
+ "دورك في المزايدة{0}": {
+  "en": "Your turn to bid{0}",
+  "fr": "À vous d'annoncer{0}"
+ },
+ "دورك، ارمِ الزوج أو مرّر": {
+  "en": "Your turn, discard the pair or pass",
+  "fr": "À vous, jetez la paire ou passez"
+ },
+ "دورك، ارمِ ورقة": {
+  "en": "Your turn, discard a card",
+  "fr": "À vous, jetez une carte"
+ },
+ "دورك، اسحب": {
+  "en": "Your turn, draw",
+  "fr": "À vous, piochez"
+ },
+ "دورك، اسحب ورقة من {0}، معه {1}": {
+  "en": "Your turn, draw a card from {0}, who has {1}",
+  "fr": "À vous, piochez une carte chez {0}, qui en a {1}"
+ },
+ "دورك، اسحب ورقة{0}": {
+  "en": "Your turn, draw a card{0}",
+  "fr": "À vous, piochez une carte{0}"
+ },
+ "دورك، ما عندك ورقة تنزل: باس": {
+  "en": "Your turn, you have no card to play: pass",
+  "fr": "À vous, aucune carte jouable : passe"
+ },
+ "دورك، نزّل أو ارمِ ورقة": {
+  "en": "Your turn, meld or discard a card",
+  "fr": "À vous, posez ou jetez une carte"
+ },
+ "رجّع الجوكر": {
+  "en": "Put the Joker back",
+  "fr": "Remettre le Joker"
+ },
+ "رجّع ورقة الأرض": {
+  "en": "Return the discard card",
+  "fr": "Remettre la carte de la défausse"
+ },
+ "رمي الأزواج، {0} من {1} جاهزين": {
+  "en": "Discarding pairs, {0} of {1} ready",
+  "fr": "Défausse des paires, {0} sur {1} prêts"
+ },
+ "سحبت خلاص": {
+  "en": "You already drew",
+  "fr": "Vous avez déjà pioché"
+ },
+ "شايب الهاص": {
+  "en": "King of Hearts",
+  "fr": "Roi de cœur"
+ },
+ "صاحب المملكة يختار": {
+  "en": "The kingdom owner chooses",
+  "fr": "Le maître du royaume choisit"
+ },
+ "صار عندك زوج: ارمه أو مرّر الدور": {
+  "en": "You have a pair: discard it or pass",
+  "fr": "Vous avez une paire : jetez-la ou passez"
+ },
+ "ضغطت جاهز": {
+  "en": "You already pressed Ready",
+  "fr": "Vous avez déjà appuyé sur Prêt"
+ },
+ "طلب {0}": {
+  "en": "Bid {0}",
+  "fr": "Annonce {0}"
+ },
+ "طلبك الأعلى، اختر الطرنيب": {
+  "en": "Your bid is highest, choose trump",
+  "fr": "Votre annonce est la plus haute, choisissez l'atout"
+ },
+ "عندك ورقة تنزل": {
+  "en": "You have a card that can be played",
+  "fr": "Vous avez une carte jouable"
+ },
+ "فاضية": {
+  "en": "empty",
+  "fr": "vide"
+ },
+ "فرق: {0} ضد {1}": {
+  "en": "Teams: {0} vs {1}",
+  "fr": "Équipes : {0} contre {1}"
+ },
+ "قرر الدبل": {
+  "en": "Decide on doubling",
+  "fr": "Décidez du double"
+ },
+ "قفلة غشيم من {0}، عليه {1}": {
+  "en": "Blind lock by {0}, they get {1}",
+  "fr": "Blocage à l'aveugle de {0}, il prend {1}"
+ },
+ "قفلة{0} صحيحة من {1}{2}": {
+  "en": "Correct{0} lock by {1}{2}",
+  "fr": "Blocage{0} correct de {1}{2}"
+ },
+ "قفلة{0} غلط من {1}، عليه {2}": {
+  "en": "Wrong{0} lock by {1}, they get {2}",
+  "fr": "Blocage{0} faux de {1}, il prend {2}"
+ },
+ "قفلة{0} معلنة من {1}": {
+  "en": "{0} lock called by {1}",
+  "fr": "Blocage{0} annoncé par {1}"
+ },
+ "كل أكلة تاكلها −15": {
+  "en": "Each trick you take −15",
+  "fr": "Chaque pli pris −15"
+ },
+ "كل أكلة −15، ديمن −10، بنت −25، شايب الهاص −75 (والمدبلة ×2)": {
+  "en": "Each trick −15, Diamond −10, Queen −25, King of Hearts −75 (doubled ×2)",
+  "fr": "Chaque pli −15, Carreau −10, Dame −25, Roi de cœur −75 (doublé ×2)"
+ },
+ "كل بنت تاكلها −25": {
+  "en": "Each Queen you take −25",
+  "fr": "Chaque Dame prise −25"
+ },
+ "كل ديمن تاكله −10": {
+  "en": "Each Diamond you take −10",
+  "fr": "Chaque Carreau pris −10"
+ },
+ "لازم تطلب أعلى": {
+  "en": "You must bid higher",
+  "fr": "Vous devez annoncer plus haut"
+ },
+ "لازم تفتح أول بـ{0} أو أكثر": {
+  "en": "You must first open with {0} or more",
+  "fr": "Vous devez d'abord ouvrir avec {0} ou plus"
+ },
+ "لازم تكون فاتح ({0} أو أكثر) عشان تبدّل الجوكر": {
+  "en": "You must have opened ({0} or more) to swap the Joker",
+  "fr": "Vous devez avoir ouvert ({0} ou plus) pour échanger le Joker"
+ },
+ "لازم تلعب من نفس النوع": {
+  "en": "You must follow suit",
+  "fr": "Vous devez fournir la couleur"
+ },
+ "لازم تنزّل الجوكر اللي أخذته، أو رجّعه مكانه": {
+  "en": "You must meld the Joker you took, or put it back",
+  "fr": "Vous devez poser le Joker pris, ou le remettre"
+ },
+ "لازم تنزّل الورقة اللي أخذتها من الأرض، أو رجّعها للأرض واسحب": {
+  "en": "You must meld the card you took from the discard pile, or return it and draw",
+  "fr": "Vous devez poser la carte prise de la défausse, ou la remettre et piocher"
+ },
+ "ما أخذت ورقة من الأرض": {
+  "en": "You didn't take a card from the discard pile",
+  "fr": "Vous n'avez pas pris de carte de la défausse"
+ },
+ "ما بقى ورق": {
+  "en": "No cards left",
+  "fr": "Plus de cartes"
+ },
+ "ما تقدر تاخذ الجوكر من الأرض": {
+  "en": "You can't take the Joker from the discard pile",
+  "fr": "Vous ne pouvez pas prendre le Joker de la défausse"
+ },
+ "ما تقدر تبلّغ على هذا": {
+  "en": "You can't report this player",
+  "fr": "Vous ne pouvez pas signaler ce joueur"
+ },
+ "ما تقدر تخلي الجوكر آخر ورقة في يدك، خلّ معك ورقة غيره": {
+  "en": "The Joker can't be the last card in your hand, keep another card",
+  "fr": "Le Joker ne peut pas être votre dernière carte, gardez-en une autre"
+ },
+ "ما تقدر تخلّص والجوكر آخر ورقة في يدك": {
+  "en": "You can't go out with the Joker as your last card",
+  "fr": "Vous ne pouvez pas finir avec le Joker comme dernière carte"
+ },
+ "ما تقدر ترمي الجوكر": {
+  "en": "You can't discard the Joker",
+  "fr": "Vous ne pouvez pas jeter le Joker"
+ },
+ "ما جاب فريق {0} طلبه: {1} من {2}، ينخصم عليه {3}، والخصم ياخذ {4}": {
+  "en": "Team {0} missed their bid: {1} of {2}, loses {3}, and the opponents score {4}",
+  "fr": "L'équipe {0} a chuté : {1} sur {2}, perd {3}, et l'adversaire marque {4}"
+ },
+ "ما عندك جوكر ترجعه": {
+  "en": "You have no Joker to put back",
+  "fr": "Vous n'avez pas de Joker à remettre"
+ },
+ "ما فيه تنزيلات": {
+  "en": "No melds",
+  "fr": "Aucune pose"
+ },
+ "ما فيه شي ترجعه": {
+  "en": "Nothing to undo",
+  "fr": "Rien à annuler"
+ },
+ "ما فيه ورق على الأرض": {
+  "en": "No cards on the table",
+  "fr": "Aucune carte sur la table"
+ },
+ "ما معك ورق": {
+  "en": "You have no cards",
+  "fr": "Vous n'avez pas de cartes"
+ },
+ "مجموعة": {
+  "en": "Set",
+  "fr": "Brelan"
+ },
+ "مدبلة خلاص": {
+  "en": "Already doubled",
+  "fr": "Déjà doublée"
+ },
+ "مرّر الدور": {
+  "en": "Pass",
+  "fr": "Passer"
+ },
+ "معه الشايب": {
+  "en": "has the King",
+  "fr": "a le Roi"
+ },
+ "مملكة {0} ({1} من 4)": {
+  "en": "{0}'s kingdom ({1} of 4)",
+  "fr": "Royaume de {0} ({1} sur 4)"
+ },
+ "مملكة {0} ({1} من 4){2}": {
+  "en": "{0}'s kingdom ({1} of 4){2}",
+  "fr": "Royaume de {0} ({1} sur 4){2}"
+ },
+ "مملكة {0}، {1}. الباقي: {2}": {
+  "en": "{0}'s kingdom, {1}. Left: {2}",
+  "fr": "Royaume de {0}, {1}. Restants : {2}"
+ },
+ "مملكة جديدة لـ{0}، يختار العقد": {
+  "en": "New kingdom for {0}, who chooses the contract",
+  "fr": "Nouveau royaume pour {0}, qui choisit le contrat"
+ },
+ "مملكتك: اختر العقد": {
+  "en": "Your kingdom: choose the contract",
+  "fr": "Votre royaume : choisissez le contrat"
+ },
+ "مو وقت الدبل": {
+  "en": "Not the time to double",
+  "fr": "Ce n'est pas le moment de doubler"
+ },
+ "نازل": {
+  "en": "Opened",
+  "fr": "Ouvert"
+ },
+ "نجا {0}": {
+  "en": "{0} is safe",
+  "fr": "{0} s'en sort"
+ },
+ "نزول بالأولاد: الأول +200، الثاني +150، الثالث +100، الرابع +50": {
+  "en": "Building from the Jacks: 1st +200, 2nd +150, 3rd +100, 4th +50",
+  "fr": "On part des Valets : 1er +200, 2e +150, 3e +100, 4e +50"
+ },
+ "نزّل الجوكر اللي أخذته أول": {
+  "en": "Meld the Joker you took first",
+  "fr": "Posez d'abord le Joker pris"
+ },
+ "نزّل المحدد": {
+  "en": "Meld selected",
+  "fr": "Poser la sélection"
+ },
+ "نزّلت {0}، ما تقدر تتراجع بعد ما توصل {1}": {
+  "en": "You melded {0}, you can't undo after reaching {1}",
+  "fr": "Vous avez posé {0}, impossible d'annuler après avoir atteint {1}"
+ },
+ "نزّلت ورقة الأرض خلاص": {
+  "en": "You already melded the discard card",
+  "fr": "Vous avez déjà posé la carte de la défausse"
+ },
+ "نقاط الجولة: {0}": {
+  "en": "Round points: {0}",
+  "fr": "Points de la manche : {0}"
+ },
+ "هالتنزيل فيه جوكر، جوكر واحد بس في كل تنزيل": {
+  "en": "This meld already has a Joker, only one Joker per meld",
+  "fr": "Cette pose a déjà un Joker, un seul Joker par pose"
+ },
+ "هذي الأوراق ما تكوّن مجموعة ولا سرا": {
+  "en": "These cards don't make a set or a run",
+  "fr": "Ces cartes ne forment ni brelan ni suite"
+ },
+ "يبدأ {0}، معه {1} {2}، ويلعب أي قطعة": {
+  "en": "{0} starts, has {1} {2}, and plays any tile",
+  "fr": "{0} commence, a {1} {2}, et joue n'importe quel domino"
+ },
+ "يقرر الدبل": {
+  "en": "Deciding on double",
+  "fr": "Décide du double"
+ },
+ "يلزم لاعبين على الأقل": {
+  "en": "At least two players needed",
+  "fr": "Il faut au moins deux joueurs"
+ },
+ "ينتظر قرار الدبل": {
+  "en": "Waiting for the double decision",
+  "fr": "En attente de la décision de double"
+ },
+ "⚠️ تعليق: {0}": {
+  "en": "⚠️ Suspended: {0}",
+  "fr": "⚠️ Suspendu : {0}"
+ },
+ "🚩 بلاغ {0}على {1} ({2}) — في الدعم": {
+  "en": "🚩 Report {0}on {1} ({2}) — sent to support",
+  "fr": "🚩 Signalement {0}contre {1} ({2}) — transmis au support"
+ },
+ "{0} ؛ الأكلة لـ{1}": {
+  "en": "{0} ; trick to {1}",
+  "fr": "{0} ; pli pour {1}"
+ },
+ "؛ الأكلة لـ{0}": {
+  "en": "; trick to {0}",
+  "fr": "; pli pour {0}"
+ },
+ "أوراق ٢: {0}": {
+  "en": "The 2s: {0}",
+  "fr": "Les 2 : {0}"
  }
 }

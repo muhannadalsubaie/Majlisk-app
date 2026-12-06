@@ -40,6 +40,9 @@ jobs:
       HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
+      # فحص الترجمة: أي نص عربي جديد ما له ترجمة إنجليزي وفرنسي يطلع تنبيه (ما يوقف البناء)
+      - name: Translation check
+        run: python3 tools/i18n_check.py | while IFS=$'\t' read -r s w; do [ -n "$s" ] && echo "::warning::untranslated $s ($w)"; done; true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

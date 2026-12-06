@@ -200,7 +200,7 @@ struct TableScreen: View {
         }
         // طلب انضمام لطاولتك الخاصة من صديق
         // قبول: يدخل على طول؛ تجاهل: يبقى طلبه معلّق 5 دقائق؛ رفض: ما يقدر يدخل أو يطلب نصف ساعة
-        .alert(conn.joinRequest.map { "\($0.name) طلب الانضمام" } ?? "",
+        .alert(conn.joinRequest.map { tr("\($0.name) طلب الانضمام") } ?? "",
                isPresented: Binding(get: { conn.joinRequest != nil }, set: { if !$0 { conn.joinRequest = nil } }),
                presenting: conn.joinRequest) { r in
             Button(tr("قبول")) { conn.send(["type": "joinAnswer", "uid": r.uid, "answer": "accept", "accept": true]) }
