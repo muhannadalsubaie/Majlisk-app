@@ -15,6 +15,7 @@ enum Announcer {
      */
     private static var queue: [String] = []
     private static var current: String?
+    private static var currentUrgent = false
     private static var retries = 0
     private static var busyUntil = Date.distantPast
     private static var observers: [NSObjectProtocol] = []
@@ -32,7 +33,7 @@ enum Announcer {
             // انقطع (VoiceOver قرأ شي ثاني فوقه، مثل انتقال المؤشر): نعيده (لين مرتين)
             if !ok && retries < 2 {
                 retries += 1
-                post(cur, queued: true)
+                post(cur, queued: true, urgent: currentUrgent)
                 return
             }
             current = nil
@@ -48,11 +49,19 @@ enum Announcer {
         })
     }
 
-    private static func post(_ text: String, queued: Bool) {
+    /// urgent: رد إيماءة أو زر، أو حركة اللاعب اللي بعدك بعد ما لعبت (تقطع قراءة المؤشر)
+    private static func post(_ text: String, queued: Bool, urgent: Bool = false) {
         current = text
+        currentUrgent = urgent
         busyUntil = Date().addingTimeInterval(readTime(text))
+        var attrs: [NSAttributedString.Key: Any] = [.accessibilitySpeechQueueAnnouncement: queued]
+        // iOS 17 وأحدث: أولوية آبل الرسمية فوق طابورنا. العاجل ما يقطعه شي (ولا انتقال المؤشر)،
+        // والعادي يمشي بالترتيب (والقديمة قبل 17 يكفيها طابورنا وإعادة المقطوع)
+        if #available(iOS 17.0, *) {
+            attrs[.accessibilitySpeechAnnouncementPriority] = urgent ? UIAccessibilityPriority.high : UIAccessibilityPriority.default
+        }
         // الإنجليزي والفرنسي: كل قطعة بلغتها (العربي يبقى بدون تعليم مثل قبل)
-        let s = spokenAttributed(text, [.accessibilitySpeechQueueAnnouncement: queued])
+        let s = spokenAttributed(text, attrs)
         UIAccessibility.post(notification: .announcement, argument: s)
         // احتياط: لو ما وصل بلاغ الانتهاء نكمل بعد الوقت التقريبي
         let mine = text
@@ -109,7 +118,7 @@ enum Announcer {
                 interruptUntil = .distantPast
                 queue = Array(parts.dropFirst())
                 retries = 1
-                post(parts[0], queued: false)
+                post(parts[0], queued: false, urgent: true)
             } else {
                 queue.append(contentsOf: parts)
                 pump()
@@ -126,7 +135,7 @@ enum Announcer {
             listen()
             queue.removeAll()
             retries = 2 // ما نعيده لو انقطع: الجديد أهم
-            post(text, queued: false)
+            post(text, queued: false, urgent: true)
         }
     }
 
