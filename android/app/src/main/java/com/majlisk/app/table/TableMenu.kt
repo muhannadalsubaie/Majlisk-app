@@ -38,6 +38,8 @@ import kotlinx.coroutines.launch
 private sealed interface Page {
     data object Main : Page
     data object Password : Page
+    /** اسم الطاولة (المالك يغيّره حتى والمباراة شغالة) */
+    data object Rename : Page
     data object Viewers : Page
     data object Players : Page
     data object Invite : Page
@@ -141,6 +143,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             // إعداد المؤقت (المالك المشترك والمباراة شغالة)
             if (onTimer != null) SecondaryButton("⏱ المؤقت", onTimer, fill = true)
             if (isOwner) SecondaryButton("دعوة صديق", { go(Page.Invite) }, fill = true)
+            if (isOwner) SecondaryButton(if (v.title.isNotEmpty()) "اسم الطاولة: ${v.title}" else "اسم الطاولة", { go(Page.Rename) }, fill = true)
             SecondaryButton("الأصدقاء", { go(Page.Friends) }, fill = true)
             SecondaryButton("مشاهدة إعلان (+2 🪙)", { Ads.watch() }, fill = true)
             SecondaryButton(
@@ -217,6 +220,18 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             )
             Note("اللي داخل الطاولة الحين يبقى، والجديد يدخل بكلمة المرور الجديدة.")
             PrimaryButton("حفظ", { conn.send("setPassword", "password" to pw); go(Page.Main) }, enabled = pw.length == 6)
+            SecondaryButton("رجوع", { go(Page.Main) }, fill = true)
+        }
+        Page.Rename -> MajliskDialog("اسم الطاولة", { go(Page.Main) }) {
+            var name by remember { mutableStateOf(v.title) }
+            androidx.compose.material3.OutlinedTextField(
+                value = name, onValueChange = { name = it.take(24) }, label = { Text("اسم الطاولة") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Palette.text, unfocusedTextColor = Palette.text, focusedBorderColor = Palette.gold, unfocusedBorderColor = Palette.green700, focusedLabelColor = Palette.goldSoft, unfocusedLabelColor = Palette.textDim),
+            )
+            Note("يظهر في قائمة الطاولات وفوق الطاولة. تسمية الطاولة للمشتركين في الباقة الاحترافية.")
+            PrimaryButton("حفظ", { conn.send("setTitle", "title" to name.trim()); go(Page.Main) }, enabled = name.trim().length >= 2 && name.trim() != v.title)
+            if (v.title.isNotEmpty()) SecondaryButton("شيل الاسم", { conn.send("setTitle", "title" to ""); go(Page.Main) }, fill = true)
             SecondaryButton("رجوع", { go(Page.Main) }, fill = true)
         }
         Page.Settings -> MajliskDialog("إعدادات", { go(Page.Main) }) {

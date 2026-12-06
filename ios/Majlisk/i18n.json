@@ -7650,5 +7650,29 @@
  "في عقد التركس تنكشف أوراق ٢ للكل طول العقد": {
   "en": "In the Trix contract, the 2s are shown to everyone for the whole contract",
   "fr": "Dans le contrat Trix, les 2 sont visibles par tous pendant tout le contrat"
+ },
+ "اسم الطاولة": {
+  "en": "Table name",
+  "fr": "Nom de la table"
+ },
+ "اسم الطاولة: {0}": {
+  "en": "Table name: {0}",
+  "fr": "Nom de la table : {0}"
+ },
+ "شال مالك الطاولة اسم الطاولة": {
+  "en": "The table owner removed the table name",
+  "fr": "Le propriétaire a retiré le nom de la table"
+ },
+ "شيل الاسم": {
+  "en": "Remove name",
+  "fr": "Retirer le nom"
+ },
+ "غيّر مالك الطاولة اسمها إلى «{0}»": {
+  "en": "The table owner renamed the table to «{0}»",
+  "fr": "Le propriétaire a renommé la table en «{0}»"
+ },
+ "يظهر في قائمة الطاولات وفوق الطاولة. تسمية الطاولة للمشتركين في الباقة الاحترافية.": {
+  "en": "Shown in the tables list and above the table. Naming a table is for Pro subscribers.",
+  "fr": "Affiché dans la liste des tables et au-dessus de la table. Nommer une table est réservé aux abonnés Pro."
  }
 }

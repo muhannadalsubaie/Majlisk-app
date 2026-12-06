@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum Page: Equatable {
-    case main, players, invite, friends, settings, stop, changeGame, password, viewers
+    case main, players, invite, friends, settings, stop, changeGame, password, viewers, rename
     case replace(Int), member(String), confirm(ban: Bool, uid: String), report(String), devBan(String)
 }
 
@@ -31,6 +31,7 @@ struct TableMenu: View {
     @ObservedObject private var hub = Hub.shared
     @State private var page: Page = .main
     @State private var newPass = ""
+    @State private var newTitle = ""
     @State private var sureDelete = false
     @State private var picked: Set<String> = []
     @State private var friendState: [String: String] = [:]
@@ -86,7 +87,7 @@ struct TableMenu: View {
     private func level(_ p: Page) -> Int {
         switch p {
         case .main: return 0
-        case .players, .invite, .friends, .settings, .stop, .changeGame, .password, .viewers: return 1
+        case .players, .invite, .friends, .settings, .stop, .changeGame, .password, .viewers, .rename: return 1
         case .member, .replace: return 2
         case .confirm, .report, .devBan: return 3
         }
@@ -138,6 +139,7 @@ struct TableMenu: View {
                 MButton("اللاعبون") { go(.players) }
                 if let onTimer { MButton("⏱ المؤقت") { onTimer() } }
                 if isOwner { MButton("دعوة صديق") { go(.invite) } }
+                if isOwner { MButton(view.tableName.isEmpty ? "اسم الطاولة" : "اسم الطاولة: \(view.tableName)") { newTitle = view.tableName; go(.rename) } }
                 MButton("الأصدقاء") { go(.friends) }
                 MButton("مشاهدة إعلان (+2 🪙)") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Ads.watch() } }
                 MButton(voice.joined ? "مغادرة المحادثة الصوتية" : "الانضمام للمحادثة الصوتية", enabled: !voice.busy) {
@@ -167,6 +169,17 @@ struct TableMenu: View {
                 Field(label: "كلمة المرور الجديدة (٦ أرقام)", text: $newPass, digits: 6)
                 Note("اللي داخل الطاولة الحين يبقى، والجديد يدخل بكلمة المرور الجديدة.")
                 MButton("حفظ", .primary, enabled: newPass.count == 6) { conn.send("setPassword", ["password": newPass]); newPass = ""; go(.main) }
+                MButton("رجوع") { go(.main) }
+            }
+        case .rename:
+            // اسم الطاولة: المالك يغيّره حتى والمباراة شغالة
+            Sheet(title: "اسم الطاولة") {
+                Field(label: "اسم الطاولة", text: $newTitle)
+                    .onChange(of: newTitle) { t in if t.count > 24 { newTitle = String(t.prefix(24)) } }
+                Note("يظهر في قائمة الطاولات وفوق الطاولة. تسمية الطاولة للمشتركين في الباقة الاحترافية.")
+                let clean = newTitle.trimmingCharacters(in: .whitespaces)
+                MButton("حفظ", .primary, enabled: clean.count >= 2 && clean != view.tableName) { conn.send("setTitle", ["title": clean]); go(.main) }
+                if !view.tableName.isEmpty { MButton("شيل الاسم") { conn.send("setTitle", ["title": ""]); go(.main) } }
                 MButton("رجوع") { go(.main) }
             }
         case .viewers:
