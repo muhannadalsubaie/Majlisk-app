@@ -265,39 +265,21 @@ struct CardsGameTile: View {
     }
 }
 
-/// مروحة ثلاث أوراق (أيقونة ألعاب الورق): نفسها في الواجهة العادية والذهبية، والحجم يتغير بـ scale
+/// مروحة ثلاث أوراق (أيقونة ألعاب الورق): نفس أوراق اللعب (البلوت) بالضبط، وتتبع شكل الورق المختار من المظهر، والحجم يتغير بـ scale
 struct CardFan: View {
     let cards: [(String, String)]
     var scale: CGFloat = 1
     var body: some View {
-        // كل ورقة مثل الورق الحقيقي: الرقم والنوع في الزاوية فوق (يبان حتى لو الورقة اللي فوقها غطت نصها)، والنوع كبير في الوسط
         ZStack {
             ForEach(Array(cards.enumerated()), id: \.offset) { i, c in
-                let red = c.1 == "H" || c.1 == "D"
-                let sym = ["S": "♠", "H": "♥", "D": "♦", "C": "♣"][c.1] ?? ""
-                let color = c.1 == "X" ? Color(red: 0.42, green: 0.25, blue: 0.71) : red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1)
-                ZStack {
-                    RoundedRectangle(cornerRadius: 7 * scale).fill(Color(red: 0.984, green: 0.984, blue: 0.965))
-                        .overlay(RoundedRectangle(cornerRadius: 7 * scale).stroke(Color(red: 0.84, green: 0.82, blue: 0.77), lineWidth: 0.8 * scale))
-                        .shadow(color: .black.opacity(0.35), radius: 3 * scale)
-                    if c.1 == "X" {
-                        Text(verbatim: c.0).font(.system(size: 30 * scale, weight: .bold)).foregroundColor(color)
-                    } else {
-                        VStack(spacing: 0) {
-                            Text(verbatim: c.0).font(.system(size: 17 * scale, weight: .bold))
-                            Text(verbatim: sym).font(.system(size: 13 * scale))
-                        }
-                        .foregroundColor(color)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(.leading, 5 * scale).padding(.top, 3 * scale)
-                        Text(verbatim: sym).font(.system(size: 26 * scale)).foregroundColor(color)
-                            .padding(.leading, 10 * scale).padding(.top, 12 * scale)
-                    }
-                }
-                .environment(\.layoutDirection, .leftToRight)
-                .frame(width: 52 * scale, height: 74 * scale)
-                .rotationEffect(.degrees(Double(i - 1) * 14), anchor: UnitPoint(x: 0.5, y: 1.2))
-                .offset(x: CGFloat(i - 1) * 24 * scale, y: i == 1 ? -5 * scale : 0)
+                CardFace(card: Card(suit: c.1, rank: c.0))
+                    .frame(width: 52 * scale, height: 76 * scale)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 6 * scale))
+                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).stroke(Look.edge, lineWidth: Look.pro && Look.shared.cardEdge > 0 ? 2 * scale : 0.5))
+                    .shadow(color: .black.opacity(0.35), radius: 3 * scale)
+                    .rotationEffect(.degrees(Double(i - 1) * 14), anchor: UnitPoint(x: 0.5, y: 1.2))
+                    .offset(x: CGFloat(i - 1) * 24 * scale, y: i == 1 ? -5 * scale : 0)
             }
         }
         .environment(\.layoutDirection, .leftToRight)
@@ -309,7 +291,7 @@ struct CardFan: View {
 let CARD_FANS: [String: [(String, String)]] = [
     "tarneeb": [("A", "S"), ("K", "H"), ("7", "D")],
     "trix": [("K", "H"), ("Q", "S"), ("J", "D")],
-    "konkan": [("5", "C"), ("6", "C"), ("★", "X")],
+    "konkan": [("5", "C"), ("6", "C"), ("JK", "")],
     "shayeb": [("Q", "D"), ("Q", "C"), ("K", "H")],
 ]
 

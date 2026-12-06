@@ -12,6 +12,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
@@ -303,35 +305,25 @@ fun CardsGameTile(name: String, cards: List<Pair<String, String>>, onClick: () -
     }
 }
 
-/** مروحة ثلاث أوراق (أيقونة ألعاب الورق): نفسها في الواجهة العادية والذهبية، والحجم يتغير بـ scale */
+/** مروحة ثلاث أوراق (أيقونة ألعاب الورق): نفس أوراق اللعب (البلوت) بالضبط، وتتبع شكل الورق المختار من المظهر، والحجم يتغير بـ scale */
 @Composable
 fun CardFan(cards: List<Pair<String, String>>, modifier: Modifier, scale: Float = 1f) {
-    // كل ورقة مثل الورق الحقيقي: الرقم والنوع في الزاوية فوق (يبان حتى لو الورقة اللي فوقها غطت نصها)، والنوع كبير في الوسط
     androidx.compose.foundation.layout.Box(modifier, contentAlignment = Alignment.Center) {
         cards.forEachIndexed { i, (r, su) ->
-            val red = su == "H" || su == "D"
-            val sym = when (su) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; "C" -> "♣"; else -> "" }
-            val color = if (su == "X") Color(0xFF6A3FB5) else if (red) Color(0xFFC62828) else Color(0xFF1A1A1A)
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp * scale)
+            val edge = com.majlisk.app.data.Look.edge
             androidx.compose.foundation.layout.Box(
                 Modifier.graphicsLayer {
                     rotationZ = (i - 1) * 14f
                     translationX = (i - 1) * 24.dp.toPx() * scale
                     translationY = if (i == 1) -5.dp.toPx() * scale else 0f
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1.2f)
-                }.size(52.dp * scale, 74.dp * scale)
-                    .shadow(3.dp * scale, androidx.compose.foundation.shape.RoundedCornerShape(7.dp * scale))
-                    .background(Color(0xFFFBFBF6), androidx.compose.foundation.shape.RoundedCornerShape(7.dp * scale))
-                    .border((0.8f * scale).dp, Color(0xFFD5D2C4), androidx.compose.foundation.shape.RoundedCornerShape(7.dp * scale)),
+                }.size(52.dp * scale, 76.dp * scale).shadow(3.dp * scale, shape),
             ) {
-                if (su == "X") {
-                    Text(r, color = color, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
-                } else {
-                    Column(Modifier.align(Alignment.TopStart).padding(start = (5 * scale).dp, top = (3 * scale).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(r, color = color, fontSize = (17 * scale).sp, fontWeight = FontWeight.Bold, lineHeight = (17 * scale).sp)
-                        Text(sym, color = color, fontSize = (13 * scale).sp, lineHeight = (13 * scale).sp)
-                    }
-                    Text(sym, color = color, fontSize = (26 * scale).sp, modifier = Modifier.align(Alignment.Center).padding(start = (10 * scale).dp, top = (12 * scale).dp))
-                }
+                val face = Modifier.fillMaxSize().clip(shape).background(Color.White, shape)
+                    .border(if (edge == Color(0xFFCFC9B8)) 0.5.dp else 2.dp * scale, edge, shape)
+                if (r == "JK") com.majlisk.app.table.JokerFace(face)
+                else com.majlisk.app.table.CardFace(com.majlisk.app.model.Card(su, r), face)
             }
         }
     }
@@ -341,7 +333,7 @@ fun CardFan(cards: List<Pair<String, String>>, modifier: Modifier, scale: Float 
 val CARD_FANS = mapOf(
     "tarneeb" to listOf("A" to "S", "K" to "H", "7" to "D"),
     "trix" to listOf("K" to "H", "Q" to "S", "J" to "D"),
-    "konkan" to listOf("5" to "C", "6" to "C", "★" to "X"),
+    "konkan" to listOf("5" to "C", "6" to "C", "JK" to ""),
     "shayeb" to listOf("Q" to "D", "Q" to "C", "K" to "H"),
 )
 
