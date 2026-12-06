@@ -7674,5 +7674,13 @@
  "يظهر في قائمة الطاولات وفوق الطاولة. تسمية الطاولة للمشتركين في الباقة الاحترافية.": {
   "en": "Shown in the tables list and above the table. Naming a table is for Pro subscribers.",
   "fr": "Affiché dans la liste des tables et au-dessus de la table. Nommer une table est réservé aux abonnés Pro."
+ },
+ "أكثر شي تنزّل {0} ورقة في تنزيلات جديدة، الباقي الصقه على التنزيلات النازلة": {
+  "en": "You can put down at most {0} cards in new melds; lay off the rest on melds on the table",
+  "fr": "Vous pouvez poser au plus {0} cartes en nouvelles combinaisons ; ajoutez le reste aux combinaisons sur la table"
+ },
+ "لازم تبقي ورقة ترميها في الأرض": {
+  "en": "You must keep one card to discard",
+  "fr": "Vous devez garder une carte à défausser"
  }
 }
