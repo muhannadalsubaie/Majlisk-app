@@ -21,11 +21,13 @@ struct ChatButton: View {
 /// آخر رسالة وصلت: تظهر ٥ ثوانٍ في الزاوية (VoiceOver يقرؤها من الإعلان، فلا نكررها هنا)
 struct ChatToast: View {
     @ObservedObject var conn: TableConnection
-    @State private var shown: ChatMessage?
+    @State private var shown: TableToast?
+    /// آخر إشعار ظهر (على مستوى التطبيق، حتى ما يتكرر لو انبنت الشاشة من جديد)
+    private static var lastSeq = 0
     var body: some View {
         Group {
             if let m = shown {
-                Text(trSpoken("\(m.name): \(m.text)"))
+                Text(m.text)
                     .font(.system(size: 13))
                     .lineLimit(3)
                     .foregroundColor(Palette.text)
@@ -38,11 +40,17 @@ struct ChatToast: View {
                     .accessibilityHidden(true)
             }
         }
-        .onChange(of: conn.toast) { m in
-            shown = m
-            guard let m else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { if shown == m { shown = nil } }
-        }
+        .onAppear { show(conn.toast) }
+        .onChange(of: conn.toast) { show($0) }
+    }
+
+    /// كل إشعار يظهر مرة وحدة ٥ ثوانٍ، ولو رجعت الشاشة (مثل بعد قفل الدردشة) ما يرجع القديم
+    private func show(_ t: TableToast?) {
+        guard let t else { shown = nil; return }
+        guard t.seq > Self.lastSeq else { return }
+        Self.lastSeq = t.seq
+        shown = t
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { if shown == t { shown = nil } }
     }
 }
 
@@ -93,14 +101,20 @@ struct ChatSheet: View {
             MButton("إرسال", .primary, enabled: !text.trimmingCharacters(in: .whitespaces).isEmpty) {
                 conn.sendChat(text); text = ""
             }
-            MButton("إغلاق", action: close)
+            MButton("إغلاق", action: close).id("chat-bottom")
             }
             .onAppear {
+                // تفتح على أسفل الصفحة على طول (نعيدها بعد ما تكمل حركة الفتح، لأن المقاس يتغير)
+                proxy.scrollTo("chat-bottom", anchor: .bottom)
+                for d in [0.15, 0.4] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + d) { proxy.scrollTo("chat-bottom", anchor: .bottom) }
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    proxy.scrollTo("chat-input", anchor: .bottom)
                     if UIAccessibility.isVoiceOverRunning { inputFocus = true }
                 }
             }
+            // رسالة جديدة وهي مفتوحة: تنزل لها
+            .onChange(of: conn.chat.count) { _ in withAnimation { proxy.scrollTo("chat-bottom", anchor: .bottom) } }
           }
         }
     }

@@ -166,6 +166,11 @@ private fun eventSound(events: List<String>) {
     }
 }
 
+/** حدث انضمام أو مغادرة (الطاولة أو المحادثة الصوتية) */
+private fun isPresence(e: String) =
+    e.startsWith("انضم ") || e.startsWith("غادر ") || (e.startsWith("خرج ") && e.contains("من الطاولة")) ||
+        e.endsWith("انضم للمحادثة الصوتية") || e.endsWith("غادر المحادثة الصوتية")
+
 /** سطور المزايدة والدبل اللي يغطيها التعليق الصوتي */
 private val BID_LINE = listOf(
     Regex(".* اشترى .*"), Regex(".* (بس|ولا)$"), Regex(".*أكد الحكم.*"), Regex(".* قال قبلك$"), Regex(".* دبّل$"),
@@ -193,14 +198,14 @@ class TableConnection(val tableId: String) {
     var myUid: String = ""
     /** نافذة الدردشة مفتوحة الآن (فلا نزيد عدد غير المقروء) */
     var chatOpen = false
-        set(v) { field = v; if (v) _unread.value = 0 }
+        set(v) { field = v; if (v) { _unread.value = 0; _toast.value = null } }
     private val _chat = MutableStateFlow<List<ChatMessage>>(emptyList())
     val chat: StateFlow<List<ChatMessage>> = _chat
     private val _unread = MutableStateFlow(0)
     val unread: StateFlow<Int> = _unread
     /** آخر رسالة وصلت (تظهر لحظات في زاوية الشاشة) */
-    private val _toast = MutableStateFlow<ChatMessage?>(null)
-    val toast: StateFlow<ChatMessage?> = _toast
+    private val _toast = MutableStateFlow<TableToast?>(null)
+    val toast: StateFlow<TableToast?> = _toast
 
     fun sendChat(text: String) {
         val t = text.trim()
@@ -376,6 +381,8 @@ class TableConnection(val tableId: String) {
                 val voices = msg.optJSONArray("voices")?.let { v -> (0 until v.length()).map { v.optString(it) } }.orEmpty()
                 if (voices.isNotEmpty()) Sounds.voices(voices)
                 eventSound(events)
+                // الانضمام والمغادرة (للطاولة وللمحادثة الصوتية): إشعار لحظي للمبصرين بس، لا ينكتب في الدردشة
+                events.lastOrNull { isPresence(it) }?.let { if (!chatOpen) _toast.value = TableToast.of(com.majlisk.app.i18n.tr(it)) }
                 // المزايدة والدبل: التعليق الصوتي يبيّن وش اشترى أو قال، فقارئ الشاشة ما يقرأ نصها
                 // (يقول بس «دور فلان» مع تغيّر الدور)، ويبقى ما سواها مثل «ورقة الأرض لفلان»
                 val spoken = if (voices.isEmpty()) events else events.filterNot { e -> BID_LINE.any { it.matches(e) } }
@@ -399,7 +406,7 @@ class TableConnection(val tableId: String) {
                 Sounds.chat()
                 if (!m.mine) {
                     if (!chatOpen) _unread.value += 1
-                    _toast.value = m
+                    _toast.value = TableToast.of("${m.name}: ${m.text}")
                     if (mode == ChatMode.READ) Announcer.announce("${m.name}: ${m.text}")
                 }
             }

@@ -170,7 +170,7 @@ struct TableScreen: View {
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
         .overlay(alignment: .bottomLeading) {
-            if chatSettings.mode != .off && !chatOpen { ChatToast(conn: conn) }
+            if !chatOpen { ChatToast(conn: conn) }
         }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }

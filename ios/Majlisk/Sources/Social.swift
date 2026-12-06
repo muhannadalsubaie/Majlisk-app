@@ -420,6 +420,20 @@ final class TablesListener: NSObject, ListenerRegistration {
 /// رسالة في دردشة الطاولة الكتابية
 struct ChatMessage: Identifiable, Equatable { let id = UUID(); let uid: String; let name: String; let text: String; let mine: Bool }
 
+/// إشعار لحظي في زاوية الطاولة (رسالة دردشة، أو انضمام ومغادرة): لكل واحد رقم حتى يظهر مرة وحدة بس
+struct TableToast: Equatable {
+    let seq: Int; let text: String
+    private static var n = 0
+    /// يُنادى من الخيط الرئيسي
+    static func of(_ text: String) -> TableToast { n += 1; return TableToast(seq: n, text: text) }
+}
+
+/// حدث انضمام أو مغادرة (الطاولة أو المحادثة الصوتية)
+func isPresenceEvent(_ e: String) -> Bool {
+    e.hasPrefix("انضم ") || e.hasPrefix("غادر ") || (e.hasPrefix("خرج ") && e.contains("من الطاولة"))
+        || e.hasSuffix("انضم للمحادثة الصوتية") || e.hasSuffix("غادر المحادثة الصوتية")
+}
+
 /// اختيار كل لاعب للدردشة الكتابية (له وحده، ويُحفظ لكل الطاولات):
 /// read توصله ويقرأها VoiceOver، silent توصله بلا قراءة، off ما توصله ولا يرسل.
 enum ChatMode: String, CaseIterable {
@@ -461,11 +475,11 @@ final class TableConnection: ObservableObject {
     /// مقعدك (لتمييز رسائلك وعدم قراءتها عليك)
     var myUid = ""
     /// نافذة الدردشة مفتوحة الآن (فلا نزيد عدد غير المقروء)
-    var chatOpen = false { didSet { if chatOpen { unread = 0 } } }
+    var chatOpen = false { didSet { if chatOpen { unread = 0; toast = nil } } }
     @Published private(set) var chat: [ChatMessage] = []
     @Published private(set) var unread = 0
     /// آخر رسالة وصلت (تظهر لحظات في زاوية الشاشة)
-    @Published private(set) var toast: ChatMessage?
+    @Published private(set) var toast: TableToast?
     private var chatModeSub: Any?
 
     func sendChat(_ text: String) {
@@ -654,6 +668,10 @@ final class TableConnection: ObservableObject {
             else if events.contains(where: { $0.hasPrefix("غادر ") || $0.hasPrefix("انقطع اتصال") || ($0.hasPrefix("خرج ") && $0.contains("من الطاولة")) }) { Sounds.shared.tableLeave() }
             else if events.contains(where: { $0.hasSuffix("انضم للمحادثة الصوتية") }) { Sounds.shared.voiceJoin() }
             else if events.contains(where: { $0.hasSuffix("غادر المحادثة الصوتية") }) { Sounds.shared.voiceLeave() }
+            // الانضمام والمغادرة (للطاولة وللمحادثة الصوتية): إشعار لحظي للمبصرين بس، لا ينكتب في الدردشة
+            if let p = events.last(where: isPresenceEvent) {
+                DispatchQueue.main.async { if !self.chatOpen { self.toast = .of(tr(p)) } }
+            }
             // المزايدة والدبل: التعليق الصوتي يبيّن وش اشترى أو قال، فقارئ الشاشة ما يقرأ نصها
             // (يقول بس «دور فلان» مع تغيّر الدور)، ويبقى ما سواها مثل «ورقة الأرض لفلان»
             let spoken = voices.isEmpty ? events : events.filter { !isBidLine($0) }
@@ -678,7 +696,7 @@ final class TableConnection: ObservableObject {
                 Sounds.shared.chat()
                 if !m.mine {
                     if !self.chatOpen { self.unread += 1 }
-                    self.toast = m
+                    self.toast = .of(tr("\(m.name): \(m.text)"))
                 }
             }
             if !m.mine && mode == .read { Announcer.announce("\(m.name): \(m.text)") }

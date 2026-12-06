@@ -275,7 +275,7 @@ fun ItemRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> U
 
 /** نافذة منبثقة بعنوان: قارئ الشاشة يبقى داخلها حتى تُغلق */
 @Composable
-fun MajliskDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun MajliskDialog(title: String, onDismiss: () -> Unit, scroll: androidx.compose.foundation.ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
     // وهي مفتوحة: إيماءات اللعبة (الدور عند مين، المشاريع...) واقفة
     androidx.compose.runtime.DisposableEffect(Unit) {
         com.majlisk.app.table.TableGestures.openDialogs++
@@ -286,7 +286,7 @@ fun MajliskDialog(title: String, onDismiss: () -> Unit, content: @Composable Col
             Modifier.padding(16.dp).widthIn(max = 420.dp).fillMaxWidth()
                 .background(Palette.green800, RoundedCornerShape(14.dp))
                 .border(1.dp, Palette.gold, RoundedCornerShape(14.dp))
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll ?: rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

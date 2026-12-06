@@ -60,19 +60,26 @@ fun ChatButton(conn: TableConnection, onOpen: () -> Unit) {
     )
 }
 
-/** آخر رسالة وصلت: تظهر ٥ ثوانٍ في الزاوية (قارئ الشاشة يقرؤها من الإعلان، فلا نكررها هنا) */
+/** آخر إشعار ظهر (على مستوى التطبيق، حتى ما يتكرر لو انبنت الشاشة من جديد) */
+private var lastToastSeq = 0L
+
+/** آخر رسالة أو انضمام/مغادرة: تظهر ٥ ثوانٍ في الزاوية (قارئ الشاشة يقرؤها من الإعلان، فلا نكررها هنا) */
 @Composable
 fun ChatToast(conn: TableConnection, modifier: Modifier) {
     val toast by conn.toast.collectAsState()
-    var shown by remember { mutableStateOf<ChatMessage?>(null) }
+    var shown by remember { mutableStateOf<com.majlisk.app.data.TableToast?>(null) }
     LaunchedEffect(toast) {
-        shown = toast
-        if (toast != null) { delay(5000); shown = null }
+        val t = toast
+        // كل إشعار يظهر مرة وحدة: لو رجعت الشاشة (مثل بعد قفل الدردشة) ما يرجع القديم
+        if (t == null) { shown = null; return@LaunchedEffect }
+        if (t.seq <= lastToastSeq) return@LaunchedEffect
+        lastToastSeq = t.seq
+        shown = t; delay(5000); shown = null
     }
     val m = shown ?: return
     Box(modifier.navigationBarsPadding().padding(12.dp)) {
         Text(
-            "${m.name}: ${m.text}",
+            m.text,
             color = Palette.text, fontSize = 13.sp, maxLines = 3,
             modifier = Modifier.widthIn(max = 170.dp)
                 .background(androidx.compose.ui.graphics.Color(0xCC000000), RoundedCornerShape(12.dp))
@@ -103,7 +110,10 @@ fun ChatDialog(conn: TableConnection, onClose: () -> Unit) {
             keyboard?.hide()
         }
     }
-    MajliskDialog("الدردشة", onClose) {
+    // تفتح على آخر الرسائل على طول، وكل ما وصلت رسالة جديدة تنزل لها
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    LaunchedEffect(scroll.maxValue, messages.size) { scroll.scrollTo(scroll.maxValue) }
+    MajliskDialog("الدردشة", onClose, scroll) {
         if (messages.isEmpty()) Note("ما فيه رسائل بعد.")
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             messages.forEach { m ->
