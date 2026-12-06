@@ -87,7 +87,10 @@ fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modif
 }
 
 /** كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعبى ٥ ثواني ويتفضى */
-private object SeatReveal { val shown = androidx.compose.runtime.mutableStateMapOf<Int, List<com.majlisk.app.model.CardFace>>() }
+private object SeatReveal {
+    val shown = androidx.compose.runtime.mutableStateMapOf<Int, List<com.majlisk.app.model.CardFace>>()
+    val text = androidx.compose.runtime.mutableStateMapOf<Int, String>()
+}
 
 /** لاعب حول الطاولة: صورته (ومؤقت الدور حولها)، واسمه، وكم ورقة معه، وملاحظته */
 @Composable
@@ -100,7 +103,8 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
             // الضغط على اسم اللاعب: خياراته (صداقة، إبلاغ…)
             .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
             .semantics(mergeDescendants = true) {
-            contentDescription = tr("${if (me) "أنت" else s.name}، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (s.turn) "، عليه الدور" else ""}")
+            val twos = SeatReveal.text[s.seat].orEmpty()
+            contentDescription = tr("${if (me) "أنت" else s.name}، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (twos.isNotEmpty()) "، معه $twos" else ""}${if (s.turn) "، عليه الدور" else ""}")
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -108,7 +112,7 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat) {
         Text(if (me) "أنت" else s.name, color = Palette.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text("🂠 ${s.count}", color = Palette.textDim, fontSize = 11.sp)
         Text(s.note.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 11.sp, maxLines = 1)
-        // التريكس فرق: أوراق رقم ٢ اللي معه مكشوفة جنب بعض لمدة ٥ ثواني (قارئ الشاشة يسمعها من الإعلان)
+        // التريكس فرق: أوراق رقم ٢ اللي معه مكشوفة جنب بعض طول التركس (قارئ الشاشة يقراها مع اسمه)
         SeatReveal.shown[s.seat]?.takeIf { it.isNotEmpty() }?.let { cards ->
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.clearAndSetSemantics { }) {
                 // على قد عرض اسم اللاعب: ورقتين بحجم واضح، وأكثر تصغر شوي
@@ -277,10 +281,10 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         LaunchedEffect(doneKey) { doneHidden = false; if (doneKey.isNotEmpty()) { delay(850); doneHidden = true } }
         val centerShown = if (c.centerDone && doneHidden) emptyList() else c.center
         val board = c.board
-        // كشف رقم ٢ (التريكس فرق): يطلع جنب الأسماء ٥ ثواني أول ما يجي
+        // كشف رقم ٢ (التريكس فرق): يبقى جنب الأسماء طول التركس
         LaunchedEffect(c.revealKey) {
-            SeatReveal.shown.clear()
-            if (c.revealKey.isNotEmpty() && c.reveal.isNotEmpty()) { SeatReveal.shown.putAll(c.reveal); delay(5000); SeatReveal.shown.clear() }
+            SeatReveal.shown.clear(); SeatReveal.text.clear()
+            if (c.revealKey.isNotEmpty()) { SeatReveal.shown.putAll(c.reveal); SeatReveal.text.putAll(c.revealText) }
         }
         val trixRows = board?.rows.orEmpty()
         // فيه مجموعات تحت الطاولة (تنزيلات الكنكان): الطاولة أصغر عشان تبان كلها

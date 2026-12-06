@@ -59,9 +59,11 @@ data class CardsView(
     val readRight: String,
     val fx: CardsFx?,
     val board: CardsBoardInfo?,
-    /** كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعرض ٥ ثواني أول ما يتغير المفتاح */
+    /** كشف جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعرض طول ما هو موجود */
     val revealKey: String = "",
     val reveal: Map<Int, List<CardFace>> = emptyMap(),
+    /** نص الكشف لكل لاعب (لقارئ الشاشة) */
+    val revealText: Map<Int, String> = emptyMap(),
 ) {
     companion object {
         private fun face(o: JSONObject?) = CardFace(o?.optInt("id") ?: 0, o?.optString("r").orEmpty(), o?.optString("s").orEmpty())
@@ -100,6 +102,7 @@ data class CardsView(
                 },
                 revealKey = u.optJSONObject("reveal")?.optString("key").orEmpty(),
                 reveal = u.optJSONObject("reveal")?.optJSONArray("items").objs().associate { it.optInt("seat") to it.optJSONArray("cards").objs().map { c -> face(c) } },
+                revealText = u.optJSONObject("reveal")?.optJSONArray("items").objs().associate { it.optInt("seat") to it.optString("text") },
                 hand = u.optJSONArray("hand").objs().map { CardsHandCard(face(it), it.optString("label"), it.optBoolean("legal")) },
                 select = u.optBoolean("select"),
                 buttons = u.optJSONArray("buttons").objs().map { CardsButton(it.optString("id"), it.optString("label"), it.optBoolean("primary"), it.optBoolean("needsSelection")) },
