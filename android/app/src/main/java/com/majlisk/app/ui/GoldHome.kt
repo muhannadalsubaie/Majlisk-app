@@ -167,12 +167,12 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             }
             // ألعاب الورق الجديدة
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("طرنيب", "♠️", false, Modifier.weight(1f), CARD_FANS.getValue("tarneeb")) { play("tarneeb") }
-                GameCard("تريكس", "♥️", false, Modifier.weight(1f), CARD_FANS.getValue("trix")) { play("trix") }
+                GameCard("طرنيب", "♠️", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.tarneeb_table) { play("tarneeb") }
+                GameCard("تريكس", "♥️", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.trix_table) { play("trix") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("كنكان", "♦️", false, Modifier.weight(1f), CARD_FANS.getValue("konkan")) { play("konkan") }
-                GameCard("شايب", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
+                GameCard("كنكان", "♦️", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.konkan_table) { play("konkan") }
+                GameCard("شايب", "👴", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.shayeb_table) { play("shayeb") }
             }
         }
     }

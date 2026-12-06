@@ -121,10 +121,10 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             GameTile("جاكارو", com.majlisk.app.R.drawable.jackaroo_table) { picked = "jackaroo"; variant = "classic" }
             GameTile("لودو", com.majlisk.app.R.drawable.ludo_table) { picked = "ludo"; variant = "classic" }
             // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-            CardsGameTile("طرنيب", CARD_FANS.getValue("tarneeb")) { picked = "tarneeb"; variant = "classic" }
-            CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
-            CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
-            CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
+            GameTile("طرنيب", com.majlisk.app.R.drawable.tarneeb_table) { picked = "tarneeb"; variant = "classic" }
+            GameTile("تريكس", com.majlisk.app.R.drawable.trix_table) { picked = "trix"; variant = "classic" }
+            GameTile("كنكان", com.majlisk.app.R.drawable.konkan_table) { picked = "konkan"; variant = "classic" }
+            GameTile("شايب", com.majlisk.app.R.drawable.shayeb_table) { picked = "shayeb"; variant = "classic" }
         }
         return
     }

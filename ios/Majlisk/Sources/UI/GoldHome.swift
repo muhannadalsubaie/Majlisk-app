@@ -136,12 +136,12 @@ struct GoldMenuScreen: View {
                     }
                     // ألعاب الورق الجديدة
                     HStack(spacing: 14) {
-                        GameCard(name: "طرنيب", icon: "♠️", featured: false, fan: CARD_FANS["tarneeb"]) { play("tarneeb") }
-                        GameCard(name: "تريكس", icon: "♥️", featured: false, fan: CARD_FANS["trix"]) { play("trix") }
+                        GameCard(name: "طرنيب", icon: "♠️", featured: false, image: "tarneeb_table") { play("tarneeb") }
+                        GameCard(name: "تريكس", icon: "♥️", featured: false, image: "trix_table") { play("trix") }
                     }
                     HStack(spacing: 14) {
-                        GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
-                        GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
+                        GameCard(name: "كنكان", icon: "♦️", featured: false, image: "konkan_table") { play("konkan") }
+                        GameCard(name: "شايب", icon: "👴", featured: false, image: "shayeb_table") { play("shayeb") }
                     }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)

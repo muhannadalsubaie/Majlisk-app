@@ -120,10 +120,10 @@ struct CreateTableScreen: View {
                 GameTile(name: "جاكارو", image: "jackaroo_table") { picked = "jackaroo"; variant = "classic" }
                 GameTile(name: "لودو", image: "ludo_table") { picked = "ludo"; variant = "classic" }
                 // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-                CardsGameTile(name: "طرنيب", cards: CARD_FANS["tarneeb"]!) { picked = "tarneeb"; variant = "classic" }
-                CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
-                CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
-                CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
+                GameTile(name: "طرنيب", image: "tarneeb_table") { picked = "tarneeb"; variant = "classic" }
+                GameTile(name: "تريكس", image: "trix_table") { picked = "trix"; variant = "classic" }
+                GameTile(name: "كنكان", image: "konkan_table") { picked = "konkan"; variant = "classic" }
+                GameTile(name: "شايب", image: "shayeb_table") { picked = "shayeb"; variant = "classic" }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية
