@@ -480,9 +480,10 @@ struct CardsBoard: View {
             guard !key.isEmpty else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) { if doneKey == key { doneHidden = true } }
         }
-        .onAppear { Gestures.shared.set("cards") { read($0) }; SeatReveal.shared.show(c.revealKey, c.reveal, c.revealText) }
-        // كشف رقم ٢ (التريكس فرق): يطلع جنب الأسماء ٥ ثواني أول ما يجي
-        .onChange(of: c.revealKey) { _ in SeatReveal.shared.show(c.revealKey, c.reveal, c.revealText) }
+        .onAppear { Gestures.shared.set("cards") { read($0) } }
+        // كشف رقم ٢ (التريكس فرق): يطلع جنب الأسماء أول ما يجي المفتاح الجديد.
+        // task(id:) تاخذ الحالة الجديدة نفسها (onChange كانت تقرأ الحالة القديمة فيتأخر الكشف لين التحديث اللي بعده)
+        .task(id: c.revealKey) { let key = c.revealKey, items = c.reveal, text = c.revealText; await MainActor.run { SeatReveal.shared.show(key, items, text) } }
         .onDisappear { Gestures.shared.clear("cards") }
     }
 }
