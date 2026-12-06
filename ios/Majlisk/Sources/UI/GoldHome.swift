@@ -41,7 +41,7 @@ private struct GameCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading) {
-                if let fan { CardFan(cards: fan, scale: 0.5).frame(width: 72, height: 46) }
+                if let fan { CardFan(cards: fan, scale: 0.42).frame(width: 64, height: 46) }
                 else if let image, let path = Bundle.main.path(forResource: image, ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
                     Image(uiImage: img).resizable().scaledToFit().frame(height: 46).accessibilityHidden(true)
                 }
@@ -136,12 +136,12 @@ struct GoldMenuScreen: View {
                     }
                     // ألعاب الورق الجديدة
                     HStack(spacing: 14) {
-                        GameCard(name: "طرنيب", icon: "♠️", featured: false, image: "tarneeb_table") { play("tarneeb") }
-                        GameCard(name: "تريكس", icon: "♥️", featured: false, image: "trix_table") { play("trix") }
+                        GameCard(name: "طرنيب", icon: "♠️", featured: false, fan: CARD_FANS["tarneeb"]) { play("tarneeb") }
+                        GameCard(name: "تريكس", icon: "♥️", featured: false, fan: CARD_FANS["trix"]) { play("trix") }
                     }
                     HStack(spacing: 14) {
-                        GameCard(name: "كنكان", icon: "♦️", featured: false, image: "konkan_table") { play("konkan") }
-                        GameCard(name: "شايب", icon: "👴", featured: false, image: "shayeb_table") { play("shayeb") }
+                        GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
+                        GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)

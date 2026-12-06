@@ -2,6 +2,7 @@ package com.majlisk.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -121,10 +122,10 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             GameTile("جاكارو", com.majlisk.app.R.drawable.jackaroo_table) { picked = "jackaroo"; variant = "classic" }
             GameTile("لودو", com.majlisk.app.R.drawable.ludo_table) { picked = "ludo"; variant = "classic" }
             // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-            GameTile("طرنيب", com.majlisk.app.R.drawable.tarneeb_table) { picked = "tarneeb"; variant = "classic" }
-            GameTile("تريكس", com.majlisk.app.R.drawable.trix_table) { picked = "trix"; variant = "classic" }
-            GameTile("كنكان", com.majlisk.app.R.drawable.konkan_table) { picked = "konkan"; variant = "classic" }
-            GameTile("شايب", com.majlisk.app.R.drawable.shayeb_table) { picked = "shayeb"; variant = "classic" }
+            CardsGameTile("طرنيب", CARD_FANS.getValue("tarneeb")) { picked = "tarneeb"; variant = "classic" }
+            CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
+            CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
+            CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
         }
         return
     }
@@ -298,29 +299,39 @@ fun CardsGameTile(name: String, cards: List<Pair<String, String>>, onClick: () -
     ) {
         Text(name, color = Palette.green900, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics {})
         // مروحة ثلاث أوراق مكان صورة الطاولة
-        CardFan(cards, Modifier.size(130.dp, 120.dp).clearAndSetSemantics {})
+        CardFan(cards, Modifier.size(130.dp, 110.dp).clearAndSetSemantics {}, scale = 0.9f)
     }
 }
 
 /** مروحة ثلاث أوراق (أيقونة ألعاب الورق): نفسها في الواجهة العادية والذهبية، والحجم يتغير بـ scale */
 @Composable
 fun CardFan(cards: List<Pair<String, String>>, modifier: Modifier, scale: Float = 1f) {
+    // كل ورقة مثل الورق الحقيقي: الرقم والنوع في الزاوية فوق (يبان حتى لو الورقة اللي فوقها غطت نصها)، والنوع كبير في الوسط
     androidx.compose.foundation.layout.Box(modifier, contentAlignment = Alignment.Center) {
         cards.forEachIndexed { i, (r, su) ->
             val red = su == "H" || su == "D"
             val sym = when (su) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; "C" -> "♣"; else -> "" }
+            val color = if (su == "X") Color(0xFF6A3FB5) else if (red) Color(0xFFC62828) else Color(0xFF1A1A1A)
             androidx.compose.foundation.layout.Box(
                 Modifier.graphicsLayer {
-                    rotationZ = (i - 1) * 16f
-                    translationX = (i - 1) * 22.dp.toPx() * scale
-                    translationY = if (i == 1) -6.dp.toPx() * scale else 0f
+                    rotationZ = (i - 1) * 14f
+                    translationX = (i - 1) * 24.dp.toPx() * scale
+                    translationY = if (i == 1) -5.dp.toPx() * scale else 0f
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1.2f)
-                }.size(56.dp * scale, 82.dp * scale)
-                    .shadow(4.dp * scale, androidx.compose.foundation.shape.RoundedCornerShape(8.dp * scale))
-                    .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(8.dp * scale)),
-                contentAlignment = Alignment.Center,
+                }.size(52.dp * scale, 74.dp * scale)
+                    .shadow(3.dp * scale, androidx.compose.foundation.shape.RoundedCornerShape(7.dp * scale))
+                    .background(Color(0xFFFBFBF6), androidx.compose.foundation.shape.RoundedCornerShape(7.dp * scale))
+                    .border((0.8f * scale).dp, Color(0xFFD5D2C4), androidx.compose.foundation.shape.RoundedCornerShape(7.dp * scale)),
             ) {
-                Text("$r$sym", color = if (su == "X") Color(0xFF6A3FB5) else if (red) Color(0xFFC62828) else Color(0xFF1A1A1A), fontSize = (20 * scale).sp, fontWeight = FontWeight.Bold)
+                if (su == "X") {
+                    Text(r, color = color, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+                } else {
+                    Column(Modifier.align(Alignment.TopStart).padding(start = (5 * scale).dp, top = (3 * scale).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(r, color = color, fontSize = (17 * scale).sp, fontWeight = FontWeight.Bold, lineHeight = (17 * scale).sp)
+                        Text(sym, color = color, fontSize = (13 * scale).sp, lineHeight = (13 * scale).sp)
+                    }
+                    Text(sym, color = color, fontSize = (26 * scale).sp, modifier = Modifier.align(Alignment.Center).padding(start = (10 * scale).dp, top = (12 * scale).dp))
+                }
             }
         }
     }

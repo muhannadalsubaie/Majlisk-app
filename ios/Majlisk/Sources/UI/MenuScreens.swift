@@ -120,10 +120,10 @@ struct CreateTableScreen: View {
                 GameTile(name: "جاكارو", image: "jackaroo_table") { picked = "jackaroo"; variant = "classic" }
                 GameTile(name: "لودو", image: "ludo_table") { picked = "ludo"; variant = "classic" }
                 // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-                GameTile(name: "طرنيب", image: "tarneeb_table") { picked = "tarneeb"; variant = "classic" }
-                GameTile(name: "تريكس", image: "trix_table") { picked = "trix"; variant = "classic" }
-                GameTile(name: "كنكان", image: "konkan_table") { picked = "konkan"; variant = "classic" }
-                GameTile(name: "شايب", image: "shayeb_table") { picked = "shayeb"; variant = "classic" }
+                CardsGameTile(name: "طرنيب", cards: CARD_FANS["tarneeb"]!) { picked = "tarneeb"; variant = "classic" }
+                CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
+                CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
+                CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية
@@ -252,8 +252,8 @@ struct CardsGameTile: View {
         Button(action: action) {
             HStack {
                 Text(trSpoken(name)).font(.system(size: 30, weight: .bold)).frame(maxWidth: .infinity, alignment: .leading)
-                CardFan(cards: cards)
-                .frame(width: 130, height: 120)
+                CardFan(cards: cards, scale: 0.9)
+                .frame(width: 130, height: 110)
             }
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 150)
@@ -270,19 +270,37 @@ struct CardFan: View {
     let cards: [(String, String)]
     var scale: CGFloat = 1
     var body: some View {
+        // كل ورقة مثل الورق الحقيقي: الرقم والنوع في الزاوية فوق (يبان حتى لو الورقة اللي فوقها غطت نصها)، والنوع كبير في الوسط
         ZStack {
             ForEach(Array(cards.enumerated()), id: \.offset) { i, c in
                 let red = c.1 == "H" || c.1 == "D"
                 let sym = ["S": "♠", "H": "♥", "D": "♦", "C": "♣"][c.1] ?? ""
-                Text(verbatim: "\(c.0)\(sym)")
-                    .font(.system(size: 20 * scale, weight: .bold))
-                    .foregroundColor(c.1 == "X" ? Color(red: 0.42, green: 0.25, blue: 0.71) : red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
-                    .frame(width: 56 * scale, height: 82 * scale)
-                    .background(RoundedRectangle(cornerRadius: 8 * scale).fill(Color.white).shadow(radius: 3 * scale))
-                    .rotationEffect(.degrees(Double(i - 1) * 16), anchor: UnitPoint(x: 0.5, y: 1.2))
-                    .offset(x: CGFloat(i - 1) * 22 * scale, y: i == 1 ? -6 * scale : 0)
+                let color = c.1 == "X" ? Color(red: 0.42, green: 0.25, blue: 0.71) : red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 7 * scale).fill(Color(red: 0.984, green: 0.984, blue: 0.965))
+                        .overlay(RoundedRectangle(cornerRadius: 7 * scale).stroke(Color(red: 0.84, green: 0.82, blue: 0.77), lineWidth: 0.8 * scale))
+                        .shadow(color: .black.opacity(0.35), radius: 3 * scale)
+                    if c.1 == "X" {
+                        Text(verbatim: c.0).font(.system(size: 30 * scale, weight: .bold)).foregroundColor(color)
+                    } else {
+                        VStack(spacing: 0) {
+                            Text(verbatim: c.0).font(.system(size: 17 * scale, weight: .bold))
+                            Text(verbatim: sym).font(.system(size: 13 * scale))
+                        }
+                        .foregroundColor(color)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(.leading, 5 * scale).padding(.top, 3 * scale)
+                        Text(verbatim: sym).font(.system(size: 26 * scale)).foregroundColor(color)
+                            .padding(.leading, 10 * scale).padding(.top, 12 * scale)
+                    }
+                }
+                .environment(\.layoutDirection, .leftToRight)
+                .frame(width: 52 * scale, height: 74 * scale)
+                .rotationEffect(.degrees(Double(i - 1) * 14), anchor: UnitPoint(x: 0.5, y: 1.2))
+                .offset(x: CGFloat(i - 1) * 24 * scale, y: i == 1 ? -5 * scale : 0)
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
     }
 }
