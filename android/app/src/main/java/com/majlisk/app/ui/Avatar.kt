@@ -142,20 +142,11 @@ fun ProfileScreen(profile: com.majlisk.app.data.Profile?, onBack: () -> Unit) {
     }
 }
 
-/** «حسابي»: خصوصية اللاعب، وتسجيل الخروج، وحذف الحساب */
+/** «حسابي»: تسجيل الخروج، وحذف الحساب */
 @Composable
 private fun AccountSection() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var privacy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { privacy = Api.post("/profile/privacy").optBoolean("on") } }
-    // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط (الخاصة تبقى بدعوة أو طلب انضمام). محفوظة على حسابك
-    SectionTitle("الخصوصية")
-    SwitchRow("خصوصية اللاعب", privacy, { on ->
-        privacy = on
-        scope.launch { runCatching { privacy = Api.post("/profile/privacy", org.json.JSONObject().put("on", on)).optBoolean("on") }.onFailure { privacy = !on } }
-    })
-    Note("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام.")
     SectionTitle("الحساب")
     SecondaryButton("تسجيل الخروج", { com.majlisk.app.data.Session.signOut() }, fill = true)
     DangerButton("حذف الحساب", { confirmDelete = true })

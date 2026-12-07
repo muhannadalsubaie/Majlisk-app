@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 
 /**
  * الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة.
- * مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف) في «حسابي»، والخصوصية فيه وفي إعدادات الطاولة.
+ * مقسمة أقسام تنفتح وتنقفل. الخروج وحذف الحساب في «حسابي».
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
@@ -100,8 +100,8 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
             SecondaryButton("مسح الإعلان الحالي", { scope.launch { annMsg = if (com.majlisk.app.data.Announce.send("")) "انمسح الإعلان، ما بيطلع لأحد بعد الحين" else "ما انمسح، جرّب مرة ثانية" } }, fill = true)
             if (annMsg.isNotEmpty()) Text(annMsg, color = Palette.goldSoft, fontSize = 13.sp)
         }
-        // من داخل الطاولة بس: خصوصية اللاعب (برا الطاولة تلقاها في «حسابي»)
-        if (embedded) FoldSection("🔒", "الخصوصية", open == "privacy", { toggle("privacy") }) {
+        // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط. محفوظة على حسابك
+        FoldSection("🔒", "الخصوصية", open == "privacy", { toggle("privacy") }) {
             var privacy by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { runCatching { privacy = Api.post("/profile/privacy").optBoolean("on") } }
             SwitchRow("خصوصية اللاعب", privacy, { on ->

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة.
-/// مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف) في «حسابي»، والخصوصية فيه وفي إعدادات الطاولة.
+/// مقسمة أقسام تنفتح وتنقفل. الخروج وحذف الحساب في «حسابي».
 struct SettingsScreen: View {
     let embedded: Bool
     let onBack: () -> Void
@@ -73,17 +73,15 @@ struct SettingsScreen: View {
                     if !annMsg.isEmpty { Text(trSpoken(annMsg)).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
                 }
             }
-            // من داخل الطاولة بس: خصوصية اللاعب (برا الطاولة تلقاها في «حسابي»)
-            if embedded {
-                FoldSection(icon: "🔒", title: "الخصوصية", open: open == "privacy", onToggle: { toggle("privacy") }) {
-                    SwitchRow(label: "خصوصية اللاعب", isOn: privacy, onChange: { on in
-                        privacy = on
-                        Task { do { privacy = (try await Api.post("/profile/privacy", ["on": on]))["on"] as? Bool ?? on } catch { privacy = !on } }
-                    })
-                    .task { if let r = try? await Api.post("/profile/privacy"), let on = r["on"] as? Bool { privacy = on } }
-                    Text(trSpoken("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام."))
-                        .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
-                }
+            // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط. محفوظة على حسابك
+            FoldSection(icon: "🔒", title: "الخصوصية", open: open == "privacy", onToggle: { toggle("privacy") }) {
+                SwitchRow(label: "خصوصية اللاعب", isOn: privacy, onChange: { on in
+                    privacy = on
+                    Task { do { privacy = (try await Api.post("/profile/privacy", ["on": on]))["on"] as? Bool ?? on } catch { privacy = !on } }
+                })
+                .task { if let r = try? await Api.post("/profile/privacy"), let on = r["on"] as? Bool { privacy = on } }
+                Text(trSpoken("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام."))
+                    .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
             }
             LinkSection(icon: "🛟", title: "المساعدة والدعم") { support = true }
             FoldSection(icon: "ℹ️", title: "عن التطبيق", open: open == "about", onToggle: { toggle("about") }) {
