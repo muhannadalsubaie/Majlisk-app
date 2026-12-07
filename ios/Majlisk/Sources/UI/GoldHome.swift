@@ -60,21 +60,35 @@ private struct GameCard: View {
     }
 }
 
+/// «متصل واحد» / «5 متصلين»
+func onlineFriendsText(_ n: Int) -> String { n == 1 ? "متصل واحد" : "\(n) متصلين" }
+
 private struct NavItem: View {
     let icon: String
     let label: String
     var active = false
+    /// رقم على التبويب (أصدقائك المتصلين)، وينقرأ مع اسمه: «الأصدقاء، 5 متصلين»
+    var badge = 0
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(spacing: 3) {
-                Text(trSpoken(icon)).font(.system(size: fsT(20)))
+                Text(trSpoken(icon)).font(.system(size: fsT(20))).padding(.horizontal, 10)
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Text(badge > 99 ? "99+" : "\(badge)").font(.system(size: fsT(10), weight: .heavy)).foregroundColor(.white).lineLimit(1)
+                                .padding(.horizontal, 4).frame(minWidth: 18, minHeight: 18)
+                                .background(Capsule().fill(Color(red: 0.184, green: 0.659, blue: 0.31)))
+                                .overlay(Capsule().stroke(Color(red: 0.078, green: 0.106, blue: 0.133), lineWidth: 1.5))
+                                .offset(x: 4, y: -4)
+                        }
+                    }
                 Text(trSpoken(label)).font(.system(size: fsT(10), weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundColor(active ? Pro.goldLight : Pro.dim)
             }
             .frame(maxWidth: .infinity, minHeight: 56)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(spokenText(label))
+        .accessibilityLabel(spokenText(badge > 0 ? "\(label)، \(onlineFriendsText(badge))" : label))
         .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 }
@@ -171,6 +185,7 @@ let morePages: Set<Route> = [.more, .look, .pro, .profile, .settings]
 
 /// الواجهة الذهبية: الصفحة فوق، وعلامات التبويب ثابتة تحت في كل التبويبات
 struct GoldTabs<Content: View>: View {
+    @ObservedObject private var hub = Hub.shared
     let current: Route
     let navigate: (Route) -> Void
     @ViewBuilder let content: () -> Content
@@ -179,7 +194,7 @@ struct GoldTabs<Content: View>: View {
             content().frame(maxHeight: .infinity).environment(\.inGoldTabs, true)
             HStack(spacing: 0) {
                 NavItem(icon: "🏠", label: "الرئيسية", active: current == .menu) { navigate(.menu) }
-                NavItem(icon: "👥", label: "الأصدقاء", active: current == .friends) { navigate(.friends) }
+                NavItem(icon: "👥", label: "الأصدقاء", active: current == .friends, badge: hub.friendsOnline ?? 0) { navigate(.friends) }
                 NavItem(icon: "🎴", label: "الطاولات", active: current == .joinTable) { navigate(.joinTable) }
                 NavItem(icon: "☰", label: "المزيد", active: morePages.contains(current)) { navigate(.more) }
             }

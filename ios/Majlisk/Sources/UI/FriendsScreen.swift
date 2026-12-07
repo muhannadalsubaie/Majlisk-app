@@ -137,7 +137,7 @@ struct FriendsScreen: View {
         // تحديث القائمة فوراً لما يتصل صديق أو يخرج (إشعار من المركز)، وعند أي تغيير، وكل 10 ثوانٍ احتياطاً
         .task(id: "\(hub.friends.count)-\(refreshKey)-\(hubLive.presence)") {
             while !Task.isCancelled {
-                if let s = try? await Social.listFriends() { friends = s.friends } else if friends == nil { friends = [] }
+                if let s = try? await Social.listFriends() { friends = s.friends; Hub.shared.noteFriends(s.friends) } else if friends == nil { friends = [] }
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
             }
         }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import com.majlisk.app.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -106,15 +108,25 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
 }
 
 @Composable
-private fun NavItem(icon: String, label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun NavItem(icon: String, label: String, active: Boolean, modifier: Modifier, badge: Int = 0, onClick: () -> Unit) {
+    // الرقم ينقرأ مع اسم التبويب: «الأصدقاء، 5 متصلين»
+    val spoken = if (badge > 0) "$label، ${onlineFriendsText(badge)}" else label
     Column(
-        modifier.heightIn(min = 56.dp).clickable(role = Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(label); selected = active },
+        modifier.heightIn(min = 56.dp).clickable(role = Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(spoken); selected = active },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(icon, fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics { })
+        Box(Modifier.clearAndSetSemantics { }) {
+            Text(icon, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 10.dp))
+            if (badge > 0) Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd).background(Color(0xFF2FA84F), RoundedCornerShape(9.dp)).border(1.5.dp, Color(0xFF141B22), RoundedCornerShape(9.dp))
+                    .heightIn(min = 18.dp).widthIn(min = 18.dp).padding(horizontal = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
         Text(label, color = if (active) Pro.goldLight else Pro.dim, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
     }
 }
+
+/** «متصل واحد» / «5 متصلين» */
+fun onlineFriendsText(n: Int) = if (n == 1) "متصل واحد" else "$n متصلين"
 
 /**
  * الواجهة الذهبية: الشاشة الرئيسية للمشترك في الباقة الاحترافية (تفتح على طول أول ما يفتح التطبيق)
@@ -205,7 +217,8 @@ fun GoldTabs(current: Route, navigate: (Route) -> Unit, content: @Composable () 
                 .semantics { isTraversalGroup = true },
         ) {
             NavItem("🏠", "الرئيسية", current == Route.Menu, Modifier.weight(1f)) { navigate(Route.Menu) }
-            NavItem("👥", "الأصدقاء", current == Route.Friends, Modifier.weight(1f)) { navigate(Route.Friends) }
+            val online by com.majlisk.app.data.Hub.friendsOnline.collectAsState()
+            NavItem("👥", "الأصدقاء", current == Route.Friends, Modifier.weight(1f), badge = online ?: 0) { navigate(Route.Friends) }
             NavItem("🎴", "الطاولات", current == Route.JoinTable, Modifier.weight(1f)) { navigate(Route.JoinTable) }
             NavItem("☰", "المزيد", current in MORE_PAGES, Modifier.weight(1f)) { navigate(Route.More) }
         }

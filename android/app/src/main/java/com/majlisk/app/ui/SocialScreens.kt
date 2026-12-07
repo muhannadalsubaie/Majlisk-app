@@ -98,7 +98,7 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
     val presence by com.majlisk.app.data.Hub.presence.collectAsState()
     LaunchedEffect(hub.friends.size, refreshKey, presence) {
         while (true) {
-            friends = runCatching { Social.listFriends().friends }.getOrDefault(friends ?: emptyList())
+            friends = runCatching { Social.listFriends().friends }.onSuccess { com.majlisk.app.data.Hub.noteFriends(it) }.getOrDefault(friends ?: emptyList())
             delay(10_000)
         }
     }

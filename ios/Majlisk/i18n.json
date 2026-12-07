@@ -7738,5 +7738,13 @@
  "طلب": {
   "en": "Request",
   "fr": "Demander"
+ },
+ "{0} متصلين": {
+  "en": "{0} online",
+  "fr": "{0} en ligne"
+ },
+ "متصل واحد": {
+  "en": "1 online",
+  "fr": "1 en ligne"
  }
 }

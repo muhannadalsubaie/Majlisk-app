@@ -9,6 +9,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import okhttp3.Request
 import okhttp3.Response
@@ -73,6 +75,12 @@ object Hub {
     /** يزيد كلما اتصل صديق أو خرج: قائمة الأصدقاء تتحدث فوراً */
     private val _presence = MutableStateFlow(0)
     val presence: StateFlow<Int> = _presence
+    /** عدد أصدقائك المتصلين الحين (null = ما وصل بعد): يطلع رقم على تبويب الأصدقاء */
+    private val _friendsOnline = MutableStateFlow<Int?>(null)
+    val friendsOnline: StateFlow<Int?> = _friendsOnline
+    private var countJob: Job? = null
+    /** قائمة الأصدقاء انجابت (من شاشة الأصدقاء مثلاً): نحدّث الرقم منها */
+    fun noteFriends(list: List<Friend>) { _friendsOnline.value = list.count { it.online } }
     private var ws: WebSocket? = null
     private var job: Job? = null
     private var enabled = false
@@ -111,6 +119,15 @@ object Hub {
         if (enabled) return
         enabled = true
         Online.start()
+        // رقم الأصدقاء المتصلين: أول ما نتصل، وكل ما اتصل صديق أو طلع أو تغيّرت قائمة الأصدقاء
+        countJob = Session.scope.launch {
+            kotlinx.coroutines.flow.combine(_presence, _state) { p, st -> p to st.friends.map { it.uid } }
+                .distinctUntilChanged()
+                .collectLatest {
+                    delay(1500)
+                    runCatching { Social.listFriends().friends }.onSuccess { noteFriends(it) }
+                }
+        }
         job = Session.scope.launch {
             var retry = 0
             while (enabled) {
@@ -166,6 +183,8 @@ object Hub {
     fun stop() {
         enabled = false
         Online.stop()
+        countJob?.cancel()
+        _friendsOnline.value = null
         job?.cancel()
         ws?.close(1000, null)
         ws = null

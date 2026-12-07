@@ -63,6 +63,20 @@ final class Hub: ObservableObject {
     @Published private(set) var state = HubState()
     /// يزيد كلما اتصل صديق أو خرج: قائمة الأصدقاء تتحدث فوراً
     @Published private(set) var presence = 0
+    /// عدد أصدقائك المتصلين الحين (nil = ما وصل بعد): يطلع رقم على تبويب الأصدقاء
+    @Published private(set) var friendsOnline: Int?
+    private var countTask: Task<Void, Never>?
+    /// قائمة الأصدقاء انجابت (من شاشة الأصدقاء مثلاً): نحدّث الرقم منها
+    func noteFriends(_ list: [Friend]) { DispatchQueue.main.async { self.friendsOnline = list.filter(\.online).count } }
+    /// نعيد حساب الرقم (بعد ثانية ونص، والتغييرات القريبة تنجمع في طلب واحد)
+    private func refreshCount() {
+        countTask?.cancel()
+        countTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled, let s = try? await Social.listFriends(), !Task.isCancelled else { return }
+            self?.noteFriends(s.friends)
+        }
+    }
     private var task: URLSessionWebSocketTask?
     private var loop: Task<Void, Never>?
 
@@ -95,6 +109,7 @@ final class Hub: ObservableObject {
     func start() {
         guard loop == nil else { return }
         Online.shared.start()
+        refreshCount()
         loop = Task { [weak self] in
             var retry = 0
             while !Task.isCancelled {
@@ -135,8 +150,12 @@ final class Hub: ObservableObject {
         switch msg.str("type") {
         case "state":
             let s = HubState(friends: friends(msg, "friends"), requests: friends(msg, "requests"), invites: invites(msg))
-            DispatchQueue.main.async { self.state = s }
-        case "presence": DispatchQueue.main.async { self.presence += 1 }
+            DispatchQueue.main.async {
+                // تغيّرت قائمة الأصدقاء (انضاف أو انحذف أحد): نحدّث رقم المتصلين
+                if s.friends.map(\.uid) != self.state.friends.map(\.uid) { self.refreshCount() }
+                self.state = s
+            }
+        case "presence": DispatchQueue.main.async { self.presence += 1; self.refreshCount() }
         // الحساب انفتح من جهاز ثاني: نقفل هالجهاز (بدون تسجيل خروج)
         case "loggedOut":
             Task { @MainActor in
@@ -157,8 +176,9 @@ final class Hub: ObservableObject {
     func stop() {
         Online.shared.stop()
         loop?.cancel(); loop = nil
+        countTask?.cancel(); countTask = nil
         task?.cancel(with: .goingAway, reason: nil); task = nil
-        DispatchQueue.main.async { self.state = HubState() }
+        DispatchQueue.main.async { self.state = HubState(); self.friendsOnline = nil }
     }
 
     /// أزل دعوة من القائمة محلياً بعد الرد عليها
