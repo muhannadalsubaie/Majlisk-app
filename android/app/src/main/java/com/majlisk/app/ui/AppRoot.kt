@@ -17,6 +17,7 @@ import com.majlisk.app.data.Hub
 import com.majlisk.app.data.Prefs
 import com.majlisk.app.net.Api
 import com.majlisk.app.data.Session
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.majlisk.app.data.Social
 import com.majlisk.app.table.TableScreen
 import kotlinx.coroutines.launch
@@ -65,7 +66,12 @@ fun AppRoot() {
     var verified by remember(user?.uid) { mutableStateOf(!com.majlisk.app.data.AuthService.needsVerification(user)) }
     // الشروط والأحكام وسياسة الخصوصية: لازم يوافق على النسخة الحالية قبل ما يكمل
     var termsOk by remember(user?.uid) { mutableStateOf(false) }
-    val needsTerms = user != null && profile?.loaded == true && !needsUsername && (profile?.terms ?: 0) < TERMS_VERSION && !termsOk && screen != Route.Splash
+    // (قبل اختيار اسم المستخدم للحساب الجديد، وما يقدر يتجاوزها: لا يوافق، لا يدخل)
+    val needsTerms = user != null && profile?.loaded == true && (profile?.terms ?: 0) < TERMS_VERSION && !termsOk && screen != Route.Splash
+    // ملف اللاعب ما وصل بعد: ننتظره (عشان ما يدخل أي شاشة قبل ما نعرف هل وافق على الشروط)
+    val profileLoading = user != null && profile?.loaded != true && screen != Route.Splash && screen != Route.Auth
+    // ما يطلع فوقها شي (دعوات، عروض، فتح طاولة) لين يخلص اسم المستخدم والموافقة
+    val gated = needsTerms || needsUsername || profileLoading
     // الحساب مفتوح في جهاز ثاني: هالجهاز مقفول (بدون تسجيل خروج) لين ترجع تفتحه هنا
     val locked by Hub.locked.collectAsState()
     when {
@@ -76,8 +82,13 @@ fun AppRoot() {
             Note("أي جهاز تفتح فيه التطبيق ياخذ الحساب على طول، والجهاز الثاني يتقفل.")
         }
         user != null && !verified && screen != Route.Splash -> VerifyEmailScreen(user?.email.orEmpty()) { verified = true }
-        needsUsername -> ChooseUsernameScreen()
+        profileLoading -> Screen {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { Logo(100) }
+            Body("جارٍ التحميل…")
+            SecondaryButton("تسجيل الخروج", { Session.signOut() }, fill = true)
+        }
         needsTerms -> TermsScreen { termsOk = true }
+        needsUsername -> ChooseUsernameScreen()
         // المشترك: علامات التبويب ثابتة تحت، وكل تبويب يفتح فوقها (ما يفتح صفحة مستقلة)
         profile?.isPro == true && screen in GOLD_TABS -> GoldTabs(screen, navigate) {
             when (screen) {
@@ -131,17 +142,18 @@ fun AppRoot() {
     }
     // انتقلت لطاولة صديق من داخل طاولة: نفتحها على طول
     val switchTo by com.majlisk.app.push.Push.switchTable.collectAsState()
-    LaunchedEffect(switchTo) {
+    LaunchedEffect(switchTo, gated) {
         val id = switchTo ?: return@LaunchedEffect
+        if (gated) return@LaunchedEffect
         com.majlisk.app.push.Push.switchTable.value = null
         tableId = id; screen = Route.Table
     }
     // ضغطت على إشعار دعوة: يفتح التطبيق ويطلع لك مربع الدعوة (قبول أو رفض) — ما ننقبلها تلقائي،
     // لأن أي تطبيق ثاني في الجوال يقدر يفتح التطبيق بنفس بيانات الإشعار. لو أنت أصلاً في الطاولة ندخلك
     val pushTable by com.majlisk.app.push.Push.pendingTable.collectAsState()
-    LaunchedEffect(pushTable, user?.uid, verified, needsUsername) {
+    LaunchedEffect(pushTable, user?.uid, verified, gated) {
         val id = pushTable ?: return@LaunchedEffect
-        if (user == null || !verified || needsUsername) return@LaunchedEffect
+        if (user == null || !verified || gated) return@LaunchedEffect
         com.majlisk.app.push.Push.pendingTable.value = null
         val member = runCatching { Api.get("/tables/$id/member").optBoolean("member") }.getOrDefault(false)
         if (member) openTable(id)
@@ -160,7 +172,7 @@ fun AppRoot() {
 
     // دعوة واردة لطاولة: تظهر فوق أي شاشة (إلا إن كنت في نفس الطاولة)
     val invite = hub.invites.firstOrNull { !(screen == Route.Table && tableId == it.tableId) }
-    if (invite != null && !needsUsername && verified && user != null) {
+    if (invite != null && !gated && verified && user != null) {
         var busy by remember(invite.tableId) { mutableStateOf(false) }
         val answer: (Boolean) -> Unit = { accept ->
             busy = true
@@ -181,9 +193,9 @@ fun AppRoot() {
 
     // نافذة عرض الباقة الاحترافية: أول ما يفتح التطبيق على القائمة، لغير المشتركين، ومرة كل يومين بالكثير
     var offer by remember { mutableStateOf(false) }
-    LaunchedEffect(screen, profile?.loaded, profile?.isPro) {
+    LaunchedEffect(screen, profile?.loaded, profile?.isPro, gated) {
         val p = profile ?: return@LaunchedEffect
-        if (screen == Route.Menu && p.loaded && p.proAccess && !p.isPro && !p.unlimited && invite == null &&
+        if (screen == Route.Menu && !gated && p.loaded && p.proAccess && !p.isPro && !p.unlimited && invite == null &&
             System.currentTimeMillis() - com.majlisk.app.data.Prefs.offerShownAt > 2 * 24 * 60 * 60 * 1000L) {
             com.majlisk.app.data.Prefs.offerShownAt = System.currentTimeMillis()
             offer = true

@@ -21,9 +21,14 @@ struct AppRoot: View {
     @State private var termsOkUid: String?
     /// الشروط والأحكام وسياسة الخصوصية: لازم يوافق على النسخة الحالية قبل ما يكمل
     private var needsTerms: Bool {
-        session.uid != nil && session.profile?.loaded == true && !needsUsername && (session.profile?.terms ?? 0) < termsVersion
+        // (قبل اختيار اسم المستخدم للحساب الجديد، وما يقدر يتجاوزها: لا يوافق، لا يدخل)
+        session.uid != nil && session.profile?.loaded == true && (session.profile?.terms ?? 0) < termsVersion
             && termsOkUid != session.uid && route != .splash
     }
+    /// ملف اللاعب ما وصل بعد: ننتظره (عشان ما يدخل أي شاشة قبل ما نعرف هل وافق على الشروط)
+    private var profileLoading: Bool { session.uid != nil && session.profile?.loaded != true && route != .splash && route != .auth }
+    /// ما يطلع فوقها شي (دعوات، عروض، فتح طاولة) لين يخلص اسم المستخدم والموافقة
+    private var gated: Bool { needsTerms || needsUsername || profileLoading }
     private var pendingInvite: TableInvite? { hub.state.invites.first { !(route == .table && tableId == $0.tableId) } }
 
     // نافذة «تحديث جديد» ملغية (التحديث يوصل من المتجر)
@@ -45,6 +50,8 @@ struct AppRoot: View {
             }
             // ضغطت على إشعار دعوة: نقبلها وندخلك الطاولة مباشرة
             .onChange(of: push.pendingTable) { _ in openPushTable() }
+            // خلص الموافقة واسم المستخدم: الدعوة المعلّقة من الإشعار تنفتح الحين
+            .onChange(of: gated) { g in if !g { openPushTable() } }
             // إعلان المطور: يطلع فوق أي شاشة مرة وحدة، وما فيه إلا زر إغلاق
             .alert(tr("📢 إعلان"), isPresented: Binding(get: { announce.current != nil }, set: { if !$0 { announce.seen() } })) {
                 Button(tr("حسناً"), role: .cancel) { announce.seen() }
@@ -59,8 +66,8 @@ struct AppRoot: View {
                     ProOfferView(onSubscribe: { offer = false; route = .pro }, onDismiss: { offer = false })
                 }
             }
-            .onChange(of: push.switchTable) { id in if let id { push.switchTable = nil; open(id) } }
-            .sheet(isPresented: Binding(get: { pendingInvite != nil && !needsUsername && !session.needsVerify && session.uid != nil }, set: { if !$0, let i = pendingInvite { answer(i, accept: false) } })) {
+            .onChange(of: push.switchTable) { id in if let id, !gated { push.switchTable = nil; open(id) } }
+            .sheet(isPresented: Binding(get: { pendingInvite != nil && !gated && !session.needsVerify && session.uid != nil }, set: { if !$0, let i = pendingInvite { answer(i, accept: false) } })) {
                 if let invite = pendingInvite {
                     Sheet(title: "دعوة لطاولة") {
                         // نوع اللعبة: «فلان دعاك لطاولة بلوت»
@@ -83,10 +90,16 @@ struct AppRoot: View {
             }
         } else if session.uid != nil && session.needsVerify && route != .splash {
             VerifyEmailScreen()
-        } else if needsUsername {
-            ChooseUsernameScreen()
+        } else if profileLoading {
+            Screen {
+                HStack { Spacer(); Logo(size: 100); Spacer() }
+                BodyText("جارٍ التحميل…")
+                MButton("تسجيل الخروج") { Session.shared.signOut() }
+            }
         } else if needsTerms {
             TermsScreen { termsOkUid = session.uid }
+        } else if needsUsername {
+            ChooseUsernameScreen()
         } else if session.profile?.isPro == true, goldTabs.contains(route) {
             // المشترك: علامات التبويب ثابتة تحت، وكل تبويب يفتح فوقها (ما يفتح صفحة مستقلة)
             GoldTabs(current: route, navigate: { route = $0 }) {
@@ -133,7 +146,7 @@ struct AppRoot: View {
     private func open(_ id: String) { tableId = id; route = .table }
 
     private func maybeOffer() {
-        guard route == .menu, let p = session.profile, p.loaded, p.proAccess, !p.isPro, !p.unlimited, pendingInvite == nil,
+        guard route == .menu, !gated, let p = session.profile, p.loaded, p.proAccess, !p.isPro, !p.unlimited, pendingInvite == nil,
               Date().timeIntervalSince1970 - Prefs.offerShownAt > 2 * 24 * 60 * 60 else { return }
         Prefs.offerShownAt = Date().timeIntervalSince1970
         offer = true
@@ -151,7 +164,7 @@ struct AppRoot: View {
 
     /// دعوة من إشعار: نقبلها ونفتح الطاولة (ولو انتهت الدعوة وأنت أصلاً في الطاولة ندخلك)
     private func openPushTable() {
-        guard let id = push.pendingTable, signedIn, !session.needsVerify else { return }
+        guard let id = push.pendingTable, signedIn, !session.needsVerify, !gated else { return }
         push.pendingTable = nil
         Task { @MainActor in
             do {
