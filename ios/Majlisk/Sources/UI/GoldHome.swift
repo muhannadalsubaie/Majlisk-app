@@ -164,7 +164,10 @@ struct GoldMenuScreen: View {
 }
 
 /// التبويبات اللي تبقى علاماتها ثابتة تحت عند المشترك
-let goldTabs: Set<Route> = [.menu, .friends, .joinTable, .look, .pro, .profile, .settings]
+let goldTabs: Set<Route> = [.menu, .friends, .joinTable, .more, .look, .pro, .profile, .settings]
+
+/// الصفحات اللي تفتح من «المزيد» (تبويب «المزيد» يبقى محدد فيها)
+let morePages: Set<Route> = [.more, .look, .pro, .profile, .settings]
 
 /// الواجهة الذهبية: الصفحة فوق، وعلامات التبويب ثابتة تحت في كل التبويبات
 struct GoldTabs<Content: View>: View {
@@ -178,10 +181,7 @@ struct GoldTabs<Content: View>: View {
                 NavItem(icon: "🏠", label: "الرئيسية", active: current == .menu) { navigate(.menu) }
                 NavItem(icon: "👥", label: "الأصدقاء", active: current == .friends) { navigate(.friends) }
                 NavItem(icon: "🎴", label: "الطاولات", active: current == .joinTable) { navigate(.joinTable) }
-                NavItem(icon: "🎨", label: "الشكل", active: current == .look) { navigate(.look) }
-                NavItem(icon: "👑", label: "الباقة", active: current == .pro) { navigate(.pro) }
-                NavItem(icon: "👤", label: "حسابي", active: current == .profile) { navigate(.profile) }
-                NavItem(icon: "⚙️", label: "الإعدادات", active: current == .settings) { navigate(.settings) }
+                NavItem(icon: "☰", label: "المزيد", active: morePages.contains(current)) { navigate(.more) }
             }
             .padding(.top, 4)
             .background(
@@ -196,3 +196,43 @@ struct GoldTabs<Content: View>: View {
     }
 }
 
+
+/// «المزيد»: حسابي، والباقة، والشكل، والإعدادات
+struct MoreScreen: View {
+    let navigate: (Route) -> Void
+    var body: some View {
+        Screen {
+            TopBar("المزيد", onBack: { navigate(.menu) }, tabRoot: true)
+            MoreRow(icon: "👤", label: "حسابي") { navigate(.profile) }
+            MoreRow(icon: "👑", label: "الباقة") { navigate(.pro) }
+            MoreRow(icon: "🎨", label: "الشكل") { navigate(.look) }
+            MoreRow(icon: "⚙️", label: "الإعدادات") { navigate(.settings) }
+        }
+    }
+}
+
+private struct MoreRow: View {
+    let icon: String
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Text(icon).font(.system(size: fs(22)))
+                Text(trSpoken(label)).font(.system(size: fs(16), weight: .bold)).foregroundColor(Color(red: 0xF4 / 255, green: 0xEF / 255, blue: 0xE2 / 255))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(I18n.direction == .rightToLeft ? "‹" : "›").font(.system(size: fs(22), weight: .bold)).foregroundColor(Pro.goldLight)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(Color(red: 0x14 / 255, green: 0x1B / 255, blue: 0x22 / 255))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(label))
+        .accessibilityAddTraits(.isButton)
+    }
+}

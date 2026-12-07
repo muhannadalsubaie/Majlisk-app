@@ -185,7 +185,7 @@ fun ProScreen(profile: Profile?, onBack: () -> Unit, onGift: () -> Unit, onLook:
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { price = Billing.proPrice() }
     Screen {
-        TopBar("الباقة الاحترافية", onBack = onBack, tabRoot = true)
+        TopBar("الباقة الاحترافية", onBack = onBack)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Crown(60)
             Column {

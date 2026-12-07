@@ -144,7 +144,7 @@ struct ProScreen: View {
     @State private var busy = false
     var body: some View {
         Screen {
-            TopBar("الباقة الاحترافية", onBack: onBack, tabRoot: true)
+            TopBar("الباقة الاحترافية", onBack: onBack)
             HStack(spacing: 14) {
                 Crown(size: 60)
                 VStack(alignment: .leading, spacing: 2) {

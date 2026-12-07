@@ -42,7 +42,7 @@ struct LookScreen: View {
 
     var body: some View {
         Screen {
-            TopBar("تخصيص الشكل", onBack: onBack, tabRoot: true)
+            TopBar("تخصيص الشكل", onBack: onBack)
             HStack(spacing: 8) {
                 ForEach([("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو")], id: \.0) { id, label in
                     if game == id { GoldButton(title: label) {} } else { MButton(label) { game = id } }

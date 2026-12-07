@@ -21,7 +21,7 @@ import com.majlisk.app.data.Social
 import com.majlisk.app.table.TableScreen
 import kotlinx.coroutines.launch
 
-enum class Route { Splash, Auth, Menu, CreateTable, JoinTable, Table, Friends, Settings, Shop, Profile, Pro, Gift, Look }
+enum class Route { Splash, Auth, Menu, CreateTable, JoinTable, Table, Friends, Settings, Shop, Profile, Pro, Gift, Look, More }
 
 @Composable
 fun AppRoot() {
@@ -54,7 +54,8 @@ fun AppRoot() {
     BackHandler(enabled = screen != Route.Splash && screen != Route.Table) {
         when (screen) {
             Route.Menu, Route.Auth -> confirmExit = true
-            else -> screen = Route.Menu
+            // المشترك: صفحات «المزيد» ترجع لـ«المزيد»
+            else -> screen = if (profile?.isPro == true && screen in MORE_PAGES && screen != Route.More) Route.More else Route.Menu
         }
     }
 
@@ -79,10 +80,12 @@ fun AppRoot() {
                 Route.Menu -> FontCap(1.25f) { GoldMenuScreen(profile, navigate, openTable) }
                 Route.JoinTable -> JoinTableScreen(navigate, openTable)
                 Route.Friends -> FriendsScreen(hub, navigate, openTable)
-                Route.Settings -> SettingsScreen(onBack = { screen = Route.Menu }, embedded = false)
-                Route.Profile -> ProfileScreen(profile) { screen = Route.Menu }
-                Route.Pro -> ProScreen(profile, onBack = { screen = Route.Menu }, onGift = { screen = Route.Gift }, onLook = { screen = Route.Look })
-                else -> LookScreen { screen = Route.Menu }
+                Route.More -> MoreScreen(navigate)
+                // صفحات «المزيد»: الرجوع لـ«المزيد»
+                Route.Settings -> SettingsScreen(onBack = { screen = Route.More }, embedded = false)
+                Route.Profile -> ProfileScreen(profile) { screen = Route.More }
+                Route.Pro -> ProScreen(profile, onBack = { screen = Route.More }, onGift = { screen = Route.Gift }, onLook = { screen = Route.Look })
+                else -> LookScreen { screen = Route.More }
             }
         }
         else -> when (screen) {
@@ -108,6 +111,7 @@ fun AppRoot() {
             Route.Profile -> ProfileScreen(profile) { screen = Route.Menu }
             Route.Pro -> ProScreen(profile, onBack = { screen = Route.Menu }, onGift = { screen = Route.Gift }, onLook = { screen = Route.Look })
             Route.Gift -> GiftScreen { screen = Route.Pro }
+            Route.More -> MoreScreen(navigate)
             // تخصيص الشكل: للمشترك (غيره يروح لشاشة الباقة)
             Route.Look -> if (profile?.isPro == true) LookScreen { screen = Route.Menu } else ProScreen(profile, onBack = { screen = Route.Menu }, onGift = { screen = Route.Gift })
             Route.Table -> tableId?.let { id -> FontCap(1.25f) { TableScreen(id, user?.uid.orEmpty()) { Prefs.lastTable = null; screen = Route.Menu } } } ?: run { screen = Route.Menu }

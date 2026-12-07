@@ -186,7 +186,10 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
 }
 
 /** التبويبات اللي تبقى علاماتها ثابتة تحت عند المشترك */
-val GOLD_TABS = setOf(Route.Menu, Route.Friends, Route.JoinTable, Route.Look, Route.Pro, Route.Profile, Route.Settings)
+val GOLD_TABS = setOf(Route.Menu, Route.Friends, Route.JoinTable, Route.More, Route.Look, Route.Pro, Route.Profile, Route.Settings)
+
+/** الصفحات اللي تفتح من «المزيد» (تبويب «المزيد» يبقى محدد فيها) */
+val MORE_PAGES = setOf(Route.More, Route.Look, Route.Pro, Route.Profile, Route.Settings)
 
 /** الواجهة الذهبية: الصفحة فوق، وعلامات التبويب ثابتة تحت في كل التبويبات */
 @Composable
@@ -204,11 +207,36 @@ fun GoldTabs(current: Route, navigate: (Route) -> Unit, content: @Composable () 
             NavItem("🏠", "الرئيسية", current == Route.Menu, Modifier.weight(1f)) { navigate(Route.Menu) }
             NavItem("👥", "الأصدقاء", current == Route.Friends, Modifier.weight(1f)) { navigate(Route.Friends) }
             NavItem("🎴", "الطاولات", current == Route.JoinTable, Modifier.weight(1f)) { navigate(Route.JoinTable) }
-            NavItem("🎨", "الشكل", current == Route.Look, Modifier.weight(1f)) { navigate(Route.Look) }
-            NavItem("👑", "الباقة", current == Route.Pro, Modifier.weight(1f)) { navigate(Route.Pro) }
-            NavItem("👤", "حسابي", current == Route.Profile, Modifier.weight(1f)) { navigate(Route.Profile) }
-            NavItem("⚙️", "الإعدادات", current == Route.Settings, Modifier.weight(1f)) { navigate(Route.Settings) }
+            NavItem("☰", "المزيد", current in MORE_PAGES, Modifier.weight(1f)) { navigate(Route.More) }
         }
     }
 }
 
+
+/** «المزيد»: حسابي، والباقة، والشكل، والإعدادات */
+@Composable
+fun MoreScreen(navigate: (Route) -> Unit) {
+    Screen {
+        TopBar("المزيد", onBack = { navigate(Route.Menu) }, tabRoot = true)
+        MoreRow("👤", "حسابي") { navigate(Route.Profile) }
+        MoreRow("👑", "الباقة") { navigate(Route.Pro) }
+        MoreRow("🎨", "الشكل") { navigate(Route.Look) }
+        MoreRow("⚙️", "الإعدادات") { navigate(Route.Settings) }
+    }
+}
+
+@Composable
+private fun MoreRow(icon: String, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF141B22))
+            .border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(label) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
+        Text(label, color = Color(0xFFF4EFE2), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics { })
+        Text(if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) "‹" else "›", color = Pro.goldLight, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+    }
+}

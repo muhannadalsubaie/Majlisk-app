@@ -54,7 +54,7 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     val site = Api.BASE.removeSuffix("/api")
 
     val body = @Composable {
-        TopBar("الإعدادات", onBack = onBack, tabRoot = true)
+        TopBar("الإعدادات", onBack = onBack)
         SectionTitle("اللغة")
         com.majlisk.app.i18n.LanguageButton()
         SectionTitle("الصوت")

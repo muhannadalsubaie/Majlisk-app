@@ -77,7 +77,7 @@ struct ProfileScreen: View {
 
     var body: some View {
         Screen {
-            TopBar("الملف الشخصي", onBack: onBack, tabRoot: true)
+            TopBar("الملف الشخصي", onBack: onBack)
             VStack(spacing: 12) {
                 Avatar(uid: session.uid, name: profile?.username ?? "", size: 140)
                 Title(profile?.username ?? "")

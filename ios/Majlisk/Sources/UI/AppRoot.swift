@@ -1,7 +1,7 @@
 import SwiftUI
 import FirebaseAuth
 
-enum Route { case splash, auth, menu, createTable, joinTable, table, friends, settings, shop, profile, pro, gift, look }
+enum Route { case splash, auth, menu, createTable, joinTable, table, friends, settings, shop, profile, pro, gift, look, more }
 
 struct AppRoot: View {
     @StateObject private var session = Session.shared
@@ -85,10 +85,12 @@ struct AppRoot: View {
                 case .menu: GoldMenuScreen(profile: session.profile, openTable: open) { route = $0 }
                 case .joinTable: JoinTableScreen(navigate: { route = $0 }, openTable: open)
                 case .friends: FriendsScreen(hub: hub.state, navigate: { route = $0 }, openTable: open)
-                case .settings: SettingsScreen(embedded: false) { route = .menu }
-                case .profile: ProfileScreen(profile: session.profile) { route = .menu }
-                case .pro: ProScreen(profile: session.profile, onBack: { route = .menu }, onGift: { route = .gift }, onLook: { route = .look })
-                default: LookScreen { route = .menu }
+                case .more: MoreScreen { route = $0 }
+                // صفحات «المزيد»: الرجوع لـ«المزيد»
+                case .settings: SettingsScreen(embedded: false) { route = .more }
+                case .profile: ProfileScreen(profile: session.profile) { route = .more }
+                case .pro: ProScreen(profile: session.profile, onBack: { route = .more }, onGift: { route = .gift }, onLook: { route = .look })
+                default: LookScreen { route = .more }
                 }
             }
         } else {
@@ -111,6 +113,7 @@ struct AppRoot: View {
                 if session.profile?.isPro == true { LookScreen { route = .menu } }
                 else { ProScreen(profile: session.profile, onBack: { route = .menu }, onGift: { route = .gift }) }
             case .gift: GiftScreen { route = .pro }
+            case .more: MoreScreen { route = $0 }
             case .table:
                 if let tableId { TableScreen(tableId: tableId, uid: session.uid ?? "") { Prefs.lastTable = nil; route = .menu }.id(tableId) }
                 else { Color.clear.onAppear { route = .menu } }
