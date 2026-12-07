@@ -17,6 +17,13 @@ struct AppRoot: View {
     private var signedIn: Bool { session.uid != nil && !(session.profile?.username ?? "").isEmpty }
     /// أي حساب مسجّل بلا اسم مستخدم يجب أن يختار اسماً قبل أي شاشة أخرى
     private var needsUsername: Bool { session.uid != nil && session.profile?.loaded == true && (session.profile?.username ?? "").isEmpty && route != .splash }
+    /// وافق على الشروط في هالجلسة (لين يوصل التحديث من قاعدة البيانات)
+    @State private var termsOkUid: String?
+    /// الشروط والأحكام وسياسة الخصوصية: لازم يوافق على النسخة الحالية قبل ما يكمل
+    private var needsTerms: Bool {
+        session.uid != nil && session.profile?.loaded == true && !needsUsername && (session.profile?.terms ?? 0) < termsVersion
+            && termsOkUid != session.uid && route != .splash
+    }
     private var pendingInvite: TableInvite? { hub.state.invites.first { !(route == .table && tableId == $0.tableId) } }
 
     // نافذة «تحديث جديد» ملغية (التحديث يوصل من المتجر)
@@ -78,6 +85,8 @@ struct AppRoot: View {
             VerifyEmailScreen()
         } else if needsUsername {
             ChooseUsernameScreen()
+        } else if needsTerms {
+            TermsScreen { termsOkUid = session.uid }
         } else if session.profile?.isPro == true, goldTabs.contains(route) {
             // المشترك: علامات التبويب ثابتة تحت، وكل تبويب يفتح فوقها (ما يفتح صفحة مستقلة)
             GoldTabs(current: route, navigate: { route = $0 }) {
@@ -341,6 +350,42 @@ struct ChooseUsernameScreen: View {
                         Announcer.announce("تم حجز اسم المستخدم \(name)")
                     } catch {
                         self.error = Usernames.errors[(error as? ApiError)?.code ?? ""] ?? "حدث خطأ، حاول مرة أخرى"
+                        Announcer.announce(self.error)
+                    }
+                    busy = false
+                }
+            }
+            MButton("تسجيل الخروج", enabled: !busy) { Session.shared.signOut() }
+        }
+    }
+}
+
+/// نسخة الشروط والأحكام وسياسة الخصوصية الحالية: لو زادت، تطلع نافذة الموافقة للكل من جديد
+let termsVersion = 1
+
+/// الموافقة على الشروط والأحكام وسياسة الخصوصية: قبل أي شاشة ثانية (للجديد والموجود)
+struct TermsScreen: View {
+    let onAccepted: () -> Void
+    @State private var agree = false
+    @State private var busy = false
+    @State private var error = ""
+    var body: some View {
+        Screen {
+            HStack { Spacer(); Logo(size: 100); Spacer() }
+            Title("الشروط والأحكام وسياسة الخصوصية")
+            BodyText("أهلاً بك في مجلسك. قبل ما تكمل، اقرأ الشروط والأحكام وسياسة الخصوصية ووافق عليها.")
+            MButton("📄 الشروط والأحكام") { UIApplication.shared.open(URL(string: Api.site + "/terms.html")!) }
+            MButton("🔒 سياسة الخصوصية") { UIApplication.shared.open(URL(string: Api.site + "/privacy.html")!) }
+            SwitchRow(label: "قرأت الشروط والأحكام وسياسة الخصوصية وأوافق عليها", isOn: agree, onChange: { agree = $0 })
+            if !error.isEmpty { Text(trSpoken(error)).foregroundColor(Palette.goldSoft) }
+            MButton("أوافق وأكمل", .primary, enabled: agree && !busy) {
+                busy = true; error = ""
+                Task { @MainActor in
+                    do {
+                        _ = try await Api.post("/profile/terms", ["version": termsVersion])
+                        onAccepted()
+                    } catch {
+                        self.error = "تعذّر حفظ موافقتك، حاول مرة أخرى"
                         Announcer.announce(self.error)
                     }
                     busy = false

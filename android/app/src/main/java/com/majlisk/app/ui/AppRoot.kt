@@ -63,6 +63,9 @@ fun AppRoot() {
     val needsUsername = user != null && profile?.loaded == true && profile?.username.isNullOrEmpty() && screen != Route.Splash
     // حساب جديد بالبريد لم يضغط رابط التحقق بعد
     var verified by remember(user?.uid) { mutableStateOf(!com.majlisk.app.data.AuthService.needsVerification(user)) }
+    // الشروط والأحكام وسياسة الخصوصية: لازم يوافق على النسخة الحالية قبل ما يكمل
+    var termsOk by remember(user?.uid) { mutableStateOf(false) }
+    val needsTerms = user != null && profile?.loaded == true && !needsUsername && (profile?.terms ?: 0) < TERMS_VERSION && !termsOk && screen != Route.Splash
     // الحساب مفتوح في جهاز ثاني: هالجهاز مقفول (بدون تسجيل خروج) لين ترجع تفتحه هنا
     val locked by Hub.locked.collectAsState()
     when {
@@ -74,6 +77,7 @@ fun AppRoot() {
         }
         user != null && !verified && screen != Route.Splash -> VerifyEmailScreen(user?.email.orEmpty()) { verified = true }
         needsUsername -> ChooseUsernameScreen()
+        needsTerms -> TermsScreen { termsOk = true }
         // المشترك: علامات التبويب ثابتة تحت، وكل تبويب يفتح فوقها (ما يفتح صفحة مستقلة)
         profile?.isPro == true && screen in GOLD_TABS -> GoldTabs(screen, navigate) {
             when (screen) {

@@ -112,6 +112,7 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
         }
         LinkSection("🛟", "المساعدة والدعم") { support = true }
         FoldSection("ℹ️", "عن التطبيق", open == "about", { toggle("about") }) {
+            SecondaryButton("الشروط والأحكام", { AuthService.openUrl(context, "$site/terms.html") }, fill = true)
             SecondaryButton("سياسة الخصوصية", { AuthService.openUrl(context, "$site/privacy.html") }, fill = true)
             // رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
             val small = Modifier.fillMaxWidth()

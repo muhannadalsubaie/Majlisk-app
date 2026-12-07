@@ -85,6 +85,7 @@ struct SettingsScreen: View {
             }
             LinkSection(icon: "🛟", title: "المساعدة والدعم") { support = true }
             FoldSection(icon: "ℹ️", title: "عن التطبيق", open: open == "about", onToggle: { toggle("about") }) {
+                MButton("الشروط والأحكام") { UIApplication.shared.open(URL(string: Api.site + "/terms.html")!) }
                 MButton("سياسة الخصوصية") { UIApplication.shared.open(URL(string: Api.site + "/privacy.html")!) }
                 // رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
                 Text(trSpoken("صور الكروت: Vectorized Playing Cards لكريس أغيلار (Chris Aguilar)، رخصة LGPL-3.0. المؤثرات الصوتية: Kenney، رخصة CC0."))

@@ -23,6 +23,8 @@ struct Profile: Equatable {
     var dev = false
     /// فريق الدعم (مع المطور): يشوفون كل التذاكر ويردون عليها ويقفلونها
     var support = false
+    /// نسخة الشروط والأحكام وسياسة الخصوصية اللي وافق عليها (0 = ما وافق بعد)
+    var terms = 0
 }
 
 /// المستخدم الحالي ورصيده، ويتحدثان فور أي تغيير
@@ -67,7 +69,8 @@ final class Session: ObservableObject {
                 proUntil: (d["proUntil"] as? NSNumber)?.doubleValue ?? 0,
                 proAccess: d["proAccess"] as? Bool == true,
                 dev: d["dev"] as? Bool == true,
-                support: d["support"] as? Bool == true
+                support: d["support"] as? Bool == true,
+                terms: (d["terms"] as? NSNumber)?.intValue ?? 0
             )
             Look.pro = self?.profile?.isPro == true
             Palette.goldMode = self?.profile?.isPro == true

@@ -7698,5 +7698,37 @@
  "مغلق": {
   "en": "Closed",
   "fr": "Fermé"
+ },
+ "أوافق وأكمل": {
+  "en": "I agree, continue",
+  "fr": "J'accepte, continuer"
+ },
+ "الشروط والأحكام وسياسة الخصوصية": {
+  "en": "Terms and Privacy Policy",
+  "fr": "Conditions et politique de confidentialité"
+ },
+ "تعذّر حفظ موافقتك، حاول مرة أخرى": {
+  "en": "Couldn't save your consent, please try again",
+  "fr": "Impossible d'enregistrer votre accord, réessayez"
+ },
+ "قرأت الشروط والأحكام وسياسة الخصوصية وأوافق عليها": {
+  "en": "I have read and agree to the Terms and Privacy Policy",
+  "fr": "J'ai lu et j'accepte les conditions et la politique de confidentialité"
+ },
+ "📄 الشروط والأحكام": {
+  "en": "📄 Terms and conditions",
+  "fr": "📄 Conditions générales"
+ },
+ "🔒 سياسة الخصوصية": {
+  "en": "🔒 Privacy policy",
+  "fr": "🔒 Politique de confidentialité"
+ },
+ "أهلاً بك في مجلسك. قبل ما تكمل، اقرأ الشروط والأحكام وسياسة الخصوصية ووافق عليها.": {
+  "en": "Welcome to Majlisk. Before you continue, please read and accept the Terms and Privacy Policy.",
+  "fr": "Bienvenue sur Majlisk. Avant de continuer, lisez et acceptez les conditions et la politique de confidentialité."
+ },
+ "الشروط والأحكام": {
+  "en": "Terms and conditions",
+  "fr": "Conditions générales"
  }
 }

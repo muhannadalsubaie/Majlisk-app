@@ -281,3 +281,36 @@ fun ChooseUsernameScreen() {
         SecondaryButton("تسجيل الخروج", { Session.signOut() }, enabled = !busy, fill = true)
     }
 }
+
+/** نسخة الشروط والأحكام وسياسة الخصوصية الحالية: لو زادت، تطلع نافذة الموافقة للكل من جديد */
+const val TERMS_VERSION = 1
+
+/** الموافقة على الشروط والأحكام وسياسة الخصوصية: قبل أي شاشة ثانية (للجديد والموجود) */
+@Composable
+fun TermsScreen(onAccepted: () -> Unit) {
+    var agree by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val site = Api.BASE.removeSuffix("/api")
+    Screen {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Logo(100) }
+        Title("الشروط والأحكام وسياسة الخصوصية")
+        Body("أهلاً بك في مجلسك. قبل ما تكمل، اقرأ الشروط والأحكام وسياسة الخصوصية ووافق عليها.")
+        SecondaryButton("📄 الشروط والأحكام", { com.majlisk.app.data.AuthService.openUrl(context, "$site/terms.html") }, fill = true)
+        SecondaryButton("🔒 سياسة الخصوصية", { com.majlisk.app.data.AuthService.openUrl(context, "$site/privacy.html") }, fill = true)
+        SwitchRow("قرأت الشروط والأحكام وسياسة الخصوصية وأوافق عليها", agree, { agree = it })
+        if (error.isNotEmpty()) Text(error, color = Palette.goldSoft, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+        PrimaryButton("أوافق وأكمل", {
+            busy = true; error = ""
+            scope.launch {
+                runCatching { Api.post("/profile/terms", jsonOf("version" to TERMS_VERSION)) }
+                    .onSuccess { onAccepted() }
+                    .onFailure { error = "تعذّر حفظ موافقتك، حاول مرة أخرى"; Announcer.announce(error) }
+                busy = false
+            }
+        }, enabled = agree && !busy)
+        SecondaryButton("تسجيل الخروج", { Session.signOut() }, enabled = !busy, fill = true)
+    }
+}
