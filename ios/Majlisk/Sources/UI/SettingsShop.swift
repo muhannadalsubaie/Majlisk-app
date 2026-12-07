@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة.
-/// مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف والخصوصية) صار في «حسابي».
+/// مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف) في «حسابي»، والخصوصية فيه وفي إعدادات الطاولة.
 struct SettingsScreen: View {
     let embedded: Bool
     let onBack: () -> Void
@@ -13,6 +13,7 @@ struct SettingsScreen: View {
     @ObservedObject private var chatSettings = ChatSettings.shared
     @State private var support = false
     @State private var open: String?
+    @State private var privacy = false
     @ObservedObject private var session = Session.shared
 
     var body: some View {
@@ -70,6 +71,18 @@ struct SettingsScreen: View {
                         Task { let ok = await Announce.shared.send(""); await MainActor.run { annMsg = ok ? "انمسح الإعلان، ما بيطلع لأحد بعد الحين" : "ما انمسح، جرّب مرة ثانية" } }
                     }
                     if !annMsg.isEmpty { Text(trSpoken(annMsg)).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
+                }
+            }
+            // من داخل الطاولة بس: خصوصية اللاعب (برا الطاولة تلقاها في «حسابي»)
+            if embedded {
+                FoldSection(icon: "🔒", title: "الخصوصية", open: open == "privacy", onToggle: { toggle("privacy") }) {
+                    SwitchRow(label: "خصوصية اللاعب", isOn: privacy, onChange: { on in
+                        privacy = on
+                        Task { do { privacy = (try await Api.post("/profile/privacy", ["on": on]))["on"] as? Bool ?? on } catch { privacy = !on } }
+                    })
+                    .task { if let r = try? await Api.post("/profile/privacy"), let on = r["on"] as? Bool { privacy = on } }
+                    Text(trSpoken("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام."))
+                        .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             LinkSection(icon: "🛟", title: "المساعدة والدعم") { support = true }

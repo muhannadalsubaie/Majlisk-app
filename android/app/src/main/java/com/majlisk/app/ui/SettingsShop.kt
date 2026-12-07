@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 
 /**
  * الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة.
- * مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف والخصوصية) صار في «حسابي».
+ * مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف) في «حسابي»، والخصوصية فيه وفي إعدادات الطاولة.
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
@@ -99,6 +99,16 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
             }, enabled = annText.isNotBlank())
             SecondaryButton("مسح الإعلان الحالي", { scope.launch { annMsg = if (com.majlisk.app.data.Announce.send("")) "انمسح الإعلان، ما بيطلع لأحد بعد الحين" else "ما انمسح، جرّب مرة ثانية" } }, fill = true)
             if (annMsg.isNotEmpty()) Text(annMsg, color = Palette.goldSoft, fontSize = 13.sp)
+        }
+        // من داخل الطاولة بس: خصوصية اللاعب (برا الطاولة تلقاها في «حسابي»)
+        if (embedded) FoldSection("🔒", "الخصوصية", open == "privacy", { toggle("privacy") }) {
+            var privacy by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { runCatching { privacy = Api.post("/profile/privacy").optBoolean("on") } }
+            SwitchRow("خصوصية اللاعب", privacy, { on ->
+                privacy = on
+                scope.launch { runCatching { privacy = Api.post("/profile/privacy", org.json.JSONObject().put("on", on)).optBoolean("on") }.onFailure { privacy = !on } }
+            })
+            Text("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام.", color = Palette.textDim, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
         }
         LinkSection("🛟", "المساعدة والدعم") { support = true }
         FoldSection("ℹ️", "عن التطبيق", open == "about", { toggle("about") }) {
