@@ -43,7 +43,7 @@ struct MainMenuScreen: View {
             MButton("انضمام إلى طاولة", .primary) { navigate(.joinTable) }
             MButton("الأصدقاء") { navigate(.friends) }
             MButton("الحصول على عملات 🪙") { getCoins = true }
-            MButton("الملف الشخصي") { navigate(.profile) }
+            MButton("حسابي") { navigate(.profile) }
             MButton("الإعدادات") { navigate(.settings) }
         }
         .sheet(isPresented: $getCoins) {

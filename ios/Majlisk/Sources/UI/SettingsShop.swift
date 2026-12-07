@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة —
-/// وهناك نُخفي قسم الحساب لأنه يُخرجك من اللعبة.
+/// الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة.
+/// مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف والخصوصية) صار في «حسابي».
 struct SettingsScreen: View {
     let embedded: Bool
     let onBack: () -> Void
@@ -11,9 +11,8 @@ struct SettingsScreen: View {
     @State private var annText = ""
     @State private var annMsg = ""
     @ObservedObject private var chatSettings = ChatSettings.shared
-    @State private var confirmDelete = false
     @State private var support = false
-    @State private var privacy = false
+    @State private var open: String?
     @ObservedObject private var session = Session.shared
 
     var body: some View {
@@ -22,83 +21,67 @@ struct SettingsScreen: View {
         }
     }
 
+    /// قسم واحد مفتوح بالمرة (الضغط على المفتوح يقفله)
+    private func toggle(_ k: String) { open = open == k ? nil : k }
+
     @ViewBuilder private var settings: some View {
         Screen {
             TopBar("الإعدادات", onBack: onBack)
-            SectionTitle("اللغة")
-            HStack { LanguageButton(); Spacer() }
-            SectionTitle("الصوت")
-            SwitchRow(label: "كتم عام لجميع الأصوات", isOn: muted, onChange: { muted = $0; Prefs.muted = $0 })
-            // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
-            ForEach(SoundGroup.allCases) { SoundGroupRow(group: $0) }
-            SectionTitle("شكل الورق")
-            // اختيارك أنت فقط ويتحفظ على جوالك
-            SwitchRow(label: "مروحة (الأوراق فوق بعض)", isOn: handStyle == "fan", onChange: { if $0 { handStyle = "fan" } })
-            SwitchRow(label: "كروت جنب بعض (مفصولة)", isOn: handStyle == "row", onChange: { if $0 { handStyle = "row" } })
-            // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)
-            SectionTitle("تسميات الأوراق")
-            SwitchRow(label: "تسميات خليجية (أكة، شايب، بنت، ولد…)", isOn: i18nNames.cardNames == "gulf", onChange: { if $0 { I18n.shared.setCardNames("gulf") } })
-            SwitchRow(label: "تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)", isOn: i18nNames.cardNames == "levant", onChange: { if $0 { I18n.shared.setCardNames("levant") } })
+            FoldSection(icon: "🌐", title: "اللغة", open: open == "lang", onToggle: { toggle("lang") }) {
+                HStack { LanguageButton(); Spacer() }
+            }
+            FoldSection(icon: "🔊", title: "الصوت", open: open == "sound", onToggle: { toggle("sound") }) {
+                SwitchRow(label: "كتم عام لجميع الأصوات", isOn: muted, onChange: { muted = $0; Prefs.muted = $0 })
+                // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
+                ForEach(SoundGroup.allCases) { SoundGroupRow(group: $0) }
+            }
+            FoldSection(icon: "💬", title: "الدردشة الكتابية", open: open == "chat", onToggle: { toggle("chat") }) {
+                // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
+                ForEach(ChatMode.allCases, id: \.self) { m in
+                    SwitchRow(label: m.label, isOn: chatSettings.mode == m, onChange: { if $0 { chatSettings.set(m) } })
+                }
+            }
+            FoldSection(icon: "🃏", title: "شكل الورق", open: open == "hand", onToggle: { toggle("hand") }) {
+                // اختيارك أنت فقط ويتحفظ على جوالك
+                SwitchRow(label: "مروحة (الأوراق فوق بعض)", isOn: handStyle == "fan", onChange: { if $0 { handStyle = "fan" } })
+                SwitchRow(label: "كروت جنب بعض (مفصولة)", isOn: handStyle == "row", onChange: { if $0 { handStyle = "row" } })
+            }
+            FoldSection(icon: "🏷️", title: "تسميات الأوراق", open: open == "names", onToggle: { toggle("names") }) {
+                // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)
+                SwitchRow(label: "تسميات خليجية (أكة، شايب، بنت، ولد…)", isOn: i18nNames.cardNames == "gulf", onChange: { if $0 { I18n.shared.setCardNames("gulf") } })
+                SwitchRow(label: "تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)", isOn: i18nNames.cardNames == "levant", onChange: { if $0 { I18n.shared.setCardNames("levant") } })
+            }
             // المطور بس: إعلان يوصل لكل مستخدمي التطبيق مرة وحدة
             if session.profile?.dev == true || session.profile?.unlimited == true {
-                SectionTitle("إعلان المطور")
-                TextEditor(text: $annText)
-                    .frame(minHeight: 110).padding(8)
-                    .scrollContentBackground(.hidden)
-                    .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.green700, lineWidth: 1))
-                    .foregroundColor(Palette.text)
-                    .accessibilityLabel(spokenText("نص الإعلان"))
-                Text(trSpoken("يوصل لكل اللي يفتحون التطبيق مرة وحدة (المتصلين الحين واللي يدخلون بعدين)، وما يقدرون يردون عليه.")).font(.system(size: fs(12))).foregroundColor(Palette.textDim)
-                MButton("إرسال للكل", .primary, enabled: !annText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-                    let t = String(annText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000))
-                    Task { let ok = await Announce.shared.send(t); await MainActor.run { annMsg = ok ? "انرسل الإعلان" : "ما انرسل، جرّب مرة ثانية"; if ok { annText = "" } } }
+                FoldSection(icon: "📢", title: "إعلان المطور", open: open == "ann", onToggle: { toggle("ann") }) {
+                    TextEditor(text: $annText)
+                        .frame(minHeight: 110).padding(8)
+                        .scrollContentBackground(.hidden)
+                        .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.green700, lineWidth: 1))
+                        .foregroundColor(Palette.text)
+                        .accessibilityLabel(spokenText("نص الإعلان"))
+                    Text(trSpoken("يوصل لكل اللي يفتحون التطبيق مرة وحدة (المتصلين الحين واللي يدخلون بعدين)، وما يقدرون يردون عليه.")).font(.system(size: fs(12))).foregroundColor(Palette.textDim)
+                    MButton("إرسال للكل", .primary, enabled: !annText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                        let t = String(annText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000))
+                        Task { let ok = await Announce.shared.send(t); await MainActor.run { annMsg = ok ? "انرسل الإعلان" : "ما انرسل، جرّب مرة ثانية"; if ok { annText = "" } } }
+                    }
+                    MButton("مسح الإعلان الحالي") {
+                        Task { let ok = await Announce.shared.send(""); await MainActor.run { annMsg = ok ? "انمسح الإعلان، ما بيطلع لأحد بعد الحين" : "ما انمسح، جرّب مرة ثانية" } }
+                    }
+                    if !annMsg.isEmpty { Text(trSpoken(annMsg)).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
                 }
-                MButton("مسح الإعلان الحالي") {
-                    Task { let ok = await Announce.shared.send(""); await MainActor.run { annMsg = ok ? "انمسح الإعلان، ما بيطلع لأحد بعد الحين" : "ما انمسح، جرّب مرة ثانية" } }
-                }
-                if !annMsg.isEmpty { Text(trSpoken(annMsg)).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
             }
-            SectionTitle("الدردشة الكتابية")
-            // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
-            ForEach(ChatMode.allCases, id: \.self) { m in
-                SwitchRow(label: m.label, isOn: chatSettings.mode == m, onChange: { if $0 { chatSettings.set(m) } })
-            }
-            // من داخل الطاولة نفس الإعدادات كاملة، إلا تسجيل الخروج وحذف الحساب
-            Group {
-                // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط (الخاصة تبقى بدعوة أو طلب انضمام). محفوظة على حسابك
-                SectionTitle("الخصوصية")
-                SwitchRow(label: "خصوصية اللاعب", isOn: privacy, onChange: { on in
-                    privacy = on
-                    Task { do { privacy = (try await Api.post("/profile/privacy", ["on": on]))["on"] as? Bool ?? on } catch { privacy = !on } }
-                })
-                .task { if let r = try? await Api.post("/profile/privacy"), let on = r["on"] as? Bool { privacy = on } }
-                Text(trSpoken("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام."))
-                    .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
-                SectionTitle("المساعدة")
-                MButton("💬 المساعدة والدعم") { support = true }
-                SectionTitle("الحساب")
-                if !embedded {
-                    MButton("تسجيل الخروج") { Session.shared.signOut() }
-                    MButton("حذف الحساب", .danger) { confirmDelete = true }
-                }
+            LinkSection(icon: "🛟", title: "المساعدة والدعم") { support = true }
+            FoldSection(icon: "ℹ️", title: "عن التطبيق", open: open == "about", onToggle: { toggle("about") }) {
                 MButton("سياسة الخصوصية") { UIApplication.shared.open(URL(string: Api.site + "/privacy.html")!) }
-                // في آخر الإعدادات العامة فقط، بخط صغير جداً: رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
+                // رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
                 Text(trSpoken("صور الكروت: Vectorized Playing Cards لكريس أغيلار (Chris Aguilar)، رخصة LGPL-3.0. المؤثرات الصوتية: Kenney، رخصة CC0."))
                     .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
                 Link(tr("مصدر صور الكروت"), destination: URL(string: "https://github.com/richardschneider/cardsJS/tree/master/cards")!)
                     .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
                 Link(tr("رخصة صور الكروت"), destination: URL(string: "https://www.gnu.org/licenses/lgpl-3.0.html")!)
                     .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
-            }
-        }
-        .confirm("حذف الحساب", isPresented: $confirmDelete,
-                 message: "سيتم حذف حسابك نهائياً: اسم المستخدم، والعملات، وقائمة الأصدقاء، وبيانات الدخول. لا يمكن التراجع عن هذا الإجراء.",
-                 confirm: "حذف نهائياً", destructive: true) {
-            Announcer.announce("جارٍ حذف الحساب…")
-            Task { @MainActor in
-                do { try await Tables.deleteAccount(); Session.shared.signOut(); Announcer.announce("تم حذف حسابك نهائياً") }
-                catch { Announcer.announce("تعذّر حذف الحساب الآن، حاول مرة أخرى") }
             }
         }
     }

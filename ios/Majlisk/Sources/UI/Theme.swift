@@ -334,3 +334,66 @@ struct BounceOnlyWhenScrolls: ViewModifier {
         if #available(iOS 16.4, *) { content.scrollBounceBehavior(.basedOnSize) } else { content }
     }
 }
+
+/// قسم ينفتح وينقفل (الإعدادات): عنوان بأيقونة وسهم، وتحته محتواه لما ينفتح
+struct FoldSection<Content: View>: View {
+    let icon: String
+    let title: String
+    let open: Bool
+    let onToggle: () -> Void
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: { withAnimation(.easeInOut(duration: 0.2)) { onToggle() } }) {
+                HStack(spacing: 14) {
+                    Text(icon).font(.system(size: fs(22)))
+                    Text(trSpoken(title)).font(.system(size: fs(16), weight: .bold)).foregroundColor(Palette.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(open ? "▴" : "▾").font(.system(size: fs(18))).foregroundColor(Palette.goldSoft)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText(title))
+            .accessibilityValue(spokenText(open ? "مفتوح" : "مغلق"))
+            .accessibilityAddTraits(.isButton)
+            if open {
+                VStack(alignment: .leading, spacing: 10) { content() }
+                    .padding(.horizontal, 14).padding(.bottom, 14)
+            }
+        }
+        .background(Palette.green800)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.gold.opacity(open ? 0.45 : 0.18), lineWidth: 1))
+    }
+}
+
+/// صف يفتح صفحة (بدون محتوى ينفتح تحته) بنفس شكل الأقسام
+struct LinkSection: View {
+    let icon: String
+    let title: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Text(icon).font(.system(size: fs(22)))
+                Text(trSpoken(title)).font(.system(size: fs(16), weight: .bold)).foregroundColor(Palette.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(I18n.direction == .rightToLeft ? "‹" : "›").font(.system(size: fs(22), weight: .bold)).foregroundColor(Palette.goldSoft)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(Palette.green800)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.gold.opacity(0.18), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(title))
+        .accessibilityAddTraits(.isButton)
+    }
+}

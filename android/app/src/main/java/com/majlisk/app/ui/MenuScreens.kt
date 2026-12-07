@@ -86,7 +86,7 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
         PrimaryButton("انضمام إلى طاولة", { navigate(Route.JoinTable) })
         SecondaryButton("الأصدقاء", { navigate(Route.Friends) }, fill = true)
         SecondaryButton("الحصول على عملات 🪙", { getCoins = true }, fill = true)
-        SecondaryButton("الملف الشخصي", { navigate(Route.Profile) }, fill = true)
+        SecondaryButton("حسابي", { navigate(Route.Profile) }, fill = true)
         SecondaryButton("الإعدادات", { navigate(Route.Settings) }, fill = true)
     }
     if (getCoins) {

@@ -304,3 +304,44 @@ fun ConfirmDialog(title: String, message: String, confirm: String, danger: Boole
         SecondaryButton("إلغاء", onCancel, fill = true)
     }
 }
+
+/** قسم ينفتح وينقفل (الإعدادات): عنوان بأيقونة وسهم، وتحته محتواه لما ينفتح */
+@Composable
+fun FoldSection(icon: String, title: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().background(Palette.green800, shape).border(1.dp, Palette.gold.copy(alpha = if (open) 0.45f else 0.18f), shape)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 16.dp, vertical = 12.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = com.majlisk.app.i18n.tr(title)
+                    stateDescription = com.majlisk.app.i18n.tr(if (open) "مفتوح" else "مغلق")
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
+            Text(title, color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics { })
+            Text(if (open) "▴" else "▾", color = Palette.goldSoft, fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { })
+        }
+        androidx.compose.animation.AnimatedVisibility(open) {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+        }
+    }
+}
+
+/** صف يفتح صفحة (بدون محتوى ينفتح تحته) بنفس شكل الأقسام */
+@Composable
+fun LinkSection(icon: String, title: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 58.dp).background(Palette.green800, shape).border(1.dp, Palette.gold.copy(alpha = 0.18f), shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(title) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
+        Text(title, color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics { })
+        Text(if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) "‹" else "›", color = Palette.goldSoft, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+    }
+}

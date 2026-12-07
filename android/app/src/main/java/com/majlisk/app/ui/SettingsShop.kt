@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
@@ -31,13 +32,12 @@ import com.majlisk.app.net.Api
 import kotlinx.coroutines.launch
 
 /**
- * الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة —
- * وهناك نُخفي قسم الحساب لأنه يُخرجك من اللعبة.
+ * الإعدادات: تُفتح من القائمة الرئيسية كشاشة، أو من قائمة الطاولة (embedded) دون مغادرة الطاولة.
+ * مقسمة أقسام تنفتح وتنقفل. الحساب (الخروج والحذف والخصوصية) صار في «حسابي».
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     var muted by remember { mutableStateOf(Prefs.muted) }
-    var confirmDelete by remember { mutableStateOf(false) }
     var support by remember { mutableStateOf(false) }
     if (support) {
         // المطور وفريق الدعم: صندوق كل التذاكر
@@ -53,26 +53,39 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     val scope = rememberCoroutineScope()
     val site = Api.BASE.removeSuffix("/api")
 
+    // قسم واحد مفتوح بالمرة (الضغط على المفتوح يقفله)
+    var open by remember { mutableStateOf<String?>(null) }
+    val toggle = { k: String -> open = if (open == k) null else k }
     val body = @Composable {
         TopBar("الإعدادات", onBack = onBack)
-        SectionTitle("اللغة")
-        com.majlisk.app.i18n.LanguageButton()
-        SectionTitle("الصوت")
-        SwitchRow("كتم عام لجميع الأصوات", muted, { muted = it; Prefs.muted = it })
-        // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
-        com.majlisk.app.data.SoundGroup.entries.forEach { SoundGroupRow(it) }
-        SectionTitle("شكل الورق")
-        // اختيارك أنت فقط ويتحفظ على جوالك
-        SwitchRow("مروحة (الأوراق فوق بعض)", Prefs.handStyle.value == "fan", { if (it) Prefs.setHandStyle("fan") })
-        SwitchRow("كروت جنب بعض (مفصولة)", Prefs.handStyle.value == "row", { if (it) Prefs.setHandStyle("row") })
-        // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)
-        SectionTitle("تسميات الأوراق")
-        SwitchRow("تسميات خليجية (أكة، شايب، بنت، ولد…)", Prefs.cardNames.value == "gulf", { if (it) Prefs.setCardNames("gulf") })
-        SwitchRow("تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)", Prefs.cardNames.value == "levant", { if (it) Prefs.setCardNames("levant") })
+        FoldSection("🌐", "اللغة", open == "lang", { toggle("lang") }) {
+            com.majlisk.app.i18n.LanguageButton()
+        }
+        FoldSection("🔊", "الصوت", open == "sound", { toggle("sound") }) {
+            SwitchRow("كتم عام لجميع الأصوات", muted, { muted = it; Prefs.muted = it })
+            // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
+            com.majlisk.app.data.SoundGroup.entries.forEach { SoundGroupRow(it) }
+        }
+        FoldSection("💬", "الدردشة الكتابية", open == "chat", { toggle("chat") }) {
+            // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
+            val chatMode by com.majlisk.app.data.ChatSettings.mode.collectAsState()
+            com.majlisk.app.data.ChatMode.entries.forEach { m ->
+                SwitchRow(m.label, chatMode == m, { if (it) com.majlisk.app.data.ChatSettings.set(m) })
+            }
+        }
+        FoldSection("🃏", "شكل الورق", open == "hand", { toggle("hand") }) {
+            // اختيارك أنت فقط ويتحفظ على جوالك
+            SwitchRow("مروحة (الأوراق فوق بعض)", Prefs.handStyle.value == "fan", { if (it) Prefs.setHandStyle("fan") })
+            SwitchRow("كروت جنب بعض (مفصولة)", Prefs.handStyle.value == "row", { if (it) Prefs.setHandStyle("row") })
+        }
+        FoldSection("🏷️", "تسميات الأوراق", open == "names", { toggle("names") }) {
+            // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)
+            SwitchRow("تسميات خليجية (أكة، شايب، بنت، ولد…)", Prefs.cardNames.value == "gulf", { if (it) Prefs.setCardNames("gulf") })
+            SwitchRow("تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)", Prefs.cardNames.value == "levant", { if (it) Prefs.setCardNames("levant") })
+        }
         // المطور بس: إعلان يوصل لكل مستخدمي التطبيق مرة وحدة
         val isDev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }
-        if (isDev) {
-            SectionTitle("إعلان المطور")
+        if (isDev) FoldSection("📢", "إعلان المطور", open == "ann", { toggle("ann") }) {
             var annText by remember { mutableStateOf("") }
             var annMsg by remember { mutableStateOf("") }
             androidx.compose.material3.OutlinedTextField(
@@ -87,35 +100,10 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
             SecondaryButton("مسح الإعلان الحالي", { scope.launch { annMsg = if (com.majlisk.app.data.Announce.send("")) "انمسح الإعلان، ما بيطلع لأحد بعد الحين" else "ما انمسح، جرّب مرة ثانية" } }, fill = true)
             if (annMsg.isNotEmpty()) Text(annMsg, color = Palette.goldSoft, fontSize = 13.sp)
         }
-        SectionTitle("الدردشة الكتابية")
-        // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
-        val chatMode by com.majlisk.app.data.ChatSettings.mode.collectAsState()
-        com.majlisk.app.data.ChatMode.entries.forEach { m ->
-            SwitchRow(m.label, chatMode == m, { if (it) com.majlisk.app.data.ChatSettings.set(m) })
-        }
-        // من داخل الطاولة نفس الإعدادات كاملة، إلا تسجيل الخروج وحذف الحساب
-        run {
-            // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط (الخاصة تبقى بدعوة أو طلب انضمام). محفوظة على حسابك
-            SectionTitle("الخصوصية")
-            var privacy by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { runCatching { privacy = Api.post("/profile/privacy").optBoolean("on") } }
-            SwitchRow("خصوصية اللاعب", privacy, { on ->
-                privacy = on
-                scope.launch { runCatching { privacy = Api.post("/profile/privacy", org.json.JSONObject().put("on", on)).optBoolean("on") }.onFailure { privacy = !on } }
-            })
-            Text(
-                "إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام.",
-                color = Palette.textDim, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(),
-            )
-            SectionTitle("المساعدة")
-            SecondaryButton("💬 المساعدة والدعم", { support = true }, fill = true)
-            SectionTitle("الحساب")
-            if (!embedded) {
-                SecondaryButton("تسجيل الخروج", { Session.signOut() }, fill = true)
-                DangerButton("حذف الحساب", { confirmDelete = true })
-            }
+        LinkSection("🛟", "المساعدة والدعم") { support = true }
+        FoldSection("ℹ️", "عن التطبيق", open == "about", { toggle("about") }) {
             SecondaryButton("سياسة الخصوصية", { AuthService.openUrl(context, "$site/privacy.html") }, fill = true)
-            // في آخر الإعدادات العامة فقط، بخط صغير جداً: رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
+            // رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
             val small = Modifier.fillMaxWidth()
             Text("صور الكروت: Vectorized Playing Cards لكريس أغيلار (Chris Aguilar)، رخصة LGPL-3.0. المؤثرات الصوتية: Kenney، رخصة CC0.", color = Palette.textDim, fontSize = 10.sp, lineHeight = 14.sp, modifier = small)
             Text("مصدر صور الكروت", color = Palette.textDim, fontSize = 10.sp, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
@@ -124,25 +112,7 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
                 modifier = small.clickable(role = androidx.compose.ui.semantics.Role.Button) { AuthService.openUrl(context, "https://www.gnu.org/licenses/lgpl-3.0.html") })
         }
     }
-    if (embedded) Column { body() } else Screen { body() }
-
-    if (confirmDelete) {
-        ConfirmDialog(
-            "حذف الحساب",
-            "سيتم حذف حسابك نهائياً: اسم المستخدم، والعملات، وقائمة الأصدقاء، وبيانات الدخول. لا يمكن التراجع عن هذا الإجراء.",
-            "حذف نهائياً", danger = true,
-            onConfirm = {
-                confirmDelete = false
-                Announcer.announce("جارٍ حذف الحساب…")
-                scope.launch {
-                    runCatching { Tables.deleteAccount() }
-                        .onSuccess { Session.signOut(); Announcer.announce("تم حذف حسابك نهائياً") }
-                        .onFailure { Announcer.announce("تعذّر حذف الحساب الآن، حاول مرة أخرى") }
-                }
-            },
-            onCancel = { confirmDelete = false },
-        )
-    }
+    if (embedded) Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) { body() } else Screen { body() }
 }
 
 /** متجر العملات: الباقات بأسعار Google Play، والشراء عبره */

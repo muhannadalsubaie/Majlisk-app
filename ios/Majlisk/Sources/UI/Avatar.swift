@@ -74,10 +74,13 @@ struct ProfileScreen: View {
     @State private var renaming = false
     @State private var newName = ""
     @State private var renameError = ""
+    @State private var privacy = false
+    @State private var confirmDelete = false
 
     var body: some View {
         Screen {
-            TopBar("الملف الشخصي", onBack: onBack)
+            TopBar("حسابي", onBack: onBack)
+            SectionTitle("الملف الشخصي")
             VStack(spacing: 12) {
                 Avatar(uid: session.uid, name: profile?.username ?? "", size: 140)
                 Title(profile?.username ?? "")
@@ -94,6 +97,26 @@ struct ProfileScreen: View {
             let wait = nextAt.map { $0 / 1000 - Date().timeIntervalSince1970 }.flatMap { $0 > 0 ? $0 : nil }
             MButton("تغيير اسم المستخدم", enabled: nextAt != nil && wait == nil) { newName = ""; renameError = ""; renaming = true }
             Note(wait.map { "تقدر تغيّر اسمك بعد \(Int($0 / 86400) + 1) يوم." } ?? "تقدر تغيّر اسم المستخدم مرة كل ستة أشهر، واسمك القديم يصير متاح لغيرك.")
+            // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط (الخاصة تبقى بدعوة أو طلب انضمام). محفوظة على حسابك
+            SectionTitle("الخصوصية")
+            SwitchRow(label: "خصوصية اللاعب", isOn: privacy, onChange: { on in
+                privacy = on
+                Task { do { privacy = (try await Api.post("/profile/privacy", ["on": on]))["on"] as? Bool ?? on } catch { privacy = !on } }
+            })
+            .task { if let r = try? await Api.post("/profile/privacy"), let on = r["on"] as? Bool { privacy = on } }
+            Note("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام.")
+            SectionTitle("الحساب")
+            MButton("تسجيل الخروج") { Session.shared.signOut() }
+            MButton("حذف الحساب", .danger) { confirmDelete = true }
+        }
+        .confirm("حذف الحساب", isPresented: $confirmDelete,
+                 message: "سيتم حذف حسابك نهائياً: اسم المستخدم، والعملات، وقائمة الأصدقاء، وبيانات الدخول. لا يمكن التراجع عن هذا الإجراء.",
+                 confirm: "حذف نهائياً", destructive: true) {
+            Announcer.announce("جارٍ حذف الحساب…")
+            Task { @MainActor in
+                do { try await Tables.deleteAccount(); Session.shared.signOut(); Announcer.announce("تم حذف حسابك نهائياً") }
+                catch { Announcer.announce("تعذّر حذف الحساب الآن، حاول مرة أخرى") }
+            }
         }
         .task(id: profile?.username ?? "") {
             if let r = try? await Api.post("/profile/rename", ["check": true]) { nextAt = (r["nextAt"] as? NSNumber)?.doubleValue ?? 0 }
