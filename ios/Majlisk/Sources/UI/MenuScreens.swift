@@ -177,9 +177,7 @@ struct JoinTableScreen: View {
                 let tag = r.locked ? "مقفلة بكلمة مرور" : "خاصة"
                 let spoken = closed ? "\(r.label)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
                     : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")"
-                MButton(closed ? "\(r.locked ? "👑🔑" : "🔒") \(r.label) · \(game) · \(tag) · \(STATUS[r.status] ?? "")"
-                        : "\(r.label) · \(game) · الموجودين \(r.people) · \(STATUS[r.status] ?? "")",
-                        enabled: busy != r.id || priv, label: spoken) {
+TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled: busy != r.id || priv) {
                     if longPressed == r.id { longPressed = nil; return }
                     if r.locked { pass = ""; passError = ""; asking = r; return }
                     // الخاصة: تنفتح نافذة فيها «طلب الانضمام»
@@ -239,6 +237,75 @@ struct JoinTableScreen: View {
         let sorted = list.enumerated().sorted { (pos[$0.element.id] ?? -1, $0.offset) < (pos[$1.element.id] ?? -1, $1.offset) }.map(\.element)
         let sig = { (l: [TableRow]) in l.map { "\($0.id)|\($0.label)|\($0.isPrivate)|\($0.people)|\($0.status)|\($0.membersText)" } }
         if rows == nil || sig(sorted) != sig(rows!) { rows = sorted }
+    }
+}
+
+/// صورة اللعبة المصغّرة (نفس صور إنشاء الطاولة): صورة الطاولة، أو مروحة الأوراق
+struct GameThumb: View {
+    let kind: String
+    var size: CGFloat = 64
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.886, green: 0.769, blue: 0.369), Palette.gold, Color(red: 0.682, green: 0.557, blue: 0.176)], startPoint: .top, endPoint: .bottom)
+            if let fan = CARD_FANS[kind] {
+                CardFan(cards: fan, scale: size / 150).frame(width: size * 0.9, height: size * 0.7)
+            } else if let path = Bundle.main.path(forResource: "\(["domino", "jackaroo", "ludo"].contains(kind) ? kind : "baloot")_table", ofType: "png", inDirectory: "Media"),
+                      let img = UIImage(contentsOfFile: path) {
+                Image(uiImage: img).resizable().scaledToFit().frame(width: size * 0.86, height: size * 0.86)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.24))
+        .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+        .accessibilityHidden(true)
+    }
+}
+
+/// طاولة في قائمة الطاولات النشطة: صورة اللعبة، والاسم، واللعبة والحالة والعدد، وزر حسب نوعها
+struct TableRowCard: View {
+    let r: TableRow
+    let game: String
+    let closed: Bool
+    let tag: String
+    let spoken: String
+    let enabled: Bool
+    let action: () -> Void
+    var body: some View {
+        let waiting = r.status != "playing"
+        let label = r.locked ? "دخول" : r.isPrivate ? "طلب" : waiting ? "انضمام" : "دخول"
+        let primary = !closed && waiting
+        let chip = waiting ? Color(red: 0.525, green: 0.89, blue: 0.604) : Color(red: 0.949, green: 0.714, blue: 0.353)
+        Button(action: action) {
+            HStack(spacing: 12) {
+                GameThumb(kind: r.kind)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(trSpoken("\(r.locked ? "👑🔑 " : r.isPrivate ? "🔒 " : "")\(r.label)"))
+                        .font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Palette.text).lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(trSpoken(closed ? "\(game) · \(tag)" : game)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1)
+                        Text(trSpoken(STATUS[r.status] ?? "")).font(.system(size: fsT(11), weight: .bold)).foregroundColor(chip).lineLimit(1)
+                            .padding(.horizontal, 8).padding(.vertical, 2).background(chip.opacity(0.16)).clipShape(Capsule())
+                        if !closed { Text("👤 \(r.people)").font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1) }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(trSpoken(label)).font(.system(size: fsT(13), weight: .heavy)).lineLimit(1)
+                    .foregroundColor(primary ? Palette.green900 : Palette.goldSoft)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(primary ? Palette.gold : Color.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold, lineWidth: primary ? 0 : 1))
+            }
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 18).fill(Palette.green800))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold.opacity(0.18), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(spoken))
+        .accessibilityAddTraits(.isButton)
     }
 }
 

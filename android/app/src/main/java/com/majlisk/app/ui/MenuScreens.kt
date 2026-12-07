@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -219,19 +220,20 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             val tag = if (r.locked) "مقفلة بكلمة مرور" else "خاصة"
             val spoken = if (closed) "${r.label}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
                 else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}"
-            SecondaryButton(
-                if (closed) "${if (r.locked) "👑🔑" else "🔒"} ${r.label} · $game · $tag · ${STATUS[r.status].orEmpty()}"
-                else "${r.label} · $game · الموجودين ${r.people} · ${STATUS[r.status].orEmpty()}",
-                {
-                    if (r.locked) { asking = r; pass = ""; passError = ""; return@SecondaryButton }
+            TableRowCard(
+                r, game, closed, tag,
+                onOpen = {
+                    if (r.locked) { asking = r; pass = ""; passError = "" }
                     // الخاصة: تنفتح نافذة فيها «طلب الانضمام»
-                    if (r.isPrivate) { requesting = r; if (busy != r.id) requestStatus = ""; return@SecondaryButton }
-                    busy = r.id
-                    scope.launch {
-                        runCatching { Tables.join(r.id) }
-                            .onSuccess { openTable(r.id) }
-                            .onFailure { Announcer.announce(Tables.error(it, "تعذّر الانضمام")) }
-                        busy = ""
+                    else if (r.isPrivate) { requesting = r; if (busy != r.id) requestStatus = "" }
+                    else {
+                        busy = r.id
+                        scope.launch {
+                            runCatching { Tables.join(r.id) }
+                                .onSuccess { openTable(r.id) }
+                                .onFailure { Announcer.announce(Tables.error(it, "تعذّر الانضمام")) }
+                            busy = ""
+                        }
                     }
                 },
                 // قارئ الشاشة: «طلب الانضمام» إجراء على الطاولة الخاصة (يرسل على طول)
@@ -239,10 +241,8 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
                     customActions = listOf(com.majlisk.app.i18n.A11yAction("طلب الانضمام") { sendJoinRequest(r); true })
                 } else Modifier,
                 enabled = busy != r.id || r.isPrivate,
-                description = spoken,
-                fill = true,
+                spoken = spoken,
                 onLongClick = if (closed) null else ({ showing = r }),
-                longClickLabel = "عرض الموجودين",
             )
         } }
     }
@@ -283,6 +283,73 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             title = { Text("الموجودين في ${r.label}") },
             text = { Text(r.membersText) },
         )
+    }
+}
+
+/** صورة اللعبة المصغّرة (نفس صور إنشاء الطاولة): صورة الطاولة، أو مروحة الأوراق */
+@Composable
+fun GameThumb(kind: String, size: androidx.compose.ui.unit.Dp) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(size * 0.24f)
+    val image = when (kind) {
+        "domino" -> com.majlisk.app.R.drawable.domino_table
+        "jackaroo" -> com.majlisk.app.R.drawable.jackaroo_table
+        "ludo" -> com.majlisk.app.R.drawable.ludo_table
+        "baloot" -> com.majlisk.app.R.drawable.baloot_table
+        else -> null
+    }
+    Box(
+        Modifier.size(size).shadow(6.dp, shape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE2C45E), Palette.gold, Color(0xFFAE8E2D))), shape)
+            .clip(shape).clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        val fan = CARD_FANS[kind]
+        if (fan != null) CardFan(fan, Modifier.size(size * 0.9f, size * 0.7f), scale = size.value / 150f)
+        else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image ?: com.majlisk.app.R.drawable.baloot_table), contentDescription = null,
+            modifier = Modifier.size(size * 0.86f), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+    }
+}
+
+/** طاولة في قائمة الطاولات النشطة: صورة اللعبة، والاسم، واللعبة والحالة والعدد، وزر حسب نوعها */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed: Boolean, tag: String, onOpen: () -> Unit, modifier: Modifier, enabled: Boolean, spoken: String, onLongClick: (() -> Unit)?) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    val waiting = r.status != "playing"
+    val action = when {
+        r.locked -> "دخول"
+        r.isPrivate -> "طلب"
+        waiting -> "انضمام"
+        else -> "دخول"
+    }
+    Row(
+        modifier.fillMaxWidth().background(Palette.green800, shape).border(1.dp, Palette.gold.copy(alpha = 0.18f), shape).clip(shape)
+            .combinedClickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen, onLongClick = onLongClick, onLongClickLabel = onLongClick?.let { "عرض الموجودين" })
+            .describe(spoken)
+            .then(if (onLongClick != null) Modifier.semantics {
+                customActions = listOf(com.majlisk.app.i18n.A11yAction("عرض الموجودين") { onLongClick(); true })
+            } else Modifier)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        GameThumb(r.kind, 64.dp)
+        Column(Modifier.weight(1f).clearAndSetSemantics { }) {
+            Text("${if (r.locked) "👑🔑 " else if (r.isPrivate) "🔒 " else ""}${r.label}", color = Palette.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                Text(if (closed) "$game · $tag" else game, color = Palette.textDim, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                val c = if (waiting) Color(0xFF86E39A) else Color(0xFFF2B65A)
+                Text(STATUS[r.status].orEmpty(), color = c, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.background(c.copy(alpha = 0.16f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
+                if (!closed) Text("👤 ${r.people}", color = Palette.textDim, fontSize = 12.sp, maxLines = 1)
+            }
+        }
+        val primary = !closed && waiting
+        Text(action, color = if (primary) Palette.green900 else Palette.goldSoft, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            modifier = Modifier.clearAndSetSemantics { }
+                .then(if (primary) Modifier.background(Palette.gold, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    else Modifier.border(1.dp, Palette.gold, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+                .padding(horizontal = 14.dp, vertical = 8.dp))
     }
 }
 
