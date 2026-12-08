@@ -116,7 +116,7 @@ fun LookScreen(onBack: () -> Unit) {
                         repeat(4) { i -> Box(Modifier.size(8.dp).background(if (i == 0) Pro.goldLight else Color(0xFF9AA6B2), CircleShape)) }
                     }
                 }
-                "baloot" -> Box(Modifier.widthIn(max = 150.dp).fillMaxWidth().aspectRatio(1f).graphicsLayer { rotationX = 40f; cameraDistance = 12f * density }
+                "baloot" -> Box(Modifier.widthIn(max = 150.dp).fillMaxWidth().aspectRatio(1f).graphicsLayer { rotationX = 40f; cameraDistance = 4.5f * density }
                     .shadow(12.dp, shapeOf(Look.balootShape)).background(Brush.radialGradient(Look.RIMS[Look.balootRim].colors), shapeOf(Look.balootShape)).padding(8.dp)
                     .clip(shapeOf(Look.balootShape)).background(Brush.radialGradient(Look.FELTS[Look.balootFelt].colors)), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.cardEdge].colors[0], RoundedCornerShape(5.dp)))

@@ -879,15 +879,16 @@ private fun TrickArea(v: TableView, g: GameView, shownTrick: List<PlayedCard>, m
     }
     Box(
         Modifier
-            // الطاولة مائلة فشكلها أقصر من مربعها، لكن طرفها القريب يكبر مع الميلان: نحجز لها ٨٠٪ من الطول
-            // (أقل من كذا كان طرفها ينزل فوق الأزرار والأوراق)
+            // الطاولة مائلة فشكلها أقصر من مربعها، لكن طرفها القريب يكبر مع الميلان: نحجز لها ٨٤٪ من الطول (مثل الآيفون)
+            // مكان ثابت: ما يتغير مع اللعب، فالطاولة والأسماء ما تتحرك
             .layout { m, c ->
                 val p = m.measure(c)
-                val h = (p.height * 0.80f).toInt()
+                val h = (p.height * 0.84f).toInt()
                 layout(p.width, h) { p.place(0, (h - p.height) / 2) }
             }
             .widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f)
-            .graphicsLayer { rotationX = 40f; cameraDistance = 12f * density }
+            // نفس عمق الآيفون: الكاميرا أقرب، فطرفها القريب يكبر والبعيد يصغر (كأنك جالس عليها)
+            .graphicsLayer { rotationX = 40f; cameraDistance = 4.5f * density }
             .shadow(14.dp, tableShape)
             .background(Brush.radialGradient(look.rim), tableShape)
             .padding(10.dp)
