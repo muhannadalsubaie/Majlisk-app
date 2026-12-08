@@ -369,10 +369,18 @@ struct BalootBoard: View {
                 if g.phase == "matchOver" && g.outcomeStatus == "won" && v.ownerUid == uid { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn) }
                 // أزرار المزايدة
                 if !g.actions.bids.isEmpty {
-                    FlowLayout(spacing: 8) {
+                    // صف واحد جنب بعض (ما ينزل لسطر ثاني فالطاولة والأوراق ما تتحرك)
+                    HStack(spacing: 6) {
                         ForEach(g.actions.bids) { b in
                             // اللفة الثانية: "ولا" بدل "بس"
-                            SmallButton(b.type == "pass" && g.bidRound == 2 ? "ولا" : b.label, primary: b.type != "pass") { toHand(); act(["type": "bid", "bid": b.raw]) }
+                            let title = b.type == "pass" && g.bidRound == 2 ? "ولا" : b.label
+                            let primary = b.type != "pass"
+                            Button { toHand(); act(["type": "bid", "bid": b.raw]) } label: {
+                                Text(trSpoken(title)).font(.system(size: fs(14), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                                    .frame(maxWidth: .infinity, minHeight: 42).padding(.horizontal, 4)
+                            }
+                            .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))
+                            .accessibilityLabel(spokenText(title))
                         }
                     }
                 }
@@ -380,9 +388,9 @@ struct BalootBoard: View {
                 if g.actions.doubleLabel != nil || g.actions.canPassDouble {
                     HStack(spacing: 8) {
                         // «بس» يمين و«دبل» يسار
-                        if g.actions.canPassDouble { MButton("بس") { toHand(); act(["type": "doublePass"]) } }
+                        if g.actions.canPassDouble { SmallButton("بس") { toHand(); act(["type": "doublePass"]) } }
                         if let label = g.actions.doubleLabel {
-                            MButton(label, .primary) {
+                            SmallButton(label, primary: true) {
                                 toHand()
                                 act(["type": "double"])
                             }
@@ -395,29 +403,30 @@ struct BalootBoard: View {
                 if (v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && !g.actions.qaidTargets.isEmpty)) && (!g.actions.qaidTargets.isEmpty || !g.actions.declareKinds.isEmpty || g.actions.canSawa || g.actions.canShowProject) {
                     QaidButtons(v: v, g: g, act: act, onSawa: sawaFocus)
                 } else if g.actions.canSawa {
-                    MButton("سوا", .primary) { sawaFocus(); act(["type": "sawa"]) }
+                    SmallButton("سوا", primary: true) { sawaFocus(); act(["type": "sawa"]) }
                 }
                 // إعلان المشاريع يدوي (خيار الباقة الاحترافية): أعلن مشروعك قبل ما تلعب ورقتك، وإلا يروح عليك
                 if g.actions.canProject && v.manualProjects {
-                    MButton("أعلن مشروعك", .primary) { act(["type": "declareProject"]) }
+                    SmallButton("أعلن مشروعك", primary: true) { act(["type": "declareProject"]) }
                 }
                 // «ورق»: أوراقك الخمس الأولى كلها ٧ و٨ و٩ بس — يعاد التوزيع. بعد الشراء يجيك دورك: بس أو ورق
                 if g.actions.waraqDecision {
                     HStack(spacing: 8) {
-                        MButton("بس") { toHand(); act(["type": "waraq", "call": false]) }
-                        MButton("ورق", .primary) { toHand(); act(["type": "waraq", "call": true]) }
+                        SmallButton("بس") { toHand(); act(["type": "waraq", "call": false]) }
+                        SmallButton("ورق", primary: true) { toHand(); act(["type": "waraq", "call": true]) }
                     }
                 } else if g.actions.canWaraq {
-                    MButton("ورق", .primary) { toHand(); act(["type": "waraq", "call": true]) }
+                    SmallButton("ورق", primary: true) { toHand(); act(["type": "waraq", "call": true]) }
                 }
                 if g.actions.chooseLock {
                     HStack(spacing: 8) {
-                        MButton("مقفل", .primary) { toHand(); act(["type": "doubleLock", "locked": true]) }
-                        MButton("مفتوح", .primary) { toHand(); act(["type": "doubleLock", "locked": false]) }
+                        SmallButton("مقفل", primary: true) { toHand(); act(["type": "doubleLock", "locked": true]) }
+                        SmallButton("مفتوح", primary: true) { toHand(); act(["type": "doubleLock", "locked": false]) }
                     }
                 }
                 }
-                .frame(maxWidth: .infinity, minHeight: BALOOT_ACTIONS_SLOT)
+                // ارتفاع ثابت (إلا نهاية المباراة): الأزرار تطلع وتختفي والطاولة وأوراقك ما تتحرك
+                .frame(maxWidth: .infinity, minHeight: BALOOT_ACTIONS_SLOT, maxHeight: g.phase == "matchOver" ? .infinity : BALOOT_ACTIONS_SLOT)
                 // يد اللاعب
                 if let mine = mySeat {
                     // سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك

@@ -45,9 +45,17 @@ struct LookScreen: View {
     var body: some View {
         Screen {
             TopBar("تخصيص الشكل", onBack: onBack)
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach([("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو")], id: \.0) { id, label in
-                    if game == id { GoldButton(title: label) {} } else { MButton(label) { game = id } }
+                    // أزرار صغيرة بسطر واحد (ما ينقسم الاسم)
+                    let on = game == id
+                    Button { game = id } label: {
+                        Text(trSpoken(label)).font(.system(size: fs(13), weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, minHeight: 40).padding(.horizontal, 2)
+                    }
+                    .buttonStyle(RaisedStyle(base: on ? Pro.gold : Palette.green700, fg: on ? Pro.ink : Palette.text, border: on ? nil : Pro.gold.opacity(0.6)))
+                    .accessibilityLabel(spokenText(label))
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             preview

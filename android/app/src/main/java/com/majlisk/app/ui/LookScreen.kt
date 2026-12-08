@@ -87,9 +87,13 @@ fun LookScreen(onBack: () -> Unit) {
     val pick = { f: () -> Unit -> f(); Look.save() }
     Screen {
         TopBar("تخصيص الشكل", onBack = onBack)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو").forEach { (id, label) ->
-                if (game == id) GoldButton(label, {}, Modifier.weight(1f)) else SecondaryButton(label, { game = id }, Modifier.weight(1f), fill = true)
+                // أزرار صغيرة بسطر واحد (ما ينقسم الاسم)
+                val on = game == id
+                RaisedButton(label, { game = id }, Modifier.weight(1f).semantics { selected = on },
+                    base = if (on) Pro.gold else Palette.green700, content = if (on) Pro.ink else Palette.text, border = if (on) null else Pro.gold.copy(alpha = 0.6f),
+                    minHeight = 40.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 6.dp), fontSize = 13.sp, maxLines = 1)
             }
         }
         // معاينة

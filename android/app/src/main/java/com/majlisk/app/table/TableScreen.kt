@@ -502,13 +502,18 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             if (g.phase == "matchOver" && g.outcomeStatus == "won" && isOwner) NewMatchButton("مباراة جديدة", v, conn)
         // أزرار المزايدة
             if (g.actions.bids.isNotEmpty()) {
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                // صف واحد جنب بعض (ما ينزل لسطر ثاني فالطاولة والأوراق ما تتحرك)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     g.actions.bids.forEach { b ->
                         // اللفة الثانية: "ولا" بدل "بس"
-                        com.majlisk.app.ui.SmallButton(if (b.type == "pass" && g.bidRound == 2) "ولا" else b.label, { toHand(); act(jsonOf("type" to "bid", "bid" to b.raw)) }, primary = b.type != "pass")
+                        val primary = b.type != "pass"
+                        com.majlisk.app.ui.RaisedButton(
+                            if (b.type == "pass" && g.bidRound == 2) "ولا" else b.label, { toHand(); act(jsonOf("type" to "bid", "bid" to b.raw)) }, Modifier.weight(1f),
+                            base = if (primary) com.majlisk.app.ui.Palette.gold else com.majlisk.app.ui.Palette.green700,
+                            content = if (primary) com.majlisk.app.ui.Palette.green900 else com.majlisk.app.ui.Palette.text,
+                            border = if (primary) null else com.majlisk.app.ui.Palette.gold,
+                            minHeight = 44.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 8.dp), fontSize = 13.sp, maxLines = 1,
+                        )
                     }
                 }
             }
