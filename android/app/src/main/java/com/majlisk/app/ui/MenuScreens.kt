@@ -368,10 +368,11 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     requesting?.let { r ->
         MajliskDialog(r.label, { requesting = null }) {
             Body("${gameTitle(r.kind, r.variant)}، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")
+            // حالة الطلب للمبصر (أُرسل، رفض، انتهى…): فوق الزر، ومكانها محجوز (سطرين) فما يتحرك الزر لما تطلع
+            Text(requestStatus.ifEmpty { " " }, color = if (busy == r.id) Palette.goldSoft else androidx.compose.ui.graphics.Color(0xFFFF6B6B),
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
             PrimaryButton(if (busy == r.id) "بانتظار موافقة المالك…" else "طلب الانضمام", { sendJoinRequest(r) }, enabled = busy != r.id)
-            // حالة الطلب للمبصر (أُرسل، رفض، انتهى…)
-            if (requestStatus.isNotEmpty()) Text(requestStatus, color = if (busy == r.id) Palette.goldSoft else androidx.compose.ui.graphics.Color(0xFFFF6B6B),
-                fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
             SecondaryButton("إغلاق", { requesting = null }, fill = true)
         }
     }

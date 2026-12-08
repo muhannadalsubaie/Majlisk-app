@@ -334,13 +334,12 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
         .sheet(item: $requesting) { r in
             Sheet(title: r.label) {
                 BodyText("\(gameTitle(r.kind, r.variant))، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")
+                // حالة الطلب للمبصر (أُرسل، رفض، انتهى…): فوق الزر، ومكانها محجوز (سطرين) فما يتحرك الزر لما تطلع
+                Text(requestStatus.isEmpty ? AttributedString(" ") : trSpoken(requestStatus)).font(.system(size: fsT(15), weight: .bold))
+                    .foregroundColor(busy == r.id ? Palette.goldSoft : Color(red: 1, green: 0.42, blue: 0.42))
+                    .lineLimit(2, reservesSpace: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
                 MButton(busy == r.id ? "بانتظار موافقة المالك…" : "طلب الانضمام", .primary, enabled: busy != r.id) { sendJoinRequest(r) }
-                // حالة الطلب للمبصر (أُرسل، رفض، انتهى…)
-                if !requestStatus.isEmpty {
-                    Text(trSpoken(requestStatus)).font(.system(size: fsT(15), weight: .bold))
-                        .foregroundColor(busy == r.id ? Palette.goldSoft : Color(red: 1, green: 0.42, blue: 0.42))
-                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
-                }
                 MButton("إغلاق") { requesting = nil }
             }
         }

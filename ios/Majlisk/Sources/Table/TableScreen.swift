@@ -324,6 +324,31 @@ struct BalootBoard: View {
                         // (أقل من كذا كان طرفها ينزل فوق الأزرار والأوراق)
                         trickArea.frame(width: min(unit * 3.1, 360), height: min(unit * 3.1, 360))
                             .frame(height: min(unit * 3.1, 360) * 0.84)
+                            // المشاريع اللي تحت وفوق (أنت أو اللي تحت عند المشاهد، والشريك): على طرف الطاولة من جهة صاحبها،
+                            // في الزاوية بعيد عن الورق الملعوب. فوق الطاولة نفسها: ما تاخذ مكان ولا تحرك الأسماء والأزرار والأوراق
+                            .overlay(alignment: .bottomTrailing) {
+                                let f = shownFaces(me)
+                                if !f.isEmpty {
+                                    let title = mySeat != nil ? "مشروعك" : "مشروع \(v.seat(me)?.username ?? "")"
+                                    VStack(spacing: 2) {
+                                        Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
+                                        ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
+                                    }
+                                    .fixedSize().padding(.trailing, 2).padding(.bottom, 2).accessibilityHidden(true)
+                                }
+                            }
+                            .overlay(alignment: .topLeading) {
+                                let p = (me + 2) % 4
+                                let f = shownFaces(p)
+                                if !f.isEmpty {
+                                    let title = "مشروع \(v.seat(p)?.username ?? "")"
+                                    VStack(spacing: 2) {
+                                        ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
+                                        Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
+                                    }
+                                    .fixedSize().padding(.leading, 2).padding(.top, 2).accessibilityHidden(true)
+                                }
+                            }
                         PlayerTag(v: v, g: g, seat: (me + 3) % 4, faces: shownFaces((me + 3) % 4), note: seatNote(g, (me + 3) % 4), conn: conn, me: uid,
                                   fanShift: I18n.shared.rtl ? unit * 0.55 : -unit * 0.55).frame(width: unit * 0.7).zIndex(2)
                     }
@@ -332,18 +357,6 @@ struct BalootBoard: View {
             }
             .padding(.bottom, 6)
             .background(RadialGradient(colors: [Palette.green700.opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: 220))
-            // مشروعك: دايماً في زاوية الطاولة اللي جهتك (فوق الطاولة، ما ياخذ مكان ولا يحرك الأزرار وأوراقك)
-            .overlay(alignment: .bottomTrailing) {
-                if let mine = mySeat, !text.faces(mine).isEmpty {
-                    let myFaces = text.faces(mine)
-                    VStack(spacing: 2) {
-                        Text(trSpoken("مشروعك")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.goldSoft)
-                        ProjectFaces(sorted: myFaces, maxWidth: 110, onTap: { ProjectSpot.shared.spot = Spot(title: "مشروعك", cards: myFaces) })
-                    }
-                    .padding(.trailing, 6).padding(.bottom, 4)
-                    .accessibilityHidden(true)
-                }
-            }
             // كشف المشروع: أوراقه كبيرة وسط الطاولة
             .overlay(ProjectSpotlight(g: g, text: text, faces: (0..<4).map { text.faces($0) }))
             .zIndex(1)
@@ -799,7 +812,6 @@ private struct PlayerTag: View {
         let s = v.seat(seat)
         let turn = g.turn == seat && g.phase != "matchOver"
         let label = (s?.username ?? "مقعد \(seat + 1)") + (s?.isBot == true ? " (روبوت)" : "") + (s?.away == true ? " (انقطع الاتصال)" : "") + (partner ? " (شريكك)" : "")
-        let across = (partner || wide) && !faces.isEmpty
         // اللي عليه الدور: إطار على قد اللاعب نفسه (صورته واسمه) — مو على عرض المكان كله،
         // والمؤقت فوق صورته (بحجمها) ويروح للي بعده أول ما يلعب
         let who = VStack(spacing: 4) {
@@ -823,10 +835,10 @@ private struct PlayerTag: View {
             else { Announcer.announceNow("ما عنده أوراق مكشوفة") }
         }
         .modifier(PlayerPeopleActions(v: v, seat: seat, conn: conn, me: me))
-        let fan = ProjectFaces(sorted: faces, maxWidth: across ? 120 : 62, onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
+        let fan = ProjectFaces(sorted: faces, maxWidth: 62, onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
         Group {
-            // فوق وتحت: الاسم دايماً في النص، والمروحة في المكان الفاضي على جنبه (لما تطلع ما يتحرك الاسم ولا الطاولة)
-            if wide || partner { who.frame(maxWidth: .infinity).overlay(alignment: .trailing) { if across { fan.fixedSize() } } }
+            // فوق وتحت: الاسم بس (مشروعه على طرف الطاولة من جهته)، فما يتحرك الاسم ولا الطاولة
+            if wide || partner { who.frame(maxWidth: .infinity) }
             // على الجنب: المروحة فوق الطاولة تحت الاسم ومايلة لجهة الطاولة — ما تاخذ مكان (الشاشة ما تطول) وما تطلع برا الشاشة
             else { who.overlay(alignment: .bottom) { if !faces.isEmpty { fan.fixedSize().offset(x: fanShift, y: 64) } } }
         }

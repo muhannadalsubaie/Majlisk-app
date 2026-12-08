@@ -397,11 +397,21 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                 PlayerTag(v, g, seatOf(1), faces = g.sawaHands?.getOrNull(seatOf(1)) ?: text.faces(seatOf(1)), note = seatNote(g, seatOf(1)), modifier = Modifier.width(SIDE_TAG), conn = conn, me = uid)
                 Box(Modifier.weight(1f).zIndex(1f), contentAlignment = Alignment.Center) {
                     TrickArea(v, g, shownTrick, me, text, reads)
-                    // مشروعك: دايماً في زاوية الطاولة اللي جهتك (فوق الطاولة، ما ياخذ مكان ولا يحرك الأزرار وأوراقك)
-                    mySeat?.let { ms -> text.faces(ms).takeIf { it.isNotEmpty() } }?.let { mine ->
+                    // المشاريع اللي تحت وفوق (أنت أو اللي تحت عند المشاهد، والشريك): على طرف الطاولة من جهة صاحبها،
+                    // في الزاوية بعيد عن الورق الملعوب. فوق الطاولة نفسها: ما تاخذ مكان ولا تحرك الأسماء والأزرار والأوراق
+                    val bottomSeat = mySeat ?: seatOf(0)
+                    (g.sawaHands?.getOrNull(bottomSeat) ?: text.faces(bottomSeat)).takeIf { it.isNotEmpty() }?.let { f ->
+                        val title = if (mySeat != null) "مشروعك" else "مشروع ${v.seats.getOrNull(bottomSeat)?.username ?: ""}"
                         Column(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("مشروعك", color = Palette.goldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            ProjectFaces(mine, 110f, onTap = { projectSpot.value = Spot("مشروعك", mine) })
+                            Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
+                        }
+                    }
+                    (g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2))).takeIf { it.isNotEmpty() }?.let { f ->
+                        val title = "مشروع ${v.seats.getOrNull(seatOf(2))?.username ?: ""}"
+                        Column(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
+                            Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                     ProjectSpotlight(v, g, text)
@@ -710,14 +720,9 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         }
     }
     val onTap = { projectSpot.value = Spot("أوراق ${s?.username ?: "اللاعب"}", faces) }
-    // فوق وتحت: الاسم دايماً في النص، والمروحة في المكان الفاضي على جنبه (لما تطلع ما يتحرك الاسم ولا الطاولة)
-    if (wide) Row(box, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { who() }
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
-            if (faces.isNotEmpty()) ProjectFaces(faces, minOf(170f, maxWidth.value), onTap = onTap)
-        }
-    } else Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // فوق وتحت: الاسم بس (مشروعه على طرف الطاولة من جهته)، فما يتحرك الاسم ولا الطاولة
+    if (wide) Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { who() }
+    else Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         who()
         // على الجنب: المروحة تحت الاسم، ومكانها محجوز دايماً (لما تطلع ما يطلع الاسم لفوق)
         Box(Modifier.height((34f * 1.45f + 8f).dp), contentAlignment = Alignment.TopCenter) {
