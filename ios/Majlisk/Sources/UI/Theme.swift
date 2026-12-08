@@ -397,3 +397,27 @@ struct LinkSection: View {
         .accessibilityAddTraits(.isButton)
     }
 }
+
+
+/// ألوان البروز الجاهزة: ذهبي (الزر الأساسي)، أخضر، وغامق (البطاقات والأزرار الثانوية)
+enum Raised {
+    static let gold = LinearGradient(colors: [Color(red: 0.953, green: 0.855, blue: 0.478), Color(red: 0.831, green: 0.686, blue: 0.216), Color(red: 0.69, green: 0.541, blue: 0.133)], startPoint: .top, endPoint: .bottom)
+    static let goldEdge = Color(red: 0.478, green: 0.365, blue: 0.071)
+    static let green = LinearGradient(colors: [Color(red: 0.184, green: 0.541, blue: 0.384), Color(red: 0.106, green: 0.302, blue: 0.224)], startPoint: .top, endPoint: .bottom)
+    static let greenEdge = Color(red: 0.039, green: 0.149, blue: 0.098)
+    static let dark = LinearGradient(colors: [Color(red: 0.114, green: 0.298, blue: 0.224), Color(red: 0.071, green: 0.2, blue: 0.153)], startPoint: .top, endPoint: .bottom)
+    static let darkEdge = Color(red: 0.024, green: 0.09, blue: 0.063)
+    static let night = LinearGradient(colors: [Color(red: 0.149, green: 0.196, blue: 0.247), Color(red: 0.043, green: 0.059, blue: 0.078)], startPoint: .top, endPoint: .bottom)
+}
+
+/// زر/بطاقة بارزة (ثلاثية الأبعاد): حافة غامقة تحتها بعمق depth وظل، والوجه بتدرّج ولمعة خفيفة فوق
+extension View {
+    func raised3d(_ face: LinearGradient, _ edge: Color, radius: CGFloat, depth: CGFloat = 6) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        return self
+            .background(shape.fill(face))
+            .overlay(shape.stroke(LinearGradient(colors: [.white.opacity(0.18), .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .background(shape.fill(edge).offset(y: depth).shadow(color: .black.opacity(0.35), radius: 4, y: 3))
+            .padding(.bottom, depth)
+    }
+}

@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import com.majlisk.app.i18n.Text
@@ -56,6 +61,26 @@ fun OnlineLine(openTable: (String) -> Unit, @Suppress("UNUSED_PARAMETER") openTa
         modifier = Modifier.clickable(role = Role.Button, onClickLabel = com.majlisk.app.i18n.tr("عرض المتصلين")) { open = true }
             .semantics { contentDescription = com.majlisk.app.i18n.tr(if (n == null) "المتصلون، جارٍ التحميل" else "المتصلون الآن $n") },
     )
+    if (open) OnlineDialog({ open = false }, openTable)
+}
+
+/** نفس OnlineLine بشكل حبّة بارزة (الرئيسية المجانية): نقطة خضراء والعدد، والضغط يفتح القائمة */
+@Composable
+fun OnlinePill(openTable: (String) -> Unit) {
+    val count by Online.count.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    val n = count
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    androidx.compose.foundation.layout.Row(
+        Modifier.raised3d(Raised.dark, Raised.darkEdge, shape, 4.dp).clip(shape)
+            .clickable(role = Role.Button, onClickLabel = com.majlisk.app.i18n.tr("عرض المتصلين")) { open = true }
+            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(if (n == null) "المتصلون، جارٍ التحميل" else "المتصلون الآن $n") }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.size(9.dp).background(Color(0xFF45E06A), androidx.compose.foundation.shape.CircleShape))
+        Text(if (n == null) "  المتصلون …" else "  المتصلون $n", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
     if (open) OnlineDialog({ open = false }, openTable)
 }
 

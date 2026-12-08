@@ -21,6 +21,31 @@ struct OnlineLine: View {
     }
 }
 
+/// نفس OnlineLine بشكل حبّة بارزة (الرئيسية المجانية): نقطة خضراء والعدد، والضغط يفتح القائمة
+struct OnlinePill: View {
+    let openTable: (String) -> Void
+    @ObservedObject private var online = Online.shared
+    @State private var open = false
+    var body: some View {
+        Button { open = true } label: {
+            HStack(spacing: 6) {
+                Circle().fill(Color(red: 0.27, green: 0.878, blue: 0.416)).frame(width: 9, height: 9)
+                    .shadow(color: Color(red: 0.27, green: 0.878, blue: 0.416), radius: 4)
+                Text(trSpoken(online.count.map { "المتصلون \($0)" } ?? "المتصلون …"))
+                    .font(.system(size: fsT(13), weight: .heavy)).foregroundColor(.white).lineLimit(1)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .raised3d(Raised.dark, Raised.darkEdge, radius: 18, depth: 4)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(online.count.map { "المتصلون الآن \($0)" } ?? "المتصلون، جارٍ التحميل"))
+        .accessibilityHint(tr("يعرض أسماء المتصلين"))
+        .accessibilityAddTraits(.isButton)
+        .sheet(isPresented: $open) { OnlineSheet(close: { open = false }, openTable: { id in open = false; openTable(id) }) }
+    }
+}
+
 /// وين اللاعب: «بلوت، طاولة عامة» أو «في الرئيسية»
 private func placeText(_ p: OnlinePlayer) -> String {
     guard p.tableId != nil else { return "في الرئيسية" }

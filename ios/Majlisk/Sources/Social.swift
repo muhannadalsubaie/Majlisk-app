@@ -328,6 +328,8 @@ struct TableRow: Identifiable {
     var locked = false
     /// اسم الطاولة (للمشترك)، فاضي = بدون اسم
     var tableName = ""
+    /// عدد كراسي الطاولة (0 = ما وصل من الخادم)
+    var seats = 0
     /// اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان»
     var label: String { tableName.isEmpty ? "طاولة \(ownerName)" : tableName }
 
@@ -400,7 +402,8 @@ enum Tables {
                 .map { (name: $0["name"] as? String ?? "", role: $0["role"] as? String ?? "") },
             score: x["score"] as? String ?? "",
             locked: x["locked"] as? Bool == true,
-            tableName: x["title"] as? String ?? ""
+            tableName: x["title"] as? String ?? "",
+            seats: (x["seats"] as? NSNumber)?.intValue ?? 0
         )
     }
 

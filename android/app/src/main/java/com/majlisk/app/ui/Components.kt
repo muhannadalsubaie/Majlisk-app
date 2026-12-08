@@ -1,5 +1,8 @@
 package com.majlisk.app.ui
 
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -344,4 +347,31 @@ fun LinkSection(icon: String, title: String, onClick: () -> Unit) {
         Text(title, color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics { })
         Text(if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) "‹" else "›", color = Palette.goldSoft, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
     }
+}
+
+
+/**
+ * زر/بطاقة بارزة (ثلاثية الأبعاد): حافة غامقة تحتها بعمق depth وظل، والوجه بتدرّج ولمعة خفيفة فوق.
+ * الحافة تنرسم تحت الوجه، فنترك لها مكان (padding تحت)
+ */
+fun Modifier.raised3d(face: Brush, edge: Color, shape: androidx.compose.ui.graphics.Shape, depth: androidx.compose.ui.unit.Dp = 6.dp, rim: Color = Color.White.copy(alpha = 0.18f)): Modifier =
+    this.padding(bottom = depth)
+        .drawBehind {
+            val o = shape.createOutline(size, layoutDirection, this)
+            val d = depth.toPx()
+            // ظل ناعم تحت الحافة
+            translate(top = d + 3.dp.toPx()) { drawOutline(o, Color.Black.copy(alpha = 0.35f)) }
+            translate(top = d) { drawOutline(o, edge) }
+        }
+        .background(face, shape)
+        .border(1.dp, Brush.verticalGradient(listOf(rim, Color.Transparent)), shape)
+
+/** ألوان البروز الجاهزة: ذهبي (الزر الأساسي)، أخضر، وغامق (البطاقات والأزرار الثانوية) */
+object Raised {
+    val gold = Brush.verticalGradient(listOf(Color(0xFFF3DA7A), Color(0xFFD4AF37), Color(0xFFB08A22)))
+    val goldEdge = Color(0xFF7A5D12)
+    val green = Brush.verticalGradient(listOf(Color(0xFF2F8A62), Color(0xFF1B4D39)))
+    val greenEdge = Color(0xFF0A2619)
+    val dark = Brush.verticalGradient(listOf(Color(0xFF1D4C39), Color(0xFF123327)))
+    val darkEdge = Color(0xFF061710)
 }

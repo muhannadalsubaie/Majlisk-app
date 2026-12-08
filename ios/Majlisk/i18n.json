@@ -7746,5 +7746,49 @@
  "متصل واحد": {
   "en": "1 online",
   "fr": "1 en ligne"
+ },
+ "المتصلون {0}": {
+  "en": "Online {0}",
+  "fr": "En ligne {0}"
+ },
+ "المتصلون …": {
+  "en": "Online …",
+  "fr": "En ligne …"
+ },
+ "، باقي {0} كراسي": {
+  "en": ", {0} seats left",
+  "fr": ", {0} places libres"
+ },
+ "، باقي كرسي واحد": {
+  "en": ", 1 seat left",
+  "fr": ", 1 place libre"
+ },
+ "اشترك": {
+  "en": "Subscribe",
+  "fr": "S'abonner"
+ },
+ "الباقة الاحترافية، اشترك": {
+  "en": "Pro plan, subscribe",
+  "fr": "Offre Pro, s'abonner"
+ },
+ "دخول سريع، يدخلك {0}، {1}": {
+  "en": "Quick join, takes you to {0}, {1}",
+  "fr": "Entrée rapide, vous emmène à {0}, {1}"
+ },
+ "عملات": {
+  "en": "Coins",
+  "fr": "Pièces"
+ },
+ "⚡ دخول سريع": {
+  "en": "⚡ Quick join",
+  "fr": "⚡ Entrée rapide"
+ },
+ "➕ إنشاء طاولة": {
+  "en": "➕ Create table",
+  "fr": "➕ Créer une table"
+ },
+ "🎴 انضمام إلى طاولة": {
+  "en": "🎴 Join a table",
+  "fr": "🎴 Rejoindre une table"
  }
 }

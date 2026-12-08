@@ -54,6 +54,8 @@ data class TableRow(
     val locked: Boolean = false,
     /** اسم الطاولة (للمشترك)، فاضي = بدون اسم */
     val title: String = "",
+    /** عدد كراسي الطاولة (0 = ما وصل من الخادم) */
+    val seats: Int = 0,
 ) {
     /** اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان» */
     val label: String get() = title.ifBlank { "طاولة $ownerName" }
@@ -124,6 +126,7 @@ object Tables {
         score = (g("score") as? String).orEmpty(),
         locked = g("locked") == true,
         title = (g("title") as? String).orEmpty(),
+        seats = (g("seats") as? Number)?.toInt() ?: 0,
     )
 
     /**

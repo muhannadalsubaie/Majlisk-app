@@ -15,6 +15,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
@@ -61,34 +64,132 @@ fun CoinsBadge(profile: Profile?) {
     Text(text, color = Palette.gold, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = com.majlisk.app.i18n.tr(spoken) })
 }
 
+/** العملات تحت اسمك: الرصيد، والضغط يفتح «الحصول على عملات» */
+@Composable
+private fun CoinsPill(profile: Profile?, onClick: () -> Unit) {
+    val text = if (profile?.unlimited == true) "🪙 ∞" else "🪙 ${profile?.coins ?: "…"}  ＋"
+    val spoken = when {
+        profile?.unlimited == true -> "رصيدك عملات لا محدودة، حساب المطوّر"
+        profile?.coins == null -> "الرصيد غير متاح بعد"
+        else -> "رصيدك ${profile.coins} عملة، الحصول على عملات"
+    }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    Text(text, color = Palette.goldSoft, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+        modifier = Modifier.raised3d(Raised.dark, Raised.darkEdge, shape, 3.dp).clip(shape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).describe(spoken)
+            .padding(horizontal = 12.dp, vertical = 4.dp))
+}
+
+/** زر عريض بارز (إنشاء طاولة / انضمام) */
+@Composable
+private fun Big3D(text: String, face: androidx.compose.ui.graphics.Brush, edge: Color, fg: Color, size: Int, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    Box(
+        Modifier.fillMaxWidth().raised3d(face, edge, shape, 7.dp).clip(shape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .describe(text.dropWhile { !it.isLetter() })
+            .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = fg, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+}
+
+/** مربع صغير بارز: أيقونة واسم، ورقم دائري فوقه (badge) */
+@Composable
+private fun Tile3D(icon: String, label: String, modifier: Modifier, badge: Int = 0, spoken: String = label, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    Box(modifier) {
+        Column(
+            Modifier.fillMaxWidth().raised3d(Raised.dark, Raised.darkEdge, shape, 5.dp).clip(shape)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).describe(spoken)
+                .padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(icon, fontSize = 24.sp)
+            Text(label, color = Palette.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+        if (badge > 0) Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopStart).offset(x = (-4).dp, y = (-6).dp).clearAndSetSemantics { }
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF5BE07C), Color(0xFF2A9C48))), androidx.compose.foundation.shape.CircleShape)
+                .border(2.dp, Palette.green900, androidx.compose.foundation.shape.CircleShape)
+                .widthIn(min = 22.dp).heightIn(min = 22.dp).padding(horizontal = 5.dp, vertical = 2.dp))
+    }
+}
+
+/** شريط الباقة الاحترافية */
+@Composable
+private fun ProBanner(onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    Row(
+        Modifier.fillMaxWidth().raised3d(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF26323F), Color(0xFF0B0F14))), Color.Black, shape, 5.dp)
+            .border(1.dp, Palette.gold, shape).clip(shape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).describe("الباقة الاحترافية، اشترك")
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("👑 الباقة الاحترافية", color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        Text("اشترك", color = Color(0xFF2A1D02), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.raised3d(Raised.gold, Raised.goldEdge, androidx.compose.foundation.shape.RoundedCornerShape(10.dp), 3.dp).padding(horizontal = 14.dp, vertical = 5.dp))
+    }
+}
+
+/** طاولة بيضاوية مائلة (خشب وقماش أخضر) والشعار عليها */
+@Composable
+private fun FeltLogo() {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val w = minOf(maxWidth, 340.dp)
+        val h = w * 0.5f
+        Box(Modifier.size(w, h + 30.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                val tw = size.width; val th = h.toPx(); val depth = 26.dp.toPx(); val top = size.height - th - depth
+                // ظل تحت الطاولة
+                drawOval(Color.Black.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(tw * 0.04f, top + depth + 8.dp.toPx()), androidx.compose.ui.geometry.Size(tw * 0.92f, th))
+                // جنب الطاولة (الخشب)
+                drawOval(Color(0xFF3D250D), androidx.compose.ui.geometry.Offset(0f, top + depth), androidx.compose.ui.geometry.Size(tw, th))
+                drawRect(Color(0xFF3D250D), androidx.compose.ui.geometry.Offset(0f, top + th / 2), androidx.compose.ui.geometry.Size(tw, depth))
+                // سطح الخشب، والخط الذهبي، والقماش
+                drawOval(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF9A6A30), Color(0xFF6B4520)), top, top + th), androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(tw, th))
+                val r = 14.dp.toPx()
+                drawOval(Color(0xFFC99A45), androidx.compose.ui.geometry.Offset(r - 2, top + r * 0.55f - 2), androidx.compose.ui.geometry.Size(tw - 2 * r + 4, th - r * 1.1f + 4))
+                drawOval(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF36A070), Color(0xFF176043), Color(0xFF0F4430)), androidx.compose.ui.geometry.Offset(tw / 2, top + th * 0.45f), tw * 0.5f),
+                    androidx.compose.ui.geometry.Offset(r, top + r * 0.55f), androidx.compose.ui.geometry.Size(tw - 2 * r, th - r * 1.1f))
+            }
+            Box(Modifier.offset(y = (-18).dp)) { Logo(110) }
+        }
+    }
+}
+
 @Composable
 fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (String) -> Unit = {}) {
     var getCoins by remember { mutableStateOf(false) }
+    val friendsOnline by com.majlisk.app.data.Hub.friendsOnline.collectAsState()
     Screen(scroll = false) {
+        // فوق: صورتك واسمك وتحتهم العملات، وعلى الطرف الثاني عدد المتصلين في التطبيق كله
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // صورتك الدائرية: شكل بس (الملف الشخصي من زره تحت)
             Box(Modifier.clearAndSetSemantics { }) {
-                Avatar(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid, profile?.username.orEmpty(), 48.dp)
+                Avatar(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid, profile?.username.orEmpty(), 52.dp)
             }
-            Column(Modifier.weight(1f)) {
-                Title("مجلسك")
-                if (!profile?.username.isNullOrEmpty()) Note("أهلاً ${profile?.username}")
-                // عدد المتصلين في التطبيق كله (مباشر)، والضغط يوديك للطاولات
-                OnlineLine(openTable) { navigate(Route.JoinTable) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(profile?.username?.ifEmpty { null } ?: "مجلسك", color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                CoinsPill(profile) { getCoins = true }
             }
-            CoinsBadge(profile)
+            OnlinePill(openTable)
         }
-        // شعار التطبيق في المنتصف، والقائمة في أسفل الشاشة.
-        // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» لغير المشترك بس (المشترك له واجهته الذهبية)، والضغط يفتح المزايا
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            if (profile?.proAccess == true && profile.isPro != true) CrownLogo(false) { navigate(Route.Pro) } else Logo(180)
+        // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
+        Box(Modifier.fillMaxWidth().weight(1f).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { FeltLogo() }
+        Big3D("➕ إنشاء طاولة", Raised.gold, Raised.goldEdge, Palette.green900, 20) { navigate(Route.CreateTable) }
+        Big3D("🎴 انضمام إلى طاولة", Raised.green, Raised.greenEdge, Palette.text, 18) { navigate(Route.JoinTable) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val n = friendsOnline ?: 0
+            Tile3D("👥", "الأصدقاء", Modifier.weight(1f), badge = n,
+                spoken = if (n > 0) "الأصدقاء، ${com.majlisk.app.ui.onlineFriendsText(n)}" else "الأصدقاء") { navigate(Route.Friends) }
+            Tile3D("🪙", "عملات", Modifier.weight(1f), spoken = "الحصول على عملات") { getCoins = true }
+            Tile3D("👤", "حسابي", Modifier.weight(1f)) { navigate(Route.Profile) }
+            Tile3D("⚙️", "الإعدادات", Modifier.weight(1f)) { navigate(Route.Settings) }
         }
-        PrimaryButton("إنشاء طاولة", { navigate(Route.CreateTable) })
-        PrimaryButton("انضمام إلى طاولة", { navigate(Route.JoinTable) })
-        SecondaryButton("الأصدقاء", { navigate(Route.Friends) }, fill = true)
-        SecondaryButton("الحصول على عملات 🪙", { getCoins = true }, fill = true)
-        SecondaryButton("حسابي", { navigate(Route.Profile) }, fill = true)
-        SecondaryButton("الإعدادات", { navigate(Route.Settings) }, fill = true)
+        // الباقة الاحترافية لغير المشترك (اللي تظهر له)
+        if (profile?.proAccess == true && profile.isPro != true) ProBanner { navigate(Route.Pro) }
     }
     if (getCoins) {
         MajliskDialog("الحصول على عملات", { getCoins = false }) {
@@ -209,6 +310,24 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     }
     Screen {
         TopBar("الطاولات النشطة", onBack = { navigate(Route.Menu) }, tabRoot = true)
+        // دخول سريع: أول طاولة عامة تنتظر وفيها كرسي فاضي
+        val quick = rows?.firstOrNull { !it.isPrivate && !it.locked && it.status == "waiting" && it.seats > 0 && it.players < it.seats }
+        if (quick != null) {
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+            Text("⚡ دخول سريع", color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().raised3d(Raised.dark, Raised.darkEdge, shape, 5.dp).clip(shape)
+                    .clickable(enabled = busy.isEmpty(), role = androidx.compose.ui.semantics.Role.Button) {
+                        busy = quick.id
+                        scope.launch {
+                            runCatching { Tables.join(quick.id) }
+                                .onSuccess { openTable(quick.id) }
+                                .onFailure { Announcer.announce(Tables.error(it, "تعذّر الانضمام")) }
+                            busy = ""
+                        }
+                    }
+                    .describe("دخول سريع، يدخلك ${quick.label}، ${gameTitle(quick.kind, quick.variant)}")
+                    .padding(vertical = 12.dp))
+        }
         when {
             rows == null -> Text("جارٍ التحميل…", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             rows!!.isEmpty() -> Text("لا توجد طاولات الآن — أنشئ طاولة جديدة.", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -219,7 +338,7 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             val closed = r.isPrivate || r.locked
             val tag = if (r.locked) "مقفلة بكلمة مرور" else "خاصة"
             val spoken = if (closed) "${r.label}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
-                else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}"
+                else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}${freeSeatsText(r)}"
             TableRowCard(
                 r, game, closed, tag,
                 onOpen = {
@@ -286,6 +405,13 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     }
 }
 
+/** «، باقي كرسي واحد» / «، باقي 2 كراسي» للطاولة اللي تنتظر (فاضي لو ما نعرف عدد الكراسي) */
+private fun freeSeatsText(r: com.majlisk.app.data.TableRow): String {
+    val free = r.seats - r.players
+    if (r.seats <= 0 || r.status != "waiting" || free <= 0) return ""
+    return if (free == 1) "، باقي كرسي واحد" else "، باقي $free كراسي"
+}
+
 /** صورة اللعبة المصغّرة (نفس صور إنشاء الطاولة): صورة الطاولة، أو مروحة الأوراق */
 @Composable
 fun GameThumb(kind: String, size: androidx.compose.ui.unit.Dp) {
@@ -298,8 +424,9 @@ fun GameThumb(kind: String, size: androidx.compose.ui.unit.Dp) {
         else -> null
     }
     Box(
-        Modifier.size(size).shadow(6.dp, shape)
+        (if (Palette.goldMode) Modifier.size(size).shadow(6.dp, shape)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE2C45E), Palette.gold, Color(0xFFAE8E2D))), shape)
+        else Modifier.raised3d(Raised.gold, Raised.goldEdge, shape, 5.dp).size(size))
             .clip(shape).clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
@@ -323,7 +450,9 @@ private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed:
         else -> "دخول"
     }
     Row(
-        modifier.fillMaxWidth().background(Palette.green800, shape).border(1.dp, Palette.gold.copy(alpha = 0.18f), shape).clip(shape)
+        modifier.fillMaxWidth()
+            .then(if (Palette.goldMode) Modifier.background(Palette.green800, shape).border(1.dp, Palette.gold.copy(alpha = 0.18f), shape) else Modifier.raised3d(Raised.dark, Raised.darkEdge, shape, 6.dp))
+            .clip(shape)
             .combinedClickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen, onLongClick = onLongClick, onLongClickLabel = onLongClick?.let { "عرض الموجودين" })
             .describe(spoken)
             .then(if (onLongClick != null) Modifier.semantics {
@@ -341,14 +470,27 @@ private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed:
                 val c = if (waiting) Color(0xFF86E39A) else Color(0xFFF2B65A)
                 Text(STATUS[r.status].orEmpty(), color = c, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     modifier = Modifier.background(c.copy(alpha = 0.16f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
-                if (!closed) Text("👤 ${r.people}", color = Palette.textDim, fontSize = 12.sp, maxLines = 1)
+                if (!closed && !(waiting && r.seats > 0)) Text("👤 ${r.people}", color = Palette.textDim, fontSize = 12.sp, maxLines = 1)
+            }
+            // الكراسي: المليانة خضراء، والفاضية محفورة (للطاولة العامة اللي تنتظر)
+            if (!closed && waiting && r.seats in 1..8) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
+                repeat(r.seats) { i ->
+                    val full = i < r.players
+                    Box(Modifier.size(15.dp).then(
+                        if (full) Modifier.background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFB9F5C6), Color(0xFF45B862))), androidx.compose.foundation.shape.CircleShape)
+                        else Modifier.background(Color.Black.copy(alpha = 0.3f), androidx.compose.foundation.shape.CircleShape).border(1.dp, Color.Black.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape)))
+                }
             }
         }
         val primary = !closed && waiting
         Text(action, color = if (primary) Palette.green900 else Palette.goldSoft, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
             modifier = Modifier.clearAndSetSemantics { }
-                .then(if (primary) Modifier.background(Palette.gold, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                    else Modifier.border(1.dp, Palette.gold, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+                .then(when {
+                    !Palette.goldMode && primary -> Modifier.raised3d(Raised.gold, Raised.goldEdge, androidx.compose.foundation.shape.RoundedCornerShape(12.dp), 4.dp)
+                    !Palette.goldMode -> Modifier.raised3d(Raised.dark, Raised.darkEdge, androidx.compose.foundation.shape.RoundedCornerShape(12.dp), 4.dp).border(1.dp, Palette.gold.copy(alpha = 0.5f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    primary -> Modifier.background(Palette.gold, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    else -> Modifier.border(1.dp, Palette.gold, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                })
                 .padding(horizontal = 14.dp, vertical = 8.dp))
     }
 }

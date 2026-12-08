@@ -12,39 +12,158 @@ struct CoinsBadge: View {
     }
 }
 
+/// العملات تحت اسمك: الرصيد، والضغط يفتح «الحصول على عملات»
+private struct CoinsPill: View {
+    let profile: Profile?
+    let action: () -> Void
+    var body: some View {
+        let unlimited = profile?.unlimited == true
+        let coins = profile?.coins
+        Button(action: action) {
+            Text(trSpoken(unlimited ? "🪙 ∞" : "🪙 \(coins.map(String.init) ?? "…")  ＋"))
+                .font(.system(size: fsT(13), weight: .heavy)).foregroundColor(Palette.goldSoft).lineLimit(1)
+                .padding(.horizontal, 12).padding(.vertical, 4)
+                .raised3d(Raised.dark, Raised.darkEdge, radius: 14, depth: 3)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spokenText(unlimited ? "رصيدك عملات لا محدودة، حساب المطوّر" : coins == nil ? "الرصيد غير متاح بعد" : "رصيدك \(coins!) عملة، الحصول على عملات"))
+    }
+}
+
+/// زر عريض بارز (إنشاء طاولة / انضمام)
+private struct Big3D: View {
+    let text: String
+    let face: LinearGradient
+    let edge: Color
+    let fg: Color
+    let size: CGFloat
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(trSpoken(text)).font(.system(size: fsT(size), weight: .heavy)).foregroundColor(fg).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 60)
+                .raised3d(face, edge, radius: 22, depth: 7)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spokenText(String(text.drop { !$0.isLetter })))
+    }
+}
+
+/// مربع صغير بارز: أيقونة واسم، ورقم دائري فوقه (badge)
+private struct Tile3D: View {
+    let icon: String
+    let label: String
+    var badge = 0
+    var spoken: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Text(icon).font(.system(size: fsT(24)))
+                Text(trSpoken(label)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 10)
+            .raised3d(Raised.dark, Raised.darkEdge, radius: 18, depth: 5)
+            .overlay(alignment: .topLeading) {
+                if badge > 0 {
+                    Text(badge > 99 ? "99+" : "\(badge)").font(.system(size: fsT(11), weight: .heavy)).foregroundColor(.white).lineLimit(1)
+                        .padding(.horizontal, 5).frame(minWidth: 22, minHeight: 22)
+                        .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.357, green: 0.878, blue: 0.486), Color(red: 0.165, green: 0.612, blue: 0.282)], startPoint: .top, endPoint: .bottom)))
+                        .overlay(Capsule().stroke(Palette.green900, lineWidth: 2))
+                        .offset(x: -4, y: -6)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(spoken ?? label))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// شريط الباقة الاحترافية
+private struct ProBanner: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(trSpoken("👑 الباقة الاحترافية")).font(.system(size: fsT(14), weight: .heavy)).foregroundColor(Palette.goldSoft)
+                Spacer()
+                Text(trSpoken("اشترك")).font(.system(size: fsT(13), weight: .heavy)).foregroundColor(Color(red: 0.165, green: 0.114, blue: 0.008))
+                    .padding(.horizontal, 14).padding(.vertical, 5).raised3d(Raised.gold, Raised.goldEdge, radius: 10, depth: 3)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold, lineWidth: 1))
+            .raised3d(Raised.night, .black, radius: 18, depth: 5)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText("الباقة الاحترافية، اشترك"))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// طاولة بيضاوية مائلة (خشب وقماش أخضر) والشعار عليها
+private struct FeltLogo: View {
+    var body: some View {
+        GeometryReader { g in
+            let w = min(g.size.width, 340)
+            let h = w * 0.5
+            let rim: CGFloat = 14
+            ZStack {
+                ZStack {
+                    Ellipse().fill(Color.black.opacity(0.45)).frame(width: w * 0.92, height: h).offset(y: 34).blur(radius: 6)
+                    // جنب الطاولة (الخشب)
+                    Ellipse().fill(Color(red: 0.239, green: 0.145, blue: 0.051)).frame(width: w, height: h).offset(y: 26)
+                    Rectangle().fill(Color(red: 0.239, green: 0.145, blue: 0.051)).frame(width: w, height: 26).offset(y: 13)
+                    // سطح الخشب، والخط الذهبي، والقماش
+                    Ellipse().fill(LinearGradient(colors: [Color(red: 0.604, green: 0.416, blue: 0.188), Color(red: 0.42, green: 0.271, blue: 0.125)], startPoint: .top, endPoint: .bottom)).frame(width: w, height: h)
+                    Ellipse().fill(Color(red: 0.788, green: 0.604, blue: 0.271)).frame(width: w - 2 * rim + 4, height: h - rim * 1.1 + 4)
+                    Ellipse().fill(RadialGradient(colors: [Color(red: 0.212, green: 0.627, blue: 0.439), Color(red: 0.09, green: 0.376, blue: 0.263), Color(red: 0.059, green: 0.267, blue: 0.188)], center: .center, startRadius: 0, endRadius: w * 0.5))
+                        .frame(width: w - 2 * rim, height: h - rim * 1.1)
+                }
+                .offset(y: 10)
+                Logo(size: 110).offset(y: -12)
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .frame(minHeight: 200)
+    }
+}
+
 struct MainMenuScreen: View {
     let profile: Profile?
     var openTable: (String) -> Void = { _ in }
     let navigate: (Route) -> Void
     @State private var getCoins = false
+    @ObservedObject private var hub = Hub.shared
     var body: some View {
         Screen(scroll: false) {
+            // فوق: صورتك واسمك وتحتهم العملات، وعلى الطرف الثاني عدد المتصلين في التطبيق كله
             HStack(spacing: 10) {
-                // صورتك الدائرية: شكل بس (الملف الشخصي من زره تحت)
-                Avatar(uid: Session.shared.uid, name: profile?.username ?? "", size: 48).accessibilityHidden(true)
-                VStack(alignment: .leading) {
-                    Title("مجلسك")
-                    if let name = profile?.username, !name.isEmpty { Note("أهلاً \(name)") }
-                    // عدد المتصلين في التطبيق كله (مباشر)، والضغط يوديك للطاولات
-                    OnlineLine(openTable: openTable) { navigate(.joinTable) }
+                Avatar(uid: Session.shared.uid, name: profile?.username ?? "", size: 52).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(trSpoken((profile?.username).flatMap { $0.isEmpty ? nil : $0 } ?? "مجلسك"))
+                        .font(.system(size: fsT(16), weight: .heavy)).foregroundColor(Palette.text).lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                    CoinsPill(profile: profile) { getCoins = true }
                 }
-                Spacer()
-                CoinsBadge(profile: profile)
+                Spacer(minLength: 6)
+                OnlinePill(openTable: openTable)
             }
-            // شعار التطبيق في المنتصف، والقائمة في أسفل الشاشة
-            // الباقة الاحترافية: تاج ذهبي فوق الشعار وتحته «اشترك الآن» لغير المشترك بس (المشترك له واجهته الذهبية)، والضغط يفتح المزايا
-            HStack {
-                Spacer()
-                if profile?.proAccess == true && profile?.isPro != true { CrownLogo(isPro: false) { navigate(.pro) } }
-                else { Logo(size: 180) }
-                Spacer()
-            }.frame(maxHeight: .infinity)
-            MButton("إنشاء طاولة", .primary) { navigate(.createTable) }
-            MButton("انضمام إلى طاولة", .primary) { navigate(.joinTable) }
-            MButton("الأصدقاء") { navigate(.friends) }
-            MButton("الحصول على عملات 🪙") { getCoins = true }
-            MButton("حسابي") { navigate(.profile) }
-            MButton("الإعدادات") { navigate(.settings) }
+            // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
+            FeltLogo().frame(maxHeight: .infinity).accessibilityHidden(true)
+            Big3D(text: "➕ إنشاء طاولة", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20) { navigate(.createTable) }
+            Big3D(text: "🎴 انضمام إلى طاولة", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.joinTable) }
+            HStack(spacing: 10) {
+                let n = hub.friendsOnline ?? 0
+                Tile3D(icon: "👥", label: "الأصدقاء", badge: n, spoken: n > 0 ? "الأصدقاء، \(onlineFriendsText(n))" : "الأصدقاء") { navigate(.friends) }
+                Tile3D(icon: "🪙", label: "عملات", spoken: "الحصول على عملات") { getCoins = true }
+                Tile3D(icon: "👤", label: "حسابي") { navigate(.profile) }
+                Tile3D(icon: "⚙️", label: "الإعدادات") { navigate(.settings) }
+            }
+            // الباقة الاحترافية لغير المشترك (اللي تظهر له)
+            if profile?.proAccess == true && profile?.isPro != true { ProBanner { navigate(.pro) } }
         }
         .sheet(isPresented: $getCoins) {
             Sheet(title: "الحصول على عملات") {
@@ -167,6 +286,23 @@ struct JoinTableScreen: View {
     var body: some View {
         Screen {
             TopBar("الطاولات النشطة", onBack: { navigate(.menu) }, tabRoot: true)
+            // دخول سريع: أول طاولة عامة تنتظر وفيها كرسي فاضي
+            if let q = rows?.first(where: { !$0.isPrivate && !$0.locked && $0.status == "waiting" && $0.seats > 0 && $0.players < $0.seats }) {
+                Button {
+                    busy = q.id
+                    Task { @MainActor in
+                        do { try await Tables.join(q.id); openTable(q.id) } catch { Announcer.announce(Tables.error(error, "تعذّر الانضمام")) }
+                        busy = ""
+                    }
+                } label: {
+                    Text(trSpoken("⚡ دخول سريع")).font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Palette.goldSoft)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .raised3d(Raised.dark, Raised.darkEdge, radius: 16, depth: 5)
+                }
+                .buttonStyle(.plain)
+                .disabled(!busy.isEmpty)
+                .accessibilityLabel(spokenText("دخول سريع، يدخلك \(q.label)، \(gameTitle(q.kind, q.variant))"))
+            }
             if rows == nil { BodyText("جارٍ التحميل…") }
             else if rows!.isEmpty { BodyText("لا توجد طاولات الآن — أنشئ طاولة جديدة.") }
             ForEach(rows ?? []) { r in
@@ -176,7 +312,7 @@ struct JoinTableScreen: View {
                 let priv = r.isPrivate && !r.locked
                 let tag = r.locked ? "مقفلة بكلمة مرور" : "خاصة"
                 let spoken = closed ? "\(r.label)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
-                    : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")"
+                    : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")\(freeSeatsText(r))"
 TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled: busy != r.id || priv) {
                     if longPressed == r.id { longPressed = nil; return }
                     if r.locked { pass = ""; passError = ""; asking = r; return }
@@ -235,9 +371,16 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
     private func update(_ list: [TableRow]) {
         let pos = Dictionary(uniqueKeysWithValues: (rows ?? []).enumerated().map { ($1.id, $0) })
         let sorted = list.enumerated().sorted { (pos[$0.element.id] ?? -1, $0.offset) < (pos[$1.element.id] ?? -1, $1.offset) }.map(\.element)
-        let sig = { (l: [TableRow]) in l.map { "\($0.id)|\($0.label)|\($0.isPrivate)|\($0.people)|\($0.status)|\($0.membersText)" } }
+        let sig = { (l: [TableRow]) in l.map { "\($0.id)|\($0.label)|\($0.isPrivate)|\($0.people)|\($0.players)|\($0.seats)|\($0.status)|\($0.membersText)" } }
         if rows == nil || sig(sorted) != sig(rows!) { rows = sorted }
     }
+}
+
+/// «، باقي كرسي واحد» / «، باقي 2 كراسي» للطاولة اللي تنتظر (فاضي لو ما نعرف عدد الكراسي)
+func freeSeatsText(_ r: TableRow) -> String {
+    let free = r.seats - r.players
+    guard r.seats > 0, r.status == "waiting", free > 0 else { return "" }
+    return free == 1 ? "، باقي كرسي واحد" : "، باقي \(free) كراسي"
 }
 
 /// صورة اللعبة المصغّرة (نفس صور إنشاء الطاولة): صورة الطاولة، أو مروحة الأوراق
@@ -256,8 +399,43 @@ struct GameThumb: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.24))
-        .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+        .modifier(ThumbDepth(radius: size * 0.24))
         .accessibilityHidden(true)
+    }
+}
+
+/// بطاقة الطاولة: الذهبية مسطحة بإطار، والمجانية بارزة
+private struct CardStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if Palette.goldMode {
+            content.background(RoundedRectangle(cornerRadius: 18).fill(Palette.green800))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold.opacity(0.18), lineWidth: 1))
+        } else { content.raised3d(Raised.dark, Raised.darkEdge, radius: 18, depth: 6) }
+    }
+}
+
+/// زر البطاقة: الأساسي ذهبي والثاني بإطار (والمجانية بارزة)
+private struct ActionStyle: ViewModifier {
+    let primary: Bool
+    func body(content: Content) -> some View {
+        if Palette.goldMode {
+            content.background(RoundedRectangle(cornerRadius: 12).fill(primary ? Palette.gold : Color.clear))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold, lineWidth: primary ? 0 : 1))
+        } else if primary {
+            content.raised3d(Raised.gold, Raised.goldEdge, radius: 12, depth: 4)
+        } else {
+            content.overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold.opacity(0.5), lineWidth: 1))
+                .raised3d(Raised.dark, Raised.darkEdge, radius: 12, depth: 4)
+        }
+    }
+}
+
+/// الذهبية: ظل بس، والمجانية: حافة بارزة تحت الصورة
+private struct ThumbDepth: ViewModifier {
+    let radius: CGFloat
+    func body(content: Content) -> some View {
+        if Palette.goldMode { content.shadow(color: .black.opacity(0.35), radius: 4, y: 2) }
+        else { content.background(RoundedRectangle(cornerRadius: radius).fill(Raised.goldEdge).offset(y: 5).shadow(color: .black.opacity(0.35), radius: 4, y: 3)).padding(.bottom, 5) }
     }
 }
 
@@ -285,19 +463,31 @@ struct TableRowCard: View {
                         Text(trSpoken(closed ? "\(game) · \(tag)" : game)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1)
                         Text(trSpoken(STATUS[r.status] ?? "")).font(.system(size: fsT(11), weight: .bold)).foregroundColor(chip).lineLimit(1)
                             .padding(.horizontal, 8).padding(.vertical, 2).background(chip.opacity(0.16)).clipShape(Capsule())
-                        if !closed { Text("👤 \(r.people)").font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1) }
+                        if !closed && !(waiting && r.seats > 0) { Text("👤 \(r.people)").font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1) }
+                    }
+                    // الكراسي: المليانة خضراء، والفاضية محفورة (للطاولة العامة اللي تنتظر)
+                    if !closed && waiting && (1...8).contains(r.seats) {
+                        HStack(spacing: 4) {
+                            ForEach(0..<r.seats, id: \.self) { i in
+                                if i < r.players {
+                                    Circle().fill(RadialGradient(colors: [Color(red: 0.725, green: 0.961, blue: 0.776), Color(red: 0.271, green: 0.722, blue: 0.384)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 9))
+                                        .frame(width: 15, height: 15)
+                                } else {
+                                    Circle().fill(Color.black.opacity(0.3)).overlay(Circle().stroke(Color.black.opacity(0.4), lineWidth: 1)).frame(width: 15, height: 15)
+                                }
+                            }
+                        }
+                        .padding(.top, 2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(trSpoken(label)).font(.system(size: fsT(13), weight: .heavy)).lineLimit(1)
                     .foregroundColor(primary ? Palette.green900 : Palette.goldSoft)
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(primary ? Palette.gold : Color.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold, lineWidth: primary ? 0 : 1))
+                    .modifier(ActionStyle(primary: primary))
             }
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 18).fill(Palette.green800))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold.opacity(0.18), lineWidth: 1))
+            .modifier(CardStyle())
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
