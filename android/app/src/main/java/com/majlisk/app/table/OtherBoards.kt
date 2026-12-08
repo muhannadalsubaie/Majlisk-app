@@ -524,7 +524,7 @@ fun DominoLogDialog(d: DominoView, onClose: () -> Unit) {
     var page by remember { mutableStateOf(d.log.lastIndex.coerceAtLeast(0)) }
     val entry = d.log.getOrNull(page)
     val current = page == d.log.lastIndex
-    MajliskDialog(if (entry == null) "السجل" else "سجل الجولة ${entry.first}${if (current) " (الحالية)" else ""}", onClose) {
+    MajliskDialog(if (entry == null) "السجل" else "سجل الجولة ${entry.first}${if (current) " (الحالية)" else ""}", onClose, onBack = onClose) {
         val lines = entry?.second.orEmpty()
         if (lines.isEmpty()) Note(if (entry == null) "ما فيه حركات بعد." else "ما انلعبت حجار في هذه الجولة بعد.")
         lines.forEach { Text(it, color = Palette.text, fontSize = 16.sp, modifier = Modifier.fillMaxWidth()) }
@@ -532,7 +532,6 @@ fun DominoLogDialog(d: DominoView, onClose: () -> Unit) {
             if (page > 0) SecondaryButton("الجولة السابقة", { page-- }, modifier = Modifier.weight(1f), fill = true)
             if (page < d.log.lastIndex) SecondaryButton("الجولة التالية", { page++ }, modifier = Modifier.weight(1f), fill = true)
         }
-        PrimaryButton("إغلاق", onClose)
     }
 }
 
@@ -550,7 +549,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     // أماكن الأحجار (من فوق لتحت): أحجارك أولاً ثم كل لاعب
     var posOpen by remember { mutableStateOf(false) }
     if (posOpen) {
-        MajliskDialog("أماكن الأحجار", { posOpen = false }) {
+        MajliskDialog("أماكن الأحجار", { posOpen = false }, onBack = { posOpen = false }) {
             jackarooPositions(j, mySeat).forEach { (title, color, lines) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(12.dp).background(JK_COLORS.getOrElse(color) { Palette.gold }, RoundedCornerShape(6.dp)))
@@ -558,7 +557,6 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                 }
                 lines.forEach { Text(it, color = Palette.text, fontSize = 16.sp, modifier = Modifier.fillMaxWidth()) }
             }
-            PrimaryButton("إغلاق", { posOpen = false })
         }
     }
     val myTeam = (mySeat ?: 0) % 2
@@ -1041,7 +1039,7 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
     // السجل (من فوق لتحت): قائمة فيها كل لاعب وأحجاره في أي خانة، تتنقل فيها
     var logOpen by remember { mutableStateOf(false) }
     if (logOpen) {
-        MajliskDialog("أماكن الأحجار", { logOpen = false }) {
+        MajliskDialog("أماكن الأحجار", { logOpen = false }, onBack = { logOpen = false }) {
             l.positions.forEach { (name, color, tokens) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(12.dp).background(LUDO_COLORS.getOrElse(color) { Palette.gold }, RoundedCornerShape(6.dp)))
@@ -1049,7 +1047,6 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                 }
                 tokens.forEach { Text(it, color = Palette.text, fontSize = 16.sp, modifier = Modifier.fillMaxWidth()) }
             }
-            PrimaryButton("إغلاق", { logOpen = false })
         }
     }
 
@@ -1215,7 +1212,8 @@ fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
     var pickedDie by remember { mutableStateOf<Int?>(null) }
     val show = l.myTurn && l.phase == "move" && l.options.size > 1
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 104.dp),
+        // ارتفاع ثابت يكفي السطر وصف الأرقام وصف الأحجار (كان أقل فيطول لما تطلع الأرقام)
+        Modifier.fillMaxWidth().height(128.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
     ) {
         if (l.phase == "over") return@Column

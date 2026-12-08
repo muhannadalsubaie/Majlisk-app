@@ -1708,7 +1708,8 @@ struct LudoReaderChoices: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 104)
+        // ارتفاع ثابت يكفي السطر وصف الأرقام وصف الأحجار (كان أقل فيطول لما تطلع الأرقام)
+        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128)
     }
 }
 

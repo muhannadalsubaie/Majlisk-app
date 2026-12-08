@@ -493,7 +493,8 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // خانة ثابتة لكل الأزرار (الشراء، الدبل، التسجيلة، المشاريع، ورق، نتيجة المباراة):
         // مكانها محجوز دائماً، تطلع فيها الأزرار وتختفي والشاشة ما تتحرك
-        Column(Modifier.fillMaxWidth().heightIn(min = BALOOT_ACTIONS_SLOT), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+        // ارتفاع ثابت (إلا نهاية المباراة) مثل الآيفون: لو طلع أكثر من صف ما يدف الأوراق لتحت
+        Column(Modifier.fillMaxWidth().heightIn(min = BALOOT_ACTIONS_SLOT, max = if (g.phase == "matchOver") androidx.compose.ui.unit.Dp.Infinity else BALOOT_ACTIONS_SLOT), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
             if (g.phase == "matchOver" && g.outcomeStatus == "won") {
                 // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
                 Text(if (mySeat == null) "فاز فريق ${teamName(g.outcomeWinner ?: 0)}" else if (g.outcomeWinner == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر", color = Palette.goldSoft,
