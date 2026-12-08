@@ -64,8 +64,19 @@ object Announcer {
      *  حتى لو تأخر اللاعب (كانت المهلة ٣ ثواني بس) */
     fun interruptNextEvents() { interruptUntil = System.currentTimeMillis() + 30_000 }
 
+    /**
+     * قائمة الطاولة مفتوحة (الإعدادات، الأصدقاء…): إعلانات اللعب تسكت لين ترجع لصفحة اللعبة،
+     * وأول ما تنفتح يروح اللي كان ينتظر منها في الطابور
+     */
+    @Volatile var gameMuted = false
+        set(value) { field = value; if (value) main.post { queue.clear() } }
+
+    /** إعلان من اللعب نفسه (دورك، الوقت…): ما يُقرأ والقائمة مفتوحة */
+    fun announceGame(text: String) { if (!gameMuted) announce(text) }
+
     /** إعلانات اللعب: تنتظر بعضها، إلا بعد نقل المؤشر بحركتك فتقطع قراءة العنصر الجديد */
     fun announceEvent(text: String, urgent: Boolean = false) {
+        if (gameMuted) return
         if (System.currentTimeMillis() < interruptUntil) { interruptUntil = 0; announceNow(text); return }
         if (!urgent) { announce(text); return }
         // اللودو: الإعلان ما ينتظر قراءة TalkBack لعنصر تغيّر نصه (صف اللاعب، أو زر اختفى فانتقل المؤشر)،

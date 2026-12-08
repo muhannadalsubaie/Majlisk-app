@@ -459,7 +459,7 @@ struct CardsBoard: View {
                 prevIds = Set(hand.map(\.id))
                 if let t = drawAt, Date().timeIntervalSince(t) < 8, added.count == 1 {
                     drawAt = nil
-                    Announcer.announce("\(drawFromPile ? "أخذت" : "سحبت") \(added[0].label)")
+                    Announcer.announceGame("\(drawFromPile ? "أخذت" : "سحبت") \(added[0].label)")
                 }
             }
             .onAppear { prevIds = Set(c.hand.map { $0.face.id }) }
@@ -633,7 +633,7 @@ final class CardsGameSounds {
             Sounds.shared.turn(soft: Announcer.readerOn)
             if !c.prompt.isEmpty && UIAccessibility.isVoiceOverRunning {
                 let p = c.prompt
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Announcer.announce(p) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Announcer.announceGame(p) }
             }
         }
         wasTurn = c.myTurn

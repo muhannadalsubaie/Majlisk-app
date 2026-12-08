@@ -1661,7 +1661,7 @@ final class OtherGameSounds {
         let prompt = d?.prompt ?? j?.prompt ?? l?.prompt ?? ""
         if myTurn && !wasMyTurn { s.turn(soft: Announcer.readerOn) }
         // نص الدور (مع الطرفين في الدومينو، أو "اختر الحجر" في لودو): مرة لكل تغيّر
-        if myTurn && !prompt.isEmpty && changed && (prompt != lastPrompt || !wasMyTurn) { Announcer.announce(prompt) }
+        if myTurn && !prompt.isEmpty && changed && (prompt != lastPrompt || !wasMyTurn) { Announcer.announceGame(prompt) }
         lastPrompt = myTurn ? prompt : nil
         wasMyTurn = myTurn
     }

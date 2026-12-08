@@ -95,9 +95,19 @@ enum Announcer {
     /// حتى لو تأخر اللاعب (كانت المهلة ٣ ثواني بس فيروح الإعلان بالطابور ورا قراءة المؤشر)
     static func interruptNextEvents() { interruptUntil = Date().addingTimeInterval(30) }
 
+    /// قائمة الطاولة مفتوحة (الإعدادات، الأصدقاء…): إعلانات اللعب تسكت لين ترجع لصفحة اللعبة،
+    /// وأول ما تنفتح يروح اللي كان ينتظر منها في الطابور
+    static var gameMuted = false {
+        didSet { if gameMuted { DispatchQueue.main.async { queue.removeAll() } } }
+    }
+
+    /// إعلان من اللعب نفسه (دورك، الوقت…): ما يُقرأ والقائمة مفتوحة
+    static func announceGame(_ text: String) { if !gameMuted { announce(text) } }
+
     /// إعلانات اللعب: تنتظر بعضها، إلا بعد نقل المؤشر بحركتك فتقطع قراءة العنصر الجديد
     static func announceEvent(_ text: String, urgent: Bool = false) {
         DispatchQueue.main.async {
+            guard !gameMuted else { return }
             if Date() < interruptUntil { interruptUntil = .distantPast; announceNow(text) } else { announce(text) }
         }
     }
@@ -112,7 +122,7 @@ enum Announcer {
         let joined = events.joined(separator: "، ")
         let parts = events.count > 1 && joined.count > 140 ? events.map { tr($0) } : [tr(joined)]
         DispatchQueue.main.async {
-            guard !paused, UIApplication.shared.applicationState == .active else { return }
+            guard !paused, !gameMuted, UIApplication.shared.applicationState == .active else { return }
             listen()
             if Date() < interruptUntil {
                 interruptUntil = .distantPast

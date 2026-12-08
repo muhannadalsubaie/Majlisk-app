@@ -24,7 +24,7 @@ struct TurnClock: View {
                     if let secs {
                         Text(trSpoken("\(secs)")).font(.system(size: fsT(13), weight: .bold)).foregroundColor(secs <= 5 ? Palette.goldSoft : Palette.text)
                             .onChange(of: secs) { s in
-                                if s == 5, seat == v.mySeat, let d = deadline, warnedFor != d { warnedFor = d; Announcer.announce("باقي ٥ ثواني") }
+                                if s == 5, seat == v.mySeat, let d = deadline, warnedFor != d { warnedFor = d; Announcer.announceGame("باقي ٥ ثواني") }
                             }
                     }
                 }
@@ -67,7 +67,7 @@ struct TurnAvatar: View {
                             .foregroundColor(warn ? Color(red: 1, green: 0.76, blue: 0.72) : .white)
                     }
                     .onChange(of: secs ?? -1) { s in
-                        if s == 5, seat == v.mySeat, let d = deadline, warnedFor != d { warnedFor = d; Announcer.announce("باقي ٥ ثواني") }
+                        if s == 5, seat == v.mySeat, let d = deadline, warnedFor != d { warnedFor = d; Announcer.announceGame("باقي ٥ ثواني") }
                     }
                 }
                 .accessibilityHidden(true)

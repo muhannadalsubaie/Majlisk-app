@@ -223,6 +223,9 @@ struct TableScreen: View {
                       // المالك المشترك في الباقة الاحترافية: إعداد المؤقت والمباراة شغالة (داخل القائمة)
                       onTimer: v.ownerUid == uid && v.playing && v.allPro && Session.shared.profile?.isPro == true
                         ? { menuSheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { timerOpen = true } } : nil)
+                // والقائمة مفتوحة (وكل صفحاتها): VoiceOver ما يقرأ أحداث اللعب، وترجع أول ما تسكّرها
+                .onAppear { Announcer.gameMuted = true }
+                .onDisappear { Announcer.gameMuted = false }
         }
         .confirm("مغادرة الطاولة", isPresented: $confirmLeave,
                  message: v.playing && v.mySeat != nil ? "المباراة جارية — سيحل روبوت مكانك. هل تريد المغادرة؟" : "هل تريد مغادرة الطاولة؟",
@@ -544,7 +547,7 @@ struct BalootBoard: View {
             // الجرس أولاً، ثم "دورك" بعد لحظة: VoiceOver يخفض الأصوات وهو يتكلم فكان يغطي الجرس
             // صوت "دورك" المنطوق يكفي؛ VoiceOver يعلنها فقط إذا كان الصوت مطفأ (الكتم العام)
             let key = turnKey(g)
-            if let key, key != lastTurn, Prefs.muted { Announcer.announce("دورك") }
+            if let key, key != lastTurn, Prefs.muted { Announcer.announceGame("دورك") }
             lastTurn = key
             prevGame = g
         }
@@ -703,7 +706,7 @@ final class GameSoundTracker {
         let bidTurn: String? = g.phase == "bidding" && !g.dealing && g.turn != v.mySeat ? "\(g.bidRound)|\(g.turn)" : nil
         if let bidTurn, bidTurn != lastBidTurn {
             let who = v.seat(g.turn)?.username ?? "مقعد \(g.turn + 1)"
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { Announcer.announce("دور \(who)") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { Announcer.announceGame("دور \(who)") }
         }
         lastBidTurn = bidTurn
         // قرار الدبل: «دور فلان» ثم خياراته (بس أو دبل/ثري/فور/قهوة)
@@ -717,7 +720,7 @@ final class GameSoundTracker {
                 let names = deciders.map { v.seat($0)?.username ?? "مقعد \($0 + 1)" }
                 text = "دور \(names.joined(separator: " و"))، \(names.count > 1 ? "يختارون" : "يختار") بس أو \(label)"
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { Announcer.announce(text) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { Announcer.announceGame(text) }
         }
         lastDoubleTurn = dblTurn
     }

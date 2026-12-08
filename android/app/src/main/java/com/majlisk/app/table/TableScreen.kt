@@ -352,7 +352,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         lastTurn = turnNow
         // الجرس أولاً، ثم "دورك" بعد لحظة: قارئ الشاشة يخفض الأصوات وهو يتكلم فكان يغطي الجرس
         // صوت "دورك" المنطوق يكفي؛ قارئ الشاشة يعلنها فقط إذا كان الصوت مطفأ (الكتم العام)
-        if (starts && com.majlisk.app.data.Prefs.muted) Announcer.announce("دورك")
+        if (starts && com.majlisk.app.data.Prefs.muted) Announcer.announceGame("دورك")
     }
 
     val reads = mapOf(
@@ -1021,7 +1021,7 @@ class GameSoundTracker {
         val bidTurn = if (g.phase == "bidding" && !g.dealing && g.turn != v.mySeat) "${g.phase}|${g.bidRound}|${g.turn}" else null
         if (bidTurn != null && bidTurn != lastBidTurn) {
             val who = v.seats.getOrNull(g.turn)?.username ?: "مقعد ${g.turn + 1}"
-            main.postDelayed({ Announcer.announce("دور $who") }, 700)
+            main.postDelayed({ Announcer.announceGame("دور $who") }, 700)
         }
         lastBidTurn = bidTurn
         // قرار الدبل: «دور فلان» ثم خياراته (بس أو دبل/ثري/فور/قهوة)
@@ -1034,7 +1034,7 @@ class GameSoundTracker {
                 val names = deciders.map { v.seats.getOrNull(it)?.username ?: "مقعد ${it + 1}" }
                 "دور ${names.joinToString(" و")}، ${if (names.size > 1) "يختارون" else "يختار"} بس أو $label"
             }
-            main.postDelayed({ Announcer.announce(text) }, 700)
+            main.postDelayed({ Announcer.announceGame(text) }, 700)
         }
         lastDoubleTurn = dblTurn
     }

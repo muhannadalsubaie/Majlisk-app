@@ -67,6 +67,11 @@ enum class TableMenuStart { Main, Players, Invite, Friends, Settings, ChangeGame
 /** قائمة الطاولة: اللاعبون، دعوة صديق، مشاهدة إعلان، المحادثة الصوتية، الإعدادات، مغادرة */
 @Composable
 fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> Unit, onClose: () -> Unit, start: TableMenuStart = TableMenuStart.Main, onTimer: (() -> Unit)? = null, member: String? = null) {
+    // والقائمة مفتوحة (وكل صفحاتها): قارئ الشاشة ما يقرأ أحداث اللعب، وترجع أول ما تسكّرها
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        com.majlisk.app.a11y.Announcer.gameMuted = true
+        onDispose { com.majlisk.app.a11y.Announcer.gameMuted = false }
+    }
     var page by remember {
         mutableStateOf<Page>(if (member != null) Page.Member(member) else when (start) {
             TableMenuStart.Main -> Page.Main

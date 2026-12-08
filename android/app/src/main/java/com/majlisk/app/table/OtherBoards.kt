@@ -1592,7 +1592,7 @@ class OtherGameSounds {
         val prompt = d?.prompt ?: j?.prompt ?: l?.prompt ?: ""
         if (myTurn && !wasMyTurn) Sounds.turn(Announcer.readerOn)
         // نص الدور (مع الطرفين في الدومينو، أو "اختر الحجر" في لودو): مرة لكل تغيّر
-        if (myTurn && prompt.isNotEmpty() && (prompt != lastPrompt || !wasMyTurn) && changed) Announcer.announce(prompt)
+        if (myTurn && prompt.isNotEmpty() && (prompt != lastPrompt || !wasMyTurn) && changed) Announcer.announceGame(prompt)
         lastPrompt = if (myTurn) prompt else null
         wasMyTurn = myTurn
     }

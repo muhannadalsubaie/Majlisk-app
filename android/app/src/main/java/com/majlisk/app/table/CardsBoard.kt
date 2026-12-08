@@ -205,7 +205,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         prevIds = handIds
         if (drawAt > 0 && System.currentTimeMillis() - drawAt < 8000 && added.size == 1) {
             drawAt = 0
-            c.hand.firstOrNull { it.face.id in added }?.let { Announcer.announce("${if (drawFromPile) "أخذت" else "سحبت"} ${it.label}") }
+            c.hand.firstOrNull { it.face.id in added }?.let { Announcer.announceGame("${if (drawFromPile) "أخذت" else "سحبت"} ${it.label}") }
         }
     }
     val press = { id: String, needs: Boolean ->
@@ -571,7 +571,7 @@ class CardsGameSounds {
             val turn = if (c.myTurn) c.prompt else null
             if (turn != null && turn != lastTurn) {
                 Sounds.turn(Announcer.readerOn)
-                if (turn.isNotEmpty() && Announcer.readerOn) main.postDelayed({ Announcer.announce(turn) }, 350)
+                if (turn.isNotEmpty() && Announcer.readerOn) main.postDelayed({ Announcer.announceGame(turn) }, 350)
             }
             lastTurn = turn
         }
