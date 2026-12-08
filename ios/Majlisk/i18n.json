@@ -7870,5 +7870,53 @@
  "ما فيه طلبات مرسلة تنتظر الرد.": {
   "en": "No sent requests waiting for a reply.",
   "fr": "Aucune demande envoyée en attente de réponse."
+ },
+ "إضافة فريق": {
+  "en": "Add team",
+  "fr": "Ajouter une équipe"
+ },
+ "إضافة فريق ثالث": {
+  "en": "Add a third team",
+  "fr": "Ajouter une troisième équipe"
+ },
+ "إضافة مقعد": {
+  "en": "Add seat",
+  "fr": "Ajouter un siège"
+ },
+ "إضافة مقعد {0}": {
+  "en": "Add seat {0}",
+  "fr": "Ajouter le siège {0}"
+ },
+ "اختر اللاعبين (أربعة أو أكثر). لو اخترت ستة أو أكثر يُختار منهم ستة عشوائياً لثلاثة فرق، وإلا أربعة لفريقين.": {
+  "en": "Choose the players (four or more). If you choose six or more, six are picked at random for three teams; otherwise four for two teams.",
+  "fr": "Choisissez les joueurs (quatre ou plus). Si vous en choisissez six ou plus, six sont tirés au sort pour trois équipes, sinon quatre pour deux équipes."
+ },
+ "الفريق الأول {0} و{1}": {
+  "en": "Team one {0} and {1}",
+  "fr": "Équipe un {0} et {1}"
+ },
+ "الفريق الثاني {0} و{1}": {
+  "en": "Team two {0} and {1}",
+  "fr": "Équipe deux {0} et {1}"
+ },
+ "الفريق الثالث {0} و{1}": {
+  "en": "Team three {0} and {1}",
+  "fr": "Équipe trois {0} et {1}"
+ },
+ "الفريق الثالث": {
+  "en": "Team three",
+  "fr": "Équipe trois"
+ },
+ "الكنكان فرق لأربعة لاعبين (فريقين) أو ستة (ثلاثة فرق)": {
+  "en": "Konkan teams need four players (two teams) or six (three teams)",
+  "fr": "Le Konkan en équipes se joue à quatre (deux équipes) ou six (trois équipes)"
+ },
+ "الكنكان فرق: املأ مقاعد الفريقين (1 إلى 4)، أو الفرق الثلاثة (1 إلى 6)، بدون مقاعد ثانية": {
+  "en": "Konkan teams: fill the seats of the two teams (1 to 4) or the three teams (1 to 6), and no other seats",
+  "fr": "Konkan en équipes : remplissez les sièges des deux équipes (1 à 4) ou des trois équipes (1 à 6), sans autres sièges"
+ },
+ "مقاعد خارج الفرق": {
+  "en": "Seats outside the teams",
+  "fr": "Sièges hors équipes"
  }
 }
