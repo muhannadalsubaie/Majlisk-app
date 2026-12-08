@@ -58,16 +58,18 @@ struct CardsBoardHeader: View {
                 Text(trSpoken(b.title)).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(tone).lineLimit(1).accessibilityAddTraits(.isHeader)
             }
             if !b.sub.isEmpty {
-                Text(trSpoken(b.sub)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).multilineTextAlignment(.center).lineLimit(2)
+                Text(trSpoken(b.sub)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
             }
             if !b.steps.isEmpty {
-                WrapLayout(spacing: 4) {
+                // صف واحد (ما ينزل لسطر ثاني ويدف الطاولة)
+                HStack(spacing: 4) {
                     ForEach(Array(b.steps.enumerated()), id: \.offset) { _, st in
                         let now = st.state == "now"
                         Text(trSpoken(st.state == "done" ? "✓ \(st.label)" : st.label))
                             .font(.system(size: fsT(11), weight: now ? .bold : .regular))
                             .foregroundColor(now ? Color(red: 0.1, green: 0.08, blue: 0.02) : st.state == "done" ? Palette.textDim : Palette.text)
-                            .padding(.horizontal, 8).padding(.vertical, 2)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
                             .background(Capsule().fill(now ? tone : Color.white.opacity(0.08)))
                             .opacity(st.state == "done" ? 0.6 : 1)
                     }
@@ -189,7 +191,7 @@ struct KonkanProgress: View {
         let frac = min(1, max(0, CGFloat(p.value) / CGFloat(max(p.need, 1))))
         let color = done ? Color(red: 0.50, green: 0.81, blue: 0.60) : Palette.gold
         VStack(alignment: .leading, spacing: 3) {
-            Text(trSpoken(p.text)).font(.system(size: fsT(12))).foregroundColor(done ? color : Palette.goldSoft).lineLimit(2)
+            Text(trSpoken(p.text)).font(.system(size: fsT(12))).foregroundColor(done ? color : Palette.goldSoft).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.13))
@@ -203,6 +205,17 @@ struct KonkanProgress: View {
     }
 }
 
+
+/// مكان صف السحب في الشايب بنفس طوله (مخفي): يحجز المكان طول اللعب
+struct ShayebDrawSlot: View {
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(verbatim: " ").font(.system(size: fsT(12), weight: .bold))
+            Color.clear.frame(height: 38)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
 
 /// الشايب: أوراق اللي تسحب منه مقلوبة صغيرة فوق الطاولة. تضغط وحدة: تنقلب (3D) وتنزل لأوراقك وتنرسل الحركة.
 /// قارئ الشاشة: عنصر واحد «اسحب من فلان»، والإجراءات «كرت 1، كرت 2…».

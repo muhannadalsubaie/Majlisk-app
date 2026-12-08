@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,23 +66,27 @@ fun CardsBoardHeader(b: CardsBoardInfo) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (b.title.isNotEmpty()) Text(b.title, color = tone, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
             modifier = Modifier.semantics { heading() })
-        if (b.sub.isNotEmpty()) Text(b.sub, color = Palette.textDim, fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center)
-        if (b.steps.isNotEmpty()) FlowRow(
+        // سطرين محجوزين دايماً (قصير أو طويل) فالطاولة ما تطلع وتنزل
+        if (b.sub.isNotEmpty()) Text(b.sub, color = Palette.textDim, fontSize = 12.sp, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        // صف واحد (ما ينزل لسطر ثاني ويدف الطاولة)
+        if (b.steps.isNotEmpty()) Row(
             Modifier.fillMaxWidth().padding(top = 4.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = tr("العقود: " + b.steps.joinToString("، ") { "${it.label} ${when (it.state) { "done" -> "انلعب"; "now" -> "الحين"; else -> "باقي" }}" })
                 },
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         ) {
             b.steps.forEach { st ->
                 val now = st.state == "now"
                 Text(
                     if (st.state == "done") "✓ ${st.label}" else st.label,
                     color = if (now) Color(0xFF1A1406) else if (st.state == "done") Palette.textDim else Palette.text,
-                    fontSize = 11.sp, fontWeight = if (now) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
+                    fontSize = 11.sp, fontWeight = if (now) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .background(if (now) tone else Color(0x14FFFFFF), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                         .alpha(if (st.state == "done") 0.6f else 1f)
                         .clearAndSetSemantics { },
                 )
@@ -196,10 +200,19 @@ fun KonkanProgress(p: CardsProgress) {
     val done = p.value >= p.need
     val frac = (p.value.toFloat() / p.need).coerceIn(0f, 1f)
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = tr(p.text) }) {
-        Text(p.text, color = if (done) Color(0xFF7FCF9A) else Palette.goldSoft, fontSize = 12.sp, maxLines = 2, modifier = Modifier.clearAndSetSemantics { })
+        Text(p.text, color = if (done) Color(0xFF7FCF9A) else Palette.goldSoft, fontSize = 12.sp, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { })
         Box(Modifier.fillMaxWidth().height(6.dp).background(Color(0x22FFFFFF), RoundedCornerShape(3.dp)).clearAndSetSemantics { }) {
             Box(Modifier.fillMaxWidth(frac).height(6.dp).background(if (done) Color(0xFF7FCF9A) else Palette.gold, RoundedCornerShape(3.dp)))
         }
+    }
+}
+
+/** مكان صف السحب في الشايب بنفس طوله (فاضي): يحجز المكان طول اللعب */
+@Composable
+fun ShayebDrawSlot() {
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(" ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(38.dp))
     }
 }
 

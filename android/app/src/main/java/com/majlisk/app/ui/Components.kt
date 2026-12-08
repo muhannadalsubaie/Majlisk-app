@@ -195,6 +195,15 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         onLongClick = onLongClick, longClickLabel = longClickLabel,
     )
 
+/** زر في صف أزرار: يتقاسم العرض مع جيرانه، سطر واحد وطول ثابت، فالصف ما يطول ويدف اللي تحته */
+@Composable
+fun RowButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false) =
+    RaisedButton(
+        text, onClick, modifier,
+        base = if (primary) Palette.gold else Palette.green700, content = if (primary) Palette.green900 else Palette.text, border = if (primary) null else Palette.gold,
+        minHeight = 44.dp, padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp), fontSize = 14.sp, maxLines = 1,
+    )
+
 /** زر الرجوع: صغير في كل الشاشات والقوائم (مع مساحة لمس كافية) */
 @Composable
 fun BackButton(onClick: () -> Unit, text: String = "رجوع", modifier: Modifier = Modifier) =

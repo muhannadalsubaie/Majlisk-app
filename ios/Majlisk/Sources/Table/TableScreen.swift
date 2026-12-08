@@ -240,6 +240,8 @@ struct BalootBoard: View {
     @State private var releasedTrick: Int?
     /// شكل أوراقك (من الإعدادات): fan مروحة، row كروت جنب بعض
     @AppStorage("handStyle") private var handStyle = "fan"
+    /// الكروت جنب بعض: أطول ما وصلت له اليد (سطرين) يبقى محجوز، فلما تقل الأوراق لسطر ما تتحرك الشاشة
+    @State private var rowHandH: CGFloat = 0
     /// مؤشر VoiceOver: حين يختفي العنصر اللي ضغطته (ورقة لعبتها، أو أزرار المزايدة) ينتقل لأقرب عنصر
     /// بدل ما يقفز لأعلى الشاشة، وإعلان حركتك يقطع قراءته
     /// بعد ما تضغط زر شراء/دبل: الورقة اللي يروح لها المؤشر لما تختفي الأزرار
@@ -458,6 +460,12 @@ struct BalootBoard: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
+                        .background(GeometryReader { geo in
+                            Color.clear
+                                .onAppear { rowHandH = max(rowHandH, geo.size.height) }
+                                .onChange(of: geo.size.height) { h in if h > rowHandH { rowHandH = h } }
+                        })
+                        .frame(minHeight: rowHandH, alignment: .top)
                         .padding(.bottom, 6)
                         .environment(\.layoutDirection, mirror ? .rightToLeft : .leftToRight)
                         .accessibilityElement(children: .contain)

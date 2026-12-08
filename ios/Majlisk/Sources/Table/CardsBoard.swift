@@ -317,6 +317,16 @@ struct CardsBoard: View {
         return true
     }
 
+    private func actionsRow(_ compact: Bool) -> some View {
+        HStack(spacing: compact ? 4 : 6) {
+            // أوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار
+            ForEach(shownButtons, id: \.id) { b in
+                SmallButton(b.label, primary: b.primary, compact: compact) { press(b.id, b.needsSelection) }
+            }
+            if c.over && isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn, small: true) }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 6) {
             // الحالة: سطر واحد ثابت
@@ -354,9 +364,15 @@ struct CardsBoard: View {
             // المشاهد ما عنده أوراق ولا أزرار: ما نحجز لها مكان
             let watcher = myIdx == nil
             // رأس اللوحة: اسم العقد بلونه، ووش تتجنب، وعقود المملكة
-            if let b = c.board { CardsBoardHeader(b: b) }
-            // الشايب: أوراق اللي تسحب منه مقلوبة فوق الطاولة
-            if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
+            if let b = c.board, !b.title.isEmpty || !b.sub.isEmpty || !b.steps.isEmpty { CardsBoardHeader(b: b) }
+            // الشايب: أوراق اللي تسحب منه مقلوبة فوق الطاولة. مكانها محجوز طول اللعب (تطلع وتختفي مع دورك)
+            // فالطاولة ما تطلع وتنزل
+            if c.game == "shayeb" && !watcher && !c.over {
+                ZStack {
+                    ShayebDrawSlot().hidden()
+                    if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
+                }
+            } else if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
             CardsTableArea(v: v, c: c, top: top, topRow: topRow, side1: side1, side2: side2, stack: stack, hasRows: hasRows, watcher: watcher,
                            shownCenter: c.centerDone && doneHidden ? [] : c.center, press: press)
             // المجموعات: تنزيلات الكنكان، صفوف التركس (تنضغط في الكنكان للصق المحدد عليها)
@@ -391,23 +407,24 @@ struct CardsBoard: View {
             .frame(minHeight: hasRows ? 120 : 0, idealHeight: hasRows ? 150 : 0, maxHeight: c.game == "konkan" ? 170 : .infinity)
             .layoutPriority(-1)
             // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
-            if let pr = c.board?.progress { KonkanProgress(p: pr) }
+            // مكانه محجوز طول اللعب (يطلع ويختفي حسب حالتك) فما يدف الأزرار واليد
+            if c.game == "konkan" && !watcher && !c.over {
+                ZStack {
+                    KonkanProgress(p: .init(value: 0, need: 1, text: " ")).hidden()
+                    if let pr = c.board?.progress { KonkanProgress(p: pr) }
+                }
+            } else if let pr = c.board?.progress { KonkanProgress(p: pr) }
             // الأزرار: مكان محجوز دايماً
             // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد
+            // كلها في صف واحد دايماً بارتفاع ثابت: لو ما كفّت تصغر، ولو ما كفّت بعد تتمرر جنب (ما تنزل لسطر ثاني وتدف الطاولة)
             let compactButtons = shownButtons.count >= 5
-            WrapLayout(spacing: compactButtons ? 4 : 6) {
-                // أوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار
-                ForEach(shownButtons, id: \.id) { b in
-                    SmallButton(b.label, primary: b.primary, compact: compactButtons) { press(b.id, b.needsSelection) }
-                }
-                if c.over && isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn, small: true) }
+            ViewThatFits(in: .horizontal) {
+                actionsRow(compactButtons)
+                actionsRow(true)
+                ScrollView(.horizontal, showsIndicators: false) { actionsRow(true).padding(.horizontal, 2) }
             }
-            // الأزرار ما تاخذ إلا مكانها المحجوز (44)، ولو طلعت أطول ترتفع فوق طرف الطاولة وتغطيه
-            // (مؤقتة، تختفي قبل اللعب)، فالطاولة ما تصغر ولا اليد تنقص
-            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
-            // الكنكان: أزراره طول اللعب، فتاخذ مكانها كامل (ما تغطي التنزيلات)
-            .frame(minHeight: watcher && !(c.over && isOwner) ? 0 : 44, maxHeight: c.game == "konkan" ? nil : (watcher && !(c.over && isOwner) ? 0 : 44), alignment: .bottom)
+            .frame(height: watcher && !(c.over && isOwner) ? 0 : 44)
             .zIndex(1)
             if !watcher { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب

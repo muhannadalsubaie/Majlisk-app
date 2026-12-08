@@ -482,13 +482,13 @@ struct DominoHand: View {
                     if !d.starterOptions.isEmpty {
                         HStack(spacing: 8) {
                             ForEach(Array(d.starterOptions.enumerated()), id: \.offset) { _, o in
-                                MButton(o.text, .primary) { act(["type": "starter", "starter": o.seat]) }
+                                RowButton(o.text, primary: true) { act(["type": "starter", "starter": o.seat]) }
                             }
                         }
                     } else if d.phase == "playing" {
                         HStack(spacing: 8) {
                             // زر «قفلة» ثابت طول اللعب: تعلنها في دورك قبل ما تلعب الحجر اللي يسدّ (عادي أو دبل)، وما تنلغي
-                            MButton(d.myLockCall == "double" ? "قفلة دبل معلنة" : d.myLockCall == "normal" ? "قفلة معلنة" : "قفلة") {
+                            RowButton(d.myLockCall == "double" ? "قفلة دبل معلنة" : d.myLockCall == "normal" ? "قفلة معلنة" : "قفلة") {
                                 if d.myLockCall != nil { Announcer.announceNow("أعلنت القفلة، العب حجرك") }
                                 else if d.canLock { Sounds.shared.dominoLock(); lockAsk = true }
                                 else if !d.myTurn { Announcer.announceNow("القفلة بس في دورك") }
@@ -497,17 +497,17 @@ struct DominoHand: View {
                             // «سحب» و«جلا» ثابتين طول الصكة (ما يطلعون ويختفون مع الدور فيقفز مؤشر VoiceOver):
                             // الضغط في غير وقتها يقول ليش. «سحب» يختفي بس لما يخلص البنك
                             if d.boneyard > 0 || d.canDraw {
-                                MButton("سحب من البنك", .primary) {
+                                RowButton("سحب من البنك", primary: true) {
                                     if !d.myTurn { Announcer.announceNow("ليس دورك") }
                                     else if d.canDraw { played(nil); act(["type": "draw"]) }
                                     else { Announcer.announceNow("ما تحتاج تسحب، عندك قطعة تصلح") }
                                 }
                             }
-                            MButton("جلا", .primary) { if d.myTurn && d.canPass { played(nil) }; dominoJala(conn, d) }
+                            RowButton("جلا", primary: true) { if d.myTurn && d.canPass { played(nil) }; dominoJala(conn, d) }
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 52)
+                .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
                 Text(trSpoken("قطعك")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
                 // مكان القطع محجوز لسطرين دائماً: لما تقل قطعك (أو تزيد بالسحب) ما تتحرك الشاشة
                 Wrap(items: d.hand.enumerated().map { DominoSlot(id: $0.offset, h: $0.element) }, spacing: 8) { slot in
@@ -632,13 +632,14 @@ struct JackarooBoard: View {
                     let color = JK_COLOR_NAMES[o].hasPrefix("ال") ? String(JK_COLOR_NAMES[o].dropFirst(2)) : JK_COLOR_NAMES[o]
                     VStack(spacing: 0) {
                         HStack(spacing: 3) {
-                            Text(trSpoken(who)).font(.system(size: fsT(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
+                            Text(trSpoken(who)).font(.system(size: fsT(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                             TurnClock(v: v, seat: o, turn: turn)
                         }
                         Text(trSpoken("\(j.safeOf(o))/4")).font(.system(size: fsT(22), weight: .bold)).foregroundColor(Palette.goldSoft)
                     }
                     .padding(.vertical, 6).padding(.horizontal, 4)
-                    .frame(width: 84)
+                    // أقصى 84: أربعة لاعبين في جوال ضيق يصغرون بدل ما يطلعون برا الشاشة
+                    .frame(maxWidth: 84)
                     .background((turn ? Palette.gold : JK_COLORS[o]).opacity(0.18)).clipShape(RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(turn ? Palette.gold : JK_COLORS[o], lineWidth: turn ? 3 : 2))
                     .accessibilityElement(children: .ignore)

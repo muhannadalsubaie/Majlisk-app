@@ -102,6 +102,24 @@ struct SmallButton: View {
     }
 }
 
+/// زر في صف أزرار: يتقاسم العرض مع جيرانه، سطر واحد (يصغر الخط لو طال) وطول ثابت، فالصف ما يطول ويدف اللي تحته
+struct RowButton: View {
+    let title: String
+    var primary = false
+    let action: () -> Void
+    init(_ title: String, primary: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.primary = primary; self.action = action
+    }
+    var body: some View {
+        Button(action: action) {
+            Text(trSpoken(title)).font(.system(size: fs(14), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: 42).padding(.horizontal, 4)
+        }
+        .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))
+        .accessibilityLabel(spokenText(title))
+    }
+}
+
 /// شاشة كاملة قابلة للتمرير بخلفية التطبيق
 struct Screen<Content: View>: View {
     var scroll = true

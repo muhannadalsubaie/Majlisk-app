@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,6 +56,7 @@ import com.majlisk.app.data.TableConnection
 import com.majlisk.app.i18n.Text
 import com.majlisk.app.i18n.tr
 import com.majlisk.app.model.CardFace
+import com.majlisk.app.model.CardsProgress
 import com.majlisk.app.model.CardsView
 import com.majlisk.app.model.TableView
 import com.majlisk.app.net.jsonOf
@@ -294,9 +296,15 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // المشاهد ما عنده أوراق ولا أزرار: ما نحجز لها مكان
         val watcher = myIdx < 0
         // رأس اللوحة: اسم العقد بلونه، ووش تتجنب، وعقود المملكة
-        board?.let { CardsBoardHeader(it) }
-        // الشايب: أوراق اللي تسحب منه مقلوبة فوق الطاولة
-        board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
+        board?.takeIf { it.title.isNotEmpty() || it.sub.isNotEmpty() || it.steps.isNotEmpty() }?.let { CardsBoardHeader(it) }
+        // الشايب: أوراق اللي تسحب منه مقلوبة فوق الطاولة. مكانها محجوز طول اللعب (تطلع وتختفي مع دورك)
+        // فالطاولة ما تطلع وتنزل
+        if (c.game == "shayeb" && !watcher && !c.over) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                ShayebDrawSlot()
+                board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
+            }
+        } else board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
         Column(
             Modifier.fillMaxWidth()
                 // الشاشة ما كفّت: الطاولة هي اللي تصغر شوي (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
@@ -404,24 +412,26 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
         val shownButtons = c.buttons.filter { !(board?.draw != null && it.id.startsWith("draw:")) }
         // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
-        board?.progress?.let { KonkanProgress(it) }
+        // مكانه محجوز طول اللعب (يطلع ويختفي حسب حالتك) فما يدف الأزرار واليد
+        if (c.game == "konkan" && !watcher && !c.over) {
+            Box(Modifier.fillMaxWidth()) {
+                Box(Modifier.alpha(0f).clearAndSetSemantics { }) { KonkanProgress(CardsProgress(0, 1, " ")) }
+                board?.progress?.let { KonkanProgress(it) }
+            }
+        } else board?.progress?.let { KonkanProgress(it) }
         // الأزرار: مكان محجوز دايماً
         // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد.
         // الأزرار ما تاخذ إلا مكانها المحجوز (44)، ولو طلعت أطول ترتفع فوق طرف الطاولة وتغطيه
         // (مؤقتة، تختفي قبل اللعب)، فالطاولة ما تصغر ولا اليد تنقص
-        val compactButtons = shownButtons.size >= 5
+        // كلها في صف واحد بارتفاع ثابت: لو ما كفّت تتمرر جنب (ما تنزل لسطر ثاني وتدف الطاولة)
+        val compactButtons = shownButtons.size >= 5 || shownButtons.sumOf { it.label.length } > 26
         val reservedButtons = if (watcher && !(c.over && isOwner)) 0.dp else 44.dp
-        FlowRow(Modifier.fillMaxWidth().heightIn(min = reservedButtons)
-            .layout { m, k ->
-                val pl = m.measure(k.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-                // الكنكان: أزراره طول اللعب، فتاخذ مكانها كامل (ما تغطي التنزيلات)
-                val h = if (c.game == "konkan") maxOf(pl.height, reservedButtons.roundToPx()) else minOf(pl.height, reservedButtons.roundToPx())
-                layout(pl.width, h) { pl.place(0, h - pl.height) }
-            },
-            horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)) {
-            // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
-            shownButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons) }
-            if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
+        Box(Modifier.fillMaxWidth().height(reservedButtons), contentAlignment = Alignment.Center) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
+                shownButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons) }
+                if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
+            }
         }
         // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
         if (!watcher) Text(if (c.select && selected.isNotEmpty()) "محدد ${selected.size}" else " ", color = Palette.goldSoft, fontSize = 12.sp,

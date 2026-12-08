@@ -79,6 +79,7 @@ import com.majlisk.app.ui.MajliskDialog
 import com.majlisk.app.ui.Note
 import com.majlisk.app.ui.Palette
 import com.majlisk.app.ui.PrimaryButton
+import com.majlisk.app.ui.RowButton
 import com.majlisk.app.ui.SecondaryButton
 import org.json.JSONObject
 import kotlin.math.PI
@@ -423,36 +424,36 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
     // الإيماءات مسجّلة من لوحة الدومينو، وتشتغل في أي مكان في الشاشة
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
-        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
             // فاز فريقك بالصكة: تختار من يبدأ (أنت أو شريكك)
             if (d.starterOptions.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     d.starterOptions.forEach { (seat, text) ->
-                        PrimaryButton(text, { act(conn, "domino", jsonOf("type" to "starter", "starter" to seat)) }, modifier = Modifier.weight(1f))
+                        RowButton(text, { act(conn, "domino", jsonOf("type" to "starter", "starter" to seat)) }, modifier = Modifier.weight(1f), primary = true)
                     }
                 }
             } else if (d.phase == "playing") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // زر «قفلة» ثابت طول اللعب: تعلنها في دورك قبل ما تلعب الحجر اللي يسدّ (عادي أو دبل)، وما تنلغي
                     val lockLabel = when (d.myLockCall) { "double" -> "قفلة دبل معلنة"; "normal" -> "قفلة معلنة"; else -> "قفلة" }
-                    SecondaryButton(lockLabel, {
+                    RowButton(lockLabel, {
                         when {
                             d.myLockCall != null -> Announcer.announceNow("أعلنت القفلة، العب حجرك")
                             d.canLock -> { Sounds.dominoLock(); lockAsk = true }
                             !d.myTurn -> Announcer.announceNow("القفلة بس في دورك")
                             else -> Announcer.announceNow(d.lockText.ifEmpty { "ما تقدر تعلن قفلة الحين" })
                         }
-                    }, modifier = Modifier.weight(1f), fill = true)
+                    }, modifier = Modifier.weight(1f))
                     // «سحب» و«جلا» ثابتين طول الصكة (ما يطلعون ويختفون مع الدور فيقفز مؤشر قارئ الشاشة):
                     // الضغط في غير وقتها يقول ليش. «سحب» يختفي بس لما يخلص البنك
-                    if (d.boneyard > 0 || d.canDraw) PrimaryButton("سحب من البنك", {
+                    if (d.boneyard > 0 || d.canDraw) RowButton("سحب من البنك", {
                         when {
                             !d.myTurn -> Announcer.announceNow("ليس دورك")
                             d.canDraw -> { Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "draw")) }
                             else -> Announcer.announceNow("ما تحتاج تسحب، عندك قطعة تصلح")
                         }
-                    }, modifier = Modifier.weight(1f))
-                    PrimaryButton("جلا", { if (d.myTurn && d.canPass) Announcer.interruptNextEvents(); dominoJala(conn, d) }, modifier = Modifier.weight(1f))
+                    }, modifier = Modifier.weight(1f), primary = true)
+                    RowButton("جلا", { if (d.myTurn && d.canPass) Announcer.interruptNextEvents(); dominoJala(conn, d) }, modifier = Modifier.weight(1f), primary = true)
                 }
             }
         }
@@ -585,7 +586,8 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                 val turn = j.turn == o && j.phase == "playing"
                 val who = if (o == mySeat) "أنت" else names.getOrElse(o) { "" }
                 Column(
-                    Modifier.width(84.dp)
+                    // أقصى 84: أربعة لاعبين في جوال ضيق يتقاسمون العرض بدل ما يطلعون برا الشاشة
+                    Modifier.weight(1f).widthIn(max = 84.dp)
                         .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$who، ${JK_COLOR_NAMES[o].removePrefix("ال")}، ${j.safeOf(o)} من 4${if (turn) "، عليه الدور" else ""}") }
                         .background(if (turn) Palette.gold.copy(alpha = 0.18f) else JK_COLORS[o].copy(alpha = 0.18f), RoundedCornerShape(10.dp))
                         .border(if (turn) 3.dp else 2.dp, if (turn) Palette.gold else JK_COLORS[o], RoundedCornerShape(10.dp))
@@ -593,7 +595,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(who, color = Palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(who, color = Palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         TurnClock(v, o, turn)
                     }
                     Text("${j.safeOf(o)}/4", color = Palette.goldSoft, fontSize = 22.sp, fontWeight = FontWeight.Bold)

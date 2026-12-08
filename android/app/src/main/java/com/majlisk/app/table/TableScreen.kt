@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.focus.focusRequester
@@ -562,8 +563,14 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             // الإنجليزي والفرنسي: اليد معكوسة (هاص الأكبر يسار، والقراءة تبدأ من اليسار)
             val mirror = !com.majlisk.app.i18n.I18n.rtl
             if (com.majlisk.app.data.Prefs.handStyle.value == "row") androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (mirror) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                // أطول ما وصلت له اليد (سطرين) يبقى محجوز، فلما تقل الأوراق لسطر ما تتحرك الشاشة
+                var rowHandH by remember { mutableStateOf(0) }
+                val dens = androidx.compose.ui.platform.LocalDensity.current
                 FlowRow(
-                    Modifier.fillMaxWidth().padding(top = 4.dp).semantics { isTraversalGroup = true },
+                    Modifier.fillMaxWidth().padding(top = 4.dp)
+                        .heightIn(min = with(dens) { rowHandH.toDp() })
+                        .onSizeChanged { if (it.height > rowHandH) rowHandH = it.height }
+                        .semantics { isTraversalGroup = true },
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     hand.forEachIndexed { i, c ->
