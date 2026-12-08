@@ -7922,5 +7922,17 @@
  "الكنكان فرق: املأ مقاعد الفريقين (1 إلى 4) بس، وانقل اللي في المقاعد الثانية": {
   "en": "Konkan teams: fill only the two teams' seats (1 to 4), and move anyone in the other seats",
   "fr": "Konkan en équipes : remplissez seulement les sièges des deux équipes (1 à 4) et déplacez ceux qui sont sur les autres sièges"
+ },
+ "الفرق أربعة لاعبين: {0} {1}": {
+  "en": "Teams are four players: {0} {1}",
+  "fr": "Les équipes sont de quatre joueurs : {0} {1}"
+ },
+ "صار مشاهد": {
+  "en": "is now watching",
+  "fr": "regarde maintenant"
+ },
+ "صاروا مشاهدين": {
+  "en": "are now watching",
+  "fr": "regardent maintenant"
  }
 }
