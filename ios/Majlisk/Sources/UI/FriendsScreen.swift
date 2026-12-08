@@ -9,6 +9,7 @@ struct FriendsScreen: View {
     @State private var tab = 0
     @State private var friends: [Friend]?
     @State private var bans: [Friend]?
+    @State private var sent: [Friend]?
     @State private var adding = false
     @State private var newName = ""
     @State private var toRemove: Friend?
@@ -76,12 +77,24 @@ struct FriendsScreen: View {
             TopBar(title: "الأصدقاء", onBack: { navigate(.menu) }, tabRoot: true) {
                 SmallButton("إضافة صديق") { adding = true }
             }
-            Picker(tr("القائمة"), selection: $tab) {
-                Text(trSpoken("الأصدقاء\(friends.map { " (\($0.count))" } ?? "")")).tag(0)
-                Text(trSpoken("طلبات الصداقة\(hub.requests.isEmpty ? "" : " \(hub.requests.count)")")).tag(1)
-                Text(trSpoken("المحظورون")).tag(2)
+            // التبويبات: سطر واحد (يصغر الخط لو ما كفّى)، والمختار ذهبي
+            HStack(spacing: 6) {
+                ForEach(Array([
+                    "الأصدقاء\(friends.map { " (\($0.count))" } ?? "")",
+                    "طلبات الصداقة\(hub.requests.isEmpty ? "" : " \(hub.requests.count)")",
+                    "الطلبات المرسلة",
+                    "المحظورون",
+                ].enumerated()), id: \.offset) { i, label in
+                    let on = tab == i
+                    Button { tab = i } label: {
+                        Text(trSpoken(label)).font(.system(size: fs(13), weight: .bold)).lineLimit(1).minimumScaleFactor(0.55)
+                            .frame(maxWidth: .infinity, minHeight: 40).padding(.horizontal, 3)
+                    }
+                    .buttonStyle(RaisedStyle(base: on ? Palette.gold : Palette.green700, fg: on ? Palette.green900 : Palette.text, border: on ? nil : Palette.gold))
+                    .accessibilityLabel(spokenText(label))
+                    .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+                }
             }
-            .pickerStyle(.segmented)
             switch tab {
             case 0:
                 if friends == nil { BodyText("جارٍ التحميل…") }
@@ -118,6 +131,21 @@ struct FriendsScreen: View {
                         }
                     }
                 }
+            case 2:
+                if sent == nil { BodyText("جارٍ التحميل…") }
+                else if sent!.isEmpty { Note("ما فيه طلبات مرسلة تنتظر الرد.") }
+                ForEach(sent ?? []) { r in
+                    ItemRow {
+                        Avatar(uid: r.uid, name: r.username, size: 40)
+                        Text(trSpoken(r.username)).frame(maxWidth: .infinity, alignment: .leading)
+                        SmallButton("إلغاء الطلب", label: "إلغاء طلب الصداقة المرسل إلى \(r.username)") {
+                            Task { @MainActor in
+                                do { try await Social.cancelRequest(r.uid); sent?.removeAll { $0.uid == r.uid }; say("أُلغي طلب الصداقة المرسل إلى \(r.username)") }
+                                catch { say(Social.error(error)) }
+                            }
+                        }
+                    }
+                }
             default:
                 if bans == nil { BodyText("جارٍ التحميل…") }
                 else if bans!.isEmpty { Note("لا يوجد محظورون.") }
@@ -141,7 +169,10 @@ struct FriendsScreen: View {
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
             }
         }
-        .task(id: tab) { if tab == 2 { bans = (try? await Social.listBans()) ?? [] } }
+        .task(id: "\(tab)-\(refreshKey)") {
+            if tab == 2 { sent = (try? await Social.listSent()) ?? sent ?? [] }
+            if tab == 3 { bans = (try? await Social.listBans()) ?? [] }
+        }
         .sheet(isPresented: $adding) {
             Sheet(title: "إضافة صديق") {
                 Field(label: "اسم المستخدم", text: $newName)

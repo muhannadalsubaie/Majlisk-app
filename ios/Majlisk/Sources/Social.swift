@@ -28,6 +28,9 @@ enum Social {
     static func respondFriend(_ uid: String, accept: Bool) async throws { try await Api.post("/friends/respond", ["uid": uid, "accept": accept]) }
     static func removeFriend(_ uid: String) async throws { try await Api.post("/friends/remove", ["uid": uid]) }
     static func listBans() async throws -> [Friend] { friends(try await Api.post("/bans/list"), "bans") }
+    /** طلبات الصداقة اللي أرسلتها وما انردت */
+    static func listSent() async throws -> [Friend] { friends(try await Api.post("/friends/sent"), "sent") }
+    static func cancelRequest(_ uid: String) async throws { try await Api.post("/friends/cancel", ["uid": uid]) }
     static func unban(_ uid: String) async throws { try await Api.post("/bans/remove", ["uid": uid]) }
     static func inviteFriend(tableId: String, uid: String, seat: Int?) async throws {
         var body: JSON = ["uid": uid]

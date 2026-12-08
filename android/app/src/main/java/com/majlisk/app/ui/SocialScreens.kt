@@ -2,8 +2,8 @@ package com.majlisk.app.ui
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.selected
 import com.majlisk.app.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,13 +31,14 @@ import com.majlisk.app.data.Social
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** الأصدقاء: تبويب للقائمة مع حالة الاتصال، وتبويب للطلبات الواردة، وتبويب للمحظورين */
+/** الأصدقاء: تبويب للقائمة مع حالة الاتصال، وتبويب للطلبات الواردة، وتبويب للطلبات المرسلة (تقدر تلغيها)، وتبويب للمحظورين */
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     var tab by remember { mutableStateOf(0) }
     var friends by remember { mutableStateOf<List<Friend>?>(null) }
     var bans by remember { mutableStateOf<List<Friend>?>(null) }
+    var sent by remember { mutableStateOf<List<Friend>?>(null) }
     var adding by remember { mutableStateOf(false) }
     var toRemove by remember { mutableStateOf<Friend?>(null) }
     var profileOf by remember { mutableStateOf<Friend?>(null) }
@@ -102,19 +103,22 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
             delay(10_000)
         }
     }
-    LaunchedEffect(tab) { if (tab == 2) bans = runCatching { Social.listBans() }.getOrDefault(emptyList()) }
+    LaunchedEffect(tab, refreshKey) {
+        if (tab == 2) sent = runCatching { Social.listSent() }.getOrNull() ?: sent ?: emptyList()
+        if (tab == 3) bans = runCatching { Social.listBans() }.getOrDefault(emptyList())
+    }
 
     Screen {
         TopBar("الأصدقاء", onBack = { navigate(Route.Menu) }, tabRoot = true) {
             SmallButton("إضافة صديق", { adding = true })
         }
-        // تبويبات بخط ذهبي تحت المختار (كالتطبيق الحالي)
-        TabRow(
-            selectedTabIndex = tab, containerColor = Palette.green900, contentColor = Palette.gold,
-            indicator = { pos -> androidx.compose.material3.TabRowDefaults.SecondaryIndicator(androidx.compose.material3.TabRowDefaults.run { Modifier.tabIndicatorOffset(pos[tab]) }, color = Palette.gold, height = 3.dp) },
-        ) {
-            listOf("الأصدقاء${friends?.let { " (${it.size})" } ?: ""}", "طلبات الصداقة${if (hub.requests.isNotEmpty()) " ${hub.requests.size}" else ""}", "المحظورون").forEachIndexed { i, label ->
-                Tab(tab == i, { tab = i }, selectedContentColor = Palette.gold, unselectedContentColor = Palette.textDim, text = { Text(label, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) })
+        // التبويبات: أزرار بسطر واحد، والمختار ذهبي
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("الأصدقاء${friends?.let { " (${it.size})" } ?: ""}", "طلبات الصداقة${if (hub.requests.isNotEmpty()) " ${hub.requests.size}" else ""}", "الطلبات المرسلة", "المحظورون").forEachIndexed { i, label ->
+                val on = tab == i
+                RaisedButton(label, { tab = i }, Modifier.weight(1f).semantics { selected = on },
+                    base = if (on) Palette.gold else Palette.green700, content = if (on) Palette.green900 else Palette.text, border = if (on) null else Palette.gold,
+                    minHeight = 40.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 6.dp), fontSize = 12.sp, maxLines = 1)
             }
         }
         when (tab) {
@@ -152,6 +156,23 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                         SmallButton("رفض", {
                             scope.launch { runCatching { Social.respondFriend(r.uid, false) }.onSuccess { say("رُفض طلب ${r.username}") }.onFailure { say(Social.error(it)) } }
                         }, description = "رفض طلب ${r.username}")
+                    }
+                }
+            }
+            2 -> {
+                if (sent == null) Body("جارٍ التحميل…")
+                else if (sent!!.isEmpty()) Note("ما فيه طلبات مرسلة تنتظر الرد.")
+                sent?.forEach { r ->
+                    ItemRow {
+                        androidx.compose.foundation.layout.Box(Modifier.clearAndSetSemantics { }) { Avatar(r.uid, r.username, 40.dp) }
+                        Text(r.username, color = Palette.text, modifier = Modifier.weight(1f))
+                        SmallButton("إلغاء الطلب", {
+                            scope.launch {
+                                runCatching { Social.cancelRequest(r.uid) }
+                                    .onSuccess { sent = sent?.filter { it.uid != r.uid }; say("أُلغي طلب الصداقة المرسل إلى ${r.username}") }
+                                    .onFailure { say(Social.error(it)) }
+                            }
+                        }, description = "إلغاء طلب الصداقة المرسل إلى ${r.username}")
                     }
                 }
             }

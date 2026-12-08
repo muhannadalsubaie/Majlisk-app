@@ -36,6 +36,9 @@ object Social {
     suspend fun respondFriend(uid: String, accept: Boolean) { Api.post("/friends/respond", jsonOf("uid" to uid, "accept" to accept)) }
     suspend fun removeFriend(uid: String) { Api.post("/friends/remove", jsonOf("uid" to uid)) }
     suspend fun listBans(): List<Friend> = friends(Api.post("/bans/list"), "bans")
+    /** طلبات الصداقة اللي أرسلتها وما انردت */
+    suspend fun listSent(): List<Friend> = friends(Api.post("/friends/sent"), "sent")
+    suspend fun cancelRequest(uid: String) { Api.post("/friends/cancel", jsonOf("uid" to uid)) }
     suspend fun unban(uid: String) { Api.post("/bans/remove", jsonOf("uid" to uid)) }
     suspend fun inviteFriend(tableId: String, uid: String, seat: Int? = null) {
         Api.post("/tables/$tableId/inviteFriend", jsonOf("uid" to uid, "seat" to seat))

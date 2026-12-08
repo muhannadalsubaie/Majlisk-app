@@ -7850,5 +7850,25 @@
  "نقشة السدو": {
   "en": "Sadu pattern",
   "fr": "Motif sadu"
+ },
+ "الطلبات المرسلة": {
+  "en": "Sent requests",
+  "fr": "Demandes envoyées"
+ },
+ "إلغاء الطلب": {
+  "en": "Cancel request",
+  "fr": "Annuler la demande"
+ },
+ "إلغاء طلب الصداقة المرسل إلى {0}": {
+  "en": "Cancel the friend request sent to {0}",
+  "fr": "Annuler la demande d'ami envoyée à {0}"
+ },
+ "أُلغي طلب الصداقة المرسل إلى {0}": {
+  "en": "Friend request to {0} canceled",
+  "fr": "Demande d'ami à {0} annulée"
+ },
+ "ما فيه طلبات مرسلة تنتظر الرد.": {
+  "en": "No sent requests waiting for a reply.",
+  "fr": "Aucune demande envoyée en attente de réponse."
  }
 }
