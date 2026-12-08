@@ -196,7 +196,6 @@ struct TableMenu: View {
         case .changeGame:
             // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
             Sheet(title: "تغيير اللعبة", onBack: { go(.main) }) {
-                BodyText("الحالية: \(gameTitle(view.kind, "classic")). لو غيّرتها تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة. خيارات اللعبة (فردي أو فرق، عادي أو كومبلكس، نهاية المباراة) تختارها من صفحة المقاعد.")
                 // اسم اللعبة بس
                 ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES).filter { $0 != view.kind }, id: \.self) { k in
                     MButton(gameTitle(k, "classic"), .primary) { conn.send("changeGame", ["kind": k]); onClose() }
