@@ -495,13 +495,12 @@ struct DominoHand: View {
                                 else { Announcer.announceNow(d.lockText.isEmpty ? "ما تقدر تعلن قفلة الحين" : d.lockText) }
                             }
                             // «سحب» و«جلا» ثابتين طول الصكة (ما يطلعون ويختفون مع الدور فيقفز مؤشر VoiceOver):
-                            // الضغط في غير وقتها يقول ليش. «سحب» يختفي بس لما يخلص البنك
-                            if d.boneyard > 0 || d.canDraw {
-                                RowButton("سحب من البنك", primary: true) {
-                                    if !d.myTurn { Announcer.announceNow("ليس دورك") }
-                                    else if d.canDraw { played(nil); act(["type": "draw"]) }
-                                    else { Announcer.announceNow("ما تحتاج تسحب، عندك قطعة تصلح") }
-                                }
+                            // الضغط في غير وقتها يقول ليش. «سحب» ثابت حتى لو خلص البنك (عشان ما تتحرك الأزرار)
+                            RowButton("سحب من البنك", primary: true) {
+                                if d.boneyard <= 0 && !d.canDraw { Announcer.announceNow("البنك فاضي") }
+                                else if !d.myTurn { Announcer.announceNow("ليس دورك") }
+                                else if d.canDraw { played(nil); act(["type": "draw"]) }
+                                else { Announcer.announceNow("ما تحتاج تسحب، عندك قطعة تصلح") }
                             }
                             RowButton("جلا", primary: true) { if d.myTurn && d.canPass { played(nil) }; dominoJala(conn, d) }
                         }
@@ -509,7 +508,8 @@ struct DominoHand: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
                 Text(trSpoken("قطعك")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
-                // مكان القطع محجوز لسطرين دائماً: لما تقل قطعك (أو تزيد بالسحب) ما تتحرك الشاشة
+                // مكان القطع ثابت لسطرين: لما تقل قطعك ما تتحرك الشاشة، ولو زادت بالسحب تنزل داخله بالتمرير
+                ScrollView(.vertical) {
                 Wrap(items: d.hand.enumerated().map { DominoSlot(id: $0.offset, h: $0.element) }, spacing: 8) { slot in
                     let h = slot.h
                     Button {
@@ -526,7 +526,8 @@ struct DominoHand: View {
                     .accessibilityLabel(spokenText(h.label))
                     .accessibilityFocused($slotFocus, equals: slot.id)
                 }
-                .frame(minHeight: 2 * (24 * Look.tileScale * 2 + 12) + 8, alignment: .top)
+                }
+                .frame(height: 2 * (24 * Look.tileScale * 2 + 12) + 8)
             }
             // لعبت آخر قطعة في الصف (مكانها اختفى): المؤشر للمكان اللي قبله
             .onChange(of: d.hand.count) { n in
@@ -1129,6 +1130,19 @@ struct LudoBoard: View {
                 Avatar(uid: v.seatUid(o), name: n, size: 52)
                     .padding(3)
                     .overlay(Circle().stroke(turn ? Palette.gold : LUDO_COLORS[o], lineWidth: 3))
+                    // المركز فوق الصورة (ما ياخذ مكان ولا يحرك النرد): الأول ذهبي، والأخير أحمر
+                    .overlay {
+                        if let p = place {
+                            let last = l.phase == "over" && p == l.finishedOrder.count - 1
+                            VStack(spacing: 0) {
+                                Text(verbatim: last ? "😞" : p == 0 ? "🏆" : "🏅").font(.system(size: fsT(16)))
+                                Text(trSpoken(p < LUDO_PLACES.count ? LUDO_PLACES[p] : "\(p + 1)")).font(.system(size: fsT(12), weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                                    .foregroundColor(last ? Color(red: 1, green: 0.54, blue: 0.5) : p == 0 ? Palette.gold : Palette.goldSoft)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Circle().fill(Color.black.opacity(0.6)))
+                        }
+                    }
                 HStack(spacing: 3) {
                     Text(trSpoken("\(n)\(o == mySeat ? " (أنت)" : l.teams && o == partner ? " (شريكك)" : "")"))
                         .font(.system(size: fsT(13), weight: turn ? .bold : .regular)).foregroundColor(Palette.text).lineLimit(1)
@@ -1137,15 +1151,6 @@ struct LudoBoard: View {
                     TurnClock(v: v, seat: o, turn: turn)
                 }
                 Text(trSpoken("وصل \(l.home(o))/4")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
-            }
-            // المركز بخط كبير جنب اسمه: الأول ذهبي، والأخير أحمر
-            if let p = place {
-                let last = l.phase == "over" && p == l.finishedOrder.count - 1
-                VStack(spacing: 0) {
-                    Text(verbatim: last ? "😞" : p == 0 ? "🏆" : "🏅").font(.system(size: fsT(22)))
-                    Text(trSpoken(p < LUDO_PLACES.count ? LUDO_PLACES[p] : "\(p + 1)")).font(.system(size: fsT(22), weight: .heavy)).lineLimit(1)
-                        .foregroundColor(last ? Color(red: 1, green: 0.54, blue: 0.5) : p == 0 ? Palette.gold : Palette.goldSoft)
-                }
             }
             dice
         }

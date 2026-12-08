@@ -11,6 +11,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -445,9 +447,10 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
                         }
                     }, modifier = Modifier.weight(1f))
                     // «سحب» و«جلا» ثابتين طول الصكة (ما يطلعون ويختفون مع الدور فيقفز مؤشر قارئ الشاشة):
-                    // الضغط في غير وقتها يقول ليش. «سحب» يختفي بس لما يخلص البنك
-                    if (d.boneyard > 0 || d.canDraw) RowButton("سحب من البنك", {
+                    // الضغط في غير وقتها يقول ليش. «سحب» ثابت حتى لو خلص البنك (عشان ما تتحرك الأزرار)
+                    RowButton("سحب من البنك", {
                         when {
+                            d.boneyard <= 0 && !d.canDraw -> Announcer.announceNow("البنك فاضي")
                             !d.myTurn -> Announcer.announceNow("ليس دورك")
                             d.canDraw -> { Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "draw")) }
                             else -> Announcer.announceNow("ما تحتاج تسحب، عندك قطعة تصلح")
@@ -472,7 +475,8 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
             if (p >= handSize && handSize > 0 && Announcer.readerOn) { delay(50); runCatching { slotFocus[handSize - 1]?.requestFocus() } }
         }
         val played: (Int) -> Unit = { i -> if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i } }
-        FlowRow(Modifier.fillMaxWidth().heightIn(min = (2 * (tileUnit * 2 + 12) + 8).dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // ارتفاع ثابت لسطرين: لو زادت القطع بالسحب تنزل داخله بالتمرير والشاشة ما تتحرك
+        FlowRow(Modifier.fillMaxWidth().height((2 * (tileUnit * 2 + 12) + 8).dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             d.hand.forEachIndexed { i, h ->
                 androidx.compose.runtime.key(i) {
                     val fr = remember { FocusRequester() }
@@ -1132,7 +1136,19 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Box(
                         Modifier.border(3.dp, if (turn) Palette.gold else LUDO_COLORS[o], androidx.compose.foundation.shape.CircleShape).padding(3.dp),
-                    ) { com.majlisk.app.ui.Avatar(v.seatUids.getOrNull(o), n, 52.dp) }
+                    ) {
+                        com.majlisk.app.ui.Avatar(v.seatUids.getOrNull(o), n, 52.dp)
+                        // المركز فوق الصورة (ما ياخذ مكان ولا يحرك النرد): الأول ذهبي، والأخير أحمر
+                        place?.let {
+                            val last = l.phase == "over" && it == l.finishedOrder.size - 1
+                            Column(Modifier.matchParentSize().background(Color(0x99000000), androidx.compose.foundation.shape.CircleShape).clearAndSetSemantics { },
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Text(if (last) "😞" else if (it == 0) "🏆" else "🏅", fontSize = 16.sp)
+                                Text(LUDO_PLACES.getOrElse(it) { "${it + 1}" }, color = if (last) Color(0xFFFF8A80) else if (it == 0) Palette.gold else Palette.goldSoft,
+                                    fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("$n${if (o == mySeat) " (أنت)" else if (l.teams && o == partner) " (شريكك)" else ""}", color = Palette.text, fontSize = 13.sp,
                             fontWeight = if (turn) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
@@ -1140,15 +1156,6 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                         TurnClock(v, o, turn)
                     }
                     Text("وصل ${l.home(o)}/4", color = Palette.textDim, fontSize = 11.sp)
-                }
-                // المركز بخط كبير جنب اسمه: الأول ذهبي، والأخير أحمر
-                place?.let {
-                    val last = l.phase == "over" && it == l.finishedOrder.size - 1
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
-                        Text(if (last) "😞" else if (it == 0) "🏆" else "🏅", fontSize = 22.sp)
-                        Text(LUDO_PLACES.getOrElse(it) { "${it + 1}" }, color = if (last) Color(0xFFFF8A80) else if (it == 0) Palette.gold else Palette.goldSoft,
-                            fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    }
                 }
                 dice()
             }
