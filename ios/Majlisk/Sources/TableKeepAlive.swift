@@ -19,6 +19,31 @@ final class TableKeepAlive {
         nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.background = false; self?.update() }
         nc.addObserver(forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main) { [weak self] _ in self?.locked = true; self?.update() }
         nc.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { [weak self] _ in self?.locked = false; self?.update() }
+        // تطبيق ثاني شغّل صوت (فيديو، أغاني، مكالمة) وقطع صوتنا: الصوت الصامت يوقف، وiOS يوقف التطبيق بعده
+        // فتنقطع أصوات اللعب لين ترجع للتطبيق. أول ما يخلص القطع (أو يرجع النظام الصوت) نشغّله من جديد
+        nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let self, let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            if type == .ended { self.restart() }
+            // ما وصل «انتهى»: نحاول بعد شوي (بعض التطبيقات ما ترسله)
+            else { for d in [2.0, 6.0, 15.0] { DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in self?.ensure() } } }
+        }
+        nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in self?.restart() }
+        nc.addObserver(forName: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil, queue: .main) { [weak self] _ in self?.ensure() }
+    }
+
+    /** الصوت الصامت لازم يكون شغّال (في الخلفية مع طاولة) وهو واقف: نرجّعه */
+    func ensure() {
+        DispatchQueue.main.async {
+            guard self.tables > 0, self.background, !self.locked else { return }
+            if self.player?.isPlaying != true { self.restart() }
+        }
+    }
+
+    private func restart() {
+        player?.stop()
+        player = nil
+        update()
     }
 
     /** تُستدعى مع فتح اتصال طاولة (true) وإغلاقه (false) */
@@ -32,7 +57,10 @@ final class TableKeepAlive {
     private func update() {
         let want = tables > 0 && background && !locked
         if want, player == nil {
-            try? AVAudioSession.sharedInstance().setActive(true, options: [])
+            let session = AVAudioSession.sharedInstance()
+            // ممكن تطبيق ثاني غيّر الإعداد: نرجّع وضع المزج (ما نوقف صوته ولا يوقف صوتنا)
+            if session.category != .playback && session.category != .playAndRecord { try? session.setCategory(.playback, options: [.mixWithOthers]) }
+            try? session.setActive(true, options: [])
             let p = try? AVAudioPlayer(data: Self.silence)
             p?.numberOfLoops = -1
             p?.volume = 0

@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 
 /// مؤثرات اللعبة (حزم Kenney، رخصة CC0) — نفس أصوات التطبيق الحالي وتوقيتها.
 /// تحترم "كتم عام لجميع الأصوات"، ومعتدلة حتى لا تغطي قارئ الشاشة.
@@ -47,12 +48,16 @@ final class Sounds {
         let group = SoundGroup.of(name)
         guard Prefs.soundOn(group) else { return }
         guard let d = data[name] else { return }
+        // في الخلفية: نتأكد إن الصوت الصامت شغّال (لو قطعه تطبيق ثاني) عشان ما يوقف التطبيق وتنقطع الأصوات
+        TableKeepAlive.shared.ensure()
         let run = { [weak self] in
             guard let self else { return }
             // مستوى المؤثرات من الإعدادات: الملفات مرفوعة ٣ ديسيبل، فـ70% = المستوى الأصلي و100% = أعلى بـ30%
             let g = min(1, gain * (vary ? Float.random(in: 0.9...1) : 1) * Float(Prefs.soundVolume(group)) / 100)
             // المحادثة الصوتية شغّالة: الصوت ينخلط في صوت المحادثة نفسه، فما ينخفض لما تفتح الميكروفون
             if let dev = VoiceAudioDevice.active, let url = self.urls[name] { dev.effects.play(name, url: url, gain: g); return }
+            // في الخلفية ممكن تطبيق ثاني قطع صوتنا: نرجّع تفعيله قبل التشغيل
+            if UIApplication.shared.applicationState != .active { try? AVAudioSession.sharedInstance().setActive(true, options: []) }
             guard let p = try? AVAudioPlayer(data: d) else { return }
             // بلا تغيير سرعة: AVAudioPlayer يمطّ الصوت مع الحفاظ على طبقته، فتتكرر ضربة الورقة وتتقطع.
             // التنويع بفرق بسيط في العلو فقط
