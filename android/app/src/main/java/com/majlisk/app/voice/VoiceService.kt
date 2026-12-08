@@ -27,7 +27,16 @@ object KeepAlive {
     fun table(on: Boolean) { table = on; update() }
     fun voice(on: Boolean, withMic: Boolean) { voice = on; mic = on && withMic; update() }
 
+    /** آخر حالة طلبناها من الخدمة: ما نعيد طلبها لو ما تغيّر شي (الطلب من الخلفية ممكن ينرفض) */
+    private var last: Triple<Boolean, Boolean, Boolean>? = null
+
+    /** الخدمة وقفت (النظام أو رفض التشغيل): المرة الجاية نطلبها من جديد */
+    internal fun stopped() { last = null }
+
     private fun update() {
+        val want = Triple(table || voice, voice, mic)
+        if (want == last) return
+        last = want
         val ctx = com.majlisk.app.MajliskApp.instance
         val i = Intent(ctx, VoiceService::class.java).putExtra("mic", mic).putExtra("voice", voice)
         runCatching { if (table || voice) ContextCompat.startForegroundService(ctx, i) else ctx.stopService(i) }
@@ -39,6 +48,9 @@ object KeepAlive {
  * بدونها يوقف Android الميكروفون ويُنهي التطبيق بعد قليل. تظهر كإشعار ثابت.
  */
 class VoiceService : Service() {
+    /** الخدمة شغّالة أمامية من قبل (الطاولة مفتوحة) */
+    private var foreground = false
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val mic = intent?.getBooleanExtra("mic", false) == true &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -49,9 +61,12 @@ class VoiceService : Service() {
                 Build.VERSION.SDK_INT >= 29 -> startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
                 else -> startForeground(ID, n)
             }
+            foreground = true
         } catch (e: Exception) {
-            // النظام رفض (بدأت والتطبيق في الخلفية): الصوت يعمل ما دام التطبيق ظاهراً فقط
-            stopSelf()
+            // النظام رفض التغيير (مثلاً المحادثة الصوتية انتهت والتطبيق في الخلفية): لو الخدمة شغّالة من قبل
+            // تبقى على حالها (الطاولة تبقى متصلة وأصواتها شغّالة). كانت توقف الخدمة كلها فيتجمّد التطبيق
+            // وتنقطع أصوات اللعب لين ترجع له
+            if (!foreground) stopSelf()
         }
         return START_NOT_STICKY
     }
@@ -77,6 +92,8 @@ class VoiceService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
+
+    override fun onDestroy() { foreground = false; KeepAlive.stopped(); super.onDestroy() }
 
     /** أُغلق التطبيق من قائمة التطبيقات الأخيرة: تنتهي المحادثة معه */
     override fun onTaskRemoved(rootIntent: Intent?) { stopSelf() }
