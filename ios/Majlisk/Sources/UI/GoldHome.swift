@@ -137,12 +137,12 @@ struct GoldMenuScreen: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
                     // الألعاب
                     HStack {
-                        Text(trSpoken("الألعاب")).font(.system(size: fsT(17), weight: .heavy)).foregroundColor(Pro.cream).accessibilityAddTraits(.isHeader)
+                        Text(trSpoken("الألعاب")).font(.system(size: fsT(17), weight: .heavy)).foregroundColor(Pro.cream).padding(.vertical, 8).accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Button(tr("انضمام إلى طاولة")) { navigate(.joinTable) }.font(.system(size: fsT(14), weight: .bold)).foregroundColor(Pro.goldLight)
+                        // «انضمام إلى طاولة» انشال: تبويب «الطاولات» تحت يكفي
                     }
                     HStack(spacing: 14) {
-                        GameCard(name: "بلوت", icon: "🃏", featured: true, image: "baloot_table") { play("baloot") }
+                        GameCard(name: "بلوت", icon: "🃏", featured: false, image: "baloot_table") { play("baloot") }
                         GameCard(name: "دومينو", icon: "🁫", featured: false, image: "domino_table") { play("domino") }
                     }
                     HStack(spacing: 14) {

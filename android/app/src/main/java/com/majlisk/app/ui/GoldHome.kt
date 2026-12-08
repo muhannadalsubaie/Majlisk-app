@@ -165,12 +165,11 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             }
             // الألعاب
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("الألعاب", color = Color(0xFFF4EFE2), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).semantics { heading() })
-                Text("انضمام إلى طاولة", color = Pro.goldLight, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable(role = Role.Button) { navigate(Route.JoinTable) }.padding(8.dp))
+                // «انضمام إلى طاولة» انشال: تبويب «الطاولات» تحت يكفي
+                Text("الألعاب", color = Color(0xFFF4EFE2), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("بلوت", "🃏", true, Modifier.weight(1f), image = com.majlisk.app.R.drawable.baloot_table) { play("baloot") }
+                GameCard("بلوت", "🃏", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.baloot_table) { play("baloot") }
                 GameCard("دومينو", "🁫", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.domino_table) { play("domino") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
