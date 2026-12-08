@@ -391,18 +391,14 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.weight(0.8f))
-                PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), note = seatNote(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.weight(3f), wide = true, conn = conn, me = uid)
-                Box(Modifier.weight(0.8f))
-            }
+            // الشريك بعرض الشاشة: اسمه في النص، ومشروعه على جنبه في مكان فاضي (ما يحرك الاسم)
+            PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), note = seatNote(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.fillMaxWidth(), wide = true, conn = conn, me = uid)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PlayerTag(v, g, seatOf(1), faces = g.sawaHands?.getOrNull(seatOf(1)) ?: text.faces(seatOf(1)), note = seatNote(g, seatOf(1)), modifier = Modifier.width(SIDE_TAG), conn = conn, me = uid)
                 Box(Modifier.weight(1f).zIndex(1f), contentAlignment = Alignment.Center) {
                     TrickArea(v, g, shownTrick, me, text, reads)
-                    // مشروعك: مكانه الخانة الفاضية بين الطاولة وأوراقك (ما يغطي الورق الملعوب).
-                    // لو الخانة فيها أزرار هاللحظة: في زاوية الطاولة اللي جهتك
-                    mySeat?.let { ms -> text.faces(ms).takeIf { it.isNotEmpty() && !actionsSlotFree(g) } }?.let { mine ->
+                    // مشروعك: دايماً في زاوية الطاولة اللي جهتك (فوق الطاولة، ما ياخذ مكان ولا يحرك الأزرار وأوراقك)
+                    mySeat?.let { ms -> text.faces(ms).takeIf { it.isNotEmpty() } }?.let { mine ->
                         Column(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("مشروعك", color = Palette.goldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             ProjectFaces(mine, 110f, onTap = { projectSpot.value = Spot("مشروعك", mine) })
@@ -487,13 +483,6 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         // خانة ثابتة لكل الأزرار (الشراء، الدبل، التسجيلة، المشاريع، ورق، نتيجة المباراة):
         // مكانها محجوز دائماً، تطلع فيها الأزرار وتختفي والشاشة ما تتحرك
         Column(Modifier.fillMaxWidth().heightIn(min = BALOOT_ACTIONS_SLOT), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-            // مشروعك في الخانة الفاضية (سطر واحد بنفس ارتفاعها، فالشاشة ما تتحرك)
-            mySeat?.let { ms -> text.faces(ms).takeIf { it.isNotEmpty() && actionsSlotFree(g) } }?.let { mine ->
-                Row(Modifier.fillMaxWidth().height(BALOOT_ACTIONS_SLOT).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                    Text("مشروعك", color = Palette.goldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    ProjectFaces(mine, 90f, onTap = { projectSpot.value = Spot("مشروعك", mine) })
-                }
-            }
             if (g.phase == "matchOver" && g.outcomeStatus == "won") {
                 // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
                 Text(if (mySeat == null) "فاز فريق ${teamName(g.outcomeWinner ?: 0)}" else if (g.outcomeWinner == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر", color = Palette.goldSoft,
@@ -721,14 +710,19 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         }
     }
     val onTap = { projectSpot.value = Spot("أوراق ${s?.username ?: "اللاعب"}", faces) }
-    // فوق وتحت: المروحة جنب الاسم (مو تحته) عشان الشاشة ما تطول وتنسحب كأنها صفحتين
-    if (wide && faces.isNotEmpty()) Row(box, horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+    // فوق وتحت: الاسم دايماً في النص، والمروحة في المكان الفاضي على جنبه (لما تطلع ما يتحرك الاسم ولا الطاولة)
+    if (wide) Row(box, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { who() }
-        ProjectFaces(faces, 170f, onTap = onTap)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
+            if (faces.isNotEmpty()) ProjectFaces(faces, minOf(170f, maxWidth.value), onTap = onTap)
+        }
     } else Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         who()
-        // على الجنب: المروحة تحت الاسم (الطاولة أطول منها فما تزيد الشاشة)
-        if (faces.isNotEmpty()) ProjectFaces(faces, 62f, onTap = onTap)
+        // على الجنب: المروحة تحت الاسم، ومكانها محجوز دايماً (لما تطلع ما يطلع الاسم لفوق)
+        Box(Modifier.height((34f * 1.45f + 8f).dp), contentAlignment = Alignment.TopCenter) {
+            if (faces.isNotEmpty()) ProjectFaces(faces, 62f, onTap = onTap)
+        }
     }
 }
 
@@ -746,11 +740,6 @@ private object ProjectsShown {
 /** ارتفاع خانة أزرار البلوت الثابتة: سطر أزرار (سطرين كانت تدف أوراقك تحت أزرار المايك والدردشة) */
 private val BALOOT_ACTIONS_SLOT = 52.dp
 
-/** خانة الأزرار فاضية هاللحظة (ما فيه شراء ولا دبل ولا سوا ولا مشاريع ولا نتيجة) */
-private fun actionsSlotFree(g: com.majlisk.app.model.GameView): Boolean = with(g.actions) {
-    g.phase != "matchOver" && bids.isEmpty() && !canPassDouble && doubleLabel == null && !canSawa && !canProject &&
-        declareKinds.isEmpty() && !canShowProject && !waraqDecision && !canWaraq && !chooseLock
-}
 
 /** عرض اللاعب اللي على الجنب: ثابت (الصورة دائرة بحجمها الطبيعي والاسم كامل)، والطاولة تاخذ الباقي */
 private val SIDE_TAG = 70.dp
