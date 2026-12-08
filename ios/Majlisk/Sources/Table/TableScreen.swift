@@ -328,9 +328,9 @@ struct BalootBoard: View {
                             // المشاريع اللي تحت وفوق (أنت أو اللي تحت عند المشاهد، والشريك): على طرف الطاولة من جهة صاحبها،
                             // في الزاوية بعيد عن الورق الملعوب. فوق الطاولة نفسها: ما تاخذ مكان ولا تحرك الأسماء والأزرار والأوراق
                             .overlay(alignment: .bottomTrailing) {
-                                let f = shownFaces(me)
+                                let f = g.sawaHands == nil ? text.faces(me) : []
                                 if !f.isEmpty {
-                                    let title = g.sawaHands != nil ? (mySeat != nil ? "أوراقك" : "أوراق \(v.seat(me)?.username ?? "")") : mySeat != nil ? "مشروعك" : "مشروع \(v.seat(me)?.username ?? "")"
+                                    let title = mySeat != nil ? "مشروعك" : "مشروع \(v.seat(me)?.username ?? "")"
                                     VStack(spacing: 2) {
                                         Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
                                         ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
@@ -340,14 +340,32 @@ struct BalootBoard: View {
                             }
                             .overlay(alignment: .topLeading) {
                                 let p = (me + 2) % 4
-                                let f = shownFaces(p)
+                                let f = g.sawaHands == nil ? text.faces(p) : []
                                 if !f.isEmpty {
-                                    let title = "\(g.sawaHands != nil ? "أوراق" : "مشروع") \(v.seat(p)?.username ?? "")"
+                                    let title = "مشروع \(v.seat(p)?.username ?? "")"
                                     VStack(spacing: 2) {
                                         ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
                                         Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
                                     }
                                     .fixedSize().padding(.leading, 2).padding(.top, 2).accessibilityHidden(true)
+                                }
+                            }
+                            // بعد «سوا»: أوراق اللي تحت واللي فوق قدامه على حافة الطاولة من جهته (فوق الطاولة: ما تحرك شي)
+                            .overlay(alignment: .bottom) {
+                                if let sh = g.sawaHands, me < sh.count, !sh[me].isEmpty {
+                                    let f = sh[me]
+                                    let title = mySeat != nil ? "أوراقك" : "أوراق \(v.seat(me)?.username ?? "")"
+                                    ProjectFaces(sorted: f, maxWidth: 150, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
+                                        .fixedSize().offset(y: 28).accessibilityHidden(true)
+                                }
+                            }
+                            .overlay(alignment: .top) {
+                                let p = (me + 2) % 4
+                                if let sh = g.sawaHands, p < sh.count, !sh[p].isEmpty {
+                                    let f = sh[p]
+                                    let title = "أوراق \(v.seat(p)?.username ?? "")"
+                                    ProjectFaces(sorted: f, maxWidth: 150, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
+                                        .fixedSize().offset(y: -28).accessibilityHidden(true)
                                 }
                             }
                         PlayerTag(v: v, g: g, seat: (me + 3) % 4, faces: shownFaces((me + 3) % 4), note: seatNote(g, (me + 3) % 4), conn: conn, me: uid,

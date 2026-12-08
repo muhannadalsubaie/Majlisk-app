@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -398,18 +399,30 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                 PlayerTag(v, g, seatOf(1), faces = g.sawaHands?.getOrNull(seatOf(1)) ?: text.faces(seatOf(1)), note = seatNote(g, seatOf(1)), modifier = Modifier.width(SIDE_TAG), conn = conn, me = uid)
                 Box(Modifier.weight(1f).zIndex(1f), contentAlignment = Alignment.Center) {
                     TrickArea(v, g, shownTrick, me, text, reads)
+                    val bottomSeat = mySeat ?: seatOf(0)
+                    // بعد «سوا»: أوراق اللي تحت واللي فوق قدامه على حافة الطاولة من جهته (فوق الطاولة: ما تحرك شي)
+                    g.sawaHands?.let { sh ->
+                        listOf(bottomSeat to false, seatOf(2) to true).forEach { (st, top) ->
+                            sh.getOrNull(st)?.takeIf { it.isNotEmpty() }?.let { f ->
+                                val title = if (st == mySeat) "أوراقك" else "أوراق ${v.seats.getOrNull(st)?.username ?: ""}"
+                                Box(Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter)
+                                    .offset(y = if (top) (-28).dp else 28.dp).clearAndSetSemantics { }) {
+                                    ProjectFaces(f, 150f, onTap = { projectSpot.value = Spot(title, f) })
+                                }
+                            }
+                        }
+                    }
                     // المشاريع اللي تحت وفوق (أنت أو اللي تحت عند المشاهد، والشريك): على طرف الطاولة من جهة صاحبها،
                     // في الزاوية بعيد عن الورق الملعوب. فوق الطاولة نفسها: ما تاخذ مكان ولا تحرك الأسماء والأزرار والأوراق
-                    val bottomSeat = mySeat ?: seatOf(0)
-                    (g.sawaHands?.getOrNull(bottomSeat) ?: text.faces(bottomSeat)).takeIf { it.isNotEmpty() }?.let { f ->
-                        val title = if (g.sawaHands != null) (if (mySeat != null) "أوراقك" else "أوراق ${v.seats.getOrNull(bottomSeat)?.username ?: ""}") else if (mySeat != null) "مشروعك" else "مشروع ${v.seats.getOrNull(bottomSeat)?.username ?: ""}"
+                    if (g.sawaHands == null) text.faces(bottomSeat).takeIf { it.isNotEmpty() }?.let { f ->
+                        val title = if (mySeat != null) "مشروعك" else "مشروع ${v.seats.getOrNull(bottomSeat)?.username ?: ""}"
                         Column(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
                         }
                     }
-                    (g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2))).takeIf { it.isNotEmpty() }?.let { f ->
-                        val title = "${if (g.sawaHands != null) "أوراق" else "مشروع"} ${v.seats.getOrNull(seatOf(2))?.username ?: ""}"
+                    if (g.sawaHands == null) text.faces(seatOf(2)).takeIf { it.isNotEmpty() }?.let { f ->
+                        val title = "مشروع ${v.seats.getOrNull(seatOf(2))?.username ?: ""}"
                         Column(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
                             ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
                             Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
