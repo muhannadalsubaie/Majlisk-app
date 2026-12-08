@@ -91,13 +91,13 @@ object UiTheme {
             Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05),
             panel = Color(0xFF17202A), line = Color(0xFF26323F), night = Color(0xFF10161C), night2 = Color(0xFF1F2A35),
             gameA = Color(0xFF2B3A4A), gameB = Color(0xFF18212B)),
-        UiColors("زمرّدي", Color(0xFF06231A), Color(0xFF0F4A37), Color(0xFF0E3327), Color(0xFF16503D), Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05)),
-        UiColors("كحلي ملكي", Color(0xFF070D1F), Color(0xFF16264D), Color(0xFF101A36), Color(0xFF1C2B55), Color(0xFFE9D9A6), Color(0xFFC9A54A), Color(0xFF7E6424), Color(0xFF1A1405)),
-        UiColors("عنّابي", Color(0xFF1F070C), Color(0xFF4A1220), Color(0xFF2E0C14), Color(0xFF4A1622), Color(0xFFF3D9A2), Color(0xFFD2A445), Color(0xFF86621F), Color(0xFF2A1405)),
-        UiColors("بنفسجي ملكي", Color(0xFF140A24), Color(0xFF33195A), Color(0xFF1F1236), Color(0xFF2E1C4E), Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05)),
+        UiColors("زمرّدي", Color(0xFF06231A), Color(0xFF0F4A37), Color(0xFF0E3327), Color(0xFF16503D), Color(0xFFA8EFC9), Color(0xFF3FCB8B), Color(0xFF1E7A52), Color(0xFF04261A)),
+        UiColors("كحلي ملكي", Color(0xFF070D1F), Color(0xFF16264D), Color(0xFF101A36), Color(0xFF1C2B55), Color(0xFFB9D4FF), Color(0xFF5B9BFF), Color(0xFF2A5BB0), Color(0xFF06122B)),
+        UiColors("عنّابي", Color(0xFF1F070C), Color(0xFF4A1220), Color(0xFF2E0C14), Color(0xFF4A1622), Color(0xFFF7B8C4), Color(0xFFE0607A), Color(0xFF8E2238), Color(0xFF2A0710)),
+        UiColors("بنفسجي ملكي", Color(0xFF140A24), Color(0xFF33195A), Color(0xFF1F1236), Color(0xFF2E1C4E), Color(0xFFDCC6FF), Color(0xFFA97BFF), Color(0xFF6338B8), Color(0xFF170A30)),
         UiColors("صحراوي", Color(0xFF1C130B), Color(0xFF4A3420), Color(0xFF2B1E13), Color(0xFF3D2B1B), Color(0xFFF2C98A), Color(0xFFD08A45), Color(0xFF8A5222), Color(0xFF2A1405)),
         UiColors("أسود فضي", Color(0xFF08090B), Color(0xFF23262B), Color(0xFF16181C), Color(0xFF24272D), Color(0xFFE8ECF1), Color(0xFFB4BCC8), Color(0xFF6B7380), Color(0xFF111418)),
-        UiColors("فيروزي", Color(0xFF04191C), Color(0xFF0E4248), Color(0xFF0B2C30), Color(0xFF124449), Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05)),
+        UiColors("فيروزي", Color(0xFF04191C), Color(0xFF0E4248), Color(0xFF0B2C30), Color(0xFF124449), Color(0xFFA6F0EC), Color(0xFF35C9C1), Color(0xFF13827C), Color(0xFF03211F)),
     )
     /** خلفيات الواجهة الذهبية (فوق أي لون) */
     val BACKGROUNDS = listOf("سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج")
