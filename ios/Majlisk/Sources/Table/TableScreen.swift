@@ -209,12 +209,36 @@ struct TableScreen: View {
         }
         // طلب انضمام لطاولتك الخاصة من صديق
         // قبول: يدخل على طول؛ تجاهل: يبقى طلبه معلّق 5 دقائق؛ رفض: ما يقدر يدخل أو يطلب نصف ساعة
-        .alert(conn.joinRequest.map { tr("\($0.name) طلب الانضمام") } ?? "",
-               isPresented: Binding(get: { conn.joinRequest != nil }, set: { if !$0 { conn.joinRequest = nil } }),
-               presenting: conn.joinRequest) { r in
-            Button(tr("قبول")) { conn.send(["type": "joinAnswer", "uid": r.uid, "answer": "accept", "accept": true]) }
-            Button(tr("تجاهل"), role: .cancel) { conn.send(["type": "joinAnswer", "uid": r.uid, "answer": "ignore", "accept": false]) }
-            Button(tr("رفض"), role: .destructive) { conn.send(["type": "joinAnswer", "uid": r.uid, "answer": "reject", "accept": false]) }
+        // نافذة في منتصف الشاشة بنفس شكل التطبيق (مثل الأندرويد): فلان طلب الانضمام
+        .overlay {
+            if let r = conn.joinRequest {
+                let answer = { (a: String) in
+                    conn.send(["type": "joinAnswer", "uid": r.uid, "answer": a, "accept": a == "accept"])
+                    conn.joinRequest = nil
+                }
+                ZStack {
+                    Color.black.opacity(0.55).ignoresSafeArea()
+                        .onTapGesture { answer("ignore") }
+                        .accessibilityHidden(true)
+                    VStack(spacing: 12) {
+                        Text(trSpoken("\(r.name) طلب الانضمام"))
+                            .font(.system(size: fsT(21), weight: .bold)).foregroundColor(Palette.gold)
+                            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                            .accessibilityAddTraits(.isHeader)
+                        MButton("قبول", .primary) { answer("accept") }
+                        MButton("تجاهل") { answer("ignore") }
+                        MButton("رفض", .danger) { answer("reject") }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: 420)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(Palette.green800))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold, lineWidth: 1))
+                    .padding(16)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
+                    .accessibilityAction(.escape) { answer("ignore") }
+                }
+            }
         }
         // الضغط على اسم لاعب: القائمة تنفتح على خياراته
         .onReceive(PlayerMenu.shared.$open) { u in if let u { menuSheet = .member(u); PlayerMenu.shared.open = nil } }
