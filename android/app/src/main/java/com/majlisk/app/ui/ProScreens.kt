@@ -60,13 +60,14 @@ import kotlinx.coroutines.launch
 
 /** ألوان الباقة الاحترافية: ليلي وذهبي */
 object Pro {
-    val night = Color(0xFF10161C)
-    val night2 = Color(0xFF1F2A35)
-    val deep = Color(0xFF0B0F14)
-    val gold = Color(0xFFD9B45A)
-    val goldLight = Color(0xFFF1DDA0)
-    val goldDark = Color(0xFF8A6A22)
-    val ink = Color(0xFF2A1E05)
+    // من لون الواجهة اللي اختاره المشترك (الأصلي لغيره)
+    val night get() = UiTheme.cur.night
+    val night2 get() = UiTheme.cur.night2
+    val deep get() = UiTheme.cur.deep
+    val gold get() = UiTheme.cur.mid
+    val goldLight get() = UiTheme.cur.light
+    val goldDark get() = UiTheme.cur.dark
+    val ink get() = UiTheme.cur.ink
     val dim = Color(0xFFB9C4BD)
     val emerald = Color(0xFF1B7557)
     val emeraldLight = Color(0xFF2FA57B)

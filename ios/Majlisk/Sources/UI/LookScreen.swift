@@ -38,13 +38,15 @@ private struct LookRow<Content: View>: View {
 struct LookScreen: View {
     let onBack: () -> Void
     @ObservedObject private var look = Look.shared
-    @State private var game = "baloot"
+    @ObservedObject private var theme = UiTheme.shared
+    // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
+    @State private var game = "ui"
 
     var body: some View {
         Screen {
             TopBar("تخصيص الشكل", onBack: onBack)
             HStack(spacing: 8) {
-                ForEach([("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو")], id: \.0) { id, label in
+                ForEach([("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو")], id: \.0) { id, label in
                     if game == id { GoldButton(title: label) {} } else { MButton(label) { game = id } }
                 }
             }
@@ -54,6 +56,23 @@ struct LookScreen: View {
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .accessibilityHidden(true)
             switch game {
+            case "ui":
+                LookRow(title: "لون الواجهة") {
+                    ForEach(UiTheme.colors.indices, id: \.self) { i in
+                        let o = UiTheme.colors[i]
+                        Choice(name: o.name, selected: theme.color == i, pick: { theme.color = i }) {
+                            Circle().fill(LinearGradient(colors: [o.glow, o.deep], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .overlay(Circle().stroke(o.mid, lineWidth: 3)).frame(width: 40, height: 40)
+                        }
+                    }
+                }
+                LookRow(title: "الخلفية") {
+                    ForEach(UiTheme.backgrounds.indices, id: \.self) { i in
+                        Choice(name: UiTheme.backgrounds[i], selected: theme.background == i, pick: { theme.background = i }) {
+                            GoldBackdrop(colors: UiTheme.cur, bg: i).frame(width: 48, height: 40).clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                }
             case "baloot":
                 LookRow(title: "شكل الطاولة") {
                     ForEach(Look.shapes.indices, id: \.self) { i in
@@ -151,6 +170,25 @@ struct LookScreen: View {
 
     @ViewBuilder private var preview: some View {
         switch game {
+        case "ui":
+            // الواجهة: الرئيسية مصغّرة باللون والخلفية المختارة
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 6) {
+                    Circle().fill(LinearGradient(colors: [Pro.goldLight, Pro.goldDark], startPoint: .top, endPoint: .bottom)).frame(width: 22, height: 22)
+                    RoundedRectangle(cornerRadius: 4).fill(Pro.cream.opacity(0.8)).frame(width: 50, height: 7)
+                }
+                RoundedRectangle(cornerRadius: 6).fill(UiTheme.card).frame(height: 16)
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Palette.tileTop, Pro.gold, Palette.tileBottom], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(height: 36)
+                    RoundedRectangle(cornerRadius: 8).fill(UiTheme.card2).frame(height: 36)
+                }
+                HStack {
+                    ForEach(0..<4, id: \.self) { i in Circle().fill(i == 0 ? Pro.goldLight : Color(red: 0.6, green: 0.65, blue: 0.7)).frame(width: 8, height: 8).frame(maxWidth: .infinity) }
+                }
+                .frame(height: 22).background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [UiTheme.cur.card2, UiTheme.cur.card], startPoint: .top, endPoint: .bottom)))
+            }
+            .padding(10).frame(width: 150, height: 150)
+            .background(GoldBackdrop()).clipShape(RoundedRectangle(cornerRadius: 18))
         case "baloot":
             let shape = Look.tableShape(look.balootShape)
             ZStack {

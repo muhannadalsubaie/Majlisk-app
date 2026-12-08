@@ -8,6 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -19,11 +22,15 @@ import androidx.compose.ui.unit.sp
 object Palette {
     /** الشكل الذهبي (المشترك في الباقة الاحترافية): كل صفحات التطبيق تتلون ليلي وذهبي */
     var goldMode by mutableStateOf(false)
-    val green900 get() = if (goldMode) Color(0xFF0B0F14) else Color(0xFF0D2B20)
-    val green800 get() = if (goldMode) Color(0xFF17202A) else Color(0xFF133A2B)
-    val green700 get() = if (goldMode) Color(0xFF26323F) else Color(0xFF1B4D39)
-    val gold get() = if (goldMode) Color(0xFFD9B45A) else Color(0xFFD4AF37)
-    val goldSoft get() = if (goldMode) Color(0xFFF1DDA0) else Color(0xFFE8CF7A)
+    // الواجهة الذهبية: ألوانها من لون الواجهة اللي اختاره المشترك (UiTheme)
+    val green900 get() = if (goldMode) UiTheme.cur.deep else Color(0xFF0D2B20)
+    val green800 get() = if (goldMode) UiTheme.cur.panel else Color(0xFF133A2B)
+    val green700 get() = if (goldMode) UiTheme.cur.line else Color(0xFF1B4D39)
+    val gold get() = if (goldMode) UiTheme.cur.mid else Color(0xFFD4AF37)
+    val goldSoft get() = if (goldMode) UiTheme.cur.light else Color(0xFFE8CF7A)
+    /** تدرّج مربعات الألعاب الذهبية: فوق وتحت */
+    val tileTop get() = if (goldMode) androidx.compose.ui.graphics.lerp(UiTheme.cur.light, UiTheme.cur.mid, 0.55f) else Color(0xFFE2C45E)
+    val tileBottom get() = if (goldMode) androidx.compose.ui.graphics.lerp(UiTheme.cur.mid, UiTheme.cur.dark, 0.45f) else Color(0xFFAE8E2D)
     val text get() = if (goldMode) Color(0xFFF4EFE2) else Color(0xFFF3EFE2)
     val textDim = Color(0xFFB9C4BD)
     val danger = Color(0xFFC0392B)
@@ -54,4 +61,89 @@ fun MajliskTheme(content: @Composable () -> Unit) {
         ),
         content = content,
     )
+}
+
+
+/**
+ * لون الواجهة الذهبية (المشترك يختاره من «الشكل»): خلفية، وبطاقات، ولون مميز (ذهبي أو فضي).
+ * الأول هو الأصلي (ليلي ذهبي)، وغير المشترك يشوف الأصلي دائماً
+ */
+data class UiColors(
+    val name: String,
+    /** الخلفية الغامقة، والتوهّج فوقها */
+    val deep: Color, val glow: Color,
+    /** البطاقات: الأساسي والأفتح */
+    val card: Color, val card2: Color,
+    /** اللون المميز: فاتح، وسط، غامق، والكتابة فوقه */
+    val light: Color, val mid: Color, val dark: Color, val ink: Color,
+    val panel: Color = androidx.compose.ui.graphics.lerp(card, card2, 0.3f),
+    val line: Color = androidx.compose.ui.graphics.lerp(card2, Color.White, 0.04f),
+    val night: Color = androidx.compose.ui.graphics.lerp(deep, card, 0.5f),
+    val night2: Color = androidx.compose.ui.graphics.lerp(card, card2, 0.7f),
+    /** بطاقات الألعاب العادية (غير المميزة) في الرئيسية الذهبية: فوق وتحت */
+    val gameA: Color = androidx.compose.ui.graphics.lerp(card2, Color.White, 0.06f),
+    val gameB: Color = androidx.compose.ui.graphics.lerp(card, glow, 0.25f),
+)
+
+object UiTheme {
+    val COLORS = listOf(
+        UiColors("ليلي ذهبي", Color(0xFF0B0F14), Color(0xFF1B2530), Color(0xFF141B22), Color(0xFF232D38),
+            Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05),
+            panel = Color(0xFF17202A), line = Color(0xFF26323F), night = Color(0xFF10161C), night2 = Color(0xFF1F2A35),
+            gameA = Color(0xFF2B3A4A), gameB = Color(0xFF18212B)),
+        UiColors("زمرّدي", Color(0xFF06231A), Color(0xFF0F4A37), Color(0xFF0E3327), Color(0xFF16503D), Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05)),
+        UiColors("كحلي ملكي", Color(0xFF070D1F), Color(0xFF16264D), Color(0xFF101A36), Color(0xFF1C2B55), Color(0xFFE9D9A6), Color(0xFFC9A54A), Color(0xFF7E6424), Color(0xFF1A1405)),
+        UiColors("عنّابي", Color(0xFF1F070C), Color(0xFF4A1220), Color(0xFF2E0C14), Color(0xFF4A1622), Color(0xFFF3D9A2), Color(0xFFD2A445), Color(0xFF86621F), Color(0xFF2A1405)),
+        UiColors("بنفسجي ملكي", Color(0xFF140A24), Color(0xFF33195A), Color(0xFF1F1236), Color(0xFF2E1C4E), Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05)),
+        UiColors("صحراوي", Color(0xFF1C130B), Color(0xFF4A3420), Color(0xFF2B1E13), Color(0xFF3D2B1B), Color(0xFFF2C98A), Color(0xFFD08A45), Color(0xFF8A5222), Color(0xFF2A1405)),
+        UiColors("أسود فضي", Color(0xFF08090B), Color(0xFF23262B), Color(0xFF16181C), Color(0xFF24272D), Color(0xFFE8ECF1), Color(0xFFB4BCC8), Color(0xFF6B7380), Color(0xFF111418)),
+        UiColors("فيروزي", Color(0xFF04191C), Color(0xFF0E4248), Color(0xFF0B2C30), Color(0xFF124449), Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05)),
+    )
+    /** خلفيات الواجهة الذهبية (فوق أي لون) */
+    val BACKGROUNDS = listOf("سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج")
+
+    var color by mutableStateOf(com.majlisk.app.data.Prefs.lookGet("uiColor"))
+    var background by mutableStateOf(com.majlisk.app.data.Prefs.lookGet("uiBg"))
+    fun save() { com.majlisk.app.data.Prefs.lookSet("uiColor", color); com.majlisk.app.data.Prefs.lookSet("uiBg", background) }
+
+    private val pro get() = com.majlisk.app.data.Session.profile.value?.isPro == true
+    /** اللون الحالي: اختيار المشترك، وغيره الأصلي */
+    val cur: UiColors get() = if (pro) COLORS.getOrElse(color) { COLORS[0] } else COLORS[0]
+    val bg: Int get() = if (pro) background.coerceIn(0, BACKGROUNDS.lastIndex) else 0
+    /** البطاقات في الخلفية الزجاجية شفافة */
+    val glass get() = bg == 3
+    val card get() = if (glass) Color.White.copy(alpha = 0.08f) else cur.card
+    val card2 get() = if (glass) Color.White.copy(alpha = 0.12f) else cur.card2
+}
+
+/** خلفية الواجهة الذهبية: التوهّج فوق، والنقشة المختارة (السدو، النجوم، الزجاجي) */
+fun Modifier.goldBackdrop(t: UiColors = UiTheme.cur, bg: Int = UiTheme.bg): Modifier = this.drawBehind {
+    drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(t.glow, t.deep), androidx.compose.ui.geometry.Offset(size.width * 0.7f, 0f), size.maxDimension * 0.9f))
+    when (bg) {
+        1 -> {
+            // السدو: خطوط مائلة متقاطعة خفيفة بلون مميز
+            val step = 22.dp.toPx(); val c = t.light.copy(alpha = 0.07f); val sw = 6.dp.toPx()
+            var x = -size.height
+            while (x < size.width) {
+                drawLine(c, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x + size.height, size.height), sw)
+                drawLine(c, androidx.compose.ui.geometry.Offset(x + size.height, 0f), androidx.compose.ui.geometry.Offset(x, size.height), sw)
+                x += step
+            }
+        }
+        2 -> {
+            // نجوم ثابتة (نفس الأماكن كل مرة)
+            val r = java.util.Random(7)
+            repeat(90) {
+                val a = 0.25f + r.nextFloat() * 0.6f
+                drawCircle(Color.White.copy(alpha = a), (0.6f + r.nextFloat() * 1.3f).dp.toPx(),
+                    androidx.compose.ui.geometry.Offset(r.nextFloat() * size.width, r.nextFloat() * size.height))
+            }
+        }
+        3 -> {
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(t.mid.copy(alpha = 0.35f), Color.Transparent), androidx.compose.ui.geometry.Offset(size.width * 0.2f, size.height * 0.2f), size.width * 0.6f),
+                size.width * 0.6f, androidx.compose.ui.geometry.Offset(size.width * 0.2f, size.height * 0.2f))
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(t.dark.copy(alpha = 0.45f), Color.Transparent), androidx.compose.ui.geometry.Offset(size.width * 0.9f, size.height * 0.7f), size.width * 0.7f),
+                size.width * 0.7f, androidx.compose.ui.geometry.Offset(size.width * 0.9f, size.height * 0.7f))
+        }
+    }
 }

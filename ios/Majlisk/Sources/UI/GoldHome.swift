@@ -50,7 +50,7 @@ private struct GameCard: View {
                 Text(trSpoken(name)).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(Pro.cream)
             }
             .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading).padding(14)
-            .background(LinearGradient(colors: featured ? [Color(red: 0.12, green: 0.48, blue: 0.35), Color(red: 0.07, green: 0.28, blue: 0.21)] : [Color(red: 0.17, green: 0.23, blue: 0.29), Color(red: 0.09, green: 0.13, blue: 0.17)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .background(LinearGradient(colors: featured ? [Color(red: 0.12, green: 0.48, blue: 0.35), Color(red: 0.07, green: 0.28, blue: 0.21)] : (UiTheme.glass ? [UiTheme.card2, UiTheme.card] : [UiTheme.cur.gameA, UiTheme.cur.gameB]), startPoint: .topLeading, endPoint: .bottomTrailing))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Pro.goldLight.opacity(0.22), lineWidth: 1))
             .shadow(color: .black.opacity(0.5), radius: 10, y: 8)
@@ -79,7 +79,7 @@ private struct NavItem: View {
                             Text(badge > 99 ? "99+" : "\(badge)").font(.system(size: fsT(10), weight: .heavy)).foregroundColor(.white).lineLimit(1)
                                 .padding(.horizontal, 4).frame(minWidth: 18, minHeight: 18)
                                 .background(Capsule().fill(Color(red: 0.184, green: 0.659, blue: 0.31)))
-                                .overlay(Capsule().stroke(Color(red: 0.078, green: 0.106, blue: 0.133), lineWidth: 1.5))
+                                .overlay(Capsule().stroke(UiTheme.cur.card, lineWidth: 1.5))
                                 .offset(x: 4, y: -4)
                         }
                     }
@@ -99,12 +99,13 @@ struct GoldMenuScreen: View {
     let openTable: (String) -> Void
     let navigate: (Route) -> Void
     @State private var getCoins = false
+    @ObservedObject private var theme = UiTheme.shared
 
     private func play(_ game: String?) { PendingGame.game = game; navigate(.createTable) }
 
     var body: some View {
         ZStack {
-            RadialGradient(colors: [Color(red: 0.106, green: 0.145, blue: 0.188), Pro.deep], center: .top, startRadius: 0, endRadius: 700).ignoresSafeArea()
+            GoldBackdrop().ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 16) {
                     // الرأس: صورتك بإطار ذهبي، واسمك، وعضو ذهبي، والرصيد
@@ -123,7 +124,7 @@ struct GoldMenuScreen: View {
                             Text(trSpoken(profile?.unlimited == true ? "🪙 ∞" : "🪙 \(profile?.coins.map(String.init) ?? "…")"))
                                 .font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Pro.cream)
                                 .padding(.horizontal, 14).padding(.vertical, 8)
-                                .background(LinearGradient(colors: [Color(red: 0.137, green: 0.176, blue: 0.22), Color(red: 0.078, green: 0.106, blue: 0.133)], startPoint: .top, endPoint: .bottom))
+                                .background(LinearGradient(colors: [UiTheme.card2, UiTheme.card], startPoint: .top, endPoint: .bottom))
                                 .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -132,7 +133,7 @@ struct GoldMenuScreen: View {
                     // المتصلون (مباشر): الضغط يوديك للطاولات
                     OnlineLine(openTable: openTable) { navigate(.joinTable) }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                        .background(Color(red: 0.078, green: 0.106, blue: 0.133)).clipShape(RoundedRectangle(cornerRadius: 16))
+                        .background(UiTheme.card).clipShape(RoundedRectangle(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
                     // الألعاب
                     HStack {
@@ -186,6 +187,7 @@ let morePages: Set<Route> = [.more, .look, .pro, .profile, .settings]
 /// الواجهة الذهبية: الصفحة فوق، وعلامات التبويب ثابتة تحت في كل التبويبات
 struct GoldTabs<Content: View>: View {
     @ObservedObject private var hub = Hub.shared
+    @ObservedObject private var theme = UiTheme.shared
     let current: Route
     let navigate: (Route) -> Void
     @ViewBuilder let content: () -> Content
@@ -200,7 +202,7 @@ struct GoldTabs<Content: View>: View {
             }
             .padding(.top, 4)
             .background(
-                LinearGradient(colors: [Color(red: 0.137, green: 0.176, blue: 0.22), Color(red: 0.078, green: 0.106, blue: 0.133)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [UiTheme.cur.card2, UiTheme.cur.card], startPoint: .top, endPoint: .bottom)
                     .clipShape(RoundedRectangle(cornerRadius: 22))
                     .ignoresSafeArea(edges: .bottom)
             )
@@ -240,7 +242,7 @@ private struct MoreRow: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .background(Color(red: 0x14 / 255, green: 0x1B / 255, blue: 0x22 / 255))
+            .background(UiTheme.card)
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
             .contentShape(Rectangle())

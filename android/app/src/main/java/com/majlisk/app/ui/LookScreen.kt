@@ -82,12 +82,13 @@ private fun shapeOf(i: Int): Shape = when (i) {
  */
 @Composable
 fun LookScreen(onBack: () -> Unit) {
-    var game by remember { mutableStateOf("baloot") }
+    // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
+    var game by remember { mutableStateOf("ui") }
     val pick = { f: () -> Unit -> f(); Look.save() }
     Screen {
         TopBar("تخصيص الشكل", onBack = onBack)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو").forEach { (id, label) ->
+            listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو").forEach { (id, label) ->
                 if (game == id) GoldButton(label, {}, Modifier.weight(1f)) else SecondaryButton(label, { game = id }, Modifier.weight(1f), fill = true)
             }
         }
@@ -95,6 +96,22 @@ fun LookScreen(onBack: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF23303D), Pro.night))).clearAndSetSemantics { },
             contentAlignment = Alignment.Center) {
             when (game) {
+                // الواجهة: الرئيسية مصغّرة باللون والخلفية المختارة
+                "ui" -> Column(Modifier.size(150.dp, 150.dp).clip(RoundedCornerShape(18.dp)).goldBackdrop().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(22.dp).background(Brush.verticalGradient(listOf(Pro.goldLight, Pro.goldDark)), CircleShape))
+                        Box(Modifier.size(50.dp, 7.dp).background(Color(0xFFF4EFE2).copy(alpha = 0.8f), RoundedCornerShape(4.dp)))
+                    }
+                    Box(Modifier.fillMaxWidth().height(16.dp).background(UiTheme.card, RoundedCornerShape(6.dp)))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.weight(1f).height(36.dp).background(Brush.linearGradient(listOf(Palette.tileTop, Pro.gold, Palette.tileBottom)), RoundedCornerShape(8.dp)))
+                        Box(Modifier.weight(1f).height(36.dp).background(UiTheme.card2, RoundedCornerShape(8.dp)))
+                    }
+                    Row(Modifier.fillMaxWidth().height(22.dp).background(Brush.verticalGradient(listOf(UiTheme.cur.card2, UiTheme.cur.card)), RoundedCornerShape(8.dp)),
+                        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        repeat(4) { i -> Box(Modifier.size(8.dp).background(if (i == 0) Pro.goldLight else Color(0xFF9AA6B2), CircleShape)) }
+                    }
+                }
                 "baloot" -> Box(Modifier.widthIn(max = 150.dp).fillMaxWidth().aspectRatio(1f).graphicsLayer { rotationX = 40f; cameraDistance = 12f * density }
                     .shadow(12.dp, shapeOf(Look.balootShape)).background(Brush.radialGradient(Look.RIMS[Look.balootRim].colors), shapeOf(Look.balootShape)).padding(8.dp)
                     .clip(shapeOf(Look.balootShape)).background(Brush.radialGradient(Look.FELTS[Look.balootFelt].colors)), contentAlignment = Alignment.Center) {
@@ -124,6 +141,18 @@ fun LookScreen(onBack: () -> Unit) {
             }
         }
         when (game) {
+            "ui" -> {
+                Section("لون الواجهة") {
+                    UiTheme.COLORS.forEachIndexed { i, o -> Choice(o.name, UiTheme.color == i, { UiTheme.color = i; UiTheme.save() }) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(Brush.linearGradient(listOf(o.glow, o.deep))).border(3.dp, o.mid, CircleShape))
+                    } }
+                }
+                Section("الخلفية") {
+                    UiTheme.BACKGROUNDS.forEachIndexed { i, n -> Choice(n, UiTheme.background == i, { UiTheme.background = i; UiTheme.save() }) {
+                        Box(Modifier.size(48.dp, 40.dp).clip(RoundedCornerShape(10.dp)).goldBackdrop(UiTheme.cur, i))
+                    } }
+                }
+            }
             "baloot" -> {
                 Section("شكل الطاولة") {
                     Look.SHAPES.forEachIndexed { i, n -> Choice(n, Look.balootShape == i, { pick { Look.balootShape = i } }) {

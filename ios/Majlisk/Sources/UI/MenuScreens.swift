@@ -389,7 +389,7 @@ struct GameThumb: View {
     var size: CGFloat = 64
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.886, green: 0.769, blue: 0.369), Palette.gold, Color(red: 0.682, green: 0.557, blue: 0.176)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Palette.tileTop, Palette.gold, Palette.tileBottom], startPoint: .top, endPoint: .bottom)
             if let fan = CARD_FANS[kind] {
                 CardFan(cards: fan, scale: size / 150).frame(width: size * 0.9, height: size * 0.7)
             } else if let path = Bundle.main.path(forResource: "\(["domino", "jackaroo", "ludo"].contains(kind) ? kind : "baloot")_table", ofType: "png", inDirectory: "Media"),

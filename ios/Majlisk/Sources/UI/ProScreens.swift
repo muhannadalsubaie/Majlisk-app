@@ -2,13 +2,14 @@ import SwiftUI
 
 /// ألوان الباقة الاحترافية: ليلي وذهبي
 enum Pro {
-    static let night = Color(red: 0x10 / 255, green: 0x16 / 255, blue: 0x1C / 255)
-    static let night2 = Color(red: 0x1F / 255, green: 0x2A / 255, blue: 0x35 / 255)
-    static let deep = Color(red: 0x0B / 255, green: 0x0F / 255, blue: 0x14 / 255)
-    static let gold = Color(red: 0xD9 / 255, green: 0xB4 / 255, blue: 0x5A / 255)
-    static let goldLight = Color(red: 0xF1 / 255, green: 0xDD / 255, blue: 0xA0 / 255)
-    static let goldDark = Color(red: 0x8A / 255, green: 0x6A / 255, blue: 0x22 / 255)
-    static let ink = Color(red: 0x2A / 255, green: 0x1E / 255, blue: 0x05 / 255)
+    // من لون الواجهة اللي اختاره المشترك (الأصلي لغيره)
+    static var night: Color { UiTheme.cur.night }
+    static var night2: Color { UiTheme.cur.night2 }
+    static var deep: Color { UiTheme.cur.deep }
+    static var gold: Color { UiTheme.cur.mid }
+    static var goldLight: Color { UiTheme.cur.light }
+    static var goldDark: Color { UiTheme.cur.dark }
+    static var ink: Color { UiTheme.cur.ink }
     static let dim = Color(red: 0xB9 / 255, green: 0xC4 / 255, blue: 0xBD / 255)
     static let emerald = Color(red: 0x1B / 255, green: 0x75 / 255, blue: 0x57 / 255)
     static let cream = Color(red: 0xF4 / 255, green: 0xEF / 255, blue: 0xE2 / 255)

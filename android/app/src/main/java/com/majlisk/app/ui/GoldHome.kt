@@ -90,7 +90,7 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.height(104.dp).shadow(10.dp, shape)
-            .background(Brush.linearGradient(if (featured) listOf(Color(0xFF1F7A5A), Color(0xFF124836)) else listOf(Color(0xFF2B3A4A), Color(0xFF18212B))), shape)
+            .background(Brush.linearGradient(if (featured) listOf(Color(0xFF1F7A5A), Color(0xFF124836)) else if (UiTheme.glass) listOf(UiTheme.card2, UiTheme.card) else listOf(UiTheme.cur.gameA, UiTheme.cur.gameB)), shape)
             .border(1.dp, Pro.goldLight.copy(alpha = 0.22f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr("طاولة $name") }
@@ -118,7 +118,7 @@ private fun NavItem(icon: String, label: String, active: Boolean, modifier: Modi
         Box(Modifier.clearAndSetSemantics { }) {
             Text(icon, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 10.dp))
             if (badge > 0) Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                modifier = Modifier.align(Alignment.TopEnd).background(Color(0xFF2FA84F), RoundedCornerShape(9.dp)).border(1.5.dp, Color(0xFF141B22), RoundedCornerShape(9.dp))
+                modifier = Modifier.align(Alignment.TopEnd).background(Color(0xFF2FA84F), RoundedCornerShape(9.dp)).border(1.5.dp, UiTheme.cur.card, RoundedCornerShape(9.dp))
                     .heightIn(min = 18.dp).widthIn(min = 18.dp).padding(horizontal = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         Text(label, color = if (active) Pro.goldLight else Pro.dim, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
@@ -135,7 +135,7 @@ fun onlineFriendsText(n: Int) = if (n == 1) "متصل واحد" else "$n متص�
 fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     var getCoins by remember { mutableStateOf(false) }
     val play = { game: String? -> PendingGame.game = game; navigate(Route.CreateTable) }
-    Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF1B2530), Color(0xFF0B0F14)), Offset(540f, 0f), 2200f))) {
+    Box(Modifier.fillMaxSize().goldBackdrop()) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -154,13 +154,13 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                 Text(
                     if (profile?.unlimited == true) "🪙 ∞" else "🪙 ${profile?.coins ?: "…"}",
                     color = Color(0xFFF4EFE2), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(Color(0xFF232D38), Color(0xFF141B22))))
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(UiTheme.card2, UiTheme.card)))
                         .clickable(role = Role.Button) { getCoins = true }.padding(horizontal = 14.dp, vertical = 8.dp)
                         .semantics { contentDescription = com.majlisk.app.i18n.tr("رصيدك ${profile?.coins ?: ""} عملة، الحصول على عملات") },
                 )
             }
             // المتصلون (مباشر): الضغط يوديك للطاولات
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF141B22)).border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(UiTheme.card).border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).padding(14.dp)) {
                 OnlineLine(openTable) { navigate(Route.JoinTable) }
             }
             // الألعاب
@@ -206,13 +206,13 @@ val MORE_PAGES = setOf(Route.More, Route.Look, Route.Pro, Route.Profile, Route.S
 /** الواجهة الذهبية: الصفحة فوق، وعلامات التبويب ثابتة تحت في كل التبويبات */
 @Composable
 fun GoldTabs(current: Route, navigate: (Route) -> Unit, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Color(0xFF0B0F14))) {
+    Column(Modifier.fillMaxSize().background(UiTheme.cur.deep)) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalInGoldTabs provides true) { content() }
         }
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFF232D38), Color(0xFF141B22))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .background(Brush.verticalGradient(listOf(UiTheme.cur.card2, UiTheme.cur.card)), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 .navigationBarsPadding().padding(vertical = 4.dp)
                 .semantics { isTraversalGroup = true },
         ) {
@@ -241,7 +241,7 @@ fun MoreScreen(navigate: (Route) -> Unit) {
 @Composable
 private fun MoreRow(icon: String, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF141B22))
+        Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(16.dp)).background(UiTheme.card)
             .border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(label) },

@@ -7790,5 +7790,65 @@
  "🎴 انضمام إلى طاولة": {
   "en": "🎴 Join a table",
   "fr": "🎴 Rejoindre une table"
+ },
+ "أسود فضي": {
+  "en": "Black silver",
+  "fr": "Noir argent"
+ },
+ "الخلفية": {
+  "en": "Background",
+  "fr": "Arrière-plan"
+ },
+ "الواجهة": {
+  "en": "Interface",
+  "fr": "Interface"
+ },
+ "بنفسجي ملكي": {
+  "en": "Royal purple",
+  "fr": "Violet royal"
+ },
+ "زجاجي متوهّج": {
+  "en": "Glowing glass",
+  "fr": "Verre lumineux"
+ },
+ "زمرّدي": {
+  "en": "Emerald",
+  "fr": "Émeraude"
+ },
+ "سادة": {
+  "en": "Plain",
+  "fr": "Uni"
+ },
+ "سماء نجوم": {
+  "en": "Starry sky",
+  "fr": "Ciel étoilé"
+ },
+ "صحراوي": {
+  "en": "Desert",
+  "fr": "Désert"
+ },
+ "عنّابي": {
+  "en": "Burgundy",
+  "fr": "Bordeaux"
+ },
+ "فيروزي": {
+  "en": "Turquoise",
+  "fr": "Turquoise"
+ },
+ "كحلي ملكي": {
+  "en": "Royal navy",
+  "fr": "Bleu marine royal"
+ },
+ "لون الواجهة": {
+  "en": "Interface color",
+  "fr": "Couleur de l'interface"
+ },
+ "ليلي ذهبي": {
+  "en": "Night gold",
+  "fr": "Nuit dorée"
+ },
+ "نقشة السدو": {
+  "en": "Sadu pattern",
+  "fr": "Motif sadu"
  }
 }

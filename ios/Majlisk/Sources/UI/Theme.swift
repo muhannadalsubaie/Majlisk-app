@@ -6,11 +6,15 @@ enum Palette {
     /// الشكل الذهبي (المشترك في الباقة الاحترافية): كل صفحات التطبيق تتلون ليلي وذهبي
     static var goldMode = false
     private static func c(_ r: Int, _ g: Int, _ b: Int) -> Color { Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255) }
-    static var green900: Color { goldMode ? c(0x0B, 0x0F, 0x14) : c(0x0D, 0x2B, 0x20) }
-    static var green800: Color { goldMode ? c(0x17, 0x20, 0x2A) : c(0x13, 0x3A, 0x2B) }
-    static var green700: Color { goldMode ? c(0x26, 0x32, 0x3F) : c(0x1B, 0x4D, 0x39) }
-    static var gold: Color { goldMode ? c(0xD9, 0xB4, 0x5A) : c(0xD4, 0xAF, 0x37) }
-    static var goldSoft: Color { goldMode ? c(0xF1, 0xDD, 0xA0) : c(0xE8, 0xCF, 0x7A) }
+    // الواجهة الذهبية: ألوانها من لون الواجهة اللي اختاره المشترك (UiTheme)
+    static var green900: Color { goldMode ? UiTheme.cur.deep : c(0x0D, 0x2B, 0x20) }
+    static var green800: Color { goldMode ? UiTheme.cur.panel : c(0x13, 0x3A, 0x2B) }
+    static var green700: Color { goldMode ? UiTheme.cur.line : c(0x1B, 0x4D, 0x39) }
+    static var gold: Color { goldMode ? UiTheme.cur.mid : c(0xD4, 0xAF, 0x37) }
+    static var goldSoft: Color { goldMode ? UiTheme.cur.light : c(0xE8, 0xCF, 0x7A) }
+    /// تدرّج مربعات الألعاب الذهبية: فوق وتحت
+    static var tileTop: Color { goldMode ? mix(UiTheme.cur.light, UiTheme.cur.mid, 0.55) : Color(red: 0.886, green: 0.769, blue: 0.369) }
+    static var tileBottom: Color { goldMode ? mix(UiTheme.cur.mid, UiTheme.cur.dark, 0.45) : Color(red: 0.682, green: 0.557, blue: 0.176) }
     static var text: Color { goldMode ? c(0xF4, 0xEF, 0xE2) : c(0xF3, 0xEF, 0xE2) }
     static let textDim = Color(red: 0xB9 / 255, green: 0xC4 / 255, blue: 0xBD / 255)
     static let danger = Color(red: 0xC0 / 255, green: 0x39 / 255, blue: 0x2B / 255)
@@ -106,10 +110,13 @@ struct Screen<Content: View>: View {
     /// الشاشة ما تتمرر (الطاولة مع VoiceOver): فسحب الأصابع الثلاث يوصل دائماً لإيماءات اللعبة بدل ما يمرر الشاشة
     var lockScroll = false
     @ViewBuilder let content: () -> Content
+    /// تغيّر لون الواجهة: الصفحة تتلون على طول
+    @ObservedObject private var theme = UiTheme.shared
     var body: some View {
         ZStack {
             // خلفية بعمق: أفتح قليلاً في الوسط وأغمق عند الأطراف
-            RadialGradient(colors: [Palette.green800, Palette.green900], center: .center, startRadius: 0, endRadius: 600).ignoresSafeArea()
+            if Palette.goldMode { GoldBackdrop().ignoresSafeArea() }
+            else { RadialGradient(colors: [Palette.green800, Palette.green900], center: .center, startRadius: 0, endRadius: 600).ignoresSafeArea() }
             if fill {
                 GeometryReader { geo in
                     ScrollView {
@@ -419,5 +426,113 @@ extension View {
             .overlay(shape.stroke(LinearGradient(colors: [.white.opacity(0.18), .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1))
             .background(shape.fill(edge).offset(y: depth).shadow(color: .black.opacity(0.35), radius: 4, y: 3))
             .padding(.bottom, depth)
+    }
+}
+
+
+/// خلط لونين (t = 0 الأول، 1 الثاني)
+func mix(_ a: Color, _ b: Color, _ t: Double) -> Color {
+    var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0, r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+    UIColor(a).getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+    UIColor(b).getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+    let k = CGFloat(t)
+    return Color(red: Double(r1 + (r2 - r1) * k), green: Double(g1 + (g2 - g1) * k), blue: Double(b1 + (b2 - b1) * k), opacity: Double(a1 + (a2 - a1) * k))
+}
+
+private func hex(_ v: UInt32) -> Color { Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255) }
+
+/// لون الواجهة الذهبية (المشترك يختاره من «الشكل»): خلفية، وبطاقات، ولون مميز (ذهبي أو فضي).
+/// الأول هو الأصلي (ليلي ذهبي)، وغير المشترك يشوف الأصلي دائماً
+struct UiColors {
+    let name: String
+    /// الخلفية الغامقة، والتوهّج فوقها
+    let deep, glow: Color
+    /// البطاقات: الأساسي والأفتح
+    let card, card2: Color
+    /// اللون المميز: فاتح، وسط، غامق، والكتابة فوقه
+    let light, mid, dark, ink: Color
+    var panel: Color, line: Color, night: Color, night2: Color, gameA: Color, gameB: Color
+    init(_ name: String, _ deep: UInt32, _ glow: UInt32, _ card: UInt32, _ card2: UInt32, _ light: UInt32, _ mid: UInt32, _ dark: UInt32, _ ink: UInt32,
+         panel: UInt32? = nil, line: UInt32? = nil, night: UInt32? = nil, night2: UInt32? = nil, gameA: UInt32? = nil, gameB: UInt32? = nil) {
+        self.name = name
+        self.deep = hex(deep); self.glow = hex(glow); self.card = hex(card); self.card2 = hex(card2)
+        self.light = hex(light); self.mid = hex(mid); self.dark = hex(dark); self.ink = hex(ink)
+        self.panel = panel.map(hex) ?? mix(hex(card), hex(card2), 0.3)
+        self.line = line.map(hex) ?? mix(hex(card2), .white, 0.04)
+        self.night = night.map(hex) ?? mix(hex(deep), hex(card), 0.5)
+        self.night2 = night2.map(hex) ?? mix(hex(card), hex(card2), 0.7)
+        self.gameA = gameA.map(hex) ?? mix(hex(card2), .white, 0.06)
+        self.gameB = gameB.map(hex) ?? mix(hex(card), hex(glow), 0.25)
+    }
+}
+
+final class UiTheme: ObservableObject {
+    static let shared = UiTheme()
+    static let colors: [UiColors] = [
+        UiColors("ليلي ذهبي", 0x0B0F14, 0x1B2530, 0x141B22, 0x232D38, 0xF1DDA0, 0xD9B45A, 0x8A6A22, 0x2A1E05,
+                 panel: 0x17202A, line: 0x26323F, night: 0x10161C, night2: 0x1F2A35, gameA: 0x2B3A4A, gameB: 0x18212B),
+        UiColors("زمرّدي", 0x06231A, 0x0F4A37, 0x0E3327, 0x16503D, 0xF1DDA0, 0xD9B45A, 0x8A6A22, 0x2A1E05),
+        UiColors("كحلي ملكي", 0x070D1F, 0x16264D, 0x101A36, 0x1C2B55, 0xE9D9A6, 0xC9A54A, 0x7E6424, 0x1A1405),
+        UiColors("عنّابي", 0x1F070C, 0x4A1220, 0x2E0C14, 0x4A1622, 0xF3D9A2, 0xD2A445, 0x86621F, 0x2A1405),
+        UiColors("بنفسجي ملكي", 0x140A24, 0x33195A, 0x1F1236, 0x2E1C4E, 0xF1DDA0, 0xD9B45A, 0x8A6A22, 0x2A1E05),
+        UiColors("صحراوي", 0x1C130B, 0x4A3420, 0x2B1E13, 0x3D2B1B, 0xF2C98A, 0xD08A45, 0x8A5222, 0x2A1405),
+        UiColors("أسود فضي", 0x08090B, 0x23262B, 0x16181C, 0x24272D, 0xE8ECF1, 0xB4BCC8, 0x6B7380, 0x111418),
+        UiColors("فيروزي", 0x04191C, 0x0E4248, 0x0B2C30, 0x124449, 0xF1DDA0, 0xD9B45A, 0x8A6A22, 0x2A1E05),
+    ]
+    /// خلفيات الواجهة الذهبية (فوق أي لون)
+    static let backgrounds = ["سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج"]
+
+    @Published var color = UserDefaults.standard.integer(forKey: "look.uiColor") { didSet { UserDefaults.standard.set(color, forKey: "look.uiColor") } }
+    @Published var background = UserDefaults.standard.integer(forKey: "look.uiBg") { didSet { UserDefaults.standard.set(background, forKey: "look.uiBg") } }
+
+    /// اللون الحالي: اختيار المشترك، وغيره الأصلي
+    static var cur: UiColors { Look.pro && colors.indices.contains(shared.color) ? colors[shared.color] : colors[0] }
+    static var bg: Int { Look.pro && backgrounds.indices.contains(shared.background) ? shared.background : 0 }
+    /// البطاقات في الخلفية الزجاجية شفافة
+    static var glass: Bool { bg == 3 }
+    static var card: Color { glass ? Color.white.opacity(0.08) : cur.card }
+    static var card2: Color { glass ? Color.white.opacity(0.12) : cur.card2 }
+}
+
+/// خلفية الواجهة الذهبية: التوهّج فوق، والنقشة المختارة (السدو، النجوم، الزجاجي)
+struct GoldBackdrop: View {
+    var colors: UiColors? = nil
+    var bg: Int? = nil
+    var body: some View {
+        let t = colors ?? UiTheme.cur
+        let b = bg ?? UiTheme.bg
+        Canvas { ctx, size in
+            let rect = CGRect(origin: .zero, size: size)
+            let m = max(size.width, size.height)
+            ctx.fill(Path(rect), with: .radialGradient(Gradient(colors: [t.glow, t.deep]), center: CGPoint(x: size.width * 0.7, y: 0), startRadius: 0, endRadius: m * 0.9))
+            switch b {
+            case 1:
+                // السدو: خطوط مائلة متقاطعة خفيفة بلون مميز
+                var x = -size.height
+                var p = Path()
+                while x < size.width {
+                    p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x + size.height, y: size.height))
+                    p.move(to: CGPoint(x: x + size.height, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
+                    x += 22
+                }
+                ctx.stroke(p, with: .color(t.light.opacity(0.07)), lineWidth: 6)
+            case 2:
+                // نجوم ثابتة (نفس الأماكن كل مرة)
+                var seed: UInt64 = 7
+                func rnd() -> CGFloat { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return CGFloat(seed >> 33) / CGFloat(UInt32.max >> 1) }
+                for _ in 0..<90 {
+                    let a = 0.25 + rnd() * 0.6, r = 0.6 + rnd() * 1.3
+                    let c = CGPoint(x: rnd() * size.width, y: rnd() * size.height)
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(Double(a))))
+                }
+            case 3:
+                let c1 = CGPoint(x: size.width * 0.2, y: size.height * 0.2), r1 = size.width * 0.6
+                ctx.fill(Path(ellipseIn: CGRect(x: c1.x - r1, y: c1.y - r1, width: r1 * 2, height: r1 * 2)), with: .radialGradient(Gradient(colors: [t.mid.opacity(0.35), .clear]), center: c1, startRadius: 0, endRadius: r1))
+                let c2 = CGPoint(x: size.width * 0.9, y: size.height * 0.7), r2 = size.width * 0.7
+                ctx.fill(Path(ellipseIn: CGRect(x: c2.x - r2, y: c2.y - r2, width: r2 * 2, height: r2 * 2)), with: .radialGradient(Gradient(colors: [t.dark.opacity(0.45), .clear]), center: c2, startRadius: 0, endRadius: r2))
+            default: break
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

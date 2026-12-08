@@ -425,7 +425,7 @@ fun GameThumb(kind: String, size: androidx.compose.ui.unit.Dp) {
     }
     Box(
         (if (Palette.goldMode) Modifier.size(size).shadow(6.dp, shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE2C45E), Palette.gold, Color(0xFFAE8E2D))), shape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Palette.tileTop, Palette.gold, Palette.tileBottom)), shape)
         else Modifier.raised3d(Raised.gold, Raised.goldEdge, shape, 5.dp).size(size))
             .clip(shape).clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
@@ -502,7 +502,7 @@ fun CardsGameTile(name: String, cards: List<Pair<String, String>>, onClick: () -
     Row(
         Modifier.fillMaxWidth().height(150.dp)
             .shadow(10.dp, shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE2C45E), Palette.gold, Color(0xFFAE8E2D))), shape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Palette.tileTop, Palette.gold, Palette.tileBottom)), shape)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(name) }
             .padding(horizontal = 20.dp),
@@ -552,7 +552,7 @@ fun GameTile(name: String, image: Int, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(150.dp)
             .shadow(10.dp, shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE2C45E), Palette.gold, Color(0xFFAE8E2D))), shape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Palette.tileTop, Palette.gold, Palette.tileBottom)), shape)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(name) }
             .padding(horizontal = 20.dp),
