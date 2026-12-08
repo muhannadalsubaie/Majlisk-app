@@ -198,7 +198,8 @@ struct TableMenu: View {
             Sheet(title: "تغيير اللعبة", onBack: { go(.main) }) {
                 // اسم اللعبة بس
                 ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES).filter { $0 != view.kind }, id: \.self) { k in
-                    MButton(gameTitle(k, "classic"), .primary) { conn.send("changeGame", ["kind": k]); onClose() }
+                    // بلون الواجهة اللي اختاره (ليلي، بنفسجي…) مثل أزرار القائمة
+                    MButton(gameTitle(k, "classic")) { conn.send("changeGame", ["kind": k]); onClose() }
                 }
             }
         case .invite:

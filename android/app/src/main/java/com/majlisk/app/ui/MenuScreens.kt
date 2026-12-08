@@ -192,10 +192,9 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
         if (profile?.proAccess == true && profile.isPro != true) ProBanner { navigate(Route.Pro) }
     }
     if (getCoins) {
-        MajliskDialog("الحصول على عملات", { getCoins = false }) {
+        MajliskDialog("الحصول على عملات", { getCoins = false }, onBack = { getCoins = false }) {
             PrimaryButton("شراء عملات", { getCoins = false; navigate(Route.Shop) })
             PrimaryButton("مشاهدة إعلان (+2 🪙)", { getCoins = false; Ads.watch() }, description = "مشاهدة إعلان للحصول على عملتين")
-            SecondaryButton("إلغاء", { getCoins = false }, fill = true)
         }
     }
 }
@@ -366,18 +365,17 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
         } }
     }
     requesting?.let { r ->
-        MajliskDialog(r.label, { requesting = null }) {
+        MajliskDialog(r.label, { requesting = null }, onBack = { requesting = null }) {
             Body("${gameTitle(r.kind, r.variant)}، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")
             // حالة الطلب للمبصر (أُرسل، رفض، انتهى…): فوق الزر، ومكانها محجوز (سطرين) فما يتحرك الزر لما تطلع
             Text(requestStatus.ifEmpty { " " }, color = if (busy == r.id) Palette.goldSoft else androidx.compose.ui.graphics.Color(0xFFFF6B6B),
                 fontSize = 15.sp, fontWeight = FontWeight.Bold, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
             PrimaryButton(if (busy == r.id) "بانتظار موافقة المالك…" else "طلب الانضمام", { sendJoinRequest(r) }, enabled = busy != r.id)
-            SecondaryButton("إغلاق", { requesting = null }, fill = true)
         }
     }
     asking?.let { r ->
-        MajliskDialog("كلمة مرور ${r.label}", { asking = null }) {
+        MajliskDialog("كلمة مرور ${r.label}", { asking = null }, onBack = { asking = null }) {
             androidx.compose.material3.OutlinedTextField(
                 value = pass, onValueChange = { pass = it.filter(Char::isDigit).take(6); passError = "" }, label = { Text("كلمة المرور (٦ أرقام)") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
@@ -393,7 +391,6 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
                     busy = ""
                 }
             }, enabled = pass.isNotBlank() && busy.isEmpty())
-            SecondaryButton("إلغاء", { asking = null }, fill = true)
         }
     }
     showing?.let { r ->

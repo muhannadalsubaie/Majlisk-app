@@ -166,13 +166,12 @@ struct MainMenuScreen: View {
             if profile?.proAccess == true && profile?.isPro != true { ProBanner { navigate(.pro) } }
         }
         .sheet(isPresented: $getCoins) {
-            Sheet(title: "الحصول على عملات") {
+            Sheet(title: "الحصول على عملات", onBack: { getCoins = false }) {
                 MButton("شراء عملات", .primary) { getCoins = false; navigate(.shop) }
                 MButton("مشاهدة إعلان (+2 🪙)", .primary, label: "مشاهدة إعلان للحصول على عملتين") {
                     getCoins = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Ads.watch() }
                 }
-                MButton("إلغاء") { getCoins = false }
             }
         }
     }
@@ -332,7 +331,7 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
         }
         .onChange(of: showing?.id) { id in if id == nil { longPressed = nil } }
         .sheet(item: $requesting) { r in
-            Sheet(title: r.label) {
+            Sheet(title: r.label, onBack: { requesting = nil }) {
                 BodyText("\(gameTitle(r.kind, r.variant))، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")
                 // حالة الطلب للمبصر (أُرسل، رفض، انتهى…): فوق الزر، ومكانها محجوز (سطرين) فما يتحرك الزر لما تطلع
                 Text(requestStatus.isEmpty ? AttributedString(" ") : trSpoken(requestStatus)).font(.system(size: fsT(15), weight: .bold))
@@ -340,11 +339,10 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
                     .lineLimit(2, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
                 MButton(busy == r.id ? "بانتظار موافقة المالك…" : "طلب الانضمام", .primary, enabled: busy != r.id) { sendJoinRequest(r) }
-                MButton("إغلاق") { requesting = nil }
             }
         }
         .sheet(item: $asking) { r in
-            Sheet(title: "كلمة مرور \(r.label)") {
+            Sheet(title: "كلمة مرور \(r.label)", onBack: { asking = nil }) {
                 Field(label: "كلمة المرور (٦ أرقام)", text: $pass, digits: 6)
                 if !passError.isEmpty { Text(trSpoken(passError)).foregroundColor(Palette.goldSoft) }
                 MButton("دخول", .primary, enabled: !pass.trimmingCharacters(in: .whitespaces).isEmpty && busy.isEmpty) {
@@ -355,7 +353,6 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
                         busy = ""
                     }
                 }
-                MButton("إلغاء") { asking = nil }
             }
         }
         .alert(item: $showing) { r in

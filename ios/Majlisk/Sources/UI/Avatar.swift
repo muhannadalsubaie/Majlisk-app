@@ -112,13 +112,12 @@ struct ProfileScreen: View {
             if let r = try? await Api.post("/profile/rename", ["check": true]) { nextAt = (r["nextAt"] as? NSNumber)?.doubleValue ?? 0 }
         }
         .sheet(isPresented: $renaming) {
-            Sheet(title: "تغيير اسم المستخدم") {
+            Sheet(title: "تغيير اسم المستخدم", onBack: { if !busy { renaming = false } }) {
                 Text(trSpoken("اسمك الحالي: \(profile?.username ?? ""). بعد التغيير ما تقدر تغيّره مرة ثانية إلا بعد ستة أشهر، واسمك القديم يقدر ياخذه أي أحد."))
                     .foregroundColor(Palette.text)
                 UsernameField(name: $newName)
                 if !renameError.isEmpty { Text(trSpoken(renameError)).foregroundColor(Palette.goldSoft) }
                 MButton("تأكيد التغيير", .primary, enabled: !busy) { Task { @MainActor in await rename() } }
-                MButton("إلغاء", enabled: !busy) { renaming = false }
             }
         }
         .onChange(of: pick) { item in

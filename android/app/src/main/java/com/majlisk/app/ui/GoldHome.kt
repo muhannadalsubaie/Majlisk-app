@@ -189,10 +189,9 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
         }
     }
     if (getCoins) {
-        MajliskDialog("الحصول على عملات", { getCoins = false }) {
+        MajliskDialog("الحصول على عملات", { getCoins = false }, onBack = { getCoins = false }) {
             PrimaryButton("شراء عملات", { getCoins = false; navigate(Route.Shop) })
             PrimaryButton("مشاهدة إعلان (+2 🪙)", { getCoins = false; Ads.watch() }, description = "مشاهدة إعلان للحصول على عملتين")
-            SecondaryButton("إلغاء", { getCoins = false }, fill = true)
         }
     }
 }

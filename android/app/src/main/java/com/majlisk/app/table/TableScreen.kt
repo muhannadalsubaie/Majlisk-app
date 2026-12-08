@@ -1098,11 +1098,10 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
     }
     if (qaidOpen) {
         val t = target
-        if (t == null) com.majlisk.app.ui.MajliskDialog("تسجيلة على مين؟", { qaidOpen = false }) {
+        if (t == null) com.majlisk.app.ui.MajliskDialog("تسجيلة على مين؟", { qaidOpen = false }, onBack = { qaidOpen = false }) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 g.actions.qaidTargets.forEach { s -> com.majlisk.app.ui.SmallButton(v.seats.getOrNull(s)?.username ?: "لاعب", { target = s }, primary = true) }
             }
-            com.majlisk.app.ui.SmallButton("إلغاء", { qaidOpen = false })
         } else com.majlisk.app.ui.MajliskDialog("تسجيلة على ${v.seats.getOrNull(t)?.username ?: ""}", { qaidOpen = false }, onBack = { target = null }) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 QAID_OPTIONS.filter { it.first != "badSawa" || v.sawaOn }.forEach { (kind, name) ->
@@ -1111,14 +1110,13 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
             }
         }
     }
-    if (projectOpen) com.majlisk.app.ui.MajliskDialog("نوع مشروعك", { projectOpen = false }) {
+    if (projectOpen) com.majlisk.app.ui.MajliskDialog("نوع مشروعك", { projectOpen = false }, onBack = { projectOpen = false }) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             g.actions.declareKinds.forEach { k ->
                 com.majlisk.app.ui.SmallButton(PROJECT_KIND_NAMES[k] ?: k, { projectOpen = false; act(jsonOf("type" to "declareKind", "kind" to k)) }, primary = true)
             }
         }
         Note("في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
-        com.majlisk.app.ui.SmallButton("إلغاء", { projectOpen = false })
     }
 }
 

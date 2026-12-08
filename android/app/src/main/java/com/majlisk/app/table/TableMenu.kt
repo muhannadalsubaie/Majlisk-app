@@ -176,7 +176,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
         Page.ChangeGame -> MajliskDialog("تغيير اللعبة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             // اسم اللعبة بس (الألعاب الثمان كلها)
             (listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES).filter { it != v.kind }.forEach { k ->
-                PrimaryButton(com.majlisk.app.data.gameTitle(k, "classic"), { conn.send("changeGame", "kind" to k); onClose() })
+                // بلون الواجهة اللي اختاره (ليلي، بنفسجي…) مثل أزرار القائمة
+                SecondaryButton(com.majlisk.app.data.gameTitle(k, "classic"), { conn.send("changeGame", "kind" to k); onClose() }, fill = true)
             }
         }
         Page.Invite -> InviteFriendsDialog(v.id, seat = null, title = "دعوة صديق") { go(Page.Main) }

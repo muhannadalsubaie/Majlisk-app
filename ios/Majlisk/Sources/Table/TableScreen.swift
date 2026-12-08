@@ -1158,25 +1158,23 @@ private struct QaidButtons: View {
                     }
                 }
             } else {
-                Sheet(title: "تسجيلة على مين؟") {
+                Sheet(title: "تسجيلة على مين؟", onBack: { qaidOpen = false }) {
                     FlowLayout(spacing: 8) {
                         ForEach(g.actions.qaidTargets, id: \.self) { s in
                             SmallButton(v.seat(s)?.username ?? "لاعب", primary: true) { target = s }
                         }
                     }
-                    SmallButton("إلغاء") { qaidOpen = false }
                 }
             }
         }
         .sheet(isPresented: $projectOpen) {
-            Sheet(title: "نوع مشروعك") {
+            Sheet(title: "نوع مشروعك", onBack: { projectOpen = false }) {
                 FlowLayout(spacing: 8) {
                     ForEach(g.actions.declareKinds, id: \.self) { k in
                         SmallButton(PROJECT_KIND_NAMES[k] ?? k, primary: true) { projectOpen = false; act(["type": "declareKind", "kind": k]) }
                     }
                 }
                 Note("في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
-                SmallButton("إلغاء") { projectOpen = false }
             }
         }
     }

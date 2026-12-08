@@ -61,7 +61,7 @@ struct ChatSheet: View {
     @State private var text = ""
     @AccessibilityFocusState private var inputFocus: Bool
     var body: some View {
-        Sheet(title: "الدردشة") {
+        Sheet(title: "الدردشة", onBack: close) {
           // أول ما تنفتح: تنزل لآخر الرسائل، ومؤشر VoiceOver يروح لخانة الكتابة (بعد أحدث رسالة على طول)
           ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
@@ -101,7 +101,7 @@ struct ChatSheet: View {
             MButton("إرسال", .primary, enabled: !text.trimmingCharacters(in: .whitespaces).isEmpty) {
                 conn.sendChat(text); text = ""
             }
-            MButton("إغلاق", action: close).id("chat-bottom")
+            Color.clear.frame(height: 1).id("chat-bottom")
             }
             .onAppear {
                 // تفتح على أسفل الصفحة على طول (نعيدها بعد ما تكمل حركة الفتح، لأن المقاس يتغير)

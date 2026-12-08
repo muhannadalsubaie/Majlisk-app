@@ -537,20 +537,18 @@ struct DominoHand: View {
                 }
             }
             .sheet(isPresented: $lockAsk) {
-                Sheet(title: "قفلة: عادي أو دبل؟") {
+                Sheet(title: "قفلة: عادي أو دبل؟", onBack: { lockAsk = false }) {
                     MButton("قفلة عادي", .primary) { lockAsk = false; Sounds.shared.dominoLockKind(false); Sounds.shared.markLocal("lock"); act(["type": "lock", "double": false]) }
                     MButton("قفلة دبل", .primary) { lockAsk = false; Sounds.shared.dominoLockKind(true); Sounds.shared.markLocal("lock"); act(["type": "lock", "double": true]) }
-                    MButton("إلغاء") { lockAsk = false }
                 }
             }
             .sheet(item: $chooseSide) { h in
-                Sheet(title: "القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟") {
+                Sheet(title: "القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟", onBack: { chooseSide = nil }) {
                     if let e = d.ends {
                         // على اليمين (يطابق \(e.right)) تصير الجهتين \(e.left)، وعلى اليسار تصير \(e.right)
                         MButton("الجهتين \(e.left)", .primary) { chooseSide = nil; played(nil); act(["type": "play", "tile": h.tile.json, "side": "right"]) }
                         MButton("الجهتين \(e.right)", .primary) { chooseSide = nil; played(nil); act(["type": "play", "tile": h.tile.json, "side": "left"]) }
                     }
-                    MButton("إلغاء") { chooseSide = nil }
                 }
             }
         }
@@ -571,7 +569,7 @@ struct DominoLogView: View {
     var body: some View {
         let entry = page < d.log.count ? d.log[page] : nil
         let current = page == d.log.count - 1
-        Sheet(title: entry.map { "سجل الجولة \($0.hand)\(current ? " (الحالية)" : "")" } ?? "السجل") {
+        Sheet(title: entry.map { "سجل الجولة \($0.hand)\(current ? " (الحالية)" : "")" } ?? "السجل", onBack: close) {
             let lines = entry?.lines ?? []
             if lines.isEmpty { Note(entry == nil ? "ما فيه حركات بعد." : "ما انلعبت حجار في هذه الجولة بعد.") }
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
@@ -581,7 +579,6 @@ struct DominoLogView: View {
                 if page > 0 { MButton("الجولة السابقة") { page -= 1 } }
                 if page < d.log.count - 1 { MButton("الجولة التالية") { page += 1 } }
             }
-            MButton("إغلاق", .primary, action: close)
         }
     }
 }
@@ -727,7 +724,7 @@ struct JackarooBoard: View {
         .sheet(isPresented: $posOpen) {
             let cur = conn.view?.jackaroo ?? j
             let me = (conn.view ?? v).mySeat
-            Sheet(title: "أماكن الأحجار") {
+            Sheet(title: "أماكن الأحجار", onBack: { posOpen = false }) {
                 ForEach(Array(jackarooPositions(cur, mySeat: me).enumerated()), id: \.offset) { _, p in
                     HStack(spacing: 8) {
                         Circle().fill(p.color < JK_COLORS.count ? JK_COLORS[p.color] : Palette.gold).frame(width: 12, height: 12)
@@ -738,15 +735,13 @@ struct JackarooBoard: View {
                         Text(trSpoken(line)).font(.system(size: fsT(16))).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                MButton("إغلاق", .primary) { posOpen = false }
             }
         }
         .sheet(item: $picked) { h in
-            Sheet(title: "\(short(h.label)): اختر الحركة") {
+            Sheet(title: "\(short(h.label)): اختر الحركة", onBack: { picked = nil }) {
                 ForEach(h.moves) { m in
                     MButton(m.text, .primary) { picked = nil; played(nil); act(["type": "play", "card": h.card.json, "move": m.move]) }
                 }
-                MButton("إلغاء") { picked = nil }
             }
         }
     }
@@ -1301,7 +1296,7 @@ struct LudoBoard: View {
         .sheet(isPresented: $logOpen) {
             let cur = conn.view?.ludo ?? l
             // قائمة فيها كل لاعب وأحجاره في أي خانة، تتنقل فيها
-            Sheet(title: "أماكن الأحجار") {
+            Sheet(title: "أماكن الأحجار", onBack: { logOpen = false }) {
                 ForEach(Array(cur.positions.enumerated()), id: \.offset) { _, p in
                     HStack(spacing: 8) {
                         Circle().fill(p.color < LUDO_COLORS.count ? LUDO_COLORS[p.color] : Palette.gold).frame(width: 12, height: 12)
@@ -1312,7 +1307,6 @@ struct LudoBoard: View {
                         Text(trSpoken(line)).font(.system(size: fsT(16))).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                MButton("إغلاق", .primary) { logOpen = false }
             }
         }
     }

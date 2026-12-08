@@ -501,21 +501,19 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
     }
 
     if (lockAsk) {
-        MajliskDialog("قفلة: عادي أو دبل؟", { lockAsk = false }) {
+        MajliskDialog("قفلة: عادي أو دبل؟", { lockAsk = false }, onBack = { lockAsk = false }) {
             PrimaryButton("قفلة عادي", { lockAsk = false; Sounds.dominoLockKind(false); Sounds.markLocal("lock"); act(conn, "domino", jsonOf("type" to "lock", "double" to false)) })
             PrimaryButton("قفلة دبل", { lockAsk = false; Sounds.dominoLockKind(true); Sounds.markLocal("lock"); act(conn, "domino", jsonOf("type" to "lock", "double" to true)) })
-            SecondaryButton("إلغاء", { lockAsk = false }, fill = true)
         }
     }
 
     val pick = chooseSide
     val e = d.ends
     if (pick != null && e != null) {
-        MajliskDialog("القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟", { chooseSide = null }) {
+        MajliskDialog("القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟", { chooseSide = null }, onBack = { chooseSide = null }) {
             // على اليمين (يطابق ${e.second}) تصير الجهتين ${e.first}، وعلى اليسار تصير ${e.second}
             PrimaryButton("الجهتين ${e.first}", { chooseSide = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "play", "tile" to pick.tile.json(), "side" to "right")) })
             PrimaryButton("الجهتين ${e.second}", { chooseSide = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "play", "tile" to pick.tile.json(), "side" to "left")) })
-            SecondaryButton("إلغاء", { chooseSide = null }, fill = true)
         }
     }
 }
@@ -688,11 +686,10 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     }
 
     picked?.let { h ->
-        MajliskDialog("${h.label.substringBefore("،")}: اختر الحركة", { picked = null }) {
+        MajliskDialog("${h.label.substringBefore("،")}: اختر الحركة", { picked = null }, onBack = { picked = null }) {
             h.moves.forEach { m ->
                 PrimaryButton(m.text, { picked = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h.card.json(), "move" to m.move)) })
             }
-            SecondaryButton("إلغاء", { picked = null }, fill = true)
         }
     }
 }

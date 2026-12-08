@@ -21,7 +21,7 @@ private val LEVELS = mapOf(2 to "دبل", 3 to "ثري", 4 to "فور")
 /** سجل المباراة: كل صكة بأبناطها ثم مشاريعها ثم نقاطها، كلٌّ في سطر — فقرة واحدة تُقرأ دفعة واحدة */
 @Composable
 fun HistoryDialog(history: List<HandRecord>, onClose: () -> Unit) {
-    MajliskDialog("السجل", onClose) {
+    MajliskDialog("السجل", onClose, onBack = onClose) {
         if (history.isEmpty()) Body("لم تنتهِ أي صكة بعد")
         history.groupBy { it.match }.toSortedMap(compareByDescending { it }).forEach { (match, hands) ->
             val t0 = hands.sumOf { it.points.getOrElse(0) { 0 } }
@@ -43,6 +43,5 @@ fun HistoryDialog(history: List<HandRecord>, onClose: () -> Unit) {
                 Text(lines.joinToString("\n"), color = Palette.text, modifier = Modifier.fillMaxWidth().background(Palette.green900, RoundedCornerShape(10.dp)).padding(10.dp))
             }
         }
-        SecondaryButton("إغلاق", onClose, fill = true)
     }
 }

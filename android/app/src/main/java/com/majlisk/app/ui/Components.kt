@@ -354,10 +354,9 @@ fun MajliskDialog(title: String, onDismiss: () -> Unit, scroll: androidx.compose
 
 @Composable
 fun ConfirmDialog(title: String, message: String, confirm: String, danger: Boolean = false, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    MajliskDialog(title, onCancel) {
+    MajliskDialog(title, onCancel, onBack = onCancel) {
         Body(message)
         if (danger) DangerButton(confirm, onConfirm) else PrimaryButton(confirm, onConfirm)
-        SecondaryButton("إلغاء", onCancel, fill = true)
     }
 }
 

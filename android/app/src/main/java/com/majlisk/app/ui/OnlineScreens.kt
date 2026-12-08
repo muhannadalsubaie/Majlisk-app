@@ -165,7 +165,7 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
         }
         Unit
     }
-    MajliskDialog(if (count != null) "المتصلون الآن ($count)" else "المتصلون الآن", onClose) {
+    MajliskDialog(if (count != null) "المتصلون الآن ($count)" else "المتصلون الآن", onClose, onBack = onClose) {
         val l = list
         when {
             l == null -> Body("جارٍ التحميل…")
@@ -207,7 +207,6 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
                 }
             }
         }
-        SecondaryButton("إغلاق", onClose, fill = true)
     }
     player?.let { p ->
         val friend = hub.friends.any { it.uid == p.uid }

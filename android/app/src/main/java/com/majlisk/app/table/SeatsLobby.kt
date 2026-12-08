@@ -95,13 +95,12 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             val people = (v.seats.mapIndexedNotNull { i, s -> if (s != null && !s.isBot) (v.seatUids.getOrNull(i) ?: "") to s.username else null }.filter { it.first.isNotEmpty() } +
                 v.spectators.map { it.uid to it.username }).distinctBy { it.first }
             var picked by remember { mutableStateOf(people.map { it.first }.toSet()) }
-            com.majlisk.app.ui.MajliskDialog(name, { daq = false }) {
+            com.majlisk.app.ui.MajliskDialog(name, { daq = false }, onBack = { daq = false }) {
                 Note(drawNote(v.kind, v.optTeams))
                 people.forEach { (u, name) ->
                     com.majlisk.app.ui.SwitchRow(name, u in picked, { on -> picked = if (on) picked + u else picked - u })
                 }
                 PrimaryButton(name, { conn.send("daqWalad", "uids" to org.json.JSONArray(picked.toList())); daq = false }, enabled = picked.size >= drawMin(v.kind))
-                SecondaryButton("إلغاء", { daq = false }, fill = true)
             }
         }
     }
@@ -242,7 +241,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     var autoLast by remember { mutableStateOf(true) }
     // التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
     var twos by remember { mutableStateOf(v.optTwos) }
-    MajliskDialog("إعدادات المباراة", onDismiss) {
+    MajliskDialog("إعدادات المباراة", onDismiss, onBack = onDismiss) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
             SecondaryButton("وقت كل دور: ${turnLimitLabel(limit)} ▾", { open = true }, fill = true, description = "وقت كل دور، ${turnLimitLabel(limit)}، قائمة")
             androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Palette.green800) {
@@ -268,7 +267,6 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
                 Note("👑 إعلان المشاريع يدوي، والقيد والقطع، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
         }
         PrimaryButton("ابدأ", { onDismiss(); conn.send("start", "turnLimit" to limit, "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
-        SecondaryButton("إلغاء", onDismiss, fill = true)
     }
 }
 

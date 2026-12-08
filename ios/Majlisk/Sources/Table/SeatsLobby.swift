@@ -37,13 +37,12 @@ private struct DaqWaladSheet: View {
         _picked = State(initialValue: Set(people.map(\.uid)))
     }
     var body: some View {
-        Sheet(title: drawName(kind)) {
+        Sheet(title: drawName(kind), onBack: close) {
             Note(drawNote(kind, teams))
             ForEach(people, id: \.uid) { p in
                 SwitchRow(label: p.username, isOn: picked.contains(p.uid), onChange: { on in if on { picked.insert(p.uid) } else { picked.remove(p.uid) } })
             }
             MButton(drawName(kind), .primary, enabled: picked.count >= (kind == "domino" ? 2 : 4)) { conn.send("daqWalad", ["uids": Array(picked)]); close() }
-            MButton("إلغاء", action: close)
         }
     }
 }
@@ -280,7 +279,7 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        Sheet(title: "السجل") {
+        Sheet(title: "السجل", onBack: onClose) {
             if history.isEmpty { BodyText("لم تنتهِ أي صكة بعد") }
             let matches = Dictionary(grouping: history, by: \.match).sorted { $0.key > $1.key }.map { MatchGroup(id: $0.key, hands: $0.value) }
             ForEach(matches) { m in
@@ -296,7 +295,6 @@ struct HistoryView: View {
                         .padding(10).background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 10))
                 }
             }
-            MButton("إغلاق", action: onClose)
         }
     }
 }
@@ -396,7 +394,7 @@ struct StartMatchSheet: View {
     }
 
     var body: some View {
-        Sheet(title: "إعدادات المباراة") {
+        Sheet(title: "إعدادات المباراة", onBack: { close() }) {
             Menu {
                 ForEach(TURN_LIMITS, id: \.self) { s in
                     Button(s == turnLimit ? "✓ \(turnLimitLabel(s))" : turnLimitLabel(s)) { turnLimit = s }
@@ -428,7 +426,6 @@ struct StartMatchSheet: View {
                 close()
                 conn.send("start", ["turnLimit": turnLimit, "manualProjects": pro && manual, "qaid": pro && qaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
             }
-            MButton("إلغاء") { close() }
         }
     }
 }

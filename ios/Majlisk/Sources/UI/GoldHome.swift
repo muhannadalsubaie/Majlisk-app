@@ -166,13 +166,12 @@ struct GoldMenuScreen: View {
         .foregroundColor(Pro.cream)
         .environment(\.layoutDirection, I18n.direction)
         .sheet(isPresented: $getCoins) {
-            Sheet(title: "الحصول على عملات") {
+            Sheet(title: "الحصول على عملات", onBack: { getCoins = false }) {
                 MButton("شراء عملات", .primary) { getCoins = false; navigate(.shop) }
                 MButton("مشاهدة إعلان (+2 🪙)", .primary, label: "مشاهدة إعلان للحصول على عملتين") {
                     getCoins = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Ads.watch() }
                 }
-                MButton("إلغاء") { getCoins = false }
             }
         }
     }

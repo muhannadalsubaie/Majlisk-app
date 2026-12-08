@@ -198,7 +198,7 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
     if (adding) {
         var name by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
-        MajliskDialog("إضافة صديق", { adding = false }) {
+        MajliskDialog("إضافة صديق", { adding = false }, onBack = { adding = false }) {
             Field("اسم المستخدم", name, { name = it })
             PrimaryButton("إرسال طلب صداقة", {
                 busy = true
@@ -209,7 +209,6 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                     busy = false
                 }
             }, enabled = !busy && name.isNotBlank())
-            SecondaryButton("إلغاء", { adding = false }, fill = true)
         }
     }
     profileOf?.let { f ->

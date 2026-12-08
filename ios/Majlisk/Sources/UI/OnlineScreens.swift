@@ -101,12 +101,11 @@ private struct OnlineSheet: View {
     private func asked(_ p: OnlinePlayer) -> Bool { hub.state.requests.contains { $0.uid == p.uid } }
 
     var body: some View {
-        Sheet(title: online.count.map { "المتصلون الآن (\($0))" } ?? "المتصلون الآن") {
+        Sheet(title: online.count.map { "المتصلون الآن (\($0))" } ?? "المتصلون الآن", onBack: { close() }) {
             if let list = online.list {
                 if list.isEmpty { BodyText("ما فيه أحد متصل الحين") }
                 ForEach(list) { p in row(p) }
             } else { BodyText("جارٍ التحميل…") }
-            MButton("إغلاق") { close() }
         }
         .onAppear { online.requestList() }
         // القائمة تتحدث لحالها مع كل دخول أو خروج (بدون زر تحديث)

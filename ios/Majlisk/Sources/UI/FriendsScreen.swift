@@ -174,7 +174,7 @@ struct FriendsScreen: View {
             if tab == 3 { bans = (try? await Social.listBans()) ?? [] }
         }
         .sheet(isPresented: $adding) {
-            Sheet(title: "إضافة صديق") {
+            Sheet(title: "إضافة صديق", onBack: { adding = false }) {
                 Field(label: "اسم المستخدم", text: $newName)
                 MButton("إرسال طلب صداقة", .primary, enabled: !newName.trimmingCharacters(in: .whitespaces).isEmpty) {
                     let name = newName.trimmingCharacters(in: .whitespaces)
@@ -186,7 +186,6 @@ struct FriendsScreen: View {
                         } catch { say(Social.error(error)) }
                     }
                 }
-                MButton("إلغاء") { adding = false }
             }
         }
         .onChange(of: profileOf?.id) { _ in joinMsg = "" }

@@ -185,7 +185,7 @@ private fun RenameSection(current: String) {
     val wait = nextAt?.let { it - System.currentTimeMillis() }?.takeIf { it > 0 }
     SecondaryButton("تغيير اسم المستخدم", { name = ""; error = ""; open = true }, enabled = nextAt != null && wait == null, fill = true)
     Note(if (wait != null) "تقدر تغيّر اسمك بعد ${(wait / 86_400_000L) + 1} يوم." else "تقدر تغيّر اسم المستخدم مرة كل ستة أشهر، واسمك القديم يصير متاح لغيرك.")
-    if (open) MajliskDialog("تغيير اسم المستخدم", { if (!busy) open = false }) {
+    if (open) MajliskDialog("تغيير اسم المستخدم", { if (!busy) open = false }, onBack = { if (!busy) open = false }) {
         Text("اسمك الحالي: $current. بعد التغيير ما تقدر تغيّره مرة ثانية إلا بعد ستة أشهر، واسمك القديم يقدر ياخذه أي أحد.", color = Palette.text)
         UsernameField(name) { name = it }
         if (error.isNotEmpty()) Text(error, color = Palette.goldSoft)
@@ -210,7 +210,6 @@ private fun RenameSection(current: String) {
                 busy = false
             }
         }, enabled = !busy)
-        SecondaryButton("إلغاء", { open = false }, enabled = !busy, fill = true)
     }
 }
 

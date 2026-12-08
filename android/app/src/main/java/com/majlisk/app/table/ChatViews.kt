@@ -113,7 +113,7 @@ fun ChatDialog(conn: TableConnection, onClose: () -> Unit) {
     // تفتح على آخر الرسائل على طول، وكل ما وصلت رسالة جديدة تنزل لها
     val scroll = androidx.compose.foundation.rememberScrollState()
     LaunchedEffect(scroll.maxValue, messages.size) { scroll.scrollTo(scroll.maxValue) }
-    MajliskDialog("الدردشة", onClose, scroll) {
+    MajliskDialog("الدردشة", onClose, scroll, onBack = onClose) {
         if (messages.isEmpty()) Note("ما فيه رسائل بعد.")
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             messages.forEach { m ->
@@ -145,7 +145,6 @@ fun ChatDialog(conn: TableConnection, onClose: () -> Unit) {
         // تنبيه (مثل حظر المطوّر من الدردشة) يطلع هنا بعد، لأن النافذة تغطي الطاولة
         NoticeBanner()
         PrimaryButton("إرسال", { conn.sendChat(text); text = "" }, enabled = text.isNotBlank())
-        SecondaryButton("إغلاق", onClose, fill = true)
     }
 }
 
