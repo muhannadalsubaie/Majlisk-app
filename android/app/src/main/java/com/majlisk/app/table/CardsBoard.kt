@@ -221,25 +221,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
     }
 
-    // أصوات الحركات (توزيع، ورقة، أكلة، سحب، تنزيل…): مرة لكل حركة، وأول ما تفتح الطاولة ما نشغل القديم
-    var heardFx by remember { mutableStateOf(c.fx?.n) }
-    LaunchedEffect(c.fx?.n) {
-        val fx = c.fx ?: return@LaunchedEffect
-        if (fx.n == heardFx) return@LaunchedEffect
-        heardFx = fx.n
-        val mine = v.mySeat
-        // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
-        val keys = if (mine != null && fx.by == mine && Sounds.consumeLocal("cards") && fx.keys.firstOrNull()?.let { it == "c-card" || it == "c-row" || it == "c-draw" } == true) fx.keys.drop(1) else fx.keys
-        Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) null else mine in w })
-    }
-
-    // جاك الدور: نغمة الدور، وقارئ الشاشة يقول وش المطلوب
-    LaunchedEffect(c.myTurn, c.prompt) {
-        if (c.myTurn) {
-            Sounds.turn(Announcer.readerOn)
-            if (c.prompt.isNotEmpty() && Announcer.readerOn) { delay(350); Announcer.announce(c.prompt) }
-        }
-    }
+    // أصوات الحركات ونغمة الدور: من الاتصال نفسه (CardsGameSounds)، فتشتغل والتطبيق في الخلفية
 
     Column(
         modifier.fillMaxWidth().twoFingerSwipes {
@@ -559,4 +541,39 @@ private fun handRowsCount(groupSizes: List<Int>, planned: Int, avail: androidx.c
     val extra = (planned - groupSizes.sum()).coerceAtLeast(0)
     val groups = groupSizes.map { List(it) { 0 } } + if (extra > 0) listOf(List(extra) { 0 }) else emptyList()
     return packHand(groups, avail, slot).size.coerceAtLeast(1)
+}
+
+
+/**
+ * أصوات ألعاب الورق (الطرنيب والتركس والكنكان والشايب): تُستدعى مع كل حالة تصل من الخادم (لا من الشاشة)،
+ * فتشتغل والتطبيق في الخلفية. كانت داخل الشاشة، والشاشة ما تتحدث وأنت برا التطبيق فتسكت الأصوات
+ */
+class CardsGameSounds {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private var started = false
+    private var heard: Int? = null
+    private var lastTurn: String? = null
+
+    fun update(v: TableView) {
+        val c = v.cards ?: run { started = false; heard = null; lastTurn = null; return }
+        main.post {
+            // أصوات الحركات (توزيع، ورقة، أكلة، سحب، تنزيل…): مرة لكل حركة، وأول ما تفتح الطاولة ما نشغل القديم
+            val fx = c.fx
+            if (!started) { started = true; heard = fx?.n }
+            else if (fx != null && fx.n != heard) {
+                heard = fx.n
+                val mine = v.mySeat
+                // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
+                val keys = if (mine != null && fx.by == mine && Sounds.consumeLocal("cards") && fx.keys.firstOrNull()?.let { it == "c-card" || it == "c-row" || it == "c-draw" } == true) fx.keys.drop(1) else fx.keys
+                Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) null else mine in w })
+            }
+            // جاك الدور: نغمة الدور، وقارئ الشاشة يقول وش المطلوب
+            val turn = if (c.myTurn) c.prompt else null
+            if (turn != null && turn != lastTurn) {
+                Sounds.turn(Announcer.readerOn)
+                if (turn.isNotEmpty() && Announcer.readerOn) main.postDelayed({ Announcer.announce(turn) }, 350)
+            }
+            lastTurn = turn
+        }
+    }
 }

@@ -37,7 +37,8 @@ struct TableScreen: View {
             c.myUid = uid
             let sounds = GameSoundTracker()
             let other = OtherGameSounds()
-            c.onState = { sounds.update($0); other.update($0) }
+            let cards = CardsGameSounds()
+            c.onState = { sounds.update($0); other.update($0); cards.update($0) }
             return c
         }())
     }

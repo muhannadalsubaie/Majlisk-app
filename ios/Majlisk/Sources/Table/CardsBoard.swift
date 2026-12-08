@@ -472,26 +472,7 @@ struct CardsBoard: View {
             let ids = Set(c.hand.map { $0.face.id })
             selected = selected.filter { ids.contains($0) }
         }
-        // أصوات الحركات (توزيع، ورقة، أكلة، سحب، تنزيل…): مرة لكل حركة، وأول ما تفتح الطاولة ما نشغل القديم
-        // الأصوات والدور: كل اللي نحتاجه يجي مع القيمة الجديدة نفسها. داخل onChange القيم الثانية من الواجهة
-        // ممكن تكون حق التحديث اللي قبله (كان يطلع صوت الحركة اللي قبل: تسحب ما يطلع شي، وترمي يطلع صوت السحب)
-        .onChange(of: FxEvent(c)) { ev in
-            guard ev.n != nil else { return }
-            let won: Bool? = ev.win.flatMap { w in v.mySeat.flatMap { $0 >= 0 ? w.contains($0) : nil } }
-            // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
-            var keys = ev.keys
-            if let me = v.mySeat, ev.by == me, Sounds.shared.consumeLocal("cards"), let f = keys.first, f == "c-card" || f == "c-row" || f == "c-draw" { keys.removeFirst() }
-            Sounds.shared.cardsFx(keys, won: won)
-        }
-        // جاك الدور: نغمة الدور، وVoiceOver يقول وش المطلوب
-        .onChange(of: TurnEvent(mine: c.myTurn, prompt: c.prompt)) { t in
-            guard t.mine else { return }
-            Sounds.shared.turn(soft: Announcer.readerOn)
-            if !t.prompt.isEmpty && UIAccessibility.isVoiceOverRunning {
-                let p = t.prompt
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Announcer.announce(p) }
-            }
-        }
+        // أصوات الحركات ونغمة الدور: من الاتصال نفسه (CardsGameSounds)، فتشتغل والتطبيق في الخلفية
         .onChange(of: doneKey) { key in
             doneHidden = false
             guard !key.isEmpty else { return }
@@ -627,17 +608,35 @@ private struct CardsTableArea: View {
     }
 }
 
+/// أصوات ألعاب الورق (الطرنيب والتركس والكنكان والشايب): مع كل حالة تصل من الخادم (لا من الشاشة)،
+/// فتشتغل والتطبيق في الخلفية. كانت داخل الشاشة، والشاشة ما تتحدث وأنت برا التطبيق فتسكت الأصوات
+final class CardsGameSounds {
+    private var started = false
+    private var heard: Int?
+    private var wasTurn = false
 
-/// صوت حركة من الخادم كقيمة وحدة (رقمها وأصواتها والفائزين واللي سواها)
-private struct FxEvent: Equatable {
-    let n: Int?, keys: [String], win: [Int]?, by: Int?
-    init(_ c: CardsView) { n = c.fxN; keys = c.fxKeys; win = c.fxWin; by = c.fxBy }
-    static func == (a: FxEvent, b: FxEvent) -> Bool { a.n == b.n }
-}
-/// جاك الدور: يتغير لما يبدأ دورك (وما ينعاد لو تغير نص الطلب وأنت في نفس الدور)
-private struct TurnEvent: Equatable {
-    let mine: Bool, prompt: String
-    static func == (a: TurnEvent, b: TurnEvent) -> Bool { a.mine == b.mine }
+    func update(_ v: TableView) {
+        guard let c = v.cards else { started = false; heard = nil; wasTurn = false; return }
+        // أصوات الحركات (توزيع، ورقة، أكلة، سحب، تنزيل…): مرة لكل حركة، وأول ما تفتح الطاولة ما نشغل القديم
+        if !started { started = true; heard = c.fxN }
+        else if let n = c.fxN, n != heard {
+            heard = n
+            let won: Bool? = c.fxWin.flatMap { w in v.mySeat.flatMap { $0 >= 0 ? w.contains($0) : nil } }
+            // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
+            var keys = c.fxKeys
+            if let me = v.mySeat, c.fxBy == me, Sounds.shared.consumeLocal("cards"), let f = keys.first, f == "c-card" || f == "c-row" || f == "c-draw" { keys.removeFirst() }
+            Sounds.shared.cardsFx(keys, won: won)
+        }
+        // جاك الدور: نغمة الدور (مرة لما يبدأ دورك)، وVoiceOver يقول وش المطلوب
+        if c.myTurn && !wasTurn {
+            Sounds.shared.turn(soft: Announcer.readerOn)
+            if !c.prompt.isEmpty && UIAccessibility.isVoiceOverRunning {
+                let p = c.prompt
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Announcer.announce(p) }
+            }
+        }
+        wasTurn = c.myTurn
+    }
 }
 
 /// عرض خانة الورقة في اليد (من الأكبر للأصغر): أكبر حجم يخلي اليد في صفين (ولو ما صار ففي ٣)
