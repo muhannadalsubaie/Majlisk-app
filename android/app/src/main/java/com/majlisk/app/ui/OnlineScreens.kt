@@ -212,7 +212,7 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
     player?.let { p ->
         val friend = hub.friends.any { it.uid == p.uid }
         val asked = hub.requests.any { it.uid == p.uid }
-        MajliskDialog(p.username, { player = null }) {
+        MajliskDialog(p.username, { player = null }, onBack = { player = null }) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Avatar(p.uid, p.username, 110.dp) }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Body(if (p.me) "هذا أنت" else "${if (friend) "صديقك، " else ""}متصل، ${placeText(p)}")
@@ -222,7 +222,6 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
                 if (asked) SecondaryButton("قبول طلب الصداقة", { acceptFriend(p) }, fill = true)
                 else SecondaryButton("إضافة صديق", { addFriend(p) }, fill = true)
             }
-            SecondaryButton("رجوع", { player = null }, fill = true)
         }
     }
 }

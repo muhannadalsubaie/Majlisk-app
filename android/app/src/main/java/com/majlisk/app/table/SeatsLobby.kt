@@ -164,14 +164,13 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
 
     when (val p = panel) {
         is SeatPanel.Invite -> InviteFriendsDialog(v.id, seat = p.seat, title = "دعوة صديق للمقعد ${p.seat + 1}") { panel = null }
-        is SeatPanel.Add -> MajliskDialog("إضافة لاعب في المقعد ${p.seat + 1}", { panel = null }) {
+        is SeatPanel.Add -> MajliskDialog("إضافة لاعب في المقعد ${p.seat + 1}", { panel = null }, onBack = { panel = null }) {
             val list = candidates(p.seat).filter { it.first.isNotEmpty() }
             list.forEach { (u, label) -> SecondaryButton(label, { conn.send("replace", "seat" to p.seat, "uid" to u); panel = null }, fill = true) }
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
             PrimaryButton("إضافة روبوت (1 🪙)", { conn.send("addBot", "seat" to p.seat); panel = null }, description = "إضافة روبوت، عملة واحدة")
-            SecondaryButton("رجوع", { panel = null }, fill = true)
         }
-        is SeatPanel.Change -> MajliskDialog("المقعد ${p.seat + 1}: ${occupantLabel(v, p.seat)}", { panel = null }) {
+        is SeatPanel.Change -> MajliskDialog("المقعد ${p.seat + 1}: ${occupantLabel(v, p.seat)}", { panel = null }, onBack = { panel = null }) {
             val list = candidates(p.seat).filter { it.first.isNotEmpty() }
             list.forEach { (u, label) -> SecondaryButton(label, { conn.send("replace", "seat" to p.seat, "uid" to u); panel = null }, fill = true) }
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
@@ -182,7 +181,6 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
                 when { seatInfo?.isBot == true -> "إزالة الروبوت"; p.seat == v.mySeat -> "أخلِ مقعدي وأصبح مشاهداً"; else -> "إخلاء المقعد (يصبح مشاهداً)" },
                 { conn.send("vacate", "seat" to p.seat); panel = null },
             )
-            SecondaryButton("رجوع", { panel = null }, fill = true)
         }
         null -> Unit
     }
@@ -200,7 +198,7 @@ fun InviteFriendsDialog(tableId: String, seat: Int?, title: String, onClose: () 
             delay(10_000)
         }
     }
-    MajliskDialog(title, onClose) {
+    MajliskDialog(title, onClose, onBack = onClose) {
         // الأصدقاء اللي موجودين في نفس الطاولة (جالسين أو يتفرجون) ما يطلعون في الدعوة
         val outside = friends?.filter { it.tableId != tableId }
         if (friends == null) Body("جارٍ التحميل…")
@@ -224,7 +222,6 @@ fun InviteFriendsDialog(tableId: String, seat: Int?, title: String, onClose: () 
                 }, enabled = busy != f.uid, description = "دعوة ${f.username}")
             }
         }
-        SecondaryButton("رجوع", onClose, fill = true)
     }
 }
 

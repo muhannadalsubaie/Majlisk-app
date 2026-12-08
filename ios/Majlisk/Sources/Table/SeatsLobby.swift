@@ -186,15 +186,14 @@ struct SeatsLobby: View {
             case .invite(let seat):
                 InviteFriendsSheet(tableId: v.id, seat: seat, title: "دعوة صديق للمقعد \(seat + 1)") { panel = nil }
             case .add(let seat):
-                Sheet(title: "إضافة لاعب في المقعد \(seat + 1)") {
+                Sheet(title: "إضافة لاعب في المقعد \(seat + 1)", onBack: { panel = nil }) {
                     let list = candidates(seat)
                     ForEach(list) { c in MButton(c.label) { conn.send("replace", ["seat": seat, "uid": c.id]); panel = nil } }
                     if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
                     MButton("إضافة روبوت (1 🪙)", .primary, label: "إضافة روبوت، عملة واحدة") { conn.send("addBot", ["seat": seat]); panel = nil }
-                    MButton("رجوع") { panel = nil }
                 }
             case .change(let seat):
-                Sheet(title: "المقعد \(seat + 1): \(occupantLabel(v, seat))") {
+                Sheet(title: "المقعد \(seat + 1): \(occupantLabel(v, seat))", onBack: { panel = nil }) {
                     let list = candidates(seat)
                     ForEach(list) { c in MButton(c.label) { conn.send("replace", ["seat": seat, "uid": c.id]); panel = nil } }
                     if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
@@ -205,7 +204,6 @@ struct SeatsLobby: View {
                     MButton(info?.isBot == true ? "إزالة الروبوت" : seat == v.mySeat ? "أخلِ مقعدي وأصبح مشاهداً" : "إخلاء المقعد (يصبح مشاهداً)", .danger) {
                         conn.send("vacate", ["seat": seat]); panel = nil
                     }
-                    MButton("رجوع") { panel = nil }
                 }
             }
         }
@@ -222,7 +220,7 @@ struct InviteFriendsSheet: View {
     @State private var busy = ""
 
     var body: some View {
-        Sheet(title: title) {
+        Sheet(title: title, onBack: onClose) {
             // الأصدقاء اللي موجودين في نفس الطاولة (جالسين أو يتفرجون) ما يطلعون في الدعوة
             let outside = (friends ?? []).filter { $0.tableId != tableId }
             if friends == nil { BodyText("جارٍ التحميل…") }
@@ -247,7 +245,6 @@ struct InviteFriendsSheet: View {
                     }
                 }
             }
-            MButton("رجوع", action: onClose)
         }
         .task {
             while !Task.isCancelled {

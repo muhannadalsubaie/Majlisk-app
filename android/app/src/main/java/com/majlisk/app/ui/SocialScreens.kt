@@ -215,7 +215,7 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
     profileOf?.let { f ->
         val status = friendStatus(f)
         LaunchedEffect(f.uid) { joinMsg = "" }
-        MajliskDialog(f.username, { profileOf = null }) {
+        MajliskDialog(f.username, { profileOf = null }, onBack = { profileOf = null }) {
             Body(status)
             // سبب ما قدر يدخل (خصوصية اللاعب، مقفلة، ممنوع…) بالأحمر فوق الزر
             if (joinMsg.isNotEmpty() && f.online && f.tableId != null) Text(joinMsg, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -228,7 +228,6 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                 var showBan by remember(f.uid) { mutableStateOf(false) }
                 if (showBan) BanBox(f.username, "uid", f.uid) else DangerButton("⛔ حظر المطوّر", { showBan = true })
             }
-            SecondaryButton("رجوع", { profileOf = null }, fill = true)
         }
     }
     toRemove?.let { f ->

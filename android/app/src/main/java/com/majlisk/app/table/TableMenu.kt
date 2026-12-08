@@ -135,7 +135,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
     }
 
     when (val p = page) {
-        Page.Main -> MajliskDialog("القائمة", onClose) {
+        Page.Main -> MajliskDialog("القائمة", onClose, onBack = onClose) {
             if (isOwner) {
                 SwitchRow("طاولة خاصة", v.isPrivate, { conn.send("setPrivate", "isPrivate" to it) })
             } else Note(if (v.isPrivate) "طاولة خاصة: الدخول بالدعوة فقط" else "طاولة عامة")
@@ -167,7 +167,6 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             if (isOwner) SecondaryButton("تغيير اللعبة", { go(Page.ChangeGame) }, fill = true)
             if (isOwner && (v.hasGame || v.seats.any { it != null })) DangerButton("إيقاف اللعبة", { go(Page.Stop) })
             DangerButton("مغادرة الطاولة", onLeave)
-            SecondaryButton("إغلاق القائمة", onClose, fill = true)
         }
         Page.Stop -> MajliskDialog("إيقاف اللعبة", { go(Page.Main) }) {
             Body("إيقاف نهائي: تُلغى المباراة وترجع النتيجة صفر صفر، ويصبح الجميع مشاهدين والمقاعد فارغة. بعدها تختار أنت من يلعب من صفحة اللاعبين.")
@@ -175,13 +174,12 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             SecondaryButton("إلغاء", { go(Page.Main) }, fill = true)
         }
         // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
-        Page.ChangeGame -> MajliskDialog("تغيير اللعبة", { go(Page.Main) }) {
+        Page.ChangeGame -> MajliskDialog("تغيير اللعبة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             Body("الحالية: ${com.majlisk.app.data.gameTitle(v.kind, "classic")}. لو غيّرتها تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة. خيارات اللعبة (فردي أو فرق، عادي أو كومبلكس، نهاية المباراة) تختارها من صفحة المقاعد.")
             // اسم اللعبة بس (الألعاب الثمان كلها)
             (listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES).filter { it != v.kind }.forEach { k ->
                 PrimaryButton(com.majlisk.app.data.gameTitle(k, "classic"), { conn.send("changeGame", "kind" to k); onClose() })
             }
-            SecondaryButton("رجوع", { go(Page.Main) }, fill = true)
         }
         Page.Invite -> InviteFriendsDialog(v.id, seat = null, title = "دعوة صديق") { go(Page.Main) }
         // قائمة الأصدقاء كاملة (الأصدقاء، الطلبات، المحظورون) من داخل الطاولة، بملء الشاشة
@@ -199,7 +197,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 onClose()
             })
         }
-        Page.Viewers -> MajliskDialog("من يمكنه رؤية الطاولة", { go(Page.Main) }) {
+        Page.Viewers -> MajliskDialog("من يمكنه رؤية الطاولة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             val hub by com.majlisk.app.data.Hub.state.collectAsState()
             var picked by remember { mutableStateOf(v.pinnedViewers.toSet()) }
             Note("الطاولة مخفية عن قائمة الطاولات. تطلع بس لك وللأصدقاء اللي تختارهم هنا، ويدخلونها بالرقم السري.")
@@ -208,9 +206,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 com.majlisk.app.ui.SwitchRow(f.username, f.uid in picked, { on -> picked = if (on) picked + f.uid else picked - f.uid })
             }
             PrimaryButton("حفظ", { conn.send("setViewers", "uids" to org.json.JSONArray(picked.toList())); go(Page.Main) })
-            SecondaryButton("رجوع", { go(Page.Main) }, fill = true)
         }
-        Page.Password -> MajliskDialog("كلمة مرور الطاولة", { go(Page.Main) }) {
+        Page.Password -> MajliskDialog("كلمة مرور الطاولة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             var pw by remember { mutableStateOf("") }
             androidx.compose.material3.OutlinedTextField(
                 value = pw, onValueChange = { pw = it.filter(Char::isDigit).take(6) }, label = { Text("كلمة المرور الجديدة (٦ أرقام)") },
@@ -220,9 +217,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             )
             Note("اللي داخل الطاولة الحين يبقى، والجديد يدخل بكلمة المرور الجديدة.")
             PrimaryButton("حفظ", { conn.send("setPassword", "password" to pw); go(Page.Main) }, enabled = pw.length == 6)
-            SecondaryButton("رجوع", { go(Page.Main) }, fill = true)
         }
-        Page.Rename -> MajliskDialog("اسم الطاولة", { go(Page.Main) }) {
+        Page.Rename -> MajliskDialog("اسم الطاولة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             var name by remember { mutableStateOf(v.title) }
             androidx.compose.material3.OutlinedTextField(
                 value = name, onValueChange = { name = it.take(24) }, label = { Text("اسم الطاولة") },
@@ -232,12 +228,11 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             Note("يظهر في قائمة الطاولات وفوق الطاولة. تسمية الطاولة للمشتركين في الباقة الاحترافية.")
             PrimaryButton("حفظ", { conn.send("setTitle", "title" to name.trim()); go(Page.Main) }, enabled = name.trim().length >= 2 && name.trim() != v.title)
             if (v.title.isNotEmpty()) SecondaryButton("شيل الاسم", { conn.send("setTitle", "title" to ""); go(Page.Main) }, fill = true)
-            SecondaryButton("رجوع", { go(Page.Main) }, fill = true)
         }
         Page.Settings -> MajliskDialog("إعدادات", { go(Page.Main) }) {
             SettingsScreen(onBack = { go(Page.Main) }, embedded = true)
         }
-        Page.Players -> MajliskDialog("اللاعبون", { go(Page.Main) }) {
+        Page.Players -> MajliskDialog("اللاعبون", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             v.seats.indices.forEach { i ->
                 val u = v.seatUids.getOrNull(i)
                 val muted = if (u != null && u in v.voiceBlocked) "، مكتوم" else ""
@@ -260,7 +255,6 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 if (canManage(s.uid)) SecondaryButton("${s.username}${voiceTag(s.uid)}${if (s.uid in v.voiceBlocked) "، مكتوم" else ""}", { go(Page.Member(s.uid)) }, modifier = Modifier.semantics { customActions = memberActions(s.uid) }, fill = true)
                 else Body("${s.username}${voiceTag(s.uid)}")
             }
-            SecondaryButton("رجوع", { go(Page.Main) }, fill = true)
         }
         is Page.Member -> {
             val u = p.uid
@@ -271,7 +265,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             LaunchedEffect(u) {
                 friendState = runCatching { if (Social.listFriends().friends.any { it.uid == u }) "friend" else "none" }.getOrDefault("none")
             }
-            MajliskDialog(name ?: "لم يعد على الطاولة", { go(Page.Players) }) {
+            MajliskDialog(name ?: "لم يعد على الطاولة", { go(Page.Players) }, onBack = { go(Page.Players) }) {
                 if (name != null) {
                     when (friendState) {
                         "friend" -> Note("صديقك")
@@ -301,7 +295,6 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                     // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد) مؤقت أو دائم
                     if (isDev) DangerButton("⛔ حظر المطوّر", { go(Page.DevBan(u)) })
                 }
-                SecondaryButton("رجوع", { go(Page.Players) }, fill = true)
             }
         }
         is Page.Confirm -> {
@@ -318,9 +311,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
         }
         is Page.DevBan -> {
             val name = nameOf(p.uid) ?: "اللاعب"
-            MajliskDialog("حظر $name", { go(Page.Member(p.uid)) }) {
+            MajliskDialog("حظر $name", { go(Page.Member(p.uid)) }, onBack = { go(Page.Member(p.uid)) }) {
                 com.majlisk.app.ui.BanBox(name, "uid", p.uid)
-                SecondaryButton("رجوع", { go(Page.Member(p.uid)) }, fill = true)
             }
         }
         is Page.Report -> {
@@ -342,13 +334,12 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 SecondaryButton("إلغاء", { go(Page.Member(p.uid)) }, fill = true)
             }
         }
-        is Page.Replace -> MajliskDialog("من يجلس مكان ${v.seats.getOrNull(p.seat)?.username ?: "المقعد الفارغ"}؟", { go(Page.Players) }) {
+        is Page.Replace -> MajliskDialog("من يجلس مكان ${v.seats.getOrNull(p.seat)?.username ?: "المقعد الفارغ"}؟", { go(Page.Players) }, onBack = { go(Page.Players) }) {
             v.spectators.forEach { s -> PrimaryButton(s.username, { conn.send("replace", "seat" to p.seat, "uid" to s.uid); go(Page.Players) }) }
             // روبوت مكانه (حتى أثناء اللعب: ياخذ أوراق المقعد)
             if (v.seats.getOrNull(p.seat)?.isBot != true)
                 PrimaryButton("روبوت (1 🪙)", { conn.send("replace", "seat" to p.seat, "uid" to "bot"); go(Page.Players) }, description = "روبوت، عملة واحدة")
             if (v.spectators.isEmpty()) Note("ما فيه مشاهدين. تقدر تحط روبوت، أو تدعو صديق وبعد ما يدخل يطلع هنا.")
-            SecondaryButton("رجوع", { go(Page.Players) }, fill = true)
         }
     }
 }

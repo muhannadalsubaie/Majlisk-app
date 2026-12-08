@@ -191,7 +191,7 @@ struct FriendsScreen: View {
         }
         .onChange(of: profileOf?.id) { _ in joinMsg = "" }
         .sheet(item: $profileOf) { f in
-            Sheet(title: f.username) {
+            Sheet(title: f.username, onBack: { profileOf = nil }) {
                 BodyText(status(f))
                 // سبب ما قدر يدخل (خصوصية اللاعب، مقفلة، ممنوع…) بالأحمر فوق الزر
                 if !joinMsg.isEmpty && f.online && f.tableId != nil {
@@ -210,7 +210,6 @@ struct FriendsScreen: View {
                     if showBan == f.uid { BanBox(name: f.username, key: "uid", value: f.uid) }
                     else { MButton("⛔ حظر المطوّر", .danger) { showBan = f.uid } }
                 }
-                MButton("رجوع") { profileOf = nil }
             }
         }
         .confirm("حذف صديق", isPresented: Binding(get: { toRemove != nil }, set: { if !$0 { toRemove = nil } }),

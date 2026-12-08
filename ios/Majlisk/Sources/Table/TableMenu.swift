@@ -132,7 +132,7 @@ struct TableMenu: View {
     @ViewBuilder private var pages: some View {
         switch page {
         case .main:
-            Sheet(title: "القائمة") {
+            Sheet(title: "القائمة", onBack: onClose) {
                 if isOwner {
                     SwitchRow(label: "طاولة خاصة", isOn: view.isPrivate, onChange: { conn.send("setPrivate", ["isPrivate": $0]) })
                 } else { Note(view.isPrivate ? "طاولة خاصة: الدخول بالدعوة فقط" : "طاولة عامة") }
@@ -161,36 +161,32 @@ struct TableMenu: View {
                 if isOwner { MButton("تغيير اللعبة") { go(.changeGame) } }
                 if isOwner && (view.hasGame || view.seats.contains { $0 != nil }) { MButton("إيقاف اللعبة", .danger) { go(.stop) } }
                 MButton("مغادرة الطاولة", .danger, action: onLeave)
-                MButton("إغلاق القائمة", action: onClose)
             }
         case .password:
             // الطاولة الثابتة: المالك يغيّر كلمة المرور (٦ أرقام)
-            Sheet(title: "كلمة مرور الطاولة") {
+            Sheet(title: "كلمة مرور الطاولة", onBack: { go(.main) }) {
                 Field(label: "كلمة المرور الجديدة (٦ أرقام)", text: $newPass, digits: 6)
                 Note("اللي داخل الطاولة الحين يبقى، والجديد يدخل بكلمة المرور الجديدة.")
                 MButton("حفظ", .primary, enabled: newPass.count == 6) { conn.send("setPassword", ["password": newPass]); newPass = ""; go(.main) }
-                MButton("رجوع") { go(.main) }
             }
         case .rename:
             // اسم الطاولة: المالك يغيّره حتى والمباراة شغالة
-            Sheet(title: "اسم الطاولة") {
+            Sheet(title: "اسم الطاولة", onBack: { go(.main) }) {
                 Field(label: "اسم الطاولة", text: $newTitle)
                     .onChange(of: newTitle) { t in if t.count > 24 { newTitle = String(t.prefix(24)) } }
                 Note("يظهر في قائمة الطاولات وفوق الطاولة. تسمية الطاولة للمشتركين في الباقة الاحترافية.")
                 let clean = newTitle.trimmingCharacters(in: .whitespaces)
                 MButton("حفظ", .primary, enabled: clean.count >= 2 && clean != view.tableName) { conn.send("setTitle", ["title": clean]); go(.main) }
                 if !view.tableName.isEmpty { MButton("شيل الاسم") { conn.send("setTitle", ["title": ""]); go(.main) } }
-                MButton("رجوع") { go(.main) }
             }
         case .viewers:
-            Sheet(title: "من يمكنه رؤية الطاولة") {
+            Sheet(title: "من يمكنه رؤية الطاولة", onBack: { go(.main) }) {
                 Note("الطاولة مخفية عن قائمة الطاولات. تطلع بس لك وللأصدقاء اللي تختارهم هنا، ويدخلونها بالرقم السري.")
                 if hub.state.friends.isEmpty { Note("ما عندك أصدقاء حالياً.") }
                 ForEach(hub.state.friends) { f in
                     SwitchRow(label: f.username, isOn: picked.contains(f.uid), onChange: { on in if on { picked.insert(f.uid) } else { picked.remove(f.uid) } })
                 }
                 MButton("حفظ", .primary) { conn.send("setViewers", ["uids": Array(picked)]); go(.main) }
-                MButton("رجوع") { go(.main) }
             }
         case .stop:
             Sheet(title: "إيقاف اللعبة") {
@@ -200,13 +196,12 @@ struct TableMenu: View {
             }
         case .changeGame:
             // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
-            Sheet(title: "تغيير اللعبة") {
+            Sheet(title: "تغيير اللعبة", onBack: { go(.main) }) {
                 BodyText("الحالية: \(gameTitle(view.kind, "classic")). لو غيّرتها تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة. خيارات اللعبة (فردي أو فرق، عادي أو كومبلكس، نهاية المباراة) تختارها من صفحة المقاعد.")
                 // اسم اللعبة بس
                 ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES).filter { $0 != view.kind }, id: \.self) { k in
                     MButton(gameTitle(k, "classic"), .primary) { conn.send("changeGame", ["kind": k]); onClose() }
                 }
-                MButton("رجوع") { go(.main) }
             }
         case .invite:
             InviteFriendsSheet(tableId: view.id, seat: nil, title: "دعوة صديق") { go(.main) }
@@ -222,7 +217,7 @@ struct TableMenu: View {
         case .settings:
             SettingsScreen(embedded: true) { go(.main) }
         case .players:
-            Sheet(title: "اللاعبون") {
+            Sheet(title: "اللاعبون", onBack: { go(.main) }) {
                 ForEach(0..<max(v.seats.count, 4), id: \.self) { i in
                     let u = view.seatUid(i)
                     let muted = !u.isEmpty && view.voiceBlocked.contains(u) ? "، مكتوم" : ""
@@ -244,13 +239,12 @@ struct TableMenu: View {
                     if canManage(s.uid) { MButton("\(s.username)\(voiceTag(s.uid))\(view.voiceBlocked.contains(s.uid) ? "، مكتوم" : "")") { go(.member(s.uid)) }.accessibilityActions { memberActions(s.uid) } }
                     else { BodyText("\(s.username)\(voiceTag(s.uid))") }
                 }
-                MButton("رجوع") { go(.main) }
             }
         case .member(let u):
             let name = nameOf(u)
             let seat = view.seatUids.firstIndex(of: u) ?? -1
             let blocked = view.voiceBlocked.contains(u)
-            Sheet(title: name ?? "لم يعد على الطاولة") {
+            Sheet(title: name ?? "لم يعد على الطاولة", onBack: { go(.players) }) {
                 if let name {
                     switch friendState[u] ?? "" {
                     case "friend": Note("صديقك")
@@ -284,7 +278,6 @@ struct TableMenu: View {
                     // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد) مؤقت أو دائم
                     if isDev { MButton("⛔ حظر المطوّر", .danger) { go(.devBan(u)) } }
                 }
-                MButton("رجوع") { go(.players) }
             }
             .task(id: u) {
                 if friendState[u] == nil {
@@ -303,9 +296,8 @@ struct TableMenu: View {
             }
         case .devBan(let u):
             let name = nameOf(u) ?? "اللاعب"
-            Sheet(title: "حظر \(name)") {
+            Sheet(title: "حظر \(name)", onBack: { go(.member(u)) }) {
                 BanBox(name: name, key: "uid", value: u)
-                MButton("رجوع") { go(.member(u)) }
             }
         case .report(let u):
             let name = nameOf(u) ?? "اللاعب"
@@ -323,7 +315,7 @@ struct TableMenu: View {
                 MButton("إلغاء") { go(.member(u)) }
             }
         case .replace(let seat):
-            Sheet(title: "من يجلس مكان \(view.seat(seat)?.username ?? "المقعد الفارغ")؟") {
+            Sheet(title: "من يجلس مكان \(view.seat(seat)?.username ?? "المقعد الفارغ")؟", onBack: { go(.players) }) {
                 ForEach(view.spectators, id: \.uid) { s in
                     MButton(s.username, .primary) { conn.send("replace", ["seat": seat, "uid": s.uid]); go(.players) }
                 }
@@ -332,7 +324,6 @@ struct TableMenu: View {
                     MButton("روبوت (1 🪙)", .primary, label: "روبوت، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); go(.players) }
                 }
                 if view.spectators.isEmpty { Note("ما فيه مشاهدين. تقدر تحط روبوت، أو تدعو صديق وبعد ما يدخل يطلع هنا.") }
-                MButton("رجوع") { go(.players) }
             }
         }
     }

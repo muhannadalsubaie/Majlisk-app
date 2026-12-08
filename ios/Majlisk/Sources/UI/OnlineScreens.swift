@@ -150,7 +150,7 @@ private struct OnlineSheet: View {
     /// ملف اللاعب: صورته واسمه ووين هو، والدخول لطاولته، وإضافته صديق
     @ViewBuilder private func card(_ p: OnlinePlayer) -> some View {
         let friend = isFriend(p), req = asked(p)
-        Sheet(title: p.username) {
+        Sheet(title: p.username, onBack: { player = nil }) {
             HStack { Spacer(); Avatar(uid: p.uid, name: p.username, size: 110); Spacer() }
             BodyText(p.me ? "هذا أنت" : "\(friend ? "صديقك، " : "")متصل، \(placeText(p))")
             if !p.me && p.tableId != nil {
@@ -159,7 +159,6 @@ private struct OnlineSheet: View {
             if !p.me && !friend && !sent.contains(p.uid) {
                 MButton(req ? "قبول طلب الصداقة" : "إضافة صديق") { req ? acceptFriend(p) : addFriend(p) }
             }
-            MButton("رجوع") { player = nil }
         }
     }
 }

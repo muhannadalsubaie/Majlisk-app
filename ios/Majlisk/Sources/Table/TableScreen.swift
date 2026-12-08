@@ -60,10 +60,9 @@ struct TableScreen: View {
                 table(v)
             } else {
                 Screen {
-                    Title("الطاولة")
+                    TopBar("الطاولة", onBack: exit)
                     ProgressView().tint(Palette.gold)
                     BodyText(conn.connected ? "جارٍ التحميل…" : "جارٍ الاتصال بالطاولة…")
-                    MButton("رجوع", action: exit)
                 }
             }
         }
@@ -1151,13 +1150,12 @@ private struct QaidButtons: View {
         .onChange(of: g.actions.canShowProject) { can in if !can { hub.choosing = false } }
         .sheet(isPresented: $qaidOpen) {
             if let t = target {
-                Sheet(title: "تسجيلة على \(v.seat(t)?.username ?? "")") {
+                Sheet(title: "تسجيلة على \(v.seat(t)?.username ?? "")", onBack: { target = nil }) {
                     FlowLayout(spacing: 8) {
                         ForEach(QAID_OPTIONS.filter { $0.0 != "badSawa" || v.sawaOn }, id: \.0) { kind, name in
                             SmallButton(name, primary: true) { qaidOpen = false; act(["type": "qaid", "target": t, "kind": kind]) }
                         }
                     }
-                    SmallButton("رجوع") { target = nil }
                 }
             } else {
                 Sheet(title: "تسجيلة على مين؟") {

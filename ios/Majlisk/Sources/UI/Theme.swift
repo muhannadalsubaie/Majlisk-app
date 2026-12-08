@@ -294,13 +294,21 @@ struct ItemRow<Content: View>: View {
 /// نافذة منبثقة بعنوان: VoiceOver يبقى داخلها حتى تُغلق
 struct Sheet<Content: View>: View {
     let title: String
+    /// سهم الرجوع فوق في البداية (اليمين في العربي)
+    var onBack: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
     var body: some View {
         ZStack {
             Palette.green800.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(trSpoken(title)).font(.system(size: fs(21), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+                    // العنوان في النص، والسهم (لو فيه) في البداية ومكان بقده على الجهة الثانية
+                    HStack(spacing: 8) {
+                        if let onBack { TopBarBack(tabRoot: false, action: onBack) }
+                        Text(trSpoken(title)).font(.system(size: fs(21), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+                            .multilineTextAlignment(.center).frame(maxWidth: .infinity, alignment: .center)
+                        if onBack != nil { Color.clear.frame(width: 44, height: 44).accessibilityHidden(true) }
+                    }
                     content()
                 }.padding(16)
             }

@@ -325,7 +325,7 @@ fun ItemRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> U
 
 /** نافذة منبثقة بعنوان: قارئ الشاشة يبقى داخلها حتى تُغلق */
 @Composable
-fun MajliskDialog(title: String, onDismiss: () -> Unit, scroll: androidx.compose.foundation.ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
+fun MajliskDialog(title: String, onDismiss: () -> Unit, scroll: androidx.compose.foundation.ScrollState? = null, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     // وهي مفتوحة: إيماءات اللعبة (الدور عند مين، المشاريع...) واقفة
     androidx.compose.runtime.DisposableEffect(Unit) {
         com.majlisk.app.table.TableGestures.openDialogs++
@@ -340,7 +340,13 @@ fun MajliskDialog(title: String, onDismiss: () -> Unit, scroll: androidx.compose
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(title, color = Palette.gold, fontSize = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.semantics { heading() })
+            // سهم الرجوع فوق في البداية (اليمين في العربي)، والعنوان في النص
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onBack != null) BackArrow(onBack)
+                Text(title, color = Palette.gold, fontSize = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).semantics { heading() })
+                if (onBack != null) androidx.compose.foundation.layout.Spacer(Modifier.size(44.dp))
+            }
             content()
         }
     }

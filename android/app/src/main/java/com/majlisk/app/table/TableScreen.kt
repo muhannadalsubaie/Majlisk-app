@@ -176,10 +176,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     val v = view
     if (v == null) {
         Screen {
-            Title("الطاولة")
+            com.majlisk.app.ui.TopBar("الطاولة", onBack = exit)
             CircularProgressIndicator(color = Palette.gold)
             Body(if (connected) "جارٍ التحميل…" else "جارٍ الاتصال بالطاولة…")
-            SecondaryButton("رجوع", exit)
         }
         return
     }
@@ -1104,13 +1103,12 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
                 g.actions.qaidTargets.forEach { s -> com.majlisk.app.ui.SmallButton(v.seats.getOrNull(s)?.username ?: "لاعب", { target = s }, primary = true) }
             }
             com.majlisk.app.ui.SmallButton("إلغاء", { qaidOpen = false })
-        } else com.majlisk.app.ui.MajliskDialog("تسجيلة على ${v.seats.getOrNull(t)?.username ?: ""}", { qaidOpen = false }) {
+        } else com.majlisk.app.ui.MajliskDialog("تسجيلة على ${v.seats.getOrNull(t)?.username ?: ""}", { qaidOpen = false }, onBack = { target = null }) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 QAID_OPTIONS.filter { it.first != "badSawa" || v.sawaOn }.forEach { (kind, name) ->
                     com.majlisk.app.ui.SmallButton(name, { qaidOpen = false; act(jsonOf("type" to "qaid", "target" to t, "kind" to kind)) }, primary = true)
                 }
             }
-            com.majlisk.app.ui.SmallButton("رجوع", { target = null })
         }
     }
     if (projectOpen) com.majlisk.app.ui.MajliskDialog("نوع مشروعك", { projectOpen = false }) {
