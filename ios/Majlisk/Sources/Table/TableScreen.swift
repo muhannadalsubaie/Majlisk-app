@@ -839,9 +839,9 @@ private struct PlayerTag: View {
                 .font(.system(size: fsT(13), weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.7)
-            // ملاحظة اللاعب (اشترى، دبل…): للشريك فوق الطاولة سطرها محجوز دائماً فالطاولة ما تتحرك
-            if let note { Text(trSpoken(note)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center).lineLimit(1) }
-            else if wide || partner { Text(" ").font(.system(size: fsT(12))) }
+            // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
+            if let note { Text(trSpoken(note)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7) }
+            else { Text(" ").font(.system(size: fsT(12))) }
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(Color.clear)

@@ -729,9 +729,8 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         ) {
             TurnAvatar(v, seat, turn, v.seatUids.getOrNull(seat), s?.username.orEmpty(), 40.dp)
             Text(label, color = Palette.text, fontWeight = FontWeight.Bold, fontSize = if (wide) 13.sp else 12.sp, textAlign = TextAlign.Center, softWrap = wide || label.contains(' '))
-            // ملاحظة اللاعب (اشترى، دبل…): للشريك فوق الطاولة سطرها محجوز دائماً فالطاولة ما تتحرك
-            if (note != null) Text(note, color = Palette.goldSoft, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
-            else if (wide) Text(" ", fontSize = 11.sp)
+            // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
+            Text(note ?: " ", color = Palette.goldSoft, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
         }
     }
     val onTap = { projectSpot.value = Spot("أوراق ${s?.username ?: "اللاعب"}", faces) }
