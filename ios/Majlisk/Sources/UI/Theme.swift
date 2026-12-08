@@ -29,14 +29,15 @@ struct RaisedStyle: ButtonStyle {
     let base: Color
     let fg: Color
     var border: Color?
+    var radius: CGFloat = 14
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         configuration.label
             .foregroundColor(fg)
             .background(base)
             .overlay(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(border ?? .clear, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).stroke(border ?? .clear, lineWidth: 1))
             .shadow(color: .black.opacity(0.5), radius: pressed ? 1 : 5, y: pressed ? 1 : 4)
             .scaleEffect(pressed ? 0.96 : 1)
             .offset(y: pressed ? 2 : 0)
@@ -192,10 +193,13 @@ struct TopBar<Actions: View>: View {
     var tabRoot = false
     @ViewBuilder var actions: () -> Actions
     var body: some View {
+        // سهم الرجوع في البداية (اليمين في العربي)، والعنوان في النص
         HStack(spacing: 8) {
-            Title(title).frame(maxWidth: .infinity, alignment: .leading)
-            actions()
             if let onBack { TopBarBack(tabRoot: tabRoot, action: onBack) }
+            Title(title).multilineTextAlignment(.center).frame(maxWidth: .infinity, alignment: .center)
+            actions()
+            // مكان بقد السهم على الجهة الثانية: العنوان يبقى في نص الصفحة
+            if onBack != nil { TopBarBackSpace(tabRoot: tabRoot) }
         }
     }
 }
@@ -208,12 +212,25 @@ private struct TopBarBack: View {
     @State private var id = UUID()
     var body: some View {
         if !(tabRoot && inGoldTabs) {
-            SmallButton("رجوع", action: action)
+            // سهم بس، يأشر لجهة البداية (لليمين في العربي)، ويُقرأ «رجوع»
+            Button(action: action) {
+                Image(systemName: "arrow.backward").font(.system(size: 18, weight: .bold)).foregroundColor(Palette.text)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(RaisedStyle(base: Palette.green700, fg: Palette.text, border: Palette.gold, radius: 22))
+            .accessibilityLabel(spokenText("رجوع"))
                 // إيماءة الرجوع في VoiceOver (حرف Z بإصبعين) تضغط هالزر، من أي مكان في الشاشة
                 .onAppear { BackGesture.push(id, action) }
                 .onDisappear { BackGesture.remove(id) }
         }
     }
+}
+
+/// مكان فاضي بقد سهم الرجوع (لما يطلع السهم)، على الجهة الثانية من العنوان
+private struct TopBarBackSpace: View {
+    let tabRoot: Bool
+    @Environment(\.inGoldTabs) private var inGoldTabs
+    var body: some View { if !(tabRoot && inGoldTabs) { Color.clear.frame(width: 44, height: 44).accessibilityHidden(true) } }
 }
 
 /// إيماءة الرجوع (VoiceOver: حرف Z بإصبعين): زر «رجوع» الظاهر الحين (آخر شاشة ظهرت).

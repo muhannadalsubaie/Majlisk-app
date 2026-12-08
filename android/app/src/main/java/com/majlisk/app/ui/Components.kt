@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.toggleable
@@ -109,15 +111,51 @@ fun SectionTitle(text: String) {
     Text(text, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, color = Palette.gold, modifier = Modifier.semantics { heading() })
 }
 
-/** شريط أعلى الشاشة: العنوان، وزر الرجوع في نهاية الصف */
+/** شريط أعلى الشاشة: سهم الرجوع في البداية (اليمين في العربي)، والعنوان في النص */
 @Composable
 fun TopBar(title: String, onBack: (() -> Unit)? = null, tabRoot: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
-    // صفحات التبويب الذهبية (الرئيسية، الأصدقاء، الطاولات، الشكل، الباقة، حسابي، الإعدادات): التبويب تحت يكفي، بدون «رجوع»
+    // صفحات التبويب الذهبية (الرئيسية، الأصدقاء، الطاولات، المظهر، الباقة، حسابي، الإعدادات): التبويب تحت يكفي، بدون «رجوع»
     val hideBack = tabRoot && LocalInGoldTabs.current
+    val back = onBack != null && !hideBack
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f)) { Title(title) }
+        if (back) BackArrow(onBack!!)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Title(title) }
         actions()
-        if (onBack != null && !hideBack) BackButton(onBack)
+        // مكان بقد السهم على الجهة الثانية: العنوان يبقى في نص الصفحة
+        if (back) androidx.compose.foundation.layout.Spacer(Modifier.size(44.dp))
+    }
+}
+
+/** زر الرجوع أعلى الصفحة: سهم بس، يأشر لجهة البداية (لليمين في العربي)، ويُقرأ «رجوع» */
+@Composable
+fun BackArrow(onClick: () -> Unit) {
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val shape = androidx.compose.foundation.shape.CircleShape
+    val base = Palette.green700
+    val label = com.majlisk.app.i18n.tr("رجوع")
+    Box(
+        Modifier.size(44.dp)
+            .graphicsLayer { val k = if (pressed) 0.94f else 1f; scaleX = k; scaleY = k }
+            .shadow(if (pressed) 1.dp else 5.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .background(Brush.verticalGradient(listOf(lerp(base, Color.White, 0.22f), base, lerp(base, Color.Black, 0.18f))), shape)
+            .border(1.dp, Palette.gold, shape)
+            .clickable(interaction, ripple(), role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = label; this.role = Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+        val ink = Palette.text
+        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+            val w = size.width; val h = size.height; val sw = 2.6.dp.toPx()
+            val d = if (rtl) 1f else -1f
+            val tip = androidx.compose.ui.geometry.Offset(w / 2 + d * w * 0.42f, h / 2)
+            val tail = androidx.compose.ui.geometry.Offset(w / 2 - d * w * 0.42f, h / 2)
+            val cap = androidx.compose.ui.graphics.StrokeCap.Round
+            drawLine(ink, tail, tip, sw, cap)
+            drawLine(ink, tip, androidx.compose.ui.geometry.Offset(tip.x - d * w * 0.34f, h / 2 - h * 0.34f), sw, cap)
+            drawLine(ink, tip, androidx.compose.ui.geometry.Offset(tip.x - d * w * 0.34f, h / 2 + h * 0.34f), sw, cap)
+        }
     }
 }
 

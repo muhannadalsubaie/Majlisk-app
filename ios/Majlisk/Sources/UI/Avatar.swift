@@ -91,7 +91,6 @@ struct ProfileScreen: View {
             .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.green900, border: nil))
             .disabled(busy)
             MButton("حذف الصورة", enabled: !busy) { Task { await send(["remove": true], ok: "تم حذف صورتك", fail: "تعذّر حذف الصورة") } }
-            Note("صورتك تطلع دائرية جنب اسمك في الطاولات وعند أصدقائك.")
             // تغيير اسم المستخدم: مرة كل ستة أشهر، والاسم القديم يصير متاح لغيرك
             let wait = nextAt.map { $0 / 1000 - Date().timeIntervalSince1970 }.flatMap { $0 > 0 ? $0 : nil }
             MButton("تغيير اسم المستخدم", enabled: nextAt != nil && wait == nil) { newName = ""; renameError = ""; renaming = true }

@@ -136,7 +136,6 @@ fun ProfileScreen(profile: com.majlisk.app.data.Profile?, onBack: () -> Unit) {
                 busy = false
             }
         }, enabled = !busy, fill = true)
-        Note("صورتك تطلع دائرية جنب اسمك في الطاولات وعند أصدقائك.")
         RenameSection(profile?.username.orEmpty())
         AccountSection()
     }
