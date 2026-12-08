@@ -168,10 +168,9 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             if (isOwner && (v.hasGame || v.seats.any { it != null })) DangerButton("إيقاف اللعبة", { go(Page.Stop) })
             DangerButton("مغادرة الطاولة", onLeave)
         }
-        Page.Stop -> MajliskDialog("إيقاف اللعبة", { go(Page.Main) }) {
+        Page.Stop -> MajliskDialog("إيقاف اللعبة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             Body("إيقاف نهائي: تُلغى المباراة وترجع النتيجة صفر صفر، ويصبح الجميع مشاهدين والمقاعد فارغة. بعدها تختار أنت من يلعب من صفحة اللاعبين.")
             DangerButton("إيقاف اللعبة", { conn.send("stop"); onClose() })
-            SecondaryButton("إلغاء", { go(Page.Main) }, fill = true)
         }
         // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
         Page.ChangeGame -> MajliskDialog("تغيير اللعبة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
@@ -299,14 +298,13 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
         }
         is Page.Confirm -> {
             val name = nameOf(p.uid) ?: "هذا الشخص"
-            MajliskDialog(if (p.ban) "حظر $name؟" else "طرد $name؟", { go(Page.Member(p.uid)) }) {
+            MajliskDialog(if (p.ban) "حظر $name؟" else "طرد $name؟", { go(Page.Member(p.uid)) }, onBack = { go(Page.Member(p.uid)) }) {
                 Body(
                     (if (p.ban) "سيخرج من الطاولة، ولن يستطيع دخول هذه الطاولة ولا أي طاولة تملكها."
                     else "سيخرج من الطاولة. يستطيع دخول أي طاولة أخرى فوراً، والعودة لهذه الطاولة بعد ساعة، أو قبلها لو أرسلت له دعوة.") +
                         if (v.playing && p.uid in v.seatUids) " يحل روبوت مكانه في اللعب." else "",
                 )
                 DangerButton(if (p.ban) "حظر" else "طرد", { conn.send(if (p.ban) "ban" else "kick", "uid" to p.uid); go(Page.Players) })
-                SecondaryButton("إلغاء", { go(Page.Member(p.uid)) }, fill = true)
             }
         }
         is Page.DevBan -> {
@@ -319,7 +317,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             val name = nameOf(p.uid) ?: "اللاعب"
             var reason by remember(p.uid) { mutableStateOf<String?>(null) }
             var note by remember(p.uid) { mutableStateOf("") }
-            MajliskDialog("إبلاغ عن $name", { go(Page.Member(p.uid)) }) {
+            MajliskDialog("إبلاغ عن $name", { go(Page.Member(p.uid)) }, onBack = { go(Page.Member(p.uid)) }) {
                 Body("اختر السبب. الخادم يتحقق من البلاغ من آخر ربع ساعة في الطاولة، ولو تحقق يوصل للدعم على طول. «أخرى» اكتب فيها وش صار.")
                 REPORT_REASONS.filter { it.first != "falseQaid" || v.kind == "baloot" }.forEach { (id, label) ->
                     if (reason == id) PrimaryButton("✓ $label", { }, description = "$label، محدد")
@@ -331,7 +329,6 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Palette.text, unfocusedTextColor = Palette.text, focusedBorderColor = Palette.gold, unfocusedBorderColor = Palette.green700, focusedLabelColor = Palette.goldSoft, unfocusedLabelColor = Palette.textDim),
                 )
                 PrimaryButton("إرسال البلاغ", { conn.send("report", "uid" to p.uid, "reason" to reason, "note" to note.trim()); onClose() }, enabled = reason != null && (reason != "other" || note.trim().length >= 3))
-                SecondaryButton("إلغاء", { go(Page.Member(p.uid)) }, fill = true)
             }
         }
         is Page.Replace -> MajliskDialog("من يجلس مكان ${v.seats.getOrNull(p.seat)?.username ?: "المقعد الفارغ"}؟", { go(Page.Players) }, onBack = { go(Page.Players) }) {

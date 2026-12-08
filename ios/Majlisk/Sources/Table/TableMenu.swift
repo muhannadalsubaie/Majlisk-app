@@ -189,10 +189,9 @@ struct TableMenu: View {
                 MButton("حفظ", .primary) { conn.send("setViewers", ["uids": Array(picked)]); go(.main) }
             }
         case .stop:
-            Sheet(title: "إيقاف اللعبة") {
+            Sheet(title: "إيقاف اللعبة", onBack: { go(.main) }) {
                 BodyText("إيقاف نهائي: تُلغى المباراة وترجع النتيجة صفر صفر، ويصبح الجميع مشاهدين والمقاعد فارغة. بعدها تختار أنت من يلعب من صفحة اللاعبين.")
                 MButton("إيقاف اللعبة", .danger) { conn.send("stop"); onClose() }
-                MButton("إلغاء") { go(.main) }
             }
         case .changeGame:
             // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
@@ -287,12 +286,11 @@ struct TableMenu: View {
             }
         case .confirm(let ban, let u):
             let name = nameOf(u) ?? "هذا الشخص"
-            Sheet(title: ban ? "حظر \(name)؟" : "طرد \(name)؟") {
+            Sheet(title: ban ? "حظر \(name)؟" : "طرد \(name)؟", onBack: { go(.member(u)) }) {
                 BodyText((ban ? "سيخرج من الطاولة، ولن يستطيع دخول هذه الطاولة ولا أي طاولة تملكها."
                     : "سيخرج من الطاولة. يستطيع دخول أي طاولة أخرى فوراً، والعودة لهذه الطاولة بعد ساعة، أو قبلها لو أرسلت له دعوة.")
                     + (view.playing && view.seatUids.contains(u) ? " يحل روبوت مكانه في اللعب." : ""))
                 MButton(ban ? "حظر" : "طرد", .danger) { conn.send(ban ? "ban" : "kick", ["uid": u]); go(.players) }
-                MButton("إلغاء") { go(.member(u)) }
             }
         case .devBan(let u):
             let name = nameOf(u) ?? "اللاعب"
@@ -301,7 +299,7 @@ struct TableMenu: View {
             }
         case .report(let u):
             let name = nameOf(u) ?? "اللاعب"
-            Sheet(title: "إبلاغ عن \(name)") {
+            Sheet(title: "إبلاغ عن \(name)", onBack: { go(.member(u)) }) {
                 BodyText("اختر السبب. الخادم يتحقق من البلاغ من آخر ربع ساعة في الطاولة، ولو تحقق يوصل للدعم على طول. «أخرى» اكتب فيها وش صار.")
                 ForEach(REPORT_REASONS.filter { $0.0 != "falseQaid" || view.kind == "baloot" }, id: \.0) { r in
                     if reportReason == r.0 { MButton("✓ \(r.1)", .primary, label: "\(r.1)، محدد") {} }
@@ -312,7 +310,6 @@ struct TableMenu: View {
                     conn.send("report", ["uid": u, "reason": reportReason ?? "other", "note": String(reportNote.trimmingCharacters(in: .whitespaces).prefix(300))])
                     onClose()
                 }
-                MButton("إلغاء") { go(.member(u)) }
             }
         case .replace(let seat):
             Sheet(title: "من يجلس مكان \(view.seat(seat)?.username ?? "المقعد الفارغ")؟", onBack: { go(.players) }) {
