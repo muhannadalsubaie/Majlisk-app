@@ -945,8 +945,6 @@ final class ProjectSpot: ObservableObject {
         if shown.count > 200 { shown.removeFirst(shown.count - 200) }
         return true
     }
-    /// فرش المشروع: لوحة اختيار الأوراق مفتوحة؟ (الزر فوق مع أزرار القيد، واللوحة تحت)
-    @Published var choosing = false
 }
 
 /// كشف المشروع: أول ما ينفرش مشروع تطلع أوراقه كبيرة وسط الطاولة في لوحة ذهبية (تنقلب ورقة ورقة)،
@@ -1147,7 +1145,6 @@ private struct QaidButtons: View {
             if g.actions.canSawa { SmallButton("سوا", primary: true) { onSawa(); act(["type": "sawa"]) } }
         }
         .frame(maxWidth: .infinity)
-        .onChange(of: g.actions.canShowProject) { can in if !can { hub.choosing = false } }
         .sheet(isPresented: $qaidOpen) {
             if let t = target {
                 Sheet(title: "تسجيلة على \(v.seat(t)?.username ?? "")", onBack: { target = nil }) {
@@ -1176,50 +1173,6 @@ private struct QaidButtons: View {
                 }
                 Note("في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
             }
-        }
-    }
-}
-
-/// القيد والقطع: فرش المشروع يدوي — أول ضغطة تفتح اختيار الأوراق (وتقدر تلعب بدون ما تفرش)،
-/// وبعد ما تحدد تضغط «فرش المشروع» مرة ثانية فينكشف للكل
-private struct ShowProjectPanel: View {
-    let v: TableView
-    let g: GameView
-    let act: (JSON) -> Void
-    @ObservedObject private var hub = ProjectSpot.shared
-    @State private var picked: Set<Card> = []
-    private var cards: [Card] {
-        // الأوراق الثمان كاملة حتى لو لعبت منها (السيرفر يرسلها وقت الفرش)
-        if !g.myInitial.isEmpty { return sortHand(g.myInitial) }
-        // أوراقك الحين، ومعها الورقة اللي لعبتها في اللفة الأولى (ممكن تكون من المشروع)
-        var out = g.myHand
-        if let mine = g.lastTrick?.first(where: { $0.seat == v.mySeat })?.card, !out.contains(mine) { out.append(mine) }
-        // بنفس ترتيبها في يدك
-        return sortHand(out)
-    }
-    var body: some View {
-        // الزر نفسه صار فوق مع أزرار القيد؛ هنا لوحة الاختيار بس
-        if hub.choosing {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(trSpoken("حدد أوراق مشروعك، وبعدها اضغط فرش المشروع")).bold().foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
-                FlowLayout(spacing: 6) {
-                    ForEach(cards, id: \.self) { c in
-                        let on = picked.contains(c)
-                        SmallButton(on ? "✓ \(c.label)" : c.label, primary: on, label: on ? "\(c.label)، محددة" : c.label) {
-                            if on { picked.remove(c) } else { picked.insert(c) }
-                        }
-                    }
-                }
-                MButton("فرش المشروع", .primary, enabled: picked.count >= 3) {
-                    // تنكشف للكل بنفس ترتيبها في يدك
-                    act(["type": "showProject", "cards": sortHand(Array(picked)).map { $0.json }])
-                    picked = []; hub.choosing = false
-                }
-                MButton("إلغاء") { hub.choosing = false; picked = [] }
-            }
-            .padding(10)
-            .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold, lineWidth: 1))
         }
     }
 }

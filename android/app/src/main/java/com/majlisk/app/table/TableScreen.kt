@@ -789,8 +789,6 @@ private fun ProjectFaces(sorted: List<Card>, maxWidth: Float = 200f, onTap: (() 
     }
 }
 
-/** فرش المشروع: لوحة اختيار الأوراق مفتوحة؟ (الزر فوق مع أزرار القيد، واللوحة تحت) */
-private val projectChoosing = mutableStateOf(false)
 
 /** لوحة كشف المشروع: عنوانها وأوراقها */
 private data class Spot(val title: String, val cards: List<Card>)
@@ -1117,41 +1115,6 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
             }
         }
         Note("في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
-    }
-}
-
-/** القيد والقطع: فرش المشروع يدوي — تحدد أوراقك وتضغط «اسمع فرش المشروع» */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ShowProjectPanel(v: TableView, g: GameView, act: (org.json.JSONObject) -> Unit) {
-    // أوراقك الحين، ومعها الورقة اللي لعبتها في اللفة الأولى (ممكن تكون من المشروع)
-    val mine = g.lastTrick?.firstOrNull { it.seat == v.mySeat }?.card
-    // بنفس ترتيبها في يدك
-    // الأوراق الثمان كاملة حتى لو لعبت منها (السيرفر يرسلها وقت الفرش)
-    val cards = sortHand(g.myInitial.ifEmpty { (g.myHand + listOfNotNull(mine)).distinct() })
-    var picked by remember { mutableStateOf(setOf<com.majlisk.app.model.Card>()) }
-    var choosing by projectChoosing
-    // أول ضغطة «فرش المشروع» تفتح اختيار الأوراق (وتقدر تلعب بدون ما تفرش)، وبعد ما تحدد تضغطه مرة ثانية فينكشف للكل
-    // الزر نفسه صار فوق مع أزرار القيد؛ هنا لوحة الاختيار بس
-    if (!choosing) return
-    Column(
-        Modifier.fillMaxWidth().background(Palette.green800, RoundedCornerShape(14.dp)).border(1.dp, Palette.gold, RoundedCornerShape(14.dp)).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("حدد أوراق مشروعك، وبعدها اضغط فرش المشروع", color = Palette.gold, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            cards.forEach { c ->
-                val on = c in picked
-                com.majlisk.app.ui.SmallButton(if (on) "✓ ${c.label}" else c.label, { picked = if (on) picked - c else picked + c }, primary = on,
-                    description = "${c.label}${if (on) "، محددة" else ""}")
-            }
-        }
-        PrimaryButton("فرش المشروع", {
-            // تنكشف للكل بنفس ترتيبها في يدك
-            val arr = org.json.JSONArray(); sortHand(picked.toList()).forEach { arr.put(it.toJson()) }
-            act(jsonOf("type" to "showProject", "cards" to arr)); picked = emptySet(); choosing = false
-        }, enabled = picked.size >= 3)
-        SecondaryButton("إلغاء", { choosing = false; picked = emptySet() }, fill = true)
     }
 }
 
