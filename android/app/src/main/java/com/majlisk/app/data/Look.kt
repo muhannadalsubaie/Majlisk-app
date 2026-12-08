@@ -78,12 +78,22 @@ object Look {
     val CARD_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
     val gameFelt = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Felt")) } }
     val gameRim = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Rim")) } }
+    /** وجه الورق وإطاره لكل لعبة ورق لحالها (البلوت: cardFace/cardEdge). أول مرة: نفس اختيار البلوت */
+    val gameFace = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Face")) saved("${it}Face") else saved("cardFace")) } }
+    val gameEdge = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Edge")) saved("${it}Edge") else saved("cardEdge")) } }
+    /** اللعبة اللي على الطاولة الحين (الطاولة تحدده): ورقها يتبع اختيارها */
+    var current = "baloot"
+    fun faceOf(game: String) = if (game == "baloot") cardFace else gameFace[game] ?: cardFace
+    fun edgeOf(game: String) = if (game == "baloot") cardEdge else gameEdge[game] ?: cardEdge
+    fun setFace(game: String, i: Int) { if (game == "baloot") cardFace = i else gameFace[game] = i }
+    fun setEdge(game: String, i: Int) { if (game == "baloot") cardEdge = i else gameEdge[game] = i }
 
     fun save() {
         mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
             "dominoFelt" to dominoFelt, "dominoRim" to dominoRim, "dominoTile" to dominoTile, "dominoSize" to dominoSize,
             "jkBoard" to jkBoard, "ludoDice" to ludoDice).forEach { (k, v) -> Prefs.lookSet(k, v) }
-        CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0) }
+        CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0)
+            Prefs.lookSet("${g}Face", faceOf(g)); Prefs.lookSet("${g}Edge", edgeOf(g)) }
     }
 
     /** المشترك يشوف اختياره، وغيره الشكل العادي */
@@ -93,8 +103,8 @@ object Look {
     val felt get() = pick(FELTS, balootFelt).colors
     val shape get() = if (pro) balootShape else 0
     val rim get() = pick(RIMS, balootRim).colors
-    val edge get() = pick(CARD_EDGES, cardEdge).colors[0]
-    val face get() = if (pro) cardFace.coerceIn(0, FACES.lastIndex) else 0
+    val edge get() = pick(CARD_EDGES, edgeOf(current)).colors[0]
+    val face get() = if (pro) faceOf(current).coerceIn(0, FACES.lastIndex) else 0
     val dFelt get() = pick(FELTS, dominoFelt).colors
     val dRim get() = pick(RIMS, dominoRim).colors
     val tile get() = pick(TILES, dominoTile).colors

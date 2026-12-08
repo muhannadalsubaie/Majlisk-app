@@ -44,6 +44,8 @@ struct TableScreen: View {
     }
 
     var body: some View {
+        // ورق الطاولة يتبع مظهر لعبتها (كل لعبة ورق لها وجه وإطار لحالها)
+        let _ = (Look.current = conn.view?.kind ?? Look.current)
         Group {
             // طردك المالك: تطلع على طول للصفحة الرئيسية (ومن المحادثة الصوتية) بدون أي نافذة
             if conn.kicked != nil {
@@ -1028,7 +1030,7 @@ private struct TableCard: View {
             .frame(width: width, height: height)
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.edge, lineWidth: Look.pro && Look.shared.cardEdge > 0 ? 2 : 0.5))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.edge, lineWidth: Look.edgeOn ? 2 : 0.5))
             .background(RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.73, green: 0.71, blue: 0.65)).offset(y: 1.5))
             .shadow(color: .black.opacity(0.7), radius: 6, y: 4)
     }

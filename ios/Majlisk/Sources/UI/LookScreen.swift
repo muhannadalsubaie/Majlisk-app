@@ -46,7 +46,7 @@ struct LookScreen: View {
 
     var body: some View {
         Screen {
-            TopBar("تخصيص الشكل", onBack: onBack)
+            TopBar("المظهر", onBack: onBack)
             // خيار واحد: تختار منه (الواجهة أو اللعبة)، والصفحة تحته تتغير حسب اختيارك
             let label = LookScreen.items.first { $0.0 == game }?.1 ?? ""
             Menu {
@@ -54,13 +54,13 @@ struct LookScreen: View {
                     Button(id == game ? "✓ \(tr(n))" : tr(n)) { game = id }
                 }
             } label: {
-                Text(trSpoken("تخصيص: \(label) ▾"))
+                Text(trSpoken("تخصيص المظهر: \(label) ▾"))
                     .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.text)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.6), lineWidth: 1))
             }
-            .accessibilityLabel(spokenText("تخصيص، \(label)"))
+            .accessibilityLabel(spokenText("تخصيص المظهر، \(label)"))
             preview
                 .frame(maxWidth: .infinity).frame(height: 170)
                 .background(LinearGradient(colors: [Color(red: 0.137, green: 0.188, blue: 0.24), Pro.night], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -106,7 +106,7 @@ struct LookScreen: View {
                         }
                     }
                 }
-                cardLooks
+                cardLooks("baloot")
             case "domino":
                 LookRow(title: "لون الطاولة") {
                     ForEach(Look.felts.indices, id: \.self) { i in
@@ -154,8 +154,8 @@ struct LookScreen: View {
                         }
                     }
                 }
-                // وجه الورق وإطاره: واحد لكل ألعاب الورق
-                cardLooks
+                // وجه الورق وإطاره: لهالعبة بس
+                cardLooks(g)
             case "jackaroo":
                 LookRow(title: "لوحة الجاكارو") {
                     ForEach(Look.jkBoards.indices, id: \.self) { i in
@@ -179,13 +179,13 @@ struct LookScreen: View {
         }
     }
 
-    /// وجه الورق وإطاره: واحد لكل ألعاب الورق (البلوت والطرنيب والتريكس والكنكان والشايب)
-    @ViewBuilder private var cardLooks: some View {
+    /// وجه الورق وإطاره: كل لعبة ورق لها اختيارها لحالها
+    @ViewBuilder private func cardLooks(_ g: String) -> some View {
         LookRow(title: "وجه الورق") {
             ForEach(Look.faces.indices, id: \.self) { i in
                 let bg: Color = i == 2 ? Color(red: 1, green: 0.97, blue: 0.88) : i == 3 ? Color(red: 0.12, green: 0.16, blue: 0.21) : .white
                 let ink: Color = i == 2 ? Color(red: 0.16, green: 0.12, blue: 0.02) : i == 3 ? Color(red: 0.95, green: 0.87, blue: 0.63) : Color(white: 0.07)
-                Choice(name: Look.faces[i], selected: look.cardFace == i, pick: { look.cardFace = i }) {
+                Choice(name: Look.faces[i], selected: look.faceOf(g) == i, pick: { look.setFace(g, i) }) {
                     Text(trSpoken(i == 1 ? "A" : "♠")).font(.system(size: fs(i == 1 ? 20 : 18), weight: .heavy)).foregroundColor(ink)
                         .frame(width: 30, height: 42).background(bg).clipShape(RoundedRectangle(cornerRadius: 5))
                         .overlay(RoundedRectangle(cornerRadius: 5).stroke(i >= 2 ? Color(red: 0.85, green: 0.71, blue: 0.35) : Color(white: 0.8), lineWidth: 1))
@@ -194,7 +194,7 @@ struct LookScreen: View {
         }
         LookRow(title: "إطار الورق") {
             ForEach(Look.cardEdges.indices, id: \.self) { i in
-                Choice(name: Look.cardEdges[i].name, selected: look.cardEdge == i, pick: { look.cardEdge = i }) {
+                Choice(name: Look.cardEdges[i].name, selected: look.edgeOf(g) == i, pick: { look.setEdge(g, i) }) {
                     RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[i].colors[0], lineWidth: 2)).frame(width: 28, height: 40)
                 }
             }
@@ -227,7 +227,7 @@ struct LookScreen: View {
             ZStack {
                 shape.fill(RadialGradient(colors: Look.rims[look.balootRim].colors, center: .center, startRadius: 0, endRadius: 80))
                 shape.fill(RadialGradient(colors: Look.felts[look.balootFelt].colors, center: .center, startRadius: 0, endRadius: 70)).padding(8)
-                RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[look.cardEdge].colors[0], lineWidth: 2)).frame(width: 30, height: 42)
+                RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[look.edgeOf("baloot")].colors[0], lineWidth: 2)).frame(width: 30, height: 42)
             }
             .frame(width: 140, height: 140)
             .rotation3DEffect(.degrees(40), axis: (x: 1, y: 0, z: 0), perspective: 0.65)
@@ -252,7 +252,7 @@ struct LookScreen: View {
             let rim = Look.rims[Look.rims.indices.contains(look.gameRim[g] ?? 0) ? (look.gameRim[g] ?? 0) : 0].colors[1]
             RoundedRectangle(cornerRadius: 65).fill(felt)
                 .overlay(RoundedRectangle(cornerRadius: 65).stroke(rim, lineWidth: 3))
-                .overlay(RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[look.cardEdge].colors[0], lineWidth: 2)).frame(width: 30, height: 42))
+                .overlay(RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[look.edgeOf(g)].colors[0], lineWidth: 2)).frame(width: 30, height: 42))
                 .frame(width: 230, height: 130)
         case "jackaroo":
             let c = Look.jkBoards[look.jkBoard].colors

@@ -190,6 +190,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     LaunchedEffect(tableId) { Sounds.tableJoin() }
     // تغيّرت اللعبة داخل الطاولة (مو أول ما تدخل)
     val kindNow = v.kind
+    // ورق الطاولة يتبع مظهر لعبتها (كل لعبة ورق لها وجه وإطار لحالها)
+    com.majlisk.app.data.Look.current = kindNow
     var lastKind by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(kindNow) { if (lastKind != null && lastKind != kindNow) Sounds.gameChange(); lastKind = kindNow }
     // انتقلت ملكية الطاولة (مو أول ما تدخل)

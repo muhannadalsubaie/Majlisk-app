@@ -88,7 +88,7 @@ struct CardsFace: View {
             .frame(width: w, height: h)
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.edge, lineWidth: Look.pro && Look.shared.cardEdge > 0 ? 2 : 0.5))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.edge, lineWidth: Look.edgeOn ? 2 : 0.5))
             // غير المسموحة: تغميق خفيف
             .overlay { if dim { RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.4)) } }
             // المحددة (الكونكان والشايب): إطار وخلفية ذهبية وعلامة ✓، تبان واضحة بدون قارئ الشاشة

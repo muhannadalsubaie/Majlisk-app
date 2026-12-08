@@ -73,6 +73,19 @@ final class Look: ObservableObject {
     @Published var gameFelt: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Felt")) }) {
         didSet { gameFelt.forEach { save("\($0.key)Felt", $0.value) } }
     }
+    /// وجه الورق وإطاره لكل لعبة ورق لحالها (البلوت: cardFace/cardEdge). أول مرة: نفس اختيار البلوت
+    @Published var gameFace: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Face", Look.saved("cardFace"))) }) {
+        didSet { gameFace.forEach { save("\($0.key)Face", $0.value) } }
+    }
+    @Published var gameEdge: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Edge", Look.saved("cardEdge"))) }) {
+        didSet { gameEdge.forEach { save("\($0.key)Edge", $0.value) } }
+    }
+    func faceOf(_ g: String) -> Int { g == "baloot" ? cardFace : gameFace[g] ?? cardFace }
+    func edgeOf(_ g: String) -> Int { g == "baloot" ? cardEdge : gameEdge[g] ?? cardEdge }
+    func setFace(_ g: String, _ i: Int) { if g == "baloot" { cardFace = i } else { gameFace[g] = i } }
+    func setEdge(_ g: String, _ i: Int) { if g == "baloot" { cardEdge = i } else { gameEdge[g] = i } }
+    /// اللعبة اللي على الطاولة الحين (الطاولة تحدده): ورقها يتبع اختيارها
+    static var current = "baloot"
     @Published var gameRim: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Rim")) }) {
         didSet { gameRim.forEach { save("\($0.key)Rim", $0.value) } }
     }
@@ -85,8 +98,10 @@ final class Look: ObservableObject {
     static var felt: [Color] { pick(felts, shared.balootFelt) }
     static var shape: Int { pro ? shared.balootShape : 0 }
     static var rim: [Color] { pick(rims, shared.balootRim) }
-    static var edge: Color { pick(cardEdges, shared.cardEdge)[0] }
-    static var face: Int { pro && faces.indices.contains(shared.cardFace) ? shared.cardFace : 0 }
+    static var edge: Color { pick(cardEdges, shared.edgeOf(current))[0] }
+    /// إطار مختار (غير الكلاسيكي): يطلع أعرض
+    static var edgeOn: Bool { pro && shared.edgeOf(current) > 0 }
+    static var face: Int { pro && faces.indices.contains(shared.faceOf(current)) ? shared.faceOf(current) : 0 }
     static var dFelt: [Color] { pick(felts, shared.dominoFelt) }
     static var dRim: [Color] { pick(rims, shared.dominoRim) }
     static var tile: [Color] { pick(tiles, shared.dominoTile) }

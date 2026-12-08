@@ -532,7 +532,7 @@ struct CardFan: View {
                     .frame(width: 52 * scale, height: 76 * scale)
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 6 * scale))
-                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).stroke(Look.edge, lineWidth: Look.pro && Look.shared.cardEdge > 0 ? 2 * scale : 0.5))
+                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).stroke(Look.edge, lineWidth: Look.edgeOn ? 2 * scale : 0.5))
                     .shadow(color: .black.opacity(0.35), radius: 3 * scale)
                     .rotationEffect(.degrees(Double(i - 1) * 14), anchor: UnitPoint(x: 0.5, y: 1.2))
                     .offset(x: CGFloat(i - 1) * 24 * scale, y: i == 1 ? -5 * scale : 0)

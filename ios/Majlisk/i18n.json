@@ -7946,5 +7946,25 @@
  "تخصيص، {0}، قائمة": {
   "en": "Customize, {0}, menu",
   "fr": "Personnaliser, {0}, menu"
+ },
+ "تخصيص المظهر: {0} ▾": {
+  "en": "Customize appearance: {0} ▾",
+  "fr": "Personnaliser l'apparence : {0} ▾"
+ },
+ "تخصيص المظهر، {0}": {
+  "en": "Customize appearance, {0}",
+  "fr": "Personnaliser l'apparence, {0}"
+ },
+ "تخصيص المظهر، {0}، قائمة": {
+  "en": "Customize appearance, {0}, menu",
+  "fr": "Personnaliser l'apparence, {0}, menu"
+ },
+ "🎨 تخصيص المظهر": {
+  "en": "🎨 Customize appearance",
+  "fr": "🎨 Personnaliser l'apparence"
+ },
+ "المظهر": {
+  "en": "Appearance",
+  "fr": "Apparence"
  }
 }

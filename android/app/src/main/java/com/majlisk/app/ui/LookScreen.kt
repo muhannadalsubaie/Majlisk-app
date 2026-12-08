@@ -86,14 +86,14 @@ fun LookScreen(onBack: () -> Unit) {
     var game by remember { mutableStateOf("ui") }
     val pick = { f: () -> Unit -> f(); Look.save() }
     Screen {
-        TopBar("تخصيص الشكل", onBack = onBack)
+        TopBar("المظهر", onBack = onBack)
         // خيار واحد: تختار منه (الواجهة أو اللعبة)، والصفحة تحته تتغير حسب اختيارك
         val items = listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
             "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب")
         val label = items.first { it.first == game }.second
         var open by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxWidth()) {
-            SecondaryButton("تخصيص: $label ▾", { open = true }, fill = true, description = "تخصيص، $label، قائمة")
+            SecondaryButton("تخصيص المظهر: $label ▾", { open = true }, fill = true, description = "تخصيص المظهر، $label، قائمة")
             androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Palette.green800) {
                 items.forEach { (id, n) ->
                     androidx.compose.material3.DropdownMenuItem(
@@ -126,7 +126,7 @@ fun LookScreen(onBack: () -> Unit) {
                 "baloot" -> Box(Modifier.widthIn(max = 150.dp).fillMaxWidth().aspectRatio(1f).graphicsLayer { rotationX = 40f; cameraDistance = 4.5f * density }
                     .shadow(12.dp, shapeOf(Look.balootShape)).background(Brush.radialGradient(Look.RIMS[Look.balootRim].colors), shapeOf(Look.balootShape)).padding(8.dp)
                     .clip(shapeOf(Look.balootShape)).background(Brush.radialGradient(Look.FELTS[Look.balootFelt].colors)), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.cardEdge].colors[0], RoundedCornerShape(5.dp)))
+                    Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.edgeOf("baloot")].colors[0], RoundedCornerShape(5.dp)))
                 }
                 "domino" -> Box(Modifier.size(230.dp, 130.dp).background(Brush.verticalGradient(Look.RIMS[Look.dominoRim].colors), RoundedCornerShape(18.dp)).padding(5.dp)
                     .background(Brush.radialGradient(Look.FELTS[Look.dominoFelt].colors.take(2)), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
@@ -140,7 +140,7 @@ fun LookScreen(onBack: () -> Unit) {
                 }
                 in Look.CARD_GAMES -> Box(Modifier.size(230.dp, 130.dp).background(Look.cardsFeltAny(game), RoundedCornerShape(65.dp))
                     .border(3.dp, Look.cardsRimAny(game), RoundedCornerShape(65.dp)), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.cardEdge].colors[0], RoundedCornerShape(5.dp)))
+                    Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.edgeOf(game)].colors[0], RoundedCornerShape(5.dp)))
                 }
                 "jackaroo" -> Box(Modifier.size(130.dp).background(Brush.linearGradient(Look.JK_BOARDS[Look.jkBoard].colors.take(2)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(40.dp).background(Look.JK_BOARDS[Look.jkBoard].colors[2], CutCornerShape(29)))
@@ -184,7 +184,7 @@ fun LookScreen(onBack: () -> Unit) {
                         Box(Modifier.size(40.dp).background(Brush.verticalGradient(o.colors), CircleShape))
                     } }
                 }
-                CardLooks()
+                CardLooks("baloot")
             }
             "domino" -> {
                 Section("لون الطاولة") {
@@ -221,8 +221,8 @@ fun LookScreen(onBack: () -> Unit) {
                         Box(Modifier.size(40.dp).background(Brush.verticalGradient(o.colors), CircleShape))
                     } }
                 }
-                // وجه الورق وإطاره: واحد لكل ألعاب الورق
-                CardLooks()
+                // وجه الورق وإطاره: لهالعبة بس
+                CardLooks(game)
             }
             "jackaroo" -> Section("لوحة الجاكارو") {
                 Look.JK_BOARDS.forEachIndexed { i, o -> Choice(o.name, Look.jkBoard == i, { pick { Look.jkBoard = i } }) {
@@ -242,12 +242,12 @@ fun LookScreen(onBack: () -> Unit) {
     }
 }
 
-/** وجه الورق وإطاره: واحد لكل ألعاب الورق (البلوت والطرنيب والتريكس والكنكان والشايب) */
+/** وجه الورق وإطاره: كل لعبة ورق لها اختيارها لحالها */
 @Composable
-private fun CardLooks() {
+private fun CardLooks(game: String) {
     val pick = { f: () -> Unit -> f(); Look.save() }
     Section("وجه الورق") {
-        Look.FACES.forEachIndexed { i, n -> Choice(n, Look.cardFace == i, { pick { Look.cardFace = i } }) {
+        Look.FACES.forEachIndexed { i, n -> Choice(n, Look.faceOf(game) == i, { pick { Look.setFace(game, i) } }) {
             val (bg, ink) = when (i) { 2 -> Color(0xFFFFF8E1) to Color(0xFF2A1E05); 3 -> Color(0xFF1F2A35) to Color(0xFFF1DDA0); else -> Color.White to Color(0xFF111111) }
             Box(Modifier.size(30.dp, 42.dp).background(bg, RoundedCornerShape(5.dp)).border(1.dp, if (i >= 2) Color(0xFFD9B45A) else Color(0xFFCFC9B8), RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
                 Text(if (i == 1) "A" else "♠", color = ink, fontSize = if (i == 1) 20.sp else 18.sp, fontWeight = FontWeight.ExtraBold)
@@ -255,7 +255,7 @@ private fun CardLooks() {
         } }
     }
     Section("إطار الورق") {
-        Look.CARD_EDGES.forEachIndexed { i, o -> Choice(o.name, Look.cardEdge == i, { pick { Look.cardEdge = i } }) {
+        Look.CARD_EDGES.forEachIndexed { i, o -> Choice(o.name, Look.edgeOf(game) == i, { pick { Look.setEdge(game, i) } }) {
             Box(Modifier.size(28.dp, 40.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, o.colors[0], RoundedCornerShape(5.dp)))
         } }
     }

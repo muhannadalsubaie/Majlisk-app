@@ -222,7 +222,7 @@ struct MoreScreen: View {
             TopBar("المزيد", onBack: { navigate(.menu) }, tabRoot: true)
             MoreRow(icon: "👤", label: "حسابي") { navigate(.profile) }
             MoreRow(icon: "👑", label: "الباقة") { navigate(.pro) }
-            MoreRow(icon: "🎨", label: "الشكل") { navigate(.look) }
+            MoreRow(icon: "🎨", label: "المظهر") { navigate(.look) }
             MoreRow(icon: "⚙️", label: "الإعدادات") { navigate(.settings) }
         }
     }

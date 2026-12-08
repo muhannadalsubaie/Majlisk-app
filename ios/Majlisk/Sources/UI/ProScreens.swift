@@ -179,7 +179,7 @@ struct ProScreen: View {
                 }
             }
             // إعدادات المشترك: تخصيص الشكل
-            if profile?.isPro == true { GoldButton(title: "🎨 تخصيص الشكل", action: onLook) }
+            if profile?.isPro == true { GoldButton(title: "🎨 تخصيص المظهر", action: onLook) }
             MButton("🎁 إهداء الباقة للاعب ثاني", action: onGift)
             MButton("استعادة المشتريات") { Task { await Store.syncPro(announce: true) } }
             Note("الاشتراك يتجدد تلقائياً كل شهر، وتقدر تلغيه في أي وقت من إعدادات اشتراكات Apple.")

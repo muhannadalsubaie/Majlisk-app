@@ -233,7 +233,7 @@ fun MoreScreen(navigate: (Route) -> Unit) {
         TopBar("المزيد", onBack = { navigate(Route.Menu) }, tabRoot = true)
         MoreRow("👤", "حسابي") { navigate(Route.Profile) }
         MoreRow("👑", "الباقة") { navigate(Route.Pro) }
-        MoreRow("🎨", "الشكل") { navigate(Route.Look) }
+        MoreRow("🎨", "المظهر") { navigate(Route.Look) }
         MoreRow("⚙️", "الإعدادات") { navigate(Route.Settings) }
     }
 }

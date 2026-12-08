@@ -216,7 +216,7 @@ fun ProScreen(profile: Profile?, onBack: () -> Unit, onGift: () -> Unit, onLook:
             scope.launch { Billing.buyPro(); busy = false }
         }, enabled = !busy, emerald = true)
         // إعدادات المشترك: تخصيص الشكل
-        if (profile?.isPro == true) GoldButton("🎨 تخصيص الشكل", onLook)
+        if (profile?.isPro == true) GoldButton("🎨 تخصيص المظهر", onLook)
         SecondaryButton("🎁 إهداء الباقة للاعب ثاني", onGift, fill = true)
         SecondaryButton("استعادة المشتريات", { scope.launch { Billing.syncPro(announce = true) } }, fill = true)
         Note("الاشتراك يتجدد تلقائياً كل شهر، وتقدر تلغيه في أي وقت من اشتراكات Google Play.")
