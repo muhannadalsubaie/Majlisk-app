@@ -7040,7 +7040,7 @@
   "fr": "Tout le monde a passé, nouvelle donne"
  },
  "الكنكان فرق لأربعة لاعبين": {
-  "en": "Team Konkan is for four players",
+  "en": "Konkan teams need four players",
   "fr": "Le Konkan en équipes se joue à quatre"
  },
  "الكنكان من 2 إلى 7 لاعبين": {
@@ -7918,5 +7918,9 @@
  "مقاعد خارج الفرق": {
   "en": "Seats outside the teams",
   "fr": "Sièges hors équipes"
+ },
+ "الكنكان فرق: املأ مقاعد الفريقين (1 إلى 4) بس، وانقل اللي في المقاعد الثانية": {
+  "en": "Konkan teams: fill only the two teams' seats (1 to 4), and move anyone in the other seats",
+  "fr": "Konkan en équipes : remplissez seulement les sièges des deux équipes (1 à 4) et déplacez ceux qui sont sur les autres sièges"
  }
 }

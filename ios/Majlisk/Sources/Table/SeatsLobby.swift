@@ -15,7 +15,6 @@ private struct Team: Identifiable { let id: String; let seats: [Int] }
 private let drawKinds: Set<String> = ["baloot", "trix", "tarneeb", "domino", "konkan"]
 private func drawName(_ kind: String) -> String { kind == "baloot" ? "دق ولد" : "قرعة" }
 private func drawNote(_ kind: String, _ teams: Bool) -> String {
-    if kind == "konkan" { return "اختر اللاعبين (أربعة أو أكثر). لو اخترت ستة أو أكثر يُختار منهم ستة عشوائياً لثلاثة فرق، وإلا أربعة لفريقين." }
     if kind == "domino" { return "اختر اللاعبين (اثنين أو أكثر)، ويُختار منهم حتى أربعة عشوائياً ويتوزّعون على المقاعد." }
     if kind == "trix" && !teams { return "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على المقاعد." }
     return "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على الفريقين."
@@ -83,24 +82,20 @@ struct SeatsLobby: View {
     @State private var targetText = ""
     /// الكنكان والشايب: مقاعد زيادة ضافها المالك (تبدأ أربعة، والباقي بزر «إضافة مقعد»)
     @State private var extraSeats = 0
-    /// الكنكان فرق: الفريق الثالث (بزر «إضافة فريق»)
-    @State private var thirdTeam = false
 
-    /// المقاعد اللي تنعرض مقسّمة: البلوت وغيره فريقين، والكنكان فرق حتى ثلاثة، والفردي (الكنكان والشايب) أربعة وتزيد
+    /// المقاعد اللي تنعرض مقسّمة: البلوت وغيره والكنكان فرق فريقين، والفردي (الكنكان والشايب) أربعة وتزيد
     private var groups: [Team] {
         if v.seats.count <= 4 { return [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])] }
         let last = (0..<v.seats.count).last { v.seat($0) != nil } ?? -1
         if v.kind == "konkan" && v.optTeams {
             var g = [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])]
-            if showThird { g.append(Team(id: "الفريق الثالث", seats: [4, 5])) }
             // أحد جالس برا الفرق (من قبل ما تتغير للفرق): يبان عشان المالك يغيّره
-            let outside = (4..<v.seats.count).filter { v.seat($0) != nil && !(showThird && $0 < 6) }
+            let outside = (4..<v.seats.count).filter { v.seat($0) != nil }
             if !outside.isEmpty { g.append(Team(id: "مقاعد خارج الفرق", seats: outside)) }
             return g
         }
         return [Team(id: "اللاعبون", seats: Array(0..<shownSingles(last)))]
     }
-    private var showThird: Bool { thirdTeam || v.seat(4) != nil || v.seat(5) != nil }
     private func shownSingles(_ last: Int) -> Int { min(v.seats.count, max(4 + extraSeats, last + 1)) }
 
     /// خيار من اثنين (فردي/فرق، عادي/كومبلكس): المالك يغيّره، والباقين يشوفونه بس
@@ -169,11 +164,9 @@ struct SeatsLobby: View {
                     }
                 }
             }
-            // الكنكان والشايب: زر يضيف مقعد (أو فريق في الكنكان فرق) بدل ما تطلع سبعة مقاعد مرة وحدة
+            // الكنكان والشايب فردي: زر يضيف مقعد بدل ما تطلع سبعة مقاعد مرة وحدة
             if isOwner && v.seats.count > 4 {
-                if v.kind == "konkan" && v.optTeams {
-                    if !showThird { HStack { SmallButton("إضافة فريق", label: "إضافة فريق ثالث") { thirdTeam = true }; Spacer() } }
-                } else {
+                if !(v.kind == "konkan" && v.optTeams) {
                     let shown = shownSingles((0..<v.seats.count).last { v.seat($0) != nil } ?? -1)
                     if shown < v.seats.count { HStack { SmallButton("إضافة مقعد", label: "إضافة مقعد \(shown + 1)") { extraSeats = shown - 3 }; Spacer() } }
                 }

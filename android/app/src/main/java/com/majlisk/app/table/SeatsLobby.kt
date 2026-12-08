@@ -105,21 +105,18 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             }
         }
     }
-    // الكنكان والشايب: حتى 7 مقاعد. تبدأ أربعة، والمالك يضيف مقعد مقعد (أو فريق ثالث في الكنكان فرق)
+    // الكنكان والشايب: حتى 7 مقاعد. تبدأ أربعة، والمالك يضيف مقعد مقعد (والكنكان فرق: فريقين بس)
     // فالصفحة ما تطول بمقاعد فاضية ما يحتاجها
     var extraSeats by remember { mutableStateOf(0) }
-    var thirdTeam by remember { mutableStateOf(false) }
     val lastSeated = v.seats.indexOfLast { it != null }
     val konkanTeams = v.kind == "konkan" && v.optTeams
-    val showThird = thirdTeam || v.seats.getOrNull(4) != null || v.seats.getOrNull(5) != null
     val shownSingles = minOf(v.seats.size, maxOf(4 + extraSeats, lastSeated + 1))
     val groups = when {
         v.seats.size <= 4 -> listOf("الفريق الأول" to listOf(0, 2), "الفريق الثاني" to listOf(1, 3))
         konkanTeams -> buildList {
             add("الفريق الأول" to listOf(0, 2)); add("الفريق الثاني" to listOf(1, 3))
-            if (showThird) add("الفريق الثالث" to listOf(4, 5))
             // أحد جالس برا الفرق (من قبل ما تتغير للفرق): يبان عشان المالك يغيّره
-            val outside = (4 until v.seats.size).filter { v.seats[it] != null && !(showThird && it < 6) }
+            val outside = (4 until v.seats.size).filter { v.seats[it] != null }
             if (outside.isNotEmpty()) add("مقاعد خارج الفرق" to outside)
         }
         else -> listOf("اللاعبون" to (0 until shownSingles).toList())
@@ -143,9 +140,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
         }
     }
     if (isOwner && v.seats.size > 4) {
-        if (konkanTeams) {
-            if (!showThird) androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) { SmallButton("إضافة فريق", { thirdTeam = true }, description = "إضافة فريق ثالث") }
-        } else if (shownSingles < v.seats.size) {
+        if (!konkanTeams && shownSingles < v.seats.size) {
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) { SmallButton("إضافة مقعد", { extraSeats = shownSingles - 3 }, description = "إضافة مقعد ${shownSingles + 1}") }
         }
     }
@@ -293,7 +288,6 @@ private val DRAW_KINDS = setOf("baloot", "trix", "tarneeb", "domino", "konkan")
 private fun drawName(kind: String) = if (kind == "baloot") "دق ولد" else "قرعة"
 private fun drawMin(kind: String) = if (kind == "domino") 2 else 4
 private fun drawNote(kind: String, teams: Boolean) = when {
-    kind == "konkan" -> "اختر اللاعبين (أربعة أو أكثر). لو اخترت ستة أو أكثر يُختار منهم ستة عشوائياً لثلاثة فرق، وإلا أربعة لفريقين."
     kind == "domino" -> "اختر اللاعبين (اثنين أو أكثر)، ويُختار منهم حتى أربعة عشوائياً ويتوزّعون على المقاعد."
     kind == "trix" && !teams -> "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على المقاعد."
     else -> "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على الفريقين."
