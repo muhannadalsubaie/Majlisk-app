@@ -7934,5 +7934,17 @@
  "صاروا مشاهدين": {
   "en": "are now watching",
   "fr": "regardent maintenant"
+ },
+ "تخصيص: {0} ▾": {
+  "en": "Customize: {0} ▾",
+  "fr": "Personnaliser : {0} ▾"
+ },
+ "تخصيص، {0}": {
+  "en": "Customize, {0}",
+  "fr": "Personnaliser, {0}"
+ },
+ "تخصيص، {0}، قائمة": {
+  "en": "Customize, {0}, menu",
+  "fr": "Personnaliser, {0}, menu"
  }
 }

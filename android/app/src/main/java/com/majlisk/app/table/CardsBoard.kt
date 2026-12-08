@@ -303,8 +303,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 }
                 Box(
                     Modifier.fillMaxWidth()
-                        .background(Color(0xFF0F3B2A), RoundedCornerShape(22.dp))
-                        .border(3.dp, Color(0xFF6B4A2B), RoundedCornerShape(22.dp)),
+                        .background(com.majlisk.app.data.Look.cardsFelt(c.game), RoundedCornerShape(22.dp))
+                        .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), RoundedCornerShape(22.dp)),
                 ) { TrixRows(trixRows) }
             } else {
                 if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -318,8 +318,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     val marks = board?.marks.orEmpty()
                     Box(
                         Modifier.weight(1f).then(if (hasRows) Modifier.height(112.dp) else Modifier.heightIn(min = 90.dp).height(if (marks.isNotEmpty()) 200.dp else 160.dp))
-                            .background(Color(0xFF0F3B2A), RoundedCornerShape(70.dp))
-                            .border(3.dp, Color(0xFF6B4A2B), RoundedCornerShape(70.dp))
+                            .background(com.majlisk.app.data.Look.cardsFelt(c.game), RoundedCornerShape(70.dp))
+                            .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), RoundedCornerShape(70.dp))
                             .then(if (heaps) Modifier else Modifier.semantics(mergeDescendants = true) {
                                 contentDescription = tr(stack?.let { "${it.title}: ${it.text}" }
                                     ?: listOfNotNull(c.readLeft, board?.read?.takeIf { it.isNotEmpty() }).joinToString(". "))

@@ -504,8 +504,9 @@ private struct CardsTableArea: View {
         return (0..<c.seats.count).map { c.seats[(i + $0) % c.seats.count] }
     }
 
-    private var felt: Color { Color(red: 0.06, green: 0.23, blue: 0.16) }
-    private var rim: Color { Color(red: 0.42, green: 0.29, blue: 0.17) }
+    // لون الطاولة وحافتها: من «تخصيص الشكل» لكل لعبة (المشترك)
+    private var felt: Color { Look.cardsFelt(c.game) }
+    private var rim: Color { Look.cardsRim(c.game) }
 
     var body: some View {
         VStack(spacing: 6) {

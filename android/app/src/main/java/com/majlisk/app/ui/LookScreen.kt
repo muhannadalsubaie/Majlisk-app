@@ -87,13 +87,20 @@ fun LookScreen(onBack: () -> Unit) {
     val pick = { f: () -> Unit -> f(); Look.save() }
     Screen {
         TopBar("تخصيص الشكل", onBack = onBack)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو").forEach { (id, label) ->
-                // أزرار صغيرة بسطر واحد (ما ينقسم الاسم)
-                val on = game == id
-                RaisedButton(label, { game = id }, Modifier.weight(1f).semantics { selected = on },
-                    base = if (on) Pro.gold else Palette.green700, content = if (on) Pro.ink else Palette.text, border = if (on) null else Pro.gold.copy(alpha = 0.6f),
-                    minHeight = 40.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 6.dp), fontSize = 13.sp, maxLines = 1)
+        // خيار واحد: تختار منه (الواجهة أو اللعبة)، والصفحة تحته تتغير حسب اختيارك
+        val items = listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
+            "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب")
+        val label = items.first { it.first == game }.second
+        var open by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxWidth()) {
+            SecondaryButton("تخصيص: $label ▾", { open = true }, fill = true, description = "تخصيص، $label، قائمة")
+            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Palette.green800) {
+                items.forEach { (id, n) ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(if (id == game) "✓ $n" else n, color = Palette.text, fontSize = 17.sp) },
+                        onClick = { game = id; open = false },
+                    )
+                }
             }
         }
         // معاينة
@@ -130,6 +137,10 @@ fun LookScreen(onBack: () -> Unit) {
                         Box(Modifier.width(1.5.dp).height((24 * s).dp).background(t[1].copy(alpha = 0.8f)))
                         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) { repeat(2) { Box(Modifier.size(6.dp).background(t[1], CircleShape)) } }
                     }
+                }
+                in Look.CARD_GAMES -> Box(Modifier.size(230.dp, 130.dp).background(Look.cardsFeltAny(game), RoundedCornerShape(65.dp))
+                    .border(3.dp, Look.cardsRimAny(game), RoundedCornerShape(65.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.cardEdge].colors[0], RoundedCornerShape(5.dp)))
                 }
                 "jackaroo" -> Box(Modifier.size(130.dp).background(Brush.linearGradient(Look.JK_BOARDS[Look.jkBoard].colors.take(2)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(40.dp).background(Look.JK_BOARDS[Look.jkBoard].colors[2], CutCornerShape(29)))
@@ -173,19 +184,7 @@ fun LookScreen(onBack: () -> Unit) {
                         Box(Modifier.size(40.dp).background(Brush.verticalGradient(o.colors), CircleShape))
                     } }
                 }
-                Section("وجه الورق") {
-                    Look.FACES.forEachIndexed { i, n -> Choice(n, Look.cardFace == i, { pick { Look.cardFace = i } }) {
-                        val (bg, ink) = when (i) { 2 -> Color(0xFFFFF8E1) to Color(0xFF2A1E05); 3 -> Color(0xFF1F2A35) to Color(0xFFF1DDA0); else -> Color.White to Color(0xFF111111) }
-                        Box(Modifier.size(30.dp, 42.dp).background(bg, RoundedCornerShape(5.dp)).border(1.dp, if (i >= 2) Color(0xFFD9B45A) else Color(0xFFCFC9B8), RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
-                            Text(if (i == 1) "A" else "♠", color = ink, fontSize = if (i == 1) 20.sp else 18.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    } }
-                }
-                Section("إطار الورق") {
-                    Look.CARD_EDGES.forEachIndexed { i, o -> Choice(o.name, Look.cardEdge == i, { pick { Look.cardEdge = i } }) {
-                        Box(Modifier.size(28.dp, 40.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, o.colors[0], RoundedCornerShape(5.dp)))
-                    } }
-                }
+                CardLooks()
             }
             "domino" -> {
                 Section("لون الطاولة") {
@@ -211,6 +210,20 @@ fun LookScreen(onBack: () -> Unit) {
                     } }
                 }
             }
+            in Look.CARD_GAMES -> {
+                Section("لون الطاولة") {
+                    Look.FELTS.forEachIndexed { i, o -> Choice(o.name, (Look.gameFelt[game] ?: 0) == i, { pick { Look.gameFelt[game] = i } }) {
+                        Box(Modifier.size(40.dp).background(Brush.radialGradient(o.colors), RoundedCornerShape(12.dp)))
+                    } }
+                }
+                Section("حافة الطاولة") {
+                    Look.RIMS.forEachIndexed { i, o -> Choice(o.name, (Look.gameRim[game] ?: 0) == i, { pick { Look.gameRim[game] = i } }) {
+                        Box(Modifier.size(40.dp).background(Brush.verticalGradient(o.colors), CircleShape))
+                    } }
+                }
+                // وجه الورق وإطاره: واحد لكل ألعاب الورق
+                CardLooks()
+            }
             "jackaroo" -> Section("لوحة الجاكارو") {
                 Look.JK_BOARDS.forEachIndexed { i, o -> Choice(o.name, Look.jkBoard == i, { pick { Look.jkBoard = i } }) {
                     Box(Modifier.size(42.dp).background(Brush.linearGradient(o.colors.take(2)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
@@ -226,5 +239,24 @@ fun LookScreen(onBack: () -> Unit) {
                 } }
             }
         }
+    }
+}
+
+/** وجه الورق وإطاره: واحد لكل ألعاب الورق (البلوت والطرنيب والتريكس والكنكان والشايب) */
+@Composable
+private fun CardLooks() {
+    val pick = { f: () -> Unit -> f(); Look.save() }
+    Section("وجه الورق") {
+        Look.FACES.forEachIndexed { i, n -> Choice(n, Look.cardFace == i, { pick { Look.cardFace = i } }) {
+            val (bg, ink) = when (i) { 2 -> Color(0xFFFFF8E1) to Color(0xFF2A1E05); 3 -> Color(0xFF1F2A35) to Color(0xFFF1DDA0); else -> Color.White to Color(0xFF111111) }
+            Box(Modifier.size(30.dp, 42.dp).background(bg, RoundedCornerShape(5.dp)).border(1.dp, if (i >= 2) Color(0xFFD9B45A) else Color(0xFFCFC9B8), RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
+                Text(if (i == 1) "A" else "♠", color = ink, fontSize = if (i == 1) 20.sp else 18.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        } }
+    }
+    Section("إطار الورق") {
+        Look.CARD_EDGES.forEachIndexed { i, o -> Choice(o.name, Look.cardEdge == i, { pick { Look.cardEdge = i } }) {
+            Box(Modifier.size(28.dp, 40.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, o.colors[0], RoundedCornerShape(5.dp)))
+        } }
     }
 }

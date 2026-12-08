@@ -74,11 +74,16 @@ object Look {
     var dominoSize by mutableIntStateOf(saved("dominoSize").let { if (it == 0 && !Prefs.lookHas("dominoSize")) 1 else it })
     var jkBoard by mutableIntStateOf(saved("jkBoard"))
     var ludoDice by mutableIntStateOf(saved("ludoDice"))
+    /** ألعاب الورق الأربع (طرنيب، تريكس، كنكان، شايب): لون طاولة كل لعبة وحافتها */
+    val CARD_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
+    val gameFelt = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Felt")) } }
+    val gameRim = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Rim")) } }
 
     fun save() {
         mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
             "dominoFelt" to dominoFelt, "dominoRim" to dominoRim, "dominoTile" to dominoTile, "dominoSize" to dominoSize,
             "jkBoard" to jkBoard, "ludoDice" to ludoDice).forEach { (k, v) -> Prefs.lookSet(k, v) }
+        CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0) }
     }
 
     /** المشترك يشوف اختياره، وغيره الشكل العادي */
@@ -96,4 +101,10 @@ object Look {
     val tileScale get() = if (pro) SIZES.getOrElse(dominoSize) { SIZES[1] }.second else 1f
     val jk get() = pick(JK_BOARDS, jkBoard).colors
     val dice get() = pick(DICE, ludoDice).colors
+    /** طاولة لعبة ورق: لونها (وسطها) وحافتها */
+    fun cardsFelt(game: String) = pick(FELTS, gameFelt[game] ?: 0).colors[1]
+    fun cardsRim(game: String) = pick(RIMS, gameRim[game] ?: 0).colors[1]
+    /** للمعاينة في «تخصيص الشكل»: اختيارك حتى لو ما أنت مشترك */
+    fun cardsFeltAny(game: String) = FELTS.getOrElse(gameFelt[game] ?: 0) { FELTS[0] }.colors[1]
+    fun cardsRimAny(game: String) = RIMS.getOrElse(gameRim[game] ?: 0) { RIMS[0] }.colors[1]
 }

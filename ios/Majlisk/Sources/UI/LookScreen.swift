@@ -41,23 +41,26 @@ struct LookScreen: View {
     @ObservedObject private var theme = UiTheme.shared
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
     @State private var game = "ui"
+    static let items = [("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو"),
+                        ("tarneeb", "طرنيب"), ("trix", "تريكس"), ("konkan", "كنكان"), ("shayeb", "شايب")]
 
     var body: some View {
         Screen {
             TopBar("تخصيص الشكل", onBack: onBack)
-            HStack(spacing: 6) {
-                ForEach([("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو")], id: \.0) { id, label in
-                    // أزرار صغيرة بسطر واحد (ما ينقسم الاسم)
-                    let on = game == id
-                    Button { game = id } label: {
-                        Text(trSpoken(label)).font(.system(size: fs(13), weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, minHeight: 40).padding(.horizontal, 2)
-                    }
-                    .buttonStyle(RaisedStyle(base: on ? Pro.gold : Palette.green700, fg: on ? Pro.ink : Palette.text, border: on ? nil : Pro.gold.opacity(0.6)))
-                    .accessibilityLabel(spokenText(label))
-                    .accessibilityAddTraits(on ? .isSelected : [])
+            // خيار واحد: تختار منه (الواجهة أو اللعبة)، والصفحة تحته تتغير حسب اختيارك
+            let label = LookScreen.items.first { $0.0 == game }?.1 ?? ""
+            Menu {
+                ForEach(LookScreen.items, id: \.0) { id, n in
+                    Button(id == game ? "✓ \(tr(n))" : tr(n)) { game = id }
                 }
+            } label: {
+                Text(trSpoken("تخصيص: \(label) ▾"))
+                    .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.text)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.6), lineWidth: 1))
             }
+            .accessibilityLabel(spokenText("تخصيص، \(label)"))
             preview
                 .frame(maxWidth: .infinity).frame(height: 170)
                 .background(LinearGradient(colors: [Color(red: 0.137, green: 0.188, blue: 0.24), Pro.night], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -103,24 +106,7 @@ struct LookScreen: View {
                         }
                     }
                 }
-                LookRow(title: "وجه الورق") {
-                    ForEach(Look.faces.indices, id: \.self) { i in
-                        let bg: Color = i == 2 ? Color(red: 1, green: 0.97, blue: 0.88) : i == 3 ? Color(red: 0.12, green: 0.16, blue: 0.21) : .white
-                        let ink: Color = i == 2 ? Color(red: 0.16, green: 0.12, blue: 0.02) : i == 3 ? Color(red: 0.95, green: 0.87, blue: 0.63) : Color(white: 0.07)
-                        Choice(name: Look.faces[i], selected: look.cardFace == i, pick: { look.cardFace = i }) {
-                            Text(trSpoken(i == 1 ? "A" : "♠")).font(.system(size: fs(i == 1 ? 20 : 18), weight: .heavy)).foregroundColor(ink)
-                                .frame(width: 30, height: 42).background(bg).clipShape(RoundedRectangle(cornerRadius: 5))
-                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(i >= 2 ? Color(red: 0.85, green: 0.71, blue: 0.35) : Color(white: 0.8), lineWidth: 1))
-                        }
-                    }
-                }
-                LookRow(title: "إطار الورق") {
-                    ForEach(Look.cardEdges.indices, id: \.self) { i in
-                        Choice(name: Look.cardEdges[i].name, selected: look.cardEdge == i, pick: { look.cardEdge = i }) {
-                            RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[i].colors[0], lineWidth: 2)).frame(width: 28, height: 40)
-                        }
-                    }
-                }
+                cardLooks
             case "domino":
                 LookRow(title: "لون الطاولة") {
                     ForEach(Look.felts.indices, id: \.self) { i in
@@ -153,6 +139,23 @@ struct LookScreen: View {
                         }
                     }
                 }
+            case let g where Look.cardGames.contains(g):
+                LookRow(title: "لون الطاولة") {
+                    ForEach(Look.felts.indices, id: \.self) { i in
+                        Choice(name: Look.felts[i].name, selected: (look.gameFelt[g] ?? 0) == i, pick: { look.gameFelt[g] = i }) {
+                            RoundedRectangle(cornerRadius: 12).fill(RadialGradient(colors: Look.felts[i].colors, center: .center, startRadius: 0, endRadius: 30)).frame(width: 40, height: 40)
+                        }
+                    }
+                }
+                LookRow(title: "حافة الطاولة") {
+                    ForEach(Look.rims.indices, id: \.self) { i in
+                        Choice(name: Look.rims[i].name, selected: (look.gameRim[g] ?? 0) == i, pick: { look.gameRim[g] = i }) {
+                            Circle().fill(LinearGradient(colors: Look.rims[i].colors, startPoint: .top, endPoint: .bottom)).frame(width: 40, height: 40)
+                        }
+                    }
+                }
+                // وجه الورق وإطاره: واحد لكل ألعاب الورق
+                cardLooks
             case "jackaroo":
                 LookRow(title: "لوحة الجاكارو") {
                     ForEach(Look.jkBoards.indices, id: \.self) { i in
@@ -171,6 +174,28 @@ struct LookScreen: View {
                             RoundedRectangle(cornerRadius: 9).fill(d[0]).overlay(Circle().fill(d[1]).frame(width: 8, height: 8)).frame(width: 38, height: 38)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /// وجه الورق وإطاره: واحد لكل ألعاب الورق (البلوت والطرنيب والتريكس والكنكان والشايب)
+    @ViewBuilder private var cardLooks: some View {
+        LookRow(title: "وجه الورق") {
+            ForEach(Look.faces.indices, id: \.self) { i in
+                let bg: Color = i == 2 ? Color(red: 1, green: 0.97, blue: 0.88) : i == 3 ? Color(red: 0.12, green: 0.16, blue: 0.21) : .white
+                let ink: Color = i == 2 ? Color(red: 0.16, green: 0.12, blue: 0.02) : i == 3 ? Color(red: 0.95, green: 0.87, blue: 0.63) : Color(white: 0.07)
+                Choice(name: Look.faces[i], selected: look.cardFace == i, pick: { look.cardFace = i }) {
+                    Text(trSpoken(i == 1 ? "A" : "♠")).font(.system(size: fs(i == 1 ? 20 : 18), weight: .heavy)).foregroundColor(ink)
+                        .frame(width: 30, height: 42).background(bg).clipShape(RoundedRectangle(cornerRadius: 5))
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(i >= 2 ? Color(red: 0.85, green: 0.71, blue: 0.35) : Color(white: 0.8), lineWidth: 1))
+                }
+            }
+        }
+        LookRow(title: "إطار الورق") {
+            ForEach(Look.cardEdges.indices, id: \.self) { i in
+                Choice(name: Look.cardEdges[i].name, selected: look.cardEdge == i, pick: { look.cardEdge = i }) {
+                    RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[i].colors[0], lineWidth: 2)).frame(width: 28, height: 40)
                 }
             }
         }
@@ -221,6 +246,13 @@ struct LookScreen: View {
                 )
                 .padding(5)
                 .background(RoundedRectangle(cornerRadius: 18).fill(LinearGradient(colors: Look.rims[look.dominoRim].colors, startPoint: .top, endPoint: .bottom)))
+                .frame(width: 230, height: 130)
+        case let g where Look.cardGames.contains(g):
+            let felt = Look.felts[Look.felts.indices.contains(look.gameFelt[g] ?? 0) ? (look.gameFelt[g] ?? 0) : 0].colors[1]
+            let rim = Look.rims[Look.rims.indices.contains(look.gameRim[g] ?? 0) ? (look.gameRim[g] ?? 0) : 0].colors[1]
+            RoundedRectangle(cornerRadius: 65).fill(felt)
+                .overlay(RoundedRectangle(cornerRadius: 65).stroke(rim, lineWidth: 3))
+                .overlay(RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[look.cardEdge].colors[0], lineWidth: 2)).frame(width: 30, height: 42))
                 .frame(width: 230, height: 130)
         case "jackaroo":
             let c = Look.jkBoards[look.jkBoard].colors
