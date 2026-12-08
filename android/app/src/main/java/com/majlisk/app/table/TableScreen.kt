@@ -402,14 +402,14 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                     // في الزاوية بعيد عن الورق الملعوب. فوق الطاولة نفسها: ما تاخذ مكان ولا تحرك الأسماء والأزرار والأوراق
                     val bottomSeat = mySeat ?: seatOf(0)
                     (g.sawaHands?.getOrNull(bottomSeat) ?: text.faces(bottomSeat)).takeIf { it.isNotEmpty() }?.let { f ->
-                        val title = if (mySeat != null) "مشروعك" else "مشروع ${v.seats.getOrNull(bottomSeat)?.username ?: ""}"
+                        val title = if (g.sawaHands != null) (if (mySeat != null) "أوراقك" else "أوراق ${v.seats.getOrNull(bottomSeat)?.username ?: ""}") else if (mySeat != null) "مشروعك" else "مشروع ${v.seats.getOrNull(bottomSeat)?.username ?: ""}"
                         Column(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
                         }
                     }
                     (g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2))).takeIf { it.isNotEmpty() }?.let { f ->
-                        val title = "مشروع ${v.seats.getOrNull(seatOf(2))?.username ?: ""}"
+                        val title = "${if (g.sawaHands != null) "أوراق" else "مشروع"} ${v.seats.getOrNull(seatOf(2))?.username ?: ""}"
                         Column(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
                             ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
                             Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)

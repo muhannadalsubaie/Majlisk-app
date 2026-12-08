@@ -330,7 +330,7 @@ struct BalootBoard: View {
                             .overlay(alignment: .bottomTrailing) {
                                 let f = shownFaces(me)
                                 if !f.isEmpty {
-                                    let title = mySeat != nil ? "مشروعك" : "مشروع \(v.seat(me)?.username ?? "")"
+                                    let title = g.sawaHands != nil ? (mySeat != nil ? "أوراقك" : "أوراق \(v.seat(me)?.username ?? "")") : mySeat != nil ? "مشروعك" : "مشروع \(v.seat(me)?.username ?? "")"
                                     VStack(spacing: 2) {
                                         Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
                                         ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
@@ -342,7 +342,7 @@ struct BalootBoard: View {
                                 let p = (me + 2) % 4
                                 let f = shownFaces(p)
                                 if !f.isEmpty {
-                                    let title = "مشروع \(v.seat(p)?.username ?? "")"
+                                    let title = "\(g.sawaHands != nil ? "أوراق" : "مشروع") \(v.seat(p)?.username ?? "")"
                                     VStack(spacing: 2) {
                                         ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
                                         Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
