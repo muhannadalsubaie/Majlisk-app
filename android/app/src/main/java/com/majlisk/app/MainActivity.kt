@@ -65,6 +65,10 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (com.majlisk.app.i18n.I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * zoom, dens.fontScale),
+                // مقاس الشاشة كما تشوفه الصفحات (بعد التكبير)
+                androidx.compose.ui.platform.LocalConfiguration provides if (zoom == 1f) cfg else android.content.res.Configuration(cfg).apply {
+                    screenWidthDp = (cfg.screenWidthDp / zoom).toInt(); screenHeightDp = (cfg.screenHeightDp / zoom).toInt()
+                },
             ) {
                 MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { if (demo != null) com.majlisk.app.ui.DemoRoot(demo) else AppRoot() } }
             }

@@ -338,7 +338,7 @@ struct BalootBoard: View {
 
             // اللاعبون حول الطاولة: الشريك في الأعلى، والخصمان يميناً ويساراً، ووسط الطاولة دائرة
             // كل شي ياخذ مكانه الحقيقي ويترتب تحت بعض (الاسم، ثم الطاولة، ثم الأزرار، ثم أوراقك): ما يطلع شي فوق شي
-            let boardW = min(UIScreen.main.bounds.width - 32, 520)
+            let boardW = min(logicalScreen.width - 32, 520)
             let unit = boardW / 4.5
             Group {
                 VStack(spacing: 6) {

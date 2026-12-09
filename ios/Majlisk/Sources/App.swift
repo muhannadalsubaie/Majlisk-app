@@ -100,9 +100,25 @@ extension Notification.Name {
 /// الآيباد: يعرض التطبيق بمقاس آيفون كبير (طوله 956 نقطة) مكبّراً ليملأ الشاشة.
 /// الرسم بدقة الشاشة المكبّرة (فالخطوط والصور واضحة)، والحواف الآمنة والكيبورد محسوبة بنفس التكبير.
 /// النوافذ المنبثقة (sheet) تطلع بشكل الآيباد العادي.
+enum ScreenZoom {
+    /// تكبير الآيباد (1 في الآيفون)
+    static var scale: CGFloat = 1
+    static func fit(_ size: CGSize) -> CGFloat { max(1, min(size.width / 440, size.height / 956)) }
+}
+
+/// مقاس الشاشة كما تشوفه الصفحات (في الآيباد: بعد التكبير)
+var logicalScreen: CGSize {
+    let b = UIScreen.main.bounds.size
+    return CGSize(width: b.width / ScreenZoom.scale, height: b.height / ScreenZoom.scale)
+}
+
 final class PadZoomController: UIViewController {
     private let child: UIViewController
-    init(_ child: UIViewController) { self.child = child; super.init(nibName: nil, bundle: nil) }
+    init(_ child: UIViewController) {
+        self.child = child
+        ScreenZoom.scale = ScreenZoom.fit(UIScreen.main.bounds.size)
+        super.init(nibName: nil, bundle: nil)
+    }
     required init?(coder: NSCoder) { fatalError() }
 
     override func viewDidLoad() {
@@ -113,11 +129,12 @@ final class PadZoomController: UIViewController {
         child.didMove(toParent: self)
     }
 
-    private var scale: CGFloat { max(1, min(view.bounds.width / 440, view.bounds.height / 956)) }
+    private var scale: CGFloat { ScreenZoom.fit(view.bounds.size) }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let s = scale, b = view.bounds
+        ScreenZoom.scale = s
         child.view.transform = .identity
         child.view.bounds = CGRect(x: 0, y: 0, width: b.width / s, height: b.height / s)
         child.view.center = CGPoint(x: b.midX, y: b.midY)

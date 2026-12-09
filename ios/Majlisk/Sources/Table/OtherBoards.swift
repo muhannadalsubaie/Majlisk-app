@@ -8,7 +8,7 @@ import SwiftUI
 /// حجم لوحة اللودو والجاكارو: يتكيّف مع طول شاشة الجوال (من الصغير مثل SE للكبير)،
 /// فتكفي الطاولة كلها صفحة وحدة بلا تمرير
 private func boardSide(_ full: CGFloat) -> CGFloat {
-    min(full, max(170, UIScreen.main.bounds.height - 550))
+    min(full, max(170, logicalScreen.height - 550))
 }
 /// لوحة الجاكارو كبيرة: تاخذ عرض الشاشة لو فيه مكان بالطول
 /// حجم لوحة الجاكارو: الطويلة تاخذ عرض الشاشة وتتمدد بالطول على المساحة الباقية (لين ١٫٦ من العرض)
@@ -16,7 +16,7 @@ private struct JkBoardSize: ViewModifier {
     let player: Bool
     func body(content: Content) -> some View {
         if JK_TALL {
-            let s = UIScreen.main.bounds
+            let s = logicalScreen
             let w = s.width - 32
             // باقي الشاشة: الحواف والعنوان ومربعات اللاعبين والأزرار، وأوراقك لو كنت لاعب
             let h = min(max(s.height - (player ? 420 : 320), min(w, 260)), w * 1.6)
@@ -28,14 +28,14 @@ private struct JkBoardSize: ViewModifier {
 }
 
 private func jkSide() -> CGFloat {
-    min(440, max(220, UIScreen.main.bounds.height - 490))
+    min(440, max(220, logicalScreen.height - 490))
 }
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
 private func ludoSide() -> CGFloat {
-    min(440, max(200, UIScreen.main.bounds.height - 440))
+    min(440, max(200, logicalScreen.height - 440))
 }
 /// قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة
-private var dominoUnit: CGFloat { UIScreen.main.bounds.height < 740 ? 15 : 18 }
+private var dominoUnit: CGFloat { logicalScreen.height < 740 ? 15 : 18 }
 
 /// في الآيفون فوق/تحت يوصلان من VoiceOver مقلوبين في ألعاب اللوحة (الدومينو والجاكارو واللودو)
 /// مقارنة بالبلوت، فنعدّلهما هنا لتطابق الاتجاهات المكتوبة (من فوق لتحت، ومن تحت لفوق)
@@ -429,7 +429,7 @@ struct DominoBoard: View {
     private func dominoBoardHeight() -> CGFloat {
         let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
         let safe = (win?.safeAreaInsets.top ?? 47) + (win?.safeAreaInsets.bottom ?? 34)
-        return min(max(UIScreen.main.bounds.height - safe - 400, 260), 620)
+        return min(max(logicalScreen.height - safe - 400, 260), 620)
     }
 
     private func read(_ raw: SwipeDir) -> Bool {
