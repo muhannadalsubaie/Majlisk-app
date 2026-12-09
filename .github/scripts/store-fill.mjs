@@ -79,6 +79,7 @@ log('## Google Play');
 
 // ───────── App Store ─────────
 log('\n## App Store');
+const playFailed = failed; failed = false;
 {
   const api = asc();
   const app = (await api('apps?filter[bundleId]=com.majlisk.app')).data[0];
@@ -206,4 +207,4 @@ log('\n## App Store');
     return `النسخة 2.0 + ${extra.join('، ') || 'بدون مشتريات'}`;
   });
 }
-if (failed) process.exit(1);
+if (failed || playFailed) process.exit(1);
