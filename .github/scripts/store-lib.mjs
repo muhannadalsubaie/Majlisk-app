@@ -37,7 +37,7 @@ export function asc() {
     const url = path.startsWith('http') ? path : `https://api.appstoreconnect.apple.com/${path.startsWith('v2/') ? '' : 'v1/'}${path}`;
     const res = await fetch(url, { method, headers: { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined });
     const t = await res.text();
-    if (!res.ok) throw new Error(`${method} ${path} → ${res.status}: ${t.slice(0, 700)}`);
+    if (!res.ok) throw new Error(`${method} ${path} → ${res.status}: ${t.slice(0, 3000)}`);
     return t ? JSON.parse(t) : {};
   };
   api.all = async (path) => {

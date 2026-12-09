@@ -192,7 +192,8 @@ const playFailed = failed; failed = false;
   if (PUBLISH && !failed) await step('إرسال النسخة والمشتريات للمراجعة', async () => {
     const ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
     if (!ver) throw new Error('ما فيه نسخة جاهزة');
-    const sub = (await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+    const open = (await api(`reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`)).data[0];
+    const sub = open ?? (await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
     await api('reviewSubmissionItems', 'POST', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
     const extra = [];
     for (const iap of await api.all(`apps/${app.id}/inAppPurchasesV2?limit=200`)) {
