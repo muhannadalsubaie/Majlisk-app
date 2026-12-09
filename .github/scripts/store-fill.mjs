@@ -1,0 +1,155 @@
+// يعبّي صفحة التطبيق في Google Play وApp Store من store-assets/listing.md وصور فرع screenshots.
+// ما يرسل شي للمراجعة ولا ينشر: Google Play يحفظ التعديلات بدون إرسال، وApp Store يبقى "جاهز للإرسال".
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { play, asc } from './store-lib.mjs';
+
+const md = readFileSync('store-assets/listing.md', 'utf8');
+const after = (label, from = 0) => { const i = md.indexOf(`**${label}`, from); if (i < 0) throw new Error(`ما لقيت ${label}`); return md.slice(md.indexOf('\n', i) + 1).split('\n')[0].trim(); };
+const play0 = md.indexOf('## Google Play');
+const T = {
+  name: after('الاسم'),
+  subtitle: after('العنوان الفرعي'),
+  promo: after('النص الترويجي'),
+  keywords: after('كلمات البحث'),
+  short: after('الوصف القصير', play0),
+  full: md.slice(md.indexOf('\n', md.indexOf('## الوصف الكامل')) + 1, md.indexOf('\n---', md.indexOf('## الوصف الكامل'))).trim(),
+};
+const SITE = 'https://majlisk-api.majlisk.workers.dev';
+const limits = { name: 30, subtitle: 30, promo: 170, keywords: 100, short: 80, full: 4000 };
+for (const [k, n] of Object.entries(limits)) if ([...T[k]].length > n) throw new Error(`${k} أطول من ${n}: ${[...T[k]].length}`);
+const SHOTS = 'shots/store';
+const files = (dir) => readdirSync(`${SHOTS}/${dir}`).filter((f) => f.endsWith('.png')).sort().map((f) => `${SHOTS}/${dir}/${f}`);
+const log = (...a) => console.log(...a);
+let failed = false;
+const step = async (name, fn) => { try { const r = await fn(); log(`- ✅ ${name}${r ? `: ${r}` : ''}`); } catch (e) { failed = true; log(`- ❌ ${name}: ${e.message}`); } };
+
+// ───────── Google Play ─────────
+log('## Google Play');
+{
+  const api = await play();
+  const edit = await api('/edits', 'POST');
+  const e = `/edits/${edit.id}`;
+  await step('النصوص (العربي)', () => api(`${e}/listings/ar`, 'PATCH', { title: T.name, shortDescription: T.short, fullDescription: T.full }).then(() => `${[...T.full].length} حرف`));
+  await step('الموقع', () => api(`${e}/details`, 'PATCH', { contactWebsite: `${SITE}/` }));
+  for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) {
+    await step(`صور ${type}`, async () => {
+      await api(`${e}/listings/ar/${type}`, 'DELETE');
+      const list = files(dir);
+      for (const f of list) await api.upload(`${e}/listings/ar/${type}`, f, 'image/png');
+      return `${list.length}`;
+    });
+  }
+  await step('صورة الواجهة (Feature graphic)', async () => {
+    await api(`${e}/listings/ar/featureGraphic`, 'DELETE');
+    await api.upload(`${e}/listings/ar/featureGraphic`, `${SHOTS}/google-play/graphics/play-feature-1024x500.png`, 'image/png');
+  });
+  await step('حفظ (بدون إرسال للمراجعة)', () => api(`${e}:commit?changesNotSentForReview=true`, 'POST'));
+}
+
+// ───────── App Store ─────────
+log('\n## App Store');
+{
+  const api = asc();
+  const app = (await api('apps?filter[bundleId]=com.majlisk.app')).data[0];
+  const info = (await api.all(`apps/${app.id}/appInfos`)).find((i) => (i.attributes.appStoreState ?? i.attributes.state) !== 'READY_FOR_SALE');
+  await step('حقوق المحتوى', () => api(`apps/${app.id}`, 'PATCH', { data: { type: 'apps', id: app.id, attributes: { contentRightsDeclaration: 'USES_THIRD_PARTY_CONTENT' } } }));
+  await step('الفئة: ألعاب ← ورق + لوحية', () => api(`appInfos/${info.id}`, 'PATCH', { data: { type: 'appInfos', id: info.id, relationships: {
+    primaryCategory: { data: { type: 'appCategories', id: 'GAMES' } },
+    primarySubcategoryOne: { data: { type: 'appCategories', id: 'GAMES_CARD' } },
+    primarySubcategoryTwo: { data: { type: 'appCategories', id: 'GAMES_BOARD' } },
+  } } }));
+  const infoLoc = (await api.all(`appInfos/${info.id}/appInfoLocalizations`)).find((l) => l.attributes.locale === 'ar-SA');
+  await step('الاسم والعنوان الفرعي والخصوصية', async () => {
+    try { await api(`appInfoLocalizations/${infoLoc.id}`, 'PATCH', { data: { type: 'appInfoLocalizations', id: infoLoc.id, attributes: { name: T.name, subtitle: T.subtitle, privacyPolicyUrl: `${SITE}/privacy.html` } } }); }
+    catch (x) { // الاسم ممكن يكون محجوز: نخلي «مجلسك» ونكمل الباقي
+      await api(`appInfoLocalizations/${infoLoc.id}`, 'PATCH', { data: { type: 'appInfoLocalizations', id: infoLoc.id, attributes: { subtitle: T.subtitle, privacyPolicyUrl: `${SITE}/privacy.html` } } });
+      return `الاسم بقى «مجلسك» (${x.message.slice(0, 160)})`;
+    }
+  });
+  await step('التصنيف العمري', async () => {
+    const ar = (await api(`appInfos/${info.id}/ageRatingDeclaration`)).data;
+    const none = Object.fromEntries(['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor', 'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'violenceCartoonOrFantasy', 'violenceRealistic', 'violenceRealisticProlongedGraphicOrSadistic'].map((k) => [k, 'NONE']));
+    const flags = { advertising: true, ageAssurance: false, gambling: false, healthOrWellnessTopics: false, lootBox: false, messagingAndChat: true, parentalControls: false, unrestrictedWebAccess: false, userGeneratedContent: true };
+    await api(`ageRatingDeclarations/${ar.id}`, 'PATCH', { data: { type: 'ageRatingDeclarations', id: ar.id, attributes: { ...none, ...flags } } });
+  });
+
+  const ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
+  if (!ver) { failed = true; log('- ❌ ما فيه نسخة قابلة للتعديل'); }
+  else {
+    const build = (await api(`builds?filter[app]=${app.id}&filter[processingState]=VALID&filter[preReleaseVersion.version]=2.0&sort=-uploadedDate&limit=1`)).data[0];
+    await step('رقم النسخة 2.0 وحقوق النشر', () => api(`appStoreVersions/${ver.id}`, 'PATCH', { data: { type: 'appStoreVersions', id: ver.id, attributes: { versionString: '2.0', copyright: '© 2026 Majlisk', releaseType: 'AFTER_APPROVAL' } } }));
+    if (build) await step(`ربط البناء ${build.attributes.version}`, async () => {
+      if (build.attributes.usesNonExemptEncryption == null) await api(`builds/${build.id}`, 'PATCH', { data: { type: 'builds', id: build.id, attributes: { usesNonExemptEncryption: false } } });
+      await api(`appStoreVersions/${ver.id}/relationships/build`, 'PATCH', { data: { type: 'builds', id: build.id } });
+    });
+    const loc = (await api.all(`appStoreVersions/${ver.id}/appStoreVersionLocalizations`)).find((l) => l.attributes.locale === 'ar-SA');
+    const textAttrs = { description: T.full, keywords: T.keywords, promotionalText: T.promo, supportUrl: `${SITE}/`, marketingUrl: `${SITE}/` };
+    await step('الوصف وكلمات البحث والنص الترويجي والروابط', async () => {
+      try { await api(`appStoreVersionLocalizations/${loc.id}`, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: loc.id, attributes: textAttrs } }); }
+      catch { // لو آبل رفضت الرموز التعبيرية
+        textAttrs.description = T.full.replace(/\p{Extended_Pictographic}️?\s?/gu, '');
+        await api(`appStoreVersionLocalizations/${loc.id}`, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: loc.id, attributes: textAttrs } });
+        return 'بدون الرموز التعبيرية';
+      }
+    });
+    const sets = await api.all(`appStoreVersionLocalizations/${loc.id}/appScreenshotSets`);
+    for (const [display, dir] of [['APP_IPHONE_67', 'app-store/iphone-6.9'], ['APP_IPAD_PRO_3GEN_129', 'app-store/ipad-13']]) {
+      await step(`صور ${display}`, async () => {
+        let set = sets.find((s) => s.attributes.screenshotDisplayType === display);
+        if (set) for (const s of await api.all(`appScreenshotSets/${set.id}/appScreenshots`)) await api(`appScreenshots/${s.id}`, 'DELETE');
+        else set = (await api('appScreenshotSets', 'POST', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: display }, relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: loc.id } } } } })).data;
+        const ids = [];
+        for (const f of files(dir)) {
+          const bytes = readFileSync(f);
+          const name = f.split('/').pop();
+          const r = (await api('appScreenshots', 'POST', { data: { type: 'appScreenshots', attributes: { fileName: name, fileSize: bytes.length }, relationships: { appScreenshotSet: { data: { type: 'appScreenshotSets', id: set.id } } } } })).data;
+          for (const op of r.attributes.uploadOperations ?? []) {
+            const res = await fetch(op.url, { method: op.method, headers: Object.fromEntries((op.requestHeaders ?? []).map((h) => [h.name, h.value])), body: bytes.subarray(op.offset, op.offset + op.length) });
+            if (!res.ok) throw new Error(`رفع ${name} → ${res.status}`);
+          }
+          await api(`appScreenshots/${r.id}`, 'PATCH', { data: { type: 'appScreenshots', id: r.id, attributes: { uploaded: true, sourceFileChecksum: createHash('md5').update(bytes).digest('hex') } } });
+          ids.push(r.id);
+        }
+        await api(`appScreenshotSets/${set.id}/relationships/appScreenshots`, 'PATCH', { data: ids.map((id) => ({ type: 'appScreenshots', id })) });
+        return `${ids.length}`;
+      });
+    }
+    await step('ملاحظات المراجعة (بدون بيانات تواصل)', async () => {
+      const notes = [
+        'Majlisk is a multiplayer card and board games app (Baloot, Domino, Jackaroo, Ludo, Tarneeb, Trix, Konkan, Shayeb) with in-table voice and text chat.',
+        'Sign in with Apple (or Google) from the first screen; no demo account is needed.',
+        'To try a game alone: open any game, create a table and fill the empty seats with robots.',
+        'Coins are virtual and cannot be cashed out; there is no real-money gambling.',
+        '"Pro" is an optional auto-renewable monthly subscription (pro_monthly). Coin packs and a Pro gift are consumables.',
+        'The microphone permission is requested only when the user taps the mic in a table.',
+        'Safety: profanity filter, report and block from any player profile, table owners can mute/kick/ban, and we review reports and remove abusive users. Account deletion: Settings > My account (حسابي) > Delete account.',
+        `Terms: ${SITE}/terms.html · Privacy: ${SITE}/privacy.html`,
+      ].join('\n');
+      const cur = (await api(`appStoreVersions/${ver.id}/appStoreReviewDetail`).catch(() => ({}))).data;
+      const attributes = { notes, demoAccountRequired: false };
+      if (cur) await api(`appStoreReviewDetails/${cur.id}`, 'PATCH', { data: { type: 'appStoreReviewDetails', id: cur.id, attributes } });
+      else await api('appStoreReviewDetails', 'POST', { data: { type: 'appStoreReviewDetails', attributes, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
+    });
+  }
+
+  await step('السعر: مجاني', async () => {
+    const pts = await api(`apps/${app.id}/appPricePoints?filter[territory]=USA&limit=200`);
+    const free = pts.data.find((p) => Number(p.attributes.customerPrice) === 0);
+    if (!free) throw new Error('ما لقيت نقطة السعر المجاني');
+    await api('appPriceSchedules', 'POST', {
+      data: { type: 'appPriceSchedules', relationships: { app: { data: { type: 'apps', id: app.id } }, baseTerritory: { data: { type: 'territories', id: 'USA' } }, manualPrices: { data: [{ type: 'appPrices', id: '${free}' }] } } },
+      included: [{ type: 'appPrices', id: '${free}', attributes: { startDate: null }, relationships: { appPricePoint: { data: { type: 'appPricePoints', id: free.id } } } }],
+    });
+  });
+  await step('التوفر: كل الدول', async () => {
+    const terr = await api.all('territories?limit=200');
+    const ids = terr.map((t) => ({ type: 'territoryAvailabilities', id: `\${t-${t.id}}` }));
+    await api('v2/appAvailabilities', 'POST', {
+      data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { app: { data: { type: 'apps', id: app.id } }, territoryAvailabilities: { data: ids } } },
+      included: terr.map((t) => ({ type: 'territoryAvailabilities', id: `\${t-${t.id}}`, attributes: { available: true }, relationships: { territory: { data: { type: 'territories', id: t.id } } } })),
+    });
+    return `${terr.length} دولة`;
+  });
+}
+if (failed) process.exit(1);
