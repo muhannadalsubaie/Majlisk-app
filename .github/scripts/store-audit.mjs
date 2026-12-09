@@ -49,6 +49,8 @@ if (process.env.KEY) {
         }
       }
     }
+    for (const i of await api.all(`apps/${app.id}/inAppPurchasesV2?limit=200`)) log(`- iap ${i.attributes.productId}: ${i.attributes.state}`);
+    for (const g of await api.all(`apps/${app.id}/subscriptionGroups?limit=50`)) for (const su of await api.all(`subscriptionGroups/${g.id}/subscriptions?limit=50`)) log(`- sub ${su.attributes.productId}: ${su.attributes.state}`);
     const builds = (await api(`builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`)).data;
     for (const b of builds) log(`- build ${b.attributes.version}: ${b.attributes.processingState} ${b.attributes.uploadedDate}`);
     try { const p = await api(`apps/${app.id}/appPriceSchedule?include=manualPrices`); log(`- price schedule: ${p.data ? 'موجود' : '—'} prices=${(p.included ?? []).length}`); } catch (x) { log(`- price schedule: ${x.message.slice(0, 120)}`); }
