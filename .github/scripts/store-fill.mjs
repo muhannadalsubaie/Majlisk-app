@@ -101,7 +101,7 @@ const playFailed = failed; failed = false;
   await step('التصنيف العمري', async () => {
     const ar = (await api(`appInfos/${info.id}/ageRatingDeclaration`)).data;
     const none = Object.fromEntries(['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor', 'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'violenceCartoonOrFantasy', 'violenceRealistic', 'violenceRealisticProlongedGraphicOrSadistic'].map((k) => [k, 'NONE']));
-    const flags = { advertising: false, ageAssurance: false, gambling: false, healthOrWellnessTopics: false, lootBox: false, messagingAndChat: true, parentalControls: false, socialMedia: false, unrestrictedWebAccess: false, userGeneratedContent: true };
+    const flags = { advertising: false, ageAssurance: false, gambling: false, healthOrWellnessTopics: false, lootBox: false, messagingAndChat: true, parentalControls: false, socialMedia: false, sharedLocation: false, datingAndRelationships: false, unrestrictedWebAccess: false, userGeneratedContent: true };
     await api(`ageRatingDeclarations/${ar.id}`, 'PATCH', { data: { type: 'ageRatingDeclarations', id: ar.id, attributes: { ...none, ...flags } } });
   });
 
