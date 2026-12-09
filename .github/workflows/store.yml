@@ -1,0 +1,31 @@
+# صفحة التطبيق في المتجرين (Google Play وApp Store): فحص، تعبئة، أو إرسال للمراجعة
+name: Store listing
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: audit = قراءة فقط · fill = تعبئة النصوص والصور (بدون إرسال للمراجعة)
+        type: choice
+        options: [audit, fill]
+        default: audit
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Screenshots
+        if: inputs.mode == 'fill'
+        run: git fetch --depth 1 origin screenshots && mkdir -p shots && git --work-tree=shots checkout FETCH_HEAD -- store
+      - name: Run
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY; export KEY
+          node .github/scripts/store-${{ inputs.mode }}.mjs | tee -a $GITHUB_STEP_SUMMARY; exit ${PIPESTATUS[0]}
+        shell: bash
