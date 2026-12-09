@@ -8,6 +8,9 @@ on:
         type: choice
         options: [audit, fill, publish]
         default: audit
+      contact:
+        description: بيانات تواصل مراجعة آبل (JSON فيه first, last, phone, email) — تشوفها آبل بس، اختياري
+        default: ''
 jobs:
   store:
     runs-on: ubuntu-latest
@@ -25,6 +28,7 @@ jobs:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
           KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CONTACT: ${{ inputs.contact }}
         run: |
           KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY; export KEY
           [ "${{ inputs.mode }}" = publish ] && export PUBLISH=1; S=${{ inputs.mode }}; [ $S = publish ] && S=fill; node .github/scripts/store-$S.mjs | tee -a $GITHUB_STEP_SUMMARY; exit ${PIPESTATUS[0]}
