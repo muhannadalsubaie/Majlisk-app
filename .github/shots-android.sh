@@ -14,10 +14,12 @@ demo battery -e level 100 -e plugged false
 demo network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4
 demo notifications -e visible false
 
-for size in "phone 1080x2160 380" "tablet-7 1200x1920 320" "tablet-10 1600x2560 320"; do
+for size in "phone 1080x2160 380" "tablet-7 1200x1920 320" "tablet-10 1600x2560 320" "tablet-10-landscape 1600x2560 320"; do
   set -- $size
   NAME=$1; RES=$2; DPI=$3
   mkdir -p "shots/android/$NAME"
+  # التابلت بالعرض (للتأكد من شكل التطبيق لما يتدوّر، مو لصور المتجر)
+  if [ "$NAME" = "tablet-10-landscape" ]; then adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; else adb shell settings put system user_rotation 0; fi
   adb shell wm size "$RES"
   adb shell wm density "$DPI"
   sleep 4
