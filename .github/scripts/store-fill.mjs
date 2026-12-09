@@ -189,6 +189,17 @@ const playFailed = failed; failed = false;
     } catch (x) { if (/already exists/.test(x.message)) return 'موجود من قبل'; throw x; }
     return `${terr.length} دولة`;
   });
+  // الصين تطلب ترخيص ألعاب حكومي ونماذج امتثال خاصة فيها، فالتطبيق ما ينزل هناك
+  await step('التوفر: بدون الصين', async () => {
+    const av = (await api(`apps/${app.id}/appAvailabilityV2`)).data;
+    const list = await api.all(`v2/appAvailabilities/${av.id}/territoryAvailabilities?limit=200&include=territory`);
+    const chn = list.find((t) => t.relationships?.territory?.data?.id === 'CHN');
+    if (!chn) return 'الصين مو موجودة';
+    if (!chn.attributes.available) return 'مشالة من قبل';
+    await api(`territoryAvailabilities/${chn.id}`, 'PATCH', { data: { type: 'territoryAvailabilities', id: chn.id, attributes: { available: false } } });
+    return 'انشالت الصين';
+  });
+
   if (PUBLISH && !failed) await step('إرسال النسخة والمشتريات للمراجعة', async () => {
     const ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
     if (!ver) throw new Error('ما فيه نسخة جاهزة');
