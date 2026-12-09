@@ -164,10 +164,12 @@ log('\n## App Store');
     if (cur.data) return 'موجود من قبل';
     const terr = await api.all('territories?limit=200');
     const ids = terr.map((t) => ({ type: 'territoryAvailabilities', id: `\${t-${t.id}}` }));
+    try {
     await api('v2/appAvailabilities', 'POST', {
-      data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { app: { data: { type: 'apps', id: app.id } }, territoryAvailabilities: { data: ids } } },
-      included: terr.map((t) => ({ type: 'territoryAvailabilities', id: `\${t-${t.id}}`, attributes: { available: true }, relationships: { territory: { data: { type: 'territories', id: t.id } } } })),
-    });
+        data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { app: { data: { type: 'apps', id: app.id } }, territoryAvailabilities: { data: ids } } },
+        included: terr.map((t) => ({ type: 'territoryAvailabilities', id: `\${t-${t.id}}`, attributes: { available: true }, relationships: { territory: { data: { type: 'territories', id: t.id } } } })),
+      });
+    } catch (x) { if (/already exists/.test(x.message)) return 'موجود من قبل'; throw x; }
     return `${terr.length} دولة`;
   });
   if (PUBLISH && !failed) await step('إرسال النسخة والمشتريات للمراجعة', async () => {
