@@ -144,6 +144,7 @@ log('\n## App Store');
       ].join('\n');
       const cur = (await api(`appStoreVersions/${ver.id}/appStoreReviewDetail`).catch(() => ({}))).data;
       const attributes = { notes, demoAccountRequired: false };
+      if (cur && !cur.attributes.contactFirstName) throw new Error('ناقص بيانات التواصل للمراجعة (الاسم والجوال والإيميل): تنكتب في App Store Connect ← App Review');
       if (cur) await api(`appStoreReviewDetails/${cur.id}`, 'PATCH', { data: { type: 'appStoreReviewDetails', id: cur.id, attributes } });
       else await api('appStoreReviewDetails', 'POST', { data: { type: 'appStoreReviewDetails', attributes, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
     });
@@ -159,6 +160,8 @@ log('\n## App Store');
     });
   });
   await step('التوفر: كل الدول', async () => {
+    const cur = await api(`apps/${app.id}/appAvailabilityV2`).catch(() => ({}));
+    if (cur.data) return 'موجود من قبل';
     const terr = await api.all('territories?limit=200');
     const ids = terr.map((t) => ({ type: 'territoryAvailabilities', id: `\${t-${t.id}}` }));
     await api('v2/appAvailabilities', 'POST', {
