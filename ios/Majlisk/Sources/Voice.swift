@@ -54,6 +54,8 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     /// جلسة الصوت علقت عند الخدمة (سحب صوت لاعب ما كمل، فصارت ترفض أي طلب بعدها: «renegotiation is expected»):
     /// نبدأ جلسة جديدة ونفتح المايك فيها على طول، مرة وحدة بس
     private var openMicAfterRejoin = false
+    /// محظور من المطوّر من فتح المايك (الخادم يقولها أول ما ينضم): يسمع بس
+    private var micBanned = false
     private var micRecovered = false
     private var lastPullRejoin = Date.distantPast
     private func recoverMic() {
@@ -115,6 +117,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 try await conn.setLocalDescription(offer)
                 let r = try await request(["op": "session", "offer": desc(offer)])
                 sessionId = r.str("sessionId")
+                micBanned = !(r.strOrNil("micBanned") ?? "").isEmpty
                 if let answer = parseDesc(r.obj("answer")) {
                     try await conn.setRemoteDescription(answer)
                 } else {
@@ -189,30 +192,40 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 Task { [self] in _ = try? await request(["op": "mute", "sessionId": sid ?? "", "muted": true]) }
                 return
             }
-            // الفتح: الخادم يوافق أول (المحظور من المطوّر ما ينفتح مايكه ولا لحظة)
+            // الفتح فوري: المحظور من المطوّر عرفناه من أول ما انضم (والمكتوم من المالك فوق)، فما ننتظر الخادم
+            if micBanned { DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") }; return }
+            mic.isEnabled = true
+            audioDevice.setTalking(true)
+            update(muted: false)
+            DispatchQueue.main.async { Sounds.shared.micToggle(true) }
+            Announcer.announce("الميكروفون مفتوح")
+            // نبلّغ الخادم بالخلفية (عشان البقية يشوفونه فاتح)
             Task { [self] in
-                do { _ = try await request(["op": "mute", "sessionId": sid ?? "", "muted": false]) }
-                catch let e as ApiError where e.code == "voice-banned" {
-                    DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") }
-                    return
+                do {
+                    _ = try await request(["op": "mute", "sessionId": sid ?? "", "muted": false])
+                    await MainActor.run { micRecovered = false }
                 } catch {
-                    // الخادم ما عرف جلستنا (تغيّرت أو علقت): جلسة جديدة ونفتح المايك فيها
-                    if (error as? ApiError)?.code != "voice-blocked" { await MainActor.run { recoverMic() } }
-                    return
-                }
-                await MainActor.run { micRecovered = false }
-                await MainActor.run {
-                    guard members.first(where: { $0.uid == myUid })?.blocked != true else { return }
-                    mic.isEnabled = true
-                    audioDevice.setTalking(true)
-                    update(muted: false)
-                    Sounds.shared.micToggle(true)
-                    Announcer.announce("الميكروفون مفتوح")
+                    let code = (error as? ApiError)?.code
+                    await MainActor.run {
+                        if code == "voice-banned" || code == "voice-blocked" {
+                            // انحظر أو انكتم بعد ما انضم: نقفله على طول
+                            mic.isEnabled = false
+                            audioDevice.setTalking(false)
+                            update(muted: true)
+                            if code == "voice-banned" { micBanned = true; TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") }
+                            else { Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين") }
+                        } else if code == "bad-session" || code == "not-a-member" {
+                            // الخادم ما عرف جلستنا (تغيّرت): البقية ما يسمعونه، فجلسة جديدة ونفتح المايك فيها.
+                            // انقطاع نت عابر: المايك يبقى مفتوح
+                            recoverMic()
+                        }
+                    }
                 }
             }
             return
         }
         if m { return }
+        if micBanned { DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") }; return }
         queue.run { [self] in
             guard let conn = pc, sessionId != nil, mic == nil else { return }
             update(busy: true)
@@ -250,7 +263,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 update(muted: true, busy: false)
                 // حظر المطوّر من المحادثة الصوتية: رسالة واضحة على الشاشة
                 let code = (error as? ApiError)?.code
-                if code == "voice-banned" { DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") } }
+                if code == "voice-banned" { micBanned = true; DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") } }
                 else if code == "voice-blocked" { Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين") }
                 // غالباً الجلسة علقت عند الخدمة: جلسة جديدة ونعيد المحاولة مرة وحدة
                 else { recoverMic() }

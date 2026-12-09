@@ -85,6 +85,8 @@ object Voice {
      * نبدأ جلسة جديدة ونفتح المايك فيها على طول، مرة وحدة بس
      */
     private var openMicAfterRejoin = false
+    /** محظور من المطوّر من فتح المايك (الخادم يقولها أول ما ينضم): يسمع بس */
+    private var micBanned = false
     private var micRecovered = false
     private var lastPullRejoin = 0L
     private fun recoverMic() {
@@ -149,6 +151,7 @@ object Voice {
                     created.setLocalAwait(offer)
                     val r = request(JSONObject().put("op", "session").put("offer", desc(offer)))
                     sessionId = r.getString("sessionId")
+                    micBanned = r.optString("micBanned").isNotEmpty()
                     val answer = parseDesc(r.optJSONObject("answer"))
                     if (answer != null) created.setRemoteAwait(answer)
                     // خادم قديم ما يرد على العرض: نتراجع عنه ونكمل بالطريقة السابقة
@@ -221,30 +224,32 @@ object Voice {
                 voiceScope.launch { runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", true)) } }
                 return
             }
-            // الفتح: الخادم يوافق أول (المحظور من المطوّر ما ينفتح مايكه ولا لحظة)
+            // الفتح فوري: المحظور من المطوّر عرفناه من أول ما انضم (والمكتوم من المالك فوق)، فما ننتظر الخادم
+            if (micBanned) { com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية"); return }
+            track.setEnabled(true)
+            set { copy(muted = false) }
+            setTalking(true)
+            com.majlisk.app.data.Sounds.micToggle(true)
+            Announcer.announce("الميكروفون مفتوح")
+            // نبلّغ الخادم بالخلفية (عشان البقية يشوفونه فاتح)
             voiceScope.launch {
-                val r = runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", false)) }
-                val err = r.exceptionOrNull()
-                if ((err as? ApiError)?.code == "voice-banned") {
-                    com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
+                val err = runCatching { request(JSONObject().put("op", "mute").put("sessionId", sessionId).put("muted", false)) }.exceptionOrNull() ?: run { micRecovered = false; return@launch }
+                val code = (err as? ApiError)?.code
+                if (code == "voice-banned" || code == "voice-blocked") {
+                    // انحظر أو انكتم بعد ما انضم: نقفله على طول
+                    track.setEnabled(false); set { copy(muted = true) }; setTalking(false)
+                    if (code == "voice-banned") { micBanned = true; com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية") }
+                    else Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين")
                     return@launch
                 }
-                if (members.find { it.uid == myUid }?.blocked == true) return@launch
-                if (err != null) {
-                    // الخادم ما عرف جلستنا (تغيّرت أو علقت): جلسة جديدة ونفتح المايك فيها
-                    if ((err as? ApiError)?.code != "voice-blocked") recoverMic()
-                    return@launch
-                }
-                micRecovered = false
-                track.setEnabled(true)
-                set { copy(muted = false) }
-                setTalking(true)
-                com.majlisk.app.data.Sounds.micToggle(true)
-                Announcer.announce("الميكروفون مفتوح")
+                // الخادم ما عرف جلستنا (تغيّرت): البقية ما يسمعونه، فجلسة جديدة ونفتح المايك فيها.
+                // انقطاع نت عابر: المايك يبقى مفتوح
+                if (code == "bad-session" || code == "not-a-member") recoverMic()
             }
             return
         }
         if (muted) return
+        if (micBanned) { com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية"); return }
         voiceScope.launch {
             lock.withLock {
                 val conn = pc ?: return@launch
@@ -286,7 +291,7 @@ object Voice {
                     set { copy(busy = false, muted = true) }
                     // حظر المطوّر من المحادثة الصوتية: رسالة واضحة على الشاشة
                     val code = (e as? ApiError)?.code
-                    if (code == "voice-banned") com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
+                    if (code == "voice-banned") { micBanned = true; com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية") }
                     else if (code == "voice-blocked") Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين")
                     // غالباً الجلسة علقت عند الخدمة: جلسة جديدة ونعيد المحاولة مرة وحدة
                     else recoverMic()
