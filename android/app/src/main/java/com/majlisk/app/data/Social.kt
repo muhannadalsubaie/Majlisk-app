@@ -87,6 +87,8 @@ object Hub {
     private var ws: WebSocket? = null
     private var job: Job? = null
     private var enabled = false
+    /** وضع العرض (نسخة التطوير فقط): عدد متصلين ثابت */
+    fun demoCount(n: Int) { _count.value = n }
 
     /**
      * الحساب مفتوح في جهاز ثاني: هالجهاز «مقفول» (بدون تسجيل خروج). أي جهاز يفتح التطبيق ياخذ الحساب

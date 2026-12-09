@@ -202,6 +202,10 @@ final class Online: ObservableObject {
     @Published private(set) var list: [OnlinePlayer]?
     private var task: URLSessionWebSocketTask?
     private var loop: Task<Void, Never>?
+    #if DEBUG
+    /// وضع العرض (نسخة التطوير فقط): عدد متصلين ثابت
+    func demoCount(_ n: Int) { count = n }
+    #endif
 
     func start() {
         guard loop == nil else { return }
@@ -531,6 +535,18 @@ final class TableConnection: ObservableObject {
 
     func start() {
         guard loop == nil else { return }
+        #if DEBUG
+        // وضع العرض (نسخة التطوير فقط، لصور المتجر): حالة لعب محفوظة بدل الاتصال بالخادم
+        if tableId.hasPrefix("demo:") {
+            let name = String(tableId.dropFirst(5))
+            if let path = Bundle.main.path(forResource: name, ofType: "json", inDirectory: "Media/demo"),
+               let data = FileManager.default.contents(atPath: path),
+               let json = try? JSONSerialization.jsonObject(with: data) as? JSON {
+                view = TableView(json); version += 1; connected = true
+            }
+            return
+        }
+        #endif
         pathMonitor.start(queue: .global(qos: .utility))
         if !keepAliveOn { keepAliveOn = true; TableKeepAlive.shared.table(true) }
         loop = Task { [weak self] in

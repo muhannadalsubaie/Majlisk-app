@@ -234,6 +234,14 @@ class TableConnection(val tableId: String) {
     private var wake = CompletableDeferred<Unit>()
 
     fun start() {
+        // وضع العرض (نسخة التطوير فقط، لصور المتجر): حالة لعب محفوظة بدل الاتصال بالخادم
+        if (com.majlisk.app.BuildConfig.DEBUG && tableId.startsWith("demo:")) {
+            runCatching {
+                val text = Prefs.app.assets.open("demo/${tableId.removePrefix("demo:")}.json").bufferedReader().readText()
+                _view.value = TableView.parse(org.json.JSONObject(text)); _connected.value = true
+            }
+            return
+        }
         // نبقي التطبيق شغال والطاولة مفتوحة حتى لو طلعت منه: بدونها يجمّده Android فتتأخر الأصوات وتعلق
         com.majlisk.app.voice.KeepAlive.table(true)
         loop = scope.launch {

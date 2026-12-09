@@ -105,12 +105,14 @@ func topViewController() -> UIViewController? {
 }
 
 
-/// الجذر: التطبيق، أو (في نسخة التطوير فقط) طاولة تجريبية لصور الشاشات: -demoTable domino|jackaroo|ludo
+/// الجذر: التطبيق، أو (في نسخة التطوير فقط) وضع العرض لصور المتجر:
+/// -demo home|free|pro|look|<لعبة> [-demoColor N] [-demoBg N] [-demoFree]
 struct RootOrDemo: View {
     var body: some View {
         #if DEBUG
-        if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-demoTable"), i + 1 < ProcessInfo.processInfo.arguments.count {
-            DemoTable(name: ProcessInfo.processInfo.arguments[i + 1])
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(where: { $0 == "-demo" || $0 == "-demoTable" }), i + 1 < a.count {
+            DemoRoot(screen: a[i + 1], args: a)
         } else { AppRoot() }
         #else
         AppRoot()
@@ -119,36 +121,30 @@ struct RootOrDemo: View {
 }
 
 #if DEBUG
-/// طاولة من حالة لعب محفوظة (Media/demo) بنفس ترتيب شاشة الطاولة — لصور الشاشات فقط
-struct DemoTable: View {
-    let name: String
-    @StateObject private var conn = TableConnection("demo")
+/// شاشة حقيقية من التطبيق بملف لاعب ثابت وحالة لعب محفوظة (Media/demo) بدل الخادم — لصور المتجر فقط
+struct DemoRoot: View {
+    let screen: String
+    @ObservedObject private var session = Session.shared
+
+    init(screen: String, args: [String]) {
+        self.screen = screen
+        func int(_ k: String) -> Int { args.firstIndex(of: k).flatMap { $0 + 1 < args.count ? Int(args[$0 + 1]) : nil } ?? 0 }
+        let free = args.contains("-demoFree")
+        Session.shared.demoProfile(Profile(username: "أبو فهد", coins: 1250, loaded: true,
+                                           proUntil: free ? 0 : (Date().timeIntervalSince1970 + 300 * 86400) * 1000, terms: 99))
+        Online.shared.demoCount(1284)
+        UiTheme.shared.color = int("-demoColor"); UiTheme.shared.background = int("-demoBg")
+        Look.pro = !free
+        Palette.goldMode = !free
+    }
+
     var body: some View {
-        if let path = Bundle.main.path(forResource: name, ofType: "json", inDirectory: "Media/demo"),
-           let data = FileManager.default.contents(atPath: path),
-           let json = try? JSONSerialization.jsonObject(with: data) as? JSON {
-            let v = TableView(json)
-            Screen(fill: true) {
-                HStack(spacing: 8) {
-                    SmallButton("القائمة") {}
-                    Text(trSpoken("\(v.tableName.isEmpty ? "" : "\(v.tableName) · ")طاولة \(v.title)\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                if let d = v.domino { DominoBoard(v: v, d: d, conn: conn, isOwner: true) {} }
-                else if let j = v.jackaroo {
-                    Spacer(minLength: 0)
-                    JackarooBoard(v: v, j: j, conn: conn, isOwner: true)
-                }
-                else if let l = v.ludo {
-                    Spacer(minLength: 0)
-                    LudoBoard(v: v, l: l, conn: conn, isOwner: true)
-                }
-                Spacer(minLength: 0)
-                if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
-                HStack { Spacer(); ChatButton(conn: conn) {} }
-                HStack { Spacer(); VoiceButton(tableId: v.id, uid: "u1") }
-            }
-        } else {
-            Text(trSpoken("demo not found: \(name)"))
+        switch screen {
+        case "home": GoldTabs(current: .menu, navigate: { _ in }) { GoldMenuScreen(profile: session.profile, openTable: { _ in }) { _ in } }
+        case "free": MainMenuScreen(profile: session.profile) { _ in }
+        case "pro": ProScreen(profile: session.profile, onBack: {}, onGift: {})
+        case "look": GoldTabs(current: .look, navigate: { _ in }) { LookScreen {} }
+        default: TableScreen(tableId: "demo:\(screen)", uid: "u1") {}
         }
     }
 }

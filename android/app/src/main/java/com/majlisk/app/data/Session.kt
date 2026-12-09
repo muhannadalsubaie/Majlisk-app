@@ -46,6 +46,11 @@ object Session {
 
     private var doc: ListenerRegistration? = null
 
+    /** وضع العرض (نسخة التطوير فقط، لصور المتجر): ملف لاعب ثابت بدون حساب */
+    @Volatile var demo = false
+        private set
+    fun demoProfile(p: Profile) { demo = true; _profile.value = p }
+
     /** تشخيص: الدخول ضاع بدون ما يضغط اللاعب «تسجيل الخروج» — نرسل السبب لسجل الخادم (بدون بيانات شخصية) */
     private fun reportLost(what: String, detail: String = "") {
         scope.launch {
@@ -74,6 +79,7 @@ object Session {
             }
         }
         auth.addAuthStateListener { a ->
+            if (demo) return@addAuthStateListener
             val u = a.currentUser
             if (u != null) {
                 Prefs.lastUid = u.uid; Prefs.manualSignOut = false

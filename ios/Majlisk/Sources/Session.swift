@@ -44,7 +44,16 @@ final class Session: ObservableObject {
         }
     }
 
+    #if DEBUG
+    /// وضع العرض (نسخة التطوير فقط، لصور المتجر): ملف لاعب ثابت بدون حساب
+    private var demo = false
+    func demoProfile(_ p: Profile) { demo = true; profile = p }
+    #endif
+
     private func changed(_ user: User?) {
+        #if DEBUG
+        if demo { return }
+        #endif
         if user?.uid == uid && doc != nil { return }
         uid = user?.uid
         doc?.remove()

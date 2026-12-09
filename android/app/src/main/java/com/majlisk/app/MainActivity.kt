@@ -52,11 +52,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) Sounds.appOpen()
         // فتحت التطبيق من إشعار دعوة: ندخلك الطاولة
         com.majlisk.app.push.Push.fromIntent(intent?.extras)
+        // وضع العرض لصور المتجر (نسخة التطوير فقط)
+        val demo = intent?.getStringExtra("demo")?.takeIf { BuildConfig.DEBUG }
+        if (demo != null) com.majlisk.app.ui.Demo.setup(intent.getBooleanExtra("demoFree", false), intent.getIntExtra("demoColor", 0), intent.getIntExtra("demoBg", 0))
         setContent {
             // اتجاه الشاشة من لغة التطبيق (مو لغة الجهاز): العربي من اليمين، والإنجليزي والفرنسي من اليسار
             com.majlisk.app.i18n.I18n.init()
             CompositionLocalProvider(LocalLayoutDirection provides if (com.majlisk.app.i18n.I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { AppRoot() } }
+                MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { if (demo != null) com.majlisk.app.ui.DemoRoot(demo) else AppRoot() } }
             }
         }
     }

@@ -1,15 +1,32 @@
-# صور شاشات طاولات الدومينو والجاكارو واللودو في التطبيقين (بدون نشر أي شيء):
-#  • أندرويد: تُرسم الشاشات في اختبار على الكمبيوتر (Robolectric + Roborazzi) من حالات لعب حقيقية.
-#  • آيفون: يُشغَّل التطبيق في محاكي آيفون بوضع "طاولة تجريبية" (نسخة التطوير فقط) وتُلتقط الشاشة.
-# النتيجة في Artifacts بنهاية التشغيل.
+# صور المتجر من داخل التطبيق الحقيقي (بدون نشر أي شيء):
+#  • آيفون: محاكي iPhone Pro Max (6.9 إنش، المقاس المطلوب في App Store).
+#  • أندرويد: محاكي بثلاث مقاسات: جوال، تابلت 7 إنش، تابلت 10 إنش (Google Play).
+# التطبيق يفتح بوضع العرض (نسخة التطوير فقط): ملف لاعب ثابت وحالات لعب حقيقية محفوظة بدل الخادم.
+# النتيجة في فرع "screenshots" بالمستودع، وفي Artifacts.
 name: Screenshots
 
 on:
   workflow_dispatch:
 
-# الصور تنحفظ بعد في فرع shots-<المنصة> (للمراجعة بدون تنزيل الـ Artifacts)
 permissions:
   contents: write
+
+# كل صورة: الاسم|الشاشة|لون الواجهة|الخلفية|مجاني(1)
+env:
+  SHOTS: >-
+    01-home|home|0|1|0
+    02-baloot|baloot|0|0|0
+    03-domino|domino|0|0|0
+    04-jackaroo|jackaroo|0|0|0
+    05-ludo|ludo|0|0|0
+    06-tarneeb|tarneeb|0|0|0
+    07-trix|trix|0|0|0
+    08-konkan|konkan|0|0|0
+    09-shayeb|shayeb|0|0|0
+    10-look|look|1|2|0
+    11-home-navy|home|2|3|0
+    12-pro|pro|0|0|1
+    13-home-free|free|0|0|1
 
 jobs:
   android:
@@ -21,30 +38,34 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Render tables
+      - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --tests com.majlisk.app.TableShots --no-daemon --stacktrace
-          ls -la app/build/shots
-      - name: Save to branch
-        if: always()
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Enable KVM
         run: |
-          set -e
-          mkdir -p /tmp/out && cp android/app/build/shots/*.png /tmp/out/ 2>/dev/null || true
-          git config user.name "majlisk-shots"; git config user.email "shots@users.noreply.github.com"
-          git checkout --orphan shots-android
-          git rm -rf -q . || true
-          cp /tmp/out/*.png . 2>/dev/null || true
-          git add *.png && git commit -qm "shots" && git push -f origin shots-android || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Screenshots in the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/shots-android.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-shots
-          path: android/app/build/shots/*.png
+          path: shots/android
 
   ios:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26
@@ -65,61 +86,28 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | head -n 80
       - name: Screenshots in the simulator
-        working-directory: ios
-        run: |
-          APP=$(ls -d build/Build/Products/Debug-iphonesimulator/*.app | head -1)
-          BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices']
-          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro Max' not in x['name'] and 'SE' not in x['name']]
-          print(c[-1]['udid'])")
-          echo "device $UDID app $APP id $BID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl ui "$UDID" appearance dark || true
-          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
-          xcrun simctl install "$UDID" "$APP"
-          mkdir -p shots
-          for g in domino jackaroo ludo; do
-            xcrun simctl terminate "$UDID" "$BID" || true
-            xcrun simctl launch "$UDID" "$BID" -demoTable $g
-            sleep 12
-            xcrun simctl io "$UDID" screenshot "shots/ios-$g.png"
-          done
-          ls -la shots
-      - name: Save to branch
-        if: always()
-        run: |
-          set -e
-          mkdir -p /tmp/out && cp ios/shots/*.png /tmp/out/ 2>/dev/null || true
-          git config user.name "majlisk-shots"; git config user.email "shots@users.noreply.github.com"
-          git checkout --orphan shots-ios
-          git rm -rf -q . || true
-          cp /tmp/out/*.png . 2>/dev/null || true
-          git add *.png && git commit -qm "shots" && git push -f origin shots-ios || true
+        run: bash .github/shots-ios.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ios-shots
-          path: ios/shots/*.png
+          path: shots/ios
 
-  # نحفظ الصور في فرع "screenshots" بالمستودع (أسهل للعرض من ملفات Artifacts)
   collect:
     needs: [android, ios]
     if: always()
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: shots
-          merge-multiple: true
+          path: dl
       - name: Push to the screenshots branch
         run: |
-          ls -la shots
-          cd shots
+          mkdir -p out
+          [ -d dl/android-shots ] && cp -r dl/android-shots out/android || true
+          [ -d dl/ios-shots ] && cp -r dl/ios-shots out/ios || true
+          find out -type f | sort
+          cd out
           git init -q -b screenshots
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
