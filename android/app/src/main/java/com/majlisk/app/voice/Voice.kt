@@ -80,6 +80,20 @@ object Voice {
     /** مكالمة (أو تطبيق ثاني) أخذت الصوت منا: نرجع للمحادثة أول ما تخلص */
     @Volatile private var interrupted = false
     private var rejoining = false
+    /**
+     * جلسة الصوت علقت عند الخدمة (سحب صوت لاعب ما كمل، فصارت ترفض أي طلب بعدها: «renegotiation is expected»):
+     * نبدأ جلسة جديدة ونفتح المايك فيها على طول، مرة وحدة بس
+     */
+    private var openMicAfterRejoin = false
+    private var micRecovered = false
+    private var lastPullRejoin = 0L
+    private fun recoverMic() {
+        if (micRecovered) { micRecovered = false; Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى"); return }
+        micRecovered = true
+        openMicAfterRejoin = true
+        Announcer.announce("جاري إصلاح الاتصال الصوتي وفتح الميكروفون")
+        rejoin()
+    }
     private var autoRetries = 0
     private var missingJob: Job? = null
 
@@ -165,6 +179,8 @@ object Voice {
                 }
             }
             sync(members)
+            // بعد جلسة جديدة بسبب تعليق الجلسة القديمة: نفتح المايك اللي طلبه
+            if (mode == Mode.Rejoin && openMicAfterRejoin) { openMicAfterRejoin = false; setMuted(false) }
         }
     }
 
@@ -213,7 +229,13 @@ object Voice {
                     com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
                     return@launch
                 }
-                if (err != null || members.find { it.uid == myUid }?.blocked == true) return@launch
+                if (members.find { it.uid == myUid }?.blocked == true) return@launch
+                if (err != null) {
+                    // الخادم ما عرف جلستنا (تغيّرت أو علقت): جلسة جديدة ونفتح المايك فيها
+                    if ((err as? ApiError)?.code != "voice-blocked") recoverMic()
+                    return@launch
+                }
+                micRecovered = false
                 track.setEnabled(true)
                 set { copy(muted = false) }
                 setTalking(true)
@@ -256,14 +278,18 @@ object Voice {
                     com.majlisk.app.data.Sounds.micToggle(true)
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { MainActivity.current?.requestNotificationsOnce() }
                     background(on = true, withMic = true)
+                    micRecovered = false
                     Announcer.announce("الميكروفون مفتوح")
                 } catch (e: Exception) {
                     // يُتخلَّص منه مع الاتصال عند المغادرة؛ هنا نوقفه فقط
                     mic?.setEnabled(false); mic = null
                     set { copy(busy = false, muted = true) }
                     // حظر المطوّر من المحادثة الصوتية: رسالة واضحة على الشاشة
-                    if ((e as? ApiError)?.code == "voice-banned") com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
-                    else Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى")
+                    val code = (e as? ApiError)?.code
+                    if (code == "voice-banned") com.majlisk.app.data.TableNotice.show("أنت ممنوع من المحادثة الصوتية")
+                    else if (code == "voice-blocked") Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين")
+                    // غالباً الجلسة علقت عند الخدمة: جلسة جديدة ونعيد المحاولة مرة وحدة
+                    else recoverMic()
                 }
             }
         }
@@ -333,6 +359,14 @@ object Voice {
                     pullRetries++
                     voiceScope.launch { delay(3000); if (_state.value.joined) sync(members) }
                 } else if (!failed) pullRetries = 0
+                else if (System.currentTimeMillis() - lastPullRejoin > 120_000) {
+                    // ٥ محاولات فشلت: الجلسة علقت عند الخدمة، نبدأ جلسة جديدة (مرة كل دقيقتين بالكثير)
+                    lastPullRejoin = System.currentTimeMillis()
+                    pullRetries = 0
+                    // كان مايكه مفتوح: يرجع مفتوح في الجلسة الجديدة
+                    openMicAfterRejoin = mic != null && !_state.value.muted
+                    rejoin()
+                }
             }
         }
     }

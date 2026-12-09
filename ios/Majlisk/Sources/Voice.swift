@@ -51,6 +51,18 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     /// مكالمة أخذت الصوت منا: نرجع للمحادثة أول ما تخلص
     private var interrupted = false
     private var rejoining = false
+    /// جلسة الصوت علقت عند الخدمة (سحب صوت لاعب ما كمل، فصارت ترفض أي طلب بعدها: «renegotiation is expected»):
+    /// نبدأ جلسة جديدة ونفتح المايك فيها على طول، مرة وحدة بس
+    private var openMicAfterRejoin = false
+    private var micRecovered = false
+    private var lastPullRejoin = Date.distantPast
+    private func recoverMic() {
+        if micRecovered { micRecovered = false; Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى"); return }
+        micRecovered = true
+        openMicAfterRejoin = true
+        Announcer.announce("جاري إصلاح الاتصال الصوتي وفتح الميكروفون")
+        DispatchQueue.main.async { self.rejoin() }
+    }
     private var autoRetries = 0
     private var missingTask: Task<Void, Never>?
     /// كل عمليات التفاوض متسلسلة (WebRTC لا يقبل عرضين في نفس اللحظة)
@@ -134,6 +146,11 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 return
             }
             self.syncNow()
+            // بعد جلسة جديدة بسبب تعليق الجلسة القديمة: نفتح المايك اللي طلبه
+            if mode == .rejoin && openMicAfterRejoin {
+                openMicAfterRejoin = false
+                DispatchQueue.main.async { self.setMuted(false) }
+            }
         }
     }
 
@@ -178,7 +195,12 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 catch let e as ApiError where e.code == "voice-banned" {
                     DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") }
                     return
-                } catch { return }
+                } catch {
+                    // الخادم ما عرف جلستنا (تغيّرت أو علقت): جلسة جديدة ونفتح المايك فيها
+                    if (error as? ApiError)?.code != "voice-blocked" { await MainActor.run { recoverMic() } }
+                    return
+                }
+                await MainActor.run { micRecovered = false }
                 await MainActor.run {
                     guard members.first(where: { $0.uid == myUid })?.blocked != true else { return }
                     mic.isEnabled = true
@@ -219,6 +241,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 try await conn.setRemoteDescription(VoiceSaver.sdp(answer))
                 VoiceSaver.capBitrate(tx.sender)
                 update(muted: false, busy: false)
+                micRecovered = false
                 DispatchQueue.main.async { Sounds.shared.micToggle(true) }
                 Announcer.announce("الميكروفون مفتوح")
             } catch {
@@ -226,8 +249,11 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 mic = nil
                 update(muted: true, busy: false)
                 // حظر المطوّر من المحادثة الصوتية: رسالة واضحة على الشاشة
-                if (error as? ApiError)?.code == "voice-banned" { DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") } }
-                else { Announcer.announce("تعذّر فتح الميكروفون، حاول مرة أخرى") }
+                let code = (error as? ApiError)?.code
+                if code == "voice-banned" { DispatchQueue.main.async { TableNotice.shared.show("أنت ممنوع من المحادثة الصوتية") } }
+                else if code == "voice-blocked" { Announcer.announce("مايكك مقفول، ما تقدر تفتحه الحين") }
+                // غالباً الجلسة علقت عند الخدمة: جلسة جديدة ونعيد المحاولة مرة وحدة
+                else { recoverMic() }
             }
         }
     }
@@ -295,6 +321,14 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 pullRetries += 1
                 Task { try? await Task.sleep(nanoseconds: 3_000_000_000); if self.isJoined { self.syncNow() } }
             } else if !failed { pullRetries = 0 }
+            else if Date().timeIntervalSince(lastPullRejoin) > 120 {
+                // ٥ محاولات فشلت: الجلسة علقت عند الخدمة، نبدأ جلسة جديدة (مرة كل دقيقتين بالكثير)
+                lastPullRejoin = Date()
+                pullRetries = 0
+                // كان مايكه مفتوح: يرجع مفتوح في الجلسة الجديدة
+                openMicAfterRejoin = mic != nil && !isMuted
+                DispatchQueue.main.async { self.rejoin() }
+            }
         }
     }
 

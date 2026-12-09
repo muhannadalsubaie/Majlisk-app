@@ -7970,5 +7970,9 @@
  "البنك فاضي": {
   "en": "The boneyard is empty",
   "fr": "La pioche est vide"
+ },
+ "جاري إصلاح الاتصال الصوتي وفتح الميكروفون": {
+  "en": "Fixing the voice connection and turning on your mic",
+  "fr": "Réparation de la connexion vocale et activation du micro"
  }
 }
