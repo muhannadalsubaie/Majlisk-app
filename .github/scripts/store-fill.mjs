@@ -1,5 +1,6 @@
 // يعبّي صفحة التطبيق في Google Play وApp Store من store-assets/listing.md وصور فرع screenshots.
-// ما يرسل شي للمراجعة ولا ينشر: Google Play يحفظ التعديلات بدون إرسال، وApp Store يبقى "جاهز للإرسال".
+// بدون PUBLISH: ما يرسل شي للمراجعة (Google Play يفحص التعديلات بس، وApp Store يبقى "جاهز للإرسال").
+// مع PUBLISH=1 («انشر»): Google Play يحفظ الصفحة ويرفع آخر نسخة الاختبار المغلق للإنتاج، وApp Store يرسل النسخة والمشتريات للمراجعة.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { play, asc } from './store-lib.mjs';
@@ -15,6 +16,8 @@ const T = {
   short: after('الوصف القصير', play0),
   full: md.slice(md.indexOf('\n', md.indexOf('## الوصف الكامل')) + 1, md.indexOf('\n---', md.indexOf('## الوصف الكامل'))).trim(),
 };
+const PUBLISH = process.env.PUBLISH === '1';
+const NOTES = 'أول إصدار عام لمجلسك: بلوت ودومينو وجاكارو ولودو وطرنيب وتريكس وكنكان وشايب، مع محادثة صوتية ودعم كامل لقارئ الشاشة.';
 const SITE = 'https://majlisk-api.majlisk.workers.dev';
 const limits = { name: 30, subtitle: 30, promo: 170, keywords: 100, short: 80, full: 4000 };
 for (const [k, n] of Object.entries(limits)) if ([...T[k]].length > n) throw new Error(`${k} أطول من ${n}: ${[...T[k]].length}`);
@@ -22,7 +25,7 @@ const SHOTS = 'shots/store';
 const files = (dir) => readdirSync(`${SHOTS}/${dir}`).filter((f) => f.endsWith('.png')).sort().map((f) => `${SHOTS}/${dir}/${f}`);
 const log = (...a) => console.log(...a);
 let failed = false;
-const step = async (name, fn) => { try { const r = await fn(); log(`- ✅ ${name}${r ? `: ${r}` : ''}`); } catch (e) { failed = true; log(`- ❌ ${name}: ${e.message}`); } };
+const step = async (name, fn) => { try { const r = await fn(); log(`- ✅ ${name}${typeof r === 'string' ? `: ${r}` : ''}`); } catch (e) { failed = true; log(`- ❌ ${name}: ${e.message}`); } };
 
 // ───────── Google Play ─────────
 log('## Google Play');
@@ -44,7 +47,20 @@ log('## Google Play');
     await api(`${e}/listings/ar/featureGraphic`, 'DELETE');
     await api.upload(`${e}/listings/ar/featureGraphic`, `${SHOTS}/google-play/graphics/play-feature-1024x500.png`, 'image/png');
   });
-  await step('حفظ (بدون إرسال للمراجعة)', () => api(`${e}:commit?changesNotSentForReview=true`, 'POST'));
+  if (PUBLISH) {
+    await step('نسخة الإنتاج', async () => {
+      const alpha = await api(`${e}/tracks/alpha`);
+      const codes = (alpha.releases ?? []).flatMap((r) => r.versionCodes ?? []).map(Number);
+      if (!codes.length) throw new Error('ما فيه نسخة في الاختبار المغلق');
+      const vc = String(Math.max(...codes));
+      await api(`${e}/tracks/production`, 'PUT', { track: 'production', releases: [{ name: `2.0.${vc}`, versionCodes: [vc], status: 'completed', releaseNotes: [{ language: 'ar', text: NOTES }] }] });
+      return vc;
+    });
+    await step('حفظ وإرسال للمراجعة', () => api(`${e}:commit`, 'POST'));
+  } else {
+    // Google Play يرسل أي تعديل محفوظ للمراجعة تلقائياً، فنتأكد إن التعديلات تنقبل (validate) ونخليها للنشر
+    await step('فحص التعديلات عند قوقل (بدون حفظ ولا إرسال)', async () => { await api(`${e}:validate`, 'POST'); await api(e, 'DELETE'); return 'تنحفظ مع «انشر»'; });
+  }
 }
 
 // ───────── App Store ─────────
@@ -70,7 +86,7 @@ log('\n## App Store');
   await step('التصنيف العمري', async () => {
     const ar = (await api(`appInfos/${info.id}/ageRatingDeclaration`)).data;
     const none = Object.fromEntries(['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor', 'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'violenceCartoonOrFantasy', 'violenceRealistic', 'violenceRealisticProlongedGraphicOrSadistic'].map((k) => [k, 'NONE']));
-    const flags = { advertising: true, ageAssurance: false, gambling: false, healthOrWellnessTopics: false, lootBox: false, messagingAndChat: true, parentalControls: false, unrestrictedWebAccess: false, userGeneratedContent: true };
+    const flags = { advertising: false, ageAssurance: false, gambling: false, healthOrWellnessTopics: false, lootBox: false, messagingAndChat: true, parentalControls: false, socialMedia: false, unrestrictedWebAccess: false, userGeneratedContent: true };
     await api(`ageRatingDeclarations/${ar.id}`, 'PATCH', { data: { type: 'ageRatingDeclarations', id: ar.id, attributes: { ...none, ...flags } } });
   });
 
@@ -150,6 +166,23 @@ log('\n## App Store');
       included: terr.map((t) => ({ type: 'territoryAvailabilities', id: `\${t-${t.id}}`, attributes: { available: true }, relationships: { territory: { data: { type: 'territories', id: t.id } } } })),
     });
     return `${terr.length} دولة`;
+  });
+  if (PUBLISH && !failed) await step('إرسال النسخة والمشتريات للمراجعة', async () => {
+    const ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
+    if (!ver) throw new Error('ما فيه نسخة جاهزة');
+    const sub = (await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+    await api('reviewSubmissionItems', 'POST', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
+    const extra = [];
+    for (const iap of await api.all(`apps/${app.id}/inAppPurchasesV2?limit=200`)) {
+      if (iap.attributes.state !== 'READY_TO_SUBMIT') continue;
+      await api('inAppPurchaseSubmissions', 'POST', { data: { type: 'inAppPurchaseSubmissions', relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iap.id } } } } }).then(() => extra.push(iap.attributes.productId)).catch((x) => log(`  - ${iap.attributes.productId}: ${x.message.slice(0, 200)}`));
+    }
+    for (const g of await api.all(`apps/${app.id}/subscriptionGroups?limit=50`)) for (const su of await api.all(`subscriptionGroups/${g.id}/subscriptions?limit=50`)) {
+      if (su.attributes.state !== 'READY_TO_SUBMIT') continue;
+      await api('subscriptionSubmissions', 'POST', { data: { type: 'subscriptionSubmissions', relationships: { subscription: { data: { type: 'subscriptions', id: su.id } } } } }).then(() => extra.push(su.attributes.productId)).catch((x) => log(`  - ${su.attributes.productId}: ${x.message.slice(0, 200)}`));
+    }
+    await api(`reviewSubmissions/${sub.id}`, 'PATCH', { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
+    return `النسخة 2.0 + ${extra.join('، ') || 'بدون مشتريات'}`;
   });
 }
 if (failed) process.exit(1);

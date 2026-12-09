@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: audit = قراءة فقط · fill = تعبئة النصوص والصور (بدون إرسال للمراجعة)
+        description: audit = قراءة فقط · fill = تعبئة النصوص والصور (بدون إرسال) · publish = تعبئة + إرسال للمراجعة والنشر
         type: choice
-        options: [audit, fill]
+        options: [audit, fill, publish]
         default: audit
 jobs:
   store:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Screenshots
-        if: inputs.mode == 'fill'
+        if: inputs.mode != 'audit'
         run: git fetch --depth 1 origin screenshots && mkdir -p shots && git --work-tree=shots checkout FETCH_HEAD -- store
       - name: Run
         env:
@@ -27,5 +27,5 @@ jobs:
           KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY; export KEY
-          node .github/scripts/store-${{ inputs.mode }}.mjs | tee -a $GITHUB_STEP_SUMMARY; exit ${PIPESTATUS[0]}
+          [ "${{ inputs.mode }}" = publish ] && export PUBLISH=1; S=${{ inputs.mode }}; [ $S = publish ] && S=fill; node .github/scripts/store-$S.mjs | tee -a $GITHUB_STEP_SUMMARY; exit ${PIPESTATUS[0]}
         shell: bash
