@@ -7,7 +7,7 @@
 ## App Store
 
 **الاسم (30 حرفاً):**
-مجلسك: بلوت ودومينو وجاكارو
+مجلسك
 
 **العنوان الفرعي (30 حرفاً):**
 ألعاب المجلس مع أخوياك بالصوت
@@ -39,7 +39,7 @@
 ## Google Play
 
 **اسم التطبيق (30 حرفاً):**
-مجلسك: بلوت ودومينو وجاكارو
+مجلسك
 
 **الوصف القصير (80 حرفاً):**
 بلوت ودومينو وجاكارو ولودو وألعاب ورق مع أخوياك أونلاين، بالصوت وقارئ الشاشة
@@ -91,6 +91,68 @@
 
 الشروط: https://majlisk-api.majlisk.workers.dev/terms.html
 الخصوصية: https://majlisk-api.majlisk.workers.dev/privacy.html
+
+
+---
+
+## English (en-US) — للمتجرين
+
+**Name:**
+Majlisk
+
+**Subtitle (App Store):**
+Card & board games with voice
+
+**Promotional text (App Store):**
+Baloot, Domino, Jackaroo, Ludo, Tarneeb, Trix, Konkan and Shayeb in one app. Open a table, invite your friends and talk by voice while you play.
+
+**Keywords (App Store):**
+baloot,domino,jackaroo,ludo,tarneeb,trix,konkan,shayeb,cards,arabic,majlis,board game,voice chat
+
+**Short description (Google Play):**
+Baloot, Domino, Jackaroo, Ludo and card games with friends, with voice chat
+
+**Full description:**
+
+Majlisk: your game night with friends, wherever you are.
+
+Open a table, pick a game and invite your friends. Talk by voice while you play, just like sitting together in the same majlis.
+
+🃏 Games
+• Baloot: Sun and Hokum, Double and Qahwa, projects, Baloot and Sawa, with the well-known rules.
+• Domino: 2 to 4 players, teams or solo, to 100, 150 or 200 points.
+• Jackaroo: Classic or Complex.
+• Ludo: solo or teams.
+• Tarneeb, Trix, Konkan and Shayeb.
+
+👥 With friends
+• In-table voice chat: tap the mic and talk.
+• Text chat, friends and instant invites that reach you even when the app is closed.
+• Private tables for your friends, public tables anyone can join, or fill the seats with robots.
+• The table owner can mute, kick or ban any player.
+
+♿ For everyone
+Majlisk is built for screen readers from the ground up (VoiceOver and TalkBack): every card, tile and piece is read clearly, every move is announced, and quick gestures read out the table and the score.
+
+👑 Pro (optional monthly subscription)
+• Play without coins for the whole subscription.
+• A golden interface with colors and backgrounds you choose.
+• Premium tables, card styles and tiles for every game.
+• Projects revealed on a large 3D board.
+• A permanent table with your name and a password.
+• Manual project declaration, Qaid and Cut.
+• Pause and resume the timer during play.
+• Gift Pro to any player.
+
+The subscription renews automatically every month unless you cancel at least 24 hours before the end of the period. You can cancel from your store account settings.
+
+🛡️ A respectful majlis
+Automatic filtering of offensive words, and reports that we review to remove abusive content and ban its author.
+
+Games are for entertainment only: no betting, and coins cannot be exchanged for money.
+
+Terms: https://majlisk-api.majlisk.workers.dev/terms.html
+Privacy: https://majlisk-api.majlisk.workers.dev/privacy.html
 
 ---
 

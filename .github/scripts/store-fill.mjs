@@ -8,19 +8,33 @@ import { play, asc } from './store-lib.mjs';
 const md = readFileSync('store-assets/listing.md', 'utf8');
 const after = (label, from = 0) => { const i = md.indexOf(`**${label}`, from); if (i < 0) throw new Error(`ما لقيت ${label}`); return md.slice(md.indexOf('\n', i) + 1).split('\n')[0].trim(); };
 const play0 = md.indexOf('## Google Play');
+const en0 = md.indexOf('## English');
+const block = (from) => { const a = md.indexOf('\n', from) + 1; return md.slice(a, md.indexOf('\n---', a)).trim(); };
 const T = {
-  name: after('الاسم'),
-  subtitle: after('العنوان الفرعي'),
-  promo: after('النص الترويجي'),
-  keywords: after('كلمات البحث'),
-  short: after('الوصف القصير', play0),
-  full: md.slice(md.indexOf('\n', md.indexOf('## الوصف الكامل')) + 1, md.indexOf('\n---', md.indexOf('## الوصف الكامل'))).trim(),
+  ar: {
+    name: after('الاسم'),
+    subtitle: after('العنوان الفرعي'),
+    promo: after('النص الترويجي'),
+    keywords: after('كلمات البحث'),
+    short: after('الوصف القصير', play0),
+    full: block(md.indexOf('## الوصف الكامل')),
+  },
+  en: {
+    name: after('Name:', en0),
+    subtitle: after('Subtitle', en0),
+    promo: after('Promotional text', en0),
+    keywords: after('Keywords', en0),
+    short: after('Short description', en0),
+    full: block(md.indexOf('**Full description:**', en0)),
+  },
 };
+const PLAY_LANG = { ar: 'ar', en: 'en-US' };
+const ASC_LANG = { ar: 'ar-SA', en: 'en-US' };
 const PUBLISH = process.env.PUBLISH === '1';
-const NOTES = 'أول إصدار عام لمجلسك: بلوت ودومينو وجاكارو ولودو وطرنيب وتريكس وكنكان وشايب، مع محادثة صوتية ودعم كامل لقارئ الشاشة.';
+const NOTES = { ar: 'أول إصدار عام لمجلسك: بلوت ودومينو وجاكارو ولودو وطرنيب وتريكس وكنكان وشايب، مع محادثة صوتية ودعم كامل لقارئ الشاشة.', 'en-US': 'First public release of Majlisk: Baloot, Domino, Jackaroo, Ludo, Tarneeb, Trix, Konkan and Shayeb, with voice chat and full screen reader support.' };
 const SITE = 'https://majlisk-api.majlisk.workers.dev';
 const limits = { name: 30, subtitle: 30, promo: 170, keywords: 100, short: 80, full: 4000 };
-for (const [k, n] of Object.entries(limits)) if ([...T[k]].length > n) throw new Error(`${k} أطول من ${n}: ${[...T[k]].length}`);
+for (const L of Object.values(T)) for (const [k, n] of Object.entries(limits)) if (!L[k] || [...L[k]].length > n) throw new Error(`${k} فاضي أو أطول من ${n}`);
 const SHOTS = 'shots/store';
 const files = (dir) => readdirSync(`${SHOTS}/${dir}`).filter((f) => f.endsWith('.png')).sort().map((f) => `${SHOTS}/${dir}/${f}`);
 const log = (...a) => console.log(...a);
@@ -33,7 +47,7 @@ log('## Google Play');
   const api = await play();
   const edit = await api('/edits', 'POST');
   const e = `/edits/${edit.id}`;
-  await step('النصوص (العربي)', () => api(`${e}/listings/ar`, 'PATCH', { title: T.name, shortDescription: T.short, fullDescription: T.full }).then(() => `${[...T.full].length} حرف`));
+  for (const [k, lang] of Object.entries(PLAY_LANG)) await step(`النصوص (${lang})`, () => api(`${e}/listings/${lang}`, 'PUT', { language: lang, title: T[k].name, shortDescription: T[k].short, fullDescription: T[k].full }).then(() => `«${T[k].name}»`));
   await step('الموقع', () => api(`${e}/details`, 'PATCH', { contactWebsite: `${SITE}/` }));
   for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) {
     await step(`صور ${type}`, async () => {
@@ -53,7 +67,7 @@ log('## Google Play');
       const codes = (alpha.releases ?? []).flatMap((r) => r.versionCodes ?? []).map(Number);
       if (!codes.length) throw new Error('ما فيه نسخة في الاختبار المغلق');
       const vc = String(Math.max(...codes));
-      await api(`${e}/tracks/production`, 'PUT', { track: 'production', releases: [{ name: `2.0.${vc}`, versionCodes: [vc], status: 'completed', releaseNotes: [{ language: 'ar', text: NOTES }] }] });
+      await api(`${e}/tracks/production`, 'PUT', { track: 'production', releases: [{ name: `2.0.${vc}`, versionCodes: [vc], status: 'completed', releaseNotes: Object.entries(NOTES).map(([language, text]) => ({ language, text })) }] });
       return vc;
     });
     await step('حفظ وإرسال للمراجعة', () => api(`${e}:commit`, 'POST'));
@@ -75,13 +89,13 @@ log('\n## App Store');
     primarySubcategoryOne: { data: { type: 'appCategories', id: 'GAMES_CARD' } },
     primarySubcategoryTwo: { data: { type: 'appCategories', id: 'GAMES_BOARD' } },
   } } }));
-  const infoLoc = (await api.all(`appInfos/${info.id}/appInfoLocalizations`)).find((l) => l.attributes.locale === 'ar-SA');
-  await step('الاسم والعنوان الفرعي والخصوصية', async () => {
-    try { await api(`appInfoLocalizations/${infoLoc.id}`, 'PATCH', { data: { type: 'appInfoLocalizations', id: infoLoc.id, attributes: { name: T.name, subtitle: T.subtitle, privacyPolicyUrl: `${SITE}/privacy.html` } } }); }
-    catch (x) { // الاسم ممكن يكون محجوز: نخلي «مجلسك» ونكمل الباقي
-      await api(`appInfoLocalizations/${infoLoc.id}`, 'PATCH', { data: { type: 'appInfoLocalizations', id: infoLoc.id, attributes: { subtitle: T.subtitle, privacyPolicyUrl: `${SITE}/privacy.html` } } });
-      return `الاسم بقى «مجلسك» (${x.message.slice(0, 160)})`;
-    }
+  const infoLocs = await api.all(`appInfos/${info.id}/appInfoLocalizations`);
+  for (const [k, locale] of Object.entries(ASC_LANG)) await step(`الاسم والعنوان الفرعي والخصوصية (${locale})`, async () => {
+    const attributes = { name: T[k].name, subtitle: T[k].subtitle, privacyPolicyUrl: `${SITE}/privacy.html` };
+    const cur = infoLocs.find((l) => l.attributes.locale === locale);
+    if (cur) await api(`appInfoLocalizations/${cur.id}`, 'PATCH', { data: { type: 'appInfoLocalizations', id: cur.id, attributes } });
+    else await api('appInfoLocalizations', 'POST', { data: { type: 'appInfoLocalizations', attributes: { locale, ...attributes }, relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } } } });
+    return `«${T[k].name}»`;
   });
   await step('التصنيف العمري', async () => {
     const ar = (await api(`appInfos/${info.id}/ageRatingDeclaration`)).data;
@@ -99,16 +113,16 @@ log('\n## App Store');
       if (build.attributes.usesNonExemptEncryption == null) await api(`builds/${build.id}`, 'PATCH', { data: { type: 'builds', id: build.id, attributes: { usesNonExemptEncryption: false } } });
       await api(`appStoreVersions/${ver.id}/relationships/build`, 'PATCH', { data: { type: 'builds', id: build.id } });
     });
-    const loc = (await api.all(`appStoreVersions/${ver.id}/appStoreVersionLocalizations`)).find((l) => l.attributes.locale === 'ar-SA');
-    const textAttrs = { description: T.full, keywords: T.keywords, promotionalText: T.promo, supportUrl: `${SITE}/`, marketingUrl: `${SITE}/` };
-    await step('الوصف وكلمات البحث والنص الترويجي والروابط', async () => {
-      try { await api(`appStoreVersionLocalizations/${loc.id}`, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: loc.id, attributes: textAttrs } }); }
-      catch { // لو آبل رفضت الرموز التعبيرية
-        textAttrs.description = T.full.replace(/\p{Extended_Pictographic}️?\s?/gu, '');
-        await api(`appStoreVersionLocalizations/${loc.id}`, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: loc.id, attributes: textAttrs } });
-        return 'بدون الرموز التعبيرية';
-      }
+    const locs = await api.all(`appStoreVersions/${ver.id}/appStoreVersionLocalizations`);
+    const clean = (t) => t.replace(/\p{Extended_Pictographic}\uFE0F?\s?/gu, '');
+    for (const [k, locale] of Object.entries(ASC_LANG)) await step(`الوصف وكلمات البحث والنص الترويجي والروابط (${locale})`, async () => {
+      // آبل ترفض الرموز التعبيرية في الوصف
+      const attributes = { description: clean(T[k].full), keywords: T[k].keywords, promotionalText: T[k].promo, supportUrl: `${SITE}/`, marketingUrl: `${SITE}/` };
+      const cur = locs.find((l) => l.attributes.locale === locale);
+      if (cur) await api(`appStoreVersionLocalizations/${cur.id}`, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: cur.id, attributes } });
+      else await api('appStoreVersionLocalizations', 'POST', { data: { type: 'appStoreVersionLocalizations', attributes: { locale, ...attributes }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
     });
+    const loc = locs.find((l) => l.attributes.locale === 'ar-SA');
     const sets = await api.all(`appStoreVersionLocalizations/${loc.id}/appScreenshotSets`);
     for (const [display, dir] of [['APP_IPHONE_67', 'app-store/iphone-6.9'], ['APP_IPAD_PRO_3GEN_129', 'app-store/ipad-13']]) {
       await step(`صور ${display}`, async () => {
@@ -131,7 +145,7 @@ log('\n## App Store');
         return `${ids.length}`;
       });
     }
-    await step('ملاحظات المراجعة (بدون بيانات تواصل)', async () => {
+    await step('ملاحظات وبيانات تواصل المراجعة', async () => {
       const notes = [
         'Majlisk is a multiplayer card and board games app (Baloot, Domino, Jackaroo, Ludo, Tarneeb, Trix, Konkan, Shayeb) with in-table voice and text chat.',
         'Sign in with Apple (or Google) from the first screen; no demo account is needed.',
