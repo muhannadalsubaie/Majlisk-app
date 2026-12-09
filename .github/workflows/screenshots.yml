@@ -98,6 +98,9 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: store-assets
       - uses: actions/download-artifact@v4
         with:
           path: dl
@@ -106,6 +109,16 @@ jobs:
           mkdir -p out
           [ -d dl/android-shots ] && cp -r dl/android-shots out/android || true
           [ -d dl/ios-shots ] && cp -r dl/ios-shots out/ios || true
+          # جاهز للرفع: كل متجر وكل جهاز في مجلد، بالترتيب المختار
+          pick() { mkdir -p "out/store/$1"; i=1; for n in $3; do f="out/$2/$n.png"; [ -f "$f" ] && cp "$f" "out/store/$1/$(printf %02d $i)-$n.png" && i=$((i+1)); done; }
+          IOS="01-home 02-baloot 03-domino 04-jackaroo 05-ludo 06-tarneeb 07-trix 10-look 11-home-navy 12-pro"
+          pick app-store/iphone-6.9 ios/iphone-6.9 "$IOS"
+          pick app-store/ipad-13 ios/ipad-13 "$IOS"
+          pick google-play/phone android/phone "01-home 02-baloot 03-domino 04-jackaroo 10-look 12-pro"
+          pick google-play/tablet-7 android/tablet-7 "01-home 05-ludo 03-domino 04-jackaroo 10-look 12-pro"
+          pick google-play/tablet-10 android/tablet-10 "01-home 02-baloot 03-domino 04-jackaroo 10-look 12-pro"
+          mkdir -p out/store/google-play/graphics
+          cp store-assets/play-feature-1024x500.png store-assets/play-icon-512.png out/store/google-play/graphics/ 2>/dev/null || true
           find out -type f | sort
           cd out
           git init -q -b screenshots
