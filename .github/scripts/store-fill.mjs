@@ -80,7 +80,7 @@ log('## Google Play');
 // ───────── App Store ─────────
 log('\n## App Store');
 const playFailed = failed; failed = false;
-{
+if (process.env.ONLY !== 'play') {
   const api = asc();
   const app = (await api('apps?filter[bundleId]=com.majlisk.app')).data[0];
   const info = (await api.all(`apps/${app.id}/appInfos`)).find((i) => (i.attributes.appStoreState ?? i.attributes.state) !== 'READY_FOR_SALE');

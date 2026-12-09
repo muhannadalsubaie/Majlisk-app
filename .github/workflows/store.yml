@@ -8,6 +8,9 @@ on:
         type: choice
         options: [audit, fill, publish]
         default: audit
+      only:
+        description: play = Google Play بس (ما يلمس App Store)
+        default: ''
       contact:
         description: بيانات تواصل مراجعة آبل (JSON فيه first, last, phone, email) — تشوفها آبل بس، اختياري
         default: ''
@@ -29,6 +32,7 @@ jobs:
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
           KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           CONTACT: ${{ inputs.contact }}
+          ONLY: ${{ inputs.only }}
         run: |
           KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY; export KEY
           [ "${{ inputs.mode }}" = publish ] && export PUBLISH=1; S=${{ inputs.mode }}; [ $S = publish ] && S=fill; node .github/scripts/store-$S.mjs | tee -a $GITHUB_STEP_SUMMARY; exit ${PIPESTATUS[0]}
