@@ -58,7 +58,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             // اتجاه الشاشة من لغة التطبيق (مو لغة الجهاز): العربي من اليمين، والإنجليزي والفرنسي من اليسار
             com.majlisk.app.i18n.I18n.init()
-            CompositionLocalProvider(LocalLayoutDirection provides if (com.majlisk.app.i18n.I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            // التابلت: نفس تصميم الجوال مكبّر يملأ الشاشة (طول الشاشة 956dp مثل أكبر جوال) بدل ما تتمدد الصفحات بالعرض
+            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val dens = androidx.compose.ui.platform.LocalDensity.current
+            val zoom = if (cfg.smallestScreenWidthDp >= 600) maxOf(1f, minOf(cfg.screenWidthDp / 440f, cfg.screenHeightDp / 956f)) else 1f
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (com.majlisk.app.i18n.I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * zoom, dens.fontScale),
+            ) {
                 MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { if (demo != null) com.majlisk.app.ui.DemoRoot(demo) else AppRoot() } }
             }
         }

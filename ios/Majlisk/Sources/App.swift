@@ -69,7 +69,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             .preferredColorScheme(.dark)
         let host = UIHostingController(rootView: root)
         host.view.backgroundColor = UIColor(Palette.green900)
-        window.rootViewController = host
+        // الآيباد: نفس تصميم الآيفون مكبّر يملأ الشاشة (بدل ما تتمدد الصفحات بالعرض وتصغر الطاولة والأوراق)
+        window.rootViewController = UIDevice.current.userInterfaceIdiom == .pad ? PadZoomController(host) : host
         window.makeKeyAndVisible()
         self.window = window
     }
@@ -94,6 +95,50 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 extension Notification.Name {
     static let appForeground = Notification.Name("majlisk.foreground")
+}
+
+/// الآيباد: يعرض التطبيق بمقاس آيفون كبير (طوله 956 نقطة) مكبّراً ليملأ الشاشة.
+/// الرسم بدقة الشاشة المكبّرة (فالخطوط والصور واضحة)، والحواف الآمنة والكيبورد محسوبة بنفس التكبير.
+/// النوافذ المنبثقة (sheet) تطلع بشكل الآيباد العادي.
+final class PadZoomController: UIViewController {
+    private let child: UIViewController
+    init(_ child: UIViewController) { self.child = child; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = child.view.backgroundColor
+        addChild(child)
+        view.addSubview(child.view)
+        child.didMove(toParent: self)
+    }
+
+    private var scale: CGFloat { max(1, min(view.bounds.width / 440, view.bounds.height / 956)) }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let s = scale, b = view.bounds
+        child.view.transform = .identity
+        child.view.bounds = CGRect(x: 0, y: 0, width: b.width / s, height: b.height / s)
+        child.view.center = CGPoint(x: b.midX, y: b.midY)
+        child.view.transform = CGAffineTransform(scaleX: s, y: s)
+        // الرسم بدقة أعلى بقدر التكبير: بدونها تطلع الخطوط مغبّشة
+        let ds = (view.window?.screen.scale ?? UIScreen.main.scale) * s
+        if child.traitCollection.displayScale != ds {
+            setOverrideTraitCollection(UITraitCollection(displayScale: ds), forChild: child)
+        }
+        // الحواف الآمنة (الساعة فوق والمؤشر تحت) بنفس التكبير
+        let want = view.safeAreaInsets, add = child.additionalSafeAreaInsets
+        let natural = UIEdgeInsets(top: child.view.safeAreaInsets.top - add.top, left: child.view.safeAreaInsets.left - add.left,
+                                   bottom: child.view.safeAreaInsets.bottom - add.bottom, right: child.view.safeAreaInsets.right - add.right)
+        let need = UIEdgeInsets(top: max(0, want.top / s - natural.top), left: max(0, want.left / s - natural.left),
+                                bottom: max(0, want.bottom / s - natural.bottom), right: max(0, want.right / s - natural.right))
+        if need != add { child.additionalSafeAreaInsets = need }
+    }
+
+    override var childForStatusBarStyle: UIViewController? { child }
+    override var childForStatusBarHidden: UIViewController? { child }
+    override var childForHomeIndicatorAutoHidden: UIViewController? { child }
 }
 
 /// الشاشة الحالية (للإعلانات وتسجيل الدخول التي تحتاج من يعرضها)
