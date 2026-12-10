@@ -146,7 +146,7 @@ if (process.env.ONLY !== 'play') {
       // آبل ترفض الرموز التعبيرية في الوصف
       const attributes = { description: clean(T[k].full), keywords: T[k].keywords, promotionalText: T[k].promo, supportUrl: `${SITE}/`, marketingUrl: `${SITE}/` };
       // «وش الجديد» مطلوب في التحديثات (أول نسخة ما تقبله)
-      if (VER !== '2.0') attributes.whatsNew = WHATS_NEW[locale];
+      if (VER !== '2.0') attributes.whatsNew = WHATS_NEW[locale] ?? WHATS_NEW['en-US'];
       const cur = locs.find((l) => l.attributes.locale === locale);
       if (cur) await api(`appStoreVersionLocalizations/${cur.id}`, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: cur.id, attributes } });
       else await api('appStoreVersionLocalizations', 'POST', { data: { type: 'appStoreVersionLocalizations', attributes: { locale, ...attributes }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
