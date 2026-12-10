@@ -206,6 +206,8 @@ object Online {
     private var ws: WebSocket? = null
     private var job: Job? = null
     private var enabled = false
+    /** قائمة المتصلين مفتوحة: الخادم يرسل اللي دخل واللي طلع بس (والقائمة ما تنعاد كاملة) */
+    @Volatile private var watching = false
 
     fun start() {
         if (enabled) return
@@ -217,11 +219,13 @@ object Online {
                 if (token == null) { delay(3000); continue }
                 val closed = kotlinx.coroutines.CompletableDeferred<Unit>()
                 ws = Api.http.newWebSocket(Request.Builder().url(Api.wsUrl("/presence/ws", token)).build(), object : WebSocketListener() {
-                    override fun onOpen(webSocket: WebSocket, response: Response) { retry = 0 }
+                    override fun onOpen(webSocket: WebSocket, response: Response) { retry = 0; if (watching) webSocket.send("{\"type\":\"watch\"}") }
                     override fun onMessage(webSocket: WebSocket, text: String) {
                         if (text == "pong") return
                         val msg = runCatching { JSONObject(text) }.getOrNull() ?: return
                         when (msg.optString("type")) {
+                            // اللي دخل ينضاف تحت في آخر القائمة، واللي طلع يختفي من مكانه، والباقي ما يتحركون
+                            "onlineDelta" -> applyDelta(msg)
                             "online" -> _count.value = msg.optInt("count")
                             // إعلان المطور وصل الحين
                             "announce" -> Announce.offer(msg.optLong("id"), msg.optString("text"))
@@ -240,22 +244,43 @@ object Online {
         }
     }
 
-    /** قائمة المتصلين مع طاولة كل واحد (من الخادم) */
-    fun requestList() {
-        _list.value = null
-        Session.scope.launch {
-            runCatching { Api.post("/online/list") }.onSuccess { r ->
-                _count.value = r.optInt("count")
-                _list.value = r.optJSONArray("players").objects().map {
-                    OnlinePlayer(it.optString("uid"), it.optString("username"), it.optBoolean("me"), it.optString("tableId").ifEmpty { null }, it.optBoolean("tablePrivate"),
-                        if (it.has("tableKind")) gameTitle(it.optString("tableKind"), it.optString("tableVariant")) else "")
-                }
-            }.onFailure { _list.value = emptyList() }
-        }
+    /** قائمة المتصلين مع طاولة كل واحد (من الخادم). clear = تفضى أول («جارٍ التحميل») — السحب لتحت يبقيها لين توصل الجديدة */
+    fun requestList(clear: Boolean = true) {
+        if (clear) _list.value = null
+        Session.scope.launch { loadList() }
+    }
+
+    /** السحب لتحت: تنجاب القائمة من جديد كاملة (مع الطاولات) */
+    suspend fun loadList() {
+        runCatching { Api.post("/online/list") }.onSuccess { r ->
+            _count.value = r.optInt("count")
+            _list.value = r.optJSONArray("players").objects().map {
+                OnlinePlayer(it.optString("uid"), it.optString("username"), it.optBoolean("me"), it.optString("tableId").ifEmpty { null }, it.optBoolean("tablePrivate"),
+                    if (it.has("tableKind")) gameTitle(it.optString("tableKind"), it.optString("tableVariant")) else "")
+            }
+        }.onFailure { if (_list.value == null) _list.value = emptyList() }
+    }
+
+    /** فتح القائمة وقفلها: وهي مفتوحة يوصل الفرق بس من الخادم */
+    fun watch(on: Boolean) {
+        watching = on
+        ws?.send(if (on) "{\"type\":\"watch\"}" else "{\"type\":\"unwatch\"}")
+    }
+
+    private fun applyDelta(msg: JSONObject) {
+        val cur = _list.value ?: return
+        val gone = msg.optJSONArray("remove")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet()
+        val have = cur.map { it.uid }.toHashSet()
+        val added = msg.optJSONArray("add").objects()
+            .filter { it.optString("uid") !in have && it.optString("username").isNotEmpty() }
+            .map { OnlinePlayer(it.optString("uid"), it.optString("username"), false) }
+        // أنت ما تختفي من قائمتك
+        _list.value = cur.filter { it.me || it.uid !in gone } + added
     }
 
     fun stop() {
         enabled = false
+        watching = false
         job?.cancel()
         ws?.close(1000, null)
         ws = null

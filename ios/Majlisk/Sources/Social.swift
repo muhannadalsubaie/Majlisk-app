@@ -188,6 +188,8 @@ final class Online: ObservableObject {
     @Published private(set) var list: [OnlinePlayer]?
     private var task: URLSessionWebSocketTask?
     private var loop: Task<Void, Never>?
+    /// قائمة المتصلين مفتوحة: الخادم يرسل اللي دخل واللي طلع بس (والقائمة ما تنعاد كاملة)
+    private var watching = false
     #if DEBUG
     /// وضع العرض (نسخة التطوير فقط): عدد متصلين ثابت
     func demoCount(_ n: Int) { count = n }
@@ -202,6 +204,7 @@ final class Online: ObservableObject {
                 let ws = URLSession.shared.webSocketTask(with: Api.wsURL("/presence/ws", token: token))
                 self?.task = ws
                 ws.resume()
+                if self?.watching == true { try? await ws.send(.string("{\"type\":\"watch\"}")) }
                 let ping = Task { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 15_000_000_000); try? await ws.send(.string("ping")) } }
                 while !Task.isCancelled {
                     guard let msg = try? await ws.receive() else { break }
@@ -222,6 +225,16 @@ final class Online: ObservableObject {
         case "online":
             let n = msg.int("count")
             DispatchQueue.main.async { self.count = n }
+        // اللي دخل ينضاف تحت في آخر القائمة، واللي طلع يختفي من مكانه، والباقي ما يتحركون
+        case "onlineDelta":
+            let gone = Set((msg["remove"] as? [String]) ?? [])
+            let add = msg.objs("add").map { OnlinePlayer(uid: $0.str("uid"), username: $0.str("username"), me: false) }.filter { !$0.username.isEmpty }
+            DispatchQueue.main.async {
+                guard let cur = self.list else { return }
+                let have = Set(cur.map(\.uid))
+                // أنت ما تختفي من قائمتك
+                self.list = cur.filter { $0.me || !gone.contains($0.uid) } + add.filter { !have.contains($0.uid) }
+            }
         // إعلان المطور وصل الحين
         case "announce":
             let id = (msg["id"] as? NSNumber)?.int64Value ?? 0
@@ -234,18 +247,28 @@ final class Online: ObservableObject {
     /// قائمة المتصلين مع طاولة كل واحد (من الخادم)
     func requestList() {
         list = nil
-        Task { @MainActor in
-            guard let r = try? await Api.post("/online/list") else { list = []; return }
-            count = r.int("count")
-            list = r.objs("players").map {
-                OnlinePlayer(uid: $0.str("uid"), username: $0.str("username"), me: $0.bool("me"),
-                             tableId: $0.strOrNil("tableId"), tablePrivate: $0.bool("tablePrivate"),
-                             tableGame: $0["tableKind"] != nil ? gameTitle($0.str("tableKind"), $0.strOrNil("tableVariant")) : "")
-            }
+        Task { @MainActor in await loadList() }
+    }
+
+    /// السحب لتحت: تنجاب القائمة من جديد كاملة (مع الطاولات)، والقديمة تبقى لين توصل الجديدة
+    @MainActor func loadList() async {
+        guard let r = try? await Api.post("/online/list") else { if list == nil { list = [] }; return }
+        count = r.int("count")
+        list = r.objs("players").map {
+            OnlinePlayer(uid: $0.str("uid"), username: $0.str("username"), me: $0.bool("me"),
+                         tableId: $0.strOrNil("tableId"), tablePrivate: $0.bool("tablePrivate"),
+                         tableGame: $0["tableKind"] != nil ? gameTitle($0.str("tableKind"), $0.strOrNil("tableVariant")) : "")
         }
     }
 
+    /// فتح القائمة وقفلها: وهي مفتوحة يوصل الفرق بس من الخادم
+    func watch(_ on: Bool) {
+        watching = on
+        task?.send(.string(on ? "{\"type\":\"watch\"}" : "{\"type\":\"unwatch\"}")) { _ in }
+    }
+
     func stop() {
+        watching = false
         loop?.cancel(); loop = nil
         task?.cancel(with: .goingAway, reason: nil); task = nil
         DispatchQueue.main.async { self.count = nil; self.list = nil }

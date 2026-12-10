@@ -1875,6 +1875,26 @@
   "en": "Ignore",
   "fr": "Ignorer"
  },
+ "🎲 عشوائي": {
+  "en": "🎲 Random",
+  "fr": "🎲 Aléatoire"
+ },
+ "اختر نوع اللعبة": {
+  "en": "Choose the game",
+  "fr": "Choisissez le jeu"
+ },
+ "عشوائي، تختار اللعبة ويدخلك طاولة عامة فيها مكان": {
+  "en": "Random, pick a game and join a public table with a free seat",
+  "fr": "Aléatoire, choisissez un jeu et rejoignez une table publique avec une place libre"
+ },
+ "لم يتم العثور على طاولة {0} فيها مقعد متاح حالياً": {
+  "en": "No {0} table with a free seat right now",
+  "fr": "Aucune table de {0} avec une place libre pour le moment"
+ },
+ "تحدّثت القائمة": {
+  "en": "List refreshed",
+  "fr": "Liste actualisée"
+ },
  "تحديث القائمة": {
   "en": "Refresh the list",
   "fr": "Actualiser la liste"

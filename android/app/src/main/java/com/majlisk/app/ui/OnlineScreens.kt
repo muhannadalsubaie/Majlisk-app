@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import com.majlisk.app.i18n.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -137,7 +136,7 @@ private fun joinTableOf(p: OnlinePlayer, scope: CoroutineScope, openTable: (Stri
  * الضغط يفتح ملفه، والضغط المطوّل يدخلك طاولته (العامة على طول، والخاصة بطلب انضمام)
  */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
     val list by Online.list.collectAsState()
     val count by Online.count.collectAsState()
@@ -146,8 +145,15 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
     var player by remember { mutableStateOf<OnlinePlayer?>(null) }
     val sent = remember { mutableStateListOf<String>() }
     var joining by remember { mutableStateOf(false) }
-    // القائمة تتحدث لحالها مع كل دخول أو خروج (بدون زر تحديث)
-    LaunchedEffect(count) { Online.requestList() }
+    // القائمة تنجاب مرة وحدة لما تفتحها، وبعدها يوصل من الخادم اللي دخل (ينضاف تحت) واللي طلع (يختفي) بس، فما تضيع مكانك
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        Online.watch(true)
+        Online.requestList()
+        onDispose { Online.watch(false) }
+    }
+    // السحب لتحت: تنجاب كاملة من جديد (مع طاولة كل واحد)
+    var refreshing by remember { mutableStateOf(false) }
+    val reload = { if (!refreshing) { refreshing = true; scope.launch { Online.loadList(); refreshing = false; Announcer.announce("تحدّثت القائمة") } }; Unit }
     val enter = { p: OnlinePlayer -> if (!joining) { joining = true; joinTableOf(p, scope, { onClose(); openTable(it) }) { joining = false } } }
     val addFriend = { p: OnlinePlayer ->
         scope.launch {
@@ -170,7 +176,10 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
         when {
             l == null -> Body("جارٍ التحميل…")
             l.isEmpty() -> Body("ما فيه أحد متصل الحين")
-            else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 440.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            else -> androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = refreshing, onRefresh = reload,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
+            ) { LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(l, key = { it.uid }) { p ->
                     val friend = hub.friends.any { it.uid == p.uid }
                     val asked = hub.requests.any { it.uid == p.uid }
@@ -187,6 +196,8 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
                             customActions = buildList {
                                 if (!p.me && !friend && p.uid !in sent) add(com.majlisk.app.i18n.A11yAction(if (asked) "قبول طلب الصداقة" else "إضافة صديق") { if (asked) acceptFriend(p) else addFriend(p); true })
                                 if (!p.me && p.tableId != null) add(com.majlisk.app.i18n.A11yAction(if (p.tablePrivate) "طلب انضمام لطاولته" else "دخول طاولته") { enter(p); true })
+                                // بديل السحب لتحت لقارئ الشاشة
+                                add(com.majlisk.app.i18n.A11yAction("تحديث القائمة") { reload(); true })
                             }
                         },
                     ) {
@@ -205,7 +216,7 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
                         }
                     }
                 }
-            }
+            } }
         }
     }
     player?.let { p ->

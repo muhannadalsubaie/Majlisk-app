@@ -107,9 +107,11 @@ private struct OnlineSheet: View {
                 ForEach(list) { p in row(p) }
             } else { BodyText("جارٍ التحميل…") }
         }
-        .onAppear { online.requestList() }
-        // القائمة تتحدث لحالها مع كل دخول أو خروج (بدون زر تحديث)
-        .onChange(of: online.count) { _ in online.requestList() }
+        // القائمة تنجاب مرة وحدة لما تفتحها، وبعدها يوصل من الخادم اللي دخل (ينضاف تحت) واللي طلع (يختفي) بس، فما تضيع مكانك
+        .onAppear { online.watch(true); online.requestList() }
+        .onDisappear { online.watch(false) }
+        // السحب لتحت: تنجاب كاملة من جديد (مع طاولة كل واحد)
+        .refreshable { await online.loadList(); say("تحدّثت القائمة") }
         .sheet(item: $player) { p in card(p) }
     }
 
@@ -143,6 +145,8 @@ private struct OnlineSheet: View {
             if !p.me && p.tableId != nil {
                 Button(p.tablePrivate ? "طلب انضمام لطاولته" : "دخول طاولته") { enter(p) }
             }
+            // بديل السحب لتحت لقارئ الشاشة
+            Button("تحديث القائمة") { Task { await online.loadList(); say("تحدّثت القائمة") } }
         }
     }
 
