@@ -228,6 +228,24 @@ if (process.env.ONLY !== 'play') {
     return 'انشالت الصين';
   });
 
+  // التسهيلات في صفحة المتجر (Accessibility Nutrition Labels): بس اللي يدعمه التطبيق فعلاً —
+  // VoiceOver (اللعب كامل بقارئ الشاشة) والواجهة الداكنة. (تكبير النص لين ١٫٦ ضعف بس، وآبل تطلب ٢٠٠٪، فما نعلنه)
+  // ما يوقف الإرسال لو فشل
+  try {
+    const have = await api.all(`apps/${app.id}/accessibilityDeclarations?limit=50`).catch(() => []);
+    for (const deviceFamily of ['IPHONE', 'IPAD']) {
+      const attrs = { supportsVoiceover: true, supportsDarkInterface: true };
+      const mine = have.filter((d) => d.attributes.deviceFamily === deviceFamily);
+      const pub = mine.find((d) => d.attributes.state === 'PUBLISHED');
+      if (pub && pub.attributes.supportsVoiceover && pub.attributes.supportsDarkInterface) { log(`- ✅ التسهيلات (${deviceFamily}): موجودة من قبل`); continue; }
+      let d = mine.find((x) => x.attributes.state === 'DRAFT');
+      if (d) await api(`accessibilityDeclarations/${d.id}`, 'PATCH', { data: { type: 'accessibilityDeclarations', id: d.id, attributes: attrs } });
+      else d = (await api('accessibilityDeclarations', 'POST', { data: { type: 'accessibilityDeclarations', attributes: { deviceFamily, ...attrs }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      await api(`accessibilityDeclarations/${d.id}`, 'PATCH', { data: { type: 'accessibilityDeclarations', id: d.id, attributes: { publish: true } } });
+      log(`- ✅ التسهيلات (${deviceFamily}): VoiceOver والواجهة الداكنة`);
+    }
+  } catch (e) { log(`- ⚠️ التسهيلات: ${e.message.slice(0, 300)}`); }
+
   if (PUBLISH && !failed) await step('إرسال النسخة والمشتريات للمراجعة', async () => {
     const ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
     if (!ver) throw new Error('ما فيه نسخة جاهزة');
