@@ -32,7 +32,7 @@ const PLAY_LANG = { ar: 'ar', en: 'en-US' };
 const ASC_LANG = { ar: 'ar-SA', en: 'en-US' };
 const PUBLISH = process.env.PUBLISH === '1';
 const NOTES = { ar: 'أول إصدار عام لمجلسك: بلوت ودومينو وجاكارو ولودو وطرنيب وتريكس وكنكان وشايب، مع محادثة صوتية ودعم كامل لقارئ الشاشة.', 'en-US': 'First public release of Majlisk: Baloot, Domino, Jackaroo, Ludo, Tarneeb, Trix, Konkan and Shayeb, with voice chat and full screen reader support.' };
-const SITE = 'https://majlisk-api.majlisk.workers.dev';
+const SITE = 'https://majlisk.app';
 const limits = { name: 30, subtitle: 30, promo: 170, keywords: 100, short: 80, full: 4000 };
 for (const L of Object.values(T)) for (const [k, n] of Object.entries(limits)) if (!L[k] || [...L[k]].length > n) throw new Error(`${k} فاضي أو أطول من ${n}`);
 const SHOTS = 'shots/store';
