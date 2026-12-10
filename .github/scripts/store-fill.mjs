@@ -47,6 +47,12 @@ log('## Google Play');
   const api = await play();
   const edit = await api('/edits', 'POST');
   const e = `/edits/${edit.id}`;
+  // only=website: يغيّر رابط الموقع بس ويحفظه (ما يلمس النصوص والصور والنسخ ولا App Store)
+  if (process.env.ONLY === 'website') {
+    await step('الموقع', () => api(`${e}/details`, 'PATCH', { contactWebsite: `${SITE}/` }).then((d) => d.contactWebsite));
+    await step('حفظ', () => api(`${e}:commit`, 'POST'));
+    process.exit(failed ? 1 : 0);
+  }
   for (const [k, lang] of Object.entries(PLAY_LANG)) await step(`النصوص (${lang})`, () => api(`${e}/listings/${lang}`, 'PUT', { language: lang, title: T[k].name, shortDescription: T[k].short, fullDescription: T[k].full }).then(() => `«${T[k].name}»`));
   await step('الموقع', () => api(`${e}/details`, 'PATCH', { contactWebsite: `${SITE}/` }));
   for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) {
