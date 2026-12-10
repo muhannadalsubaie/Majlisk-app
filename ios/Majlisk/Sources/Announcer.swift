@@ -33,7 +33,7 @@ enum Announcer {
             // انقطع (VoiceOver قرأ شي ثاني فوقه، مثل انتقال المؤشر): نعيده (لين مرتين)
             if !ok && retries < 2 {
                 retries += 1
-                post(cur, queued: true, urgent: currentUrgent)
+                post(cur, queued: false, urgent: currentUrgent)
                 return
             }
             current = nil
@@ -74,7 +74,9 @@ enum Announcer {
         listen()
         guard current == nil, Date() >= busyUntil, !queue.isEmpty else { return }
         retries = 0
-        post(queue.removeFirst(), queued: true)
+        // بدون علامة طابور VoiceOver: طابورنا ينتظر اللي قبله يخلص أصلاً، وعلامة VoiceOver كانت تحبس الإعلان
+        // لين يجي اللي بعده (مثل أوراق الأكلة الأخيرة التلقائية: ما تنقرأ إلا مع بداية الجولة الجاية)
+        post(queue.removeFirst(), queued: false)
     }
 
     /// يُقرأ بعد ما يخلص اللي قبله (ما يقطعه)
