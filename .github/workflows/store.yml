@@ -9,7 +9,7 @@ on:
         options: [audit, fill, publish]
         default: audit
       only:
-        description: play = Google Play بس (ما يلمس App Store) · website = رابط الموقع في Google Play بس
+        description: play = Google Play بس (ما يلمس App Store) · website = رابط الموقع في Google Play بس · apple = App Store بس
         default: ''
       contact:
         description: بيانات تواصل مراجعة آبل (JSON فيه first, last, phone, email) — تشوفها آبل بس، اختياري

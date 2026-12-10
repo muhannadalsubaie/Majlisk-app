@@ -33,6 +33,9 @@ const ASC_LANG = { ar: 'ar-SA', en: 'en-US' };
 const PUBLISH = process.env.PUBLISH === '1';
 const NOTES = { ar: 'أول إصدار عام لمجلسك: بلوت ودومينو وجاكارو ولودو وطرنيب وتريكس وكنكان وشايب، مع محادثة صوتية ودعم كامل لقارئ الشاشة.', 'en-US': 'First public release of Majlisk: Baloot, Domino, Jackaroo, Ludo, Tarneeb, Trix, Konkan and Shayeb, with voice chat and full screen reader support.' };
 const SITE = 'https://majlisk.app';
+// نسخة App Store الحالية (لازم تطابق CFBundleShortVersionString في ios/project.yml)
+const VER = '2.0.1';
+const WHATS_NEW = { 'ar-SA': 'تحسينات عامة، وتحديث بيانات الخصوصية والإعلانات المكافئة.', 'en-US': 'General improvements, and updated privacy details for rewarded ads.' };
 const limits = { name: 30, subtitle: 30, promo: 170, keywords: 100, short: 80, full: 4000 };
 for (const L of Object.values(T)) for (const [k, n] of Object.entries(limits)) if (!L[k] || [...L[k]].length > n) throw new Error(`${k} فاضي أو أطول من ${n}`);
 const SHOTS = 'shots/store';
@@ -42,8 +45,8 @@ let failed = false;
 const step = async (name, fn) => { try { const r = await fn(); log(`- ✅ ${name}${typeof r === 'string' ? `: ${r}` : ''}`); } catch (e) { failed = true; log(`- ❌ ${name}: ${e.message}`); } };
 
 // ───────── Google Play ─────────
+if (process.env.ONLY !== 'apple') {
 log('## Google Play');
-{
   const api = await play();
   const edit = await api('/edits', 'POST');
   const e = `/edits/${edit.id}`;
@@ -89,6 +92,9 @@ const playFailed = failed; failed = false;
 if (process.env.ONLY !== 'play') {
   const api = asc();
   const app = (await api('apps?filter[bundleId]=com.majlisk.app')).data[0];
+  let ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
+  // تحديث: النسخة المنشورة ما تتعدل، فننشئ نسخة جديدة برقم VER (آبل تنسخ لها الوصف والصور، وتفتح «معلومات التطبيق» للتعديل)
+  if (!ver) await step(`نسخة جديدة ${VER}`, async () => { ver = (await api('appStoreVersions', 'POST', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: VER }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data; });
   const info = (await api.all(`apps/${app.id}/appInfos`)).find((i) => (i.attributes.appStoreState ?? i.attributes.state) !== 'READY_FOR_SALE');
   await step('حقوق المحتوى', () => api(`apps/${app.id}`, 'PATCH', { data: { type: 'apps', id: app.id, attributes: { contentRightsDeclaration: 'USES_THIRD_PARTY_CONTENT' } } }));
   await step('الفئة: ألعاب ← ورق + لوحية', () => api(`appInfos/${info.id}`, 'PATCH', { data: { type: 'appInfos', id: info.id, relationships: {
@@ -111,11 +117,11 @@ if (process.env.ONLY !== 'play') {
     await api(`ageRatingDeclarations/${ar.id}`, 'PATCH', { data: { type: 'ageRatingDeclarations', id: ar.id, attributes: { ...none, ...flags } } });
   });
 
-  const ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
   if (!ver) { failed = true; log('- ❌ ما فيه نسخة قابلة للتعديل'); }
   else {
-    const build = (await api(`builds?filter[app]=${app.id}&filter[processingState]=VALID&filter[preReleaseVersion.version]=2.0&sort=-uploadedDate&limit=1`)).data[0];
-    await step('رقم النسخة 2.0 وحقوق النشر', () => api(`appStoreVersions/${ver.id}`, 'PATCH', { data: { type: 'appStoreVersions', id: ver.id, attributes: { versionString: '2.0', copyright: '© 2026 Majlisk', releaseType: 'AFTER_APPROVAL' } } }));
+    const build = (await api(`builds?filter[app]=${app.id}&filter[processingState]=VALID&filter[preReleaseVersion.version]=${VER}&sort=-uploadedDate&limit=1`)).data[0];
+    await step(`رقم النسخة ${VER} وحقوق النشر`, () => api(`appStoreVersions/${ver.id}`, 'PATCH', { data: { type: 'appStoreVersions', id: ver.id, attributes: { versionString: VER, copyright: '© 2026 Majlisk', releaseType: 'AFTER_APPROVAL' } } }));
+    if (!build) { failed = true; log(`- ❌ ما فيه بناء جاهز للنسخة ${VER} (ارفعه من ios.yml وانتظر المعالجة)`); }
     if (build) await step(`ربط البناء ${build.attributes.version}`, async () => {
       if (build.attributes.usesNonExemptEncryption == null) await api(`builds/${build.id}`, 'PATCH', { data: { type: 'builds', id: build.id, attributes: { usesNonExemptEncryption: false } } });
       await api(`appStoreVersions/${ver.id}/relationships/build`, 'PATCH', { data: { type: 'builds', id: build.id } });
@@ -125,6 +131,8 @@ if (process.env.ONLY !== 'play') {
     for (const [k, locale] of Object.entries(ASC_LANG)) await step(`الوصف وكلمات البحث والنص الترويجي والروابط (${locale})`, async () => {
       // آبل ترفض الرموز التعبيرية في الوصف
       const attributes = { description: clean(T[k].full), keywords: T[k].keywords, promotionalText: T[k].promo, supportUrl: `${SITE}/`, marketingUrl: `${SITE}/` };
+      // «وش الجديد» مطلوب في التحديثات (أول نسخة ما تقبله)
+      if (VER !== '2.0') attributes.whatsNew = WHATS_NEW[locale];
       const cur = locs.find((l) => l.attributes.locale === locale);
       if (cur) await api(`appStoreVersionLocalizations/${cur.id}`, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: cur.id, attributes } });
       else await api('appStoreVersionLocalizations', 'POST', { data: { type: 'appStoreVersionLocalizations', attributes: { locale, ...attributes }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
@@ -222,7 +230,7 @@ if (process.env.ONLY !== 'play') {
       await api('subscriptionSubmissions', 'POST', { data: { type: 'subscriptionSubmissions', relationships: { subscription: { data: { type: 'subscriptions', id: su.id } } } } }).then(() => extra.push(su.attributes.productId)).catch((x) => log(`  - ${su.attributes.productId}: ${x.message.slice(0, 200)}`));
     }
     await api(`reviewSubmissions/${sub.id}`, 'PATCH', { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
-    return `النسخة 2.0 + ${extra.join('، ') || 'بدون مشتريات'}`;
+    return `النسخة ${VER} + ${extra.join('، ') || 'بدون مشتريات'}`;
   });
 }
 if (failed || playFailed) process.exit(1);
