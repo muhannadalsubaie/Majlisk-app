@@ -31,6 +31,20 @@ val GAME_NAMES = mapOf(
 /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
 val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
 
+/**
+ * زر «عشوائي»: أنسب طاولة عامة (بدون قفل ولا طلب انضمام) من اللعبة اللي اختارها، فيها مكان للاعب.
+ * - قيد اللعب أول: بشرط ما فيها مشاهدين (اللي يدخل يصير مشاهد والمالك يجلسه مكان الروبوت)، والمكان = روبوت أو كرسي فاضي
+ * - بعدها اللي في الانتظار وفيها كرسي فاضي
+ * - وفي كل وحدة منهم: الأقرب للاكتمال أول (أقل كراسي ناقصة)، والتعادل بترتيب القائمة
+ */
+fun randomTable(rows: List<TableRow>, kind: String): TableRow? {
+    val open = rows.filter { !it.isPrivate && !it.locked && it.kind == kind && it.seats > 0 }
+    val playing = open.filter { it.status == "playing" && it.members.isNotEmpty() && it.members.none { m -> m.second == "spectator" } }
+        .map { it to it.members.count { m -> m.second == "bot" } + (it.seats - it.players) }
+    val waiting = open.filter { it.status == "waiting" }.map { it to it.seats - it.players }
+    return (playing.filter { it.second > 0 }.sortedBy { it.second } + waiting.filter { it.second > 0 }.sortedBy { it.second }).firstOrNull()?.first
+}
+
 /** اسم اللعبة كما في الخادم (shared/games.ts → gameTitle) */
 fun gameTitle(kind: String, variant: String?): String {
     val base = GAME_NAMES[kind] ?: "بلوت"

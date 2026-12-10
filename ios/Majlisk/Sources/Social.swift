@@ -311,6 +311,19 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
     return base
 }
 
+/// زر «عشوائي»: أنسب طاولة عامة (بدون قفل ولا طلب انضمام) من اللعبة اللي اختارها، فيها مكان للاعب.
+/// - قيد اللعب أول: بشرط ما فيها مشاهدين (اللي يدخل يصير مشاهد والمالك يجلسه مكان الروبوت)، والمكان = روبوت أو كرسي فاضي
+/// - بعدها اللي في الانتظار وفيها كرسي فاضي
+/// - وفي كل وحدة منهم: الأقرب للاكتمال أول (أقل كراسي ناقصة)، والتعادل بترتيب القائمة
+func randomTable(_ rows: [TableRow], kind: String) -> TableRow? {
+    let open = rows.filter { !$0.isPrivate && !$0.locked && $0.kind == kind && $0.seats > 0 }
+    let playing = open.filter { $0.status == "playing" && !$0.members.isEmpty && !$0.members.contains { $0.role == "spectator" } }
+        .map { ($0, $0.members.filter { $0.role == "bot" }.count + ($0.seats - $0.players)) }
+    let waiting = open.filter { $0.status == "waiting" }.map { ($0, $0.seats - $0.players) }
+    let order = { (a: [(TableRow, Int)]) in a.enumerated().filter { $0.element.1 > 0 }.sorted { ($0.element.1, $0.offset) < ($1.element.1, $1.offset) }.map { $0.element.0 } }
+    return (order(playing) + order(waiting)).first
+}
+
 struct TableRow: Identifiable {
     let id, ownerName: String; let isPrivate: Bool; let players, people: Int; let status, kind, variant: String
     /// الموجودين: (الاسم، player|bot|spectator)

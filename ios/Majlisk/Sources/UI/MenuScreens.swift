@@ -269,6 +269,10 @@ struct JoinTableScreen: View {
     /// طاولة خاصة ضغطتها: نافذة فيها «طلب الانضمام»، وحالة الطلب مكتوبة تحت
     @State private var requesting: TableRow?
     @State private var requestStatus = ""
+    /// «عشوائي»: نافذة اختيار اللعبة، والنتيجة (ما لقينا طاولة) مكتوبة فيها للمبصر
+    @State private var picking = false
+    @State private var randomStatus = ""
+    @ObservedObject private var features = Features.shared
 
     /// يرسل طلب الانضمام لمالك الطاولة الخاصة وينتظر رده (قبول = تدخل على طول)، والحالة تنكتب في النافذة
     private func sendJoinRequest(_ r: TableRow) {
@@ -285,23 +289,15 @@ struct JoinTableScreen: View {
     var body: some View {
         Screen {
             TopBar("الطاولات النشطة", onBack: { navigate(.menu) }, tabRoot: true)
-            // دخول سريع: أول طاولة عامة تنتظر وفيها كرسي فاضي
-            if let q = rows?.first(where: { !$0.isPrivate && !$0.locked && $0.status == "waiting" && $0.seats > 0 && $0.players < $0.seats }) {
-                Button {
-                    busy = q.id
-                    Task { @MainActor in
-                        do { try await Tables.join(q.id); openTable(q.id) } catch { Announcer.announce(Tables.error(error, "تعذّر الانضمام")) }
-                        busy = ""
-                    }
-                } label: {
-                    Text(trSpoken("⚡ دخول سريع")).font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Palette.goldSoft)
-                        .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .raised3d(Raised.dark, Raised.darkEdge, radius: 16, depth: 5)
-                }
-                .buttonStyle(.plain)
-                .disabled(!busy.isEmpty)
-                .accessibilityLabel(spokenText("دخول سريع، يدخلك \(q.label)، \(gameTitle(q.kind, q.variant))"))
+            // عشوائي: تختار اللعبة ويدخلك أنسب طاولة عامة منها (randomTable)، ودايماً ظاهر
+            Button { randomStatus = ""; picking = true } label: {
+                Text(trSpoken("🎲 عشوائي")).font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Palette.goldSoft)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .raised3d(Raised.dark, Raised.darkEdge, radius: 16, depth: 5)
             }
+            .buttonStyle(.plain)
+            .disabled(!busy.isEmpty)
+            .accessibilityLabel(spokenText("عشوائي، تختار اللعبة ويدخلك طاولة عامة فيها مكان"))
             if rows == nil { BodyText("جارٍ التحميل…") }
             else if rows!.isEmpty { BodyText("لا توجد طاولات الآن — أنشئ طاولة جديدة.") }
             ForEach(rows ?? []) { r in
@@ -330,6 +326,32 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
             }
         }
         .onChange(of: showing?.id) { id in if id == nil { longPressed = nil } }
+        .sheet(isPresented: $picking) {
+            Sheet(title: "اختر نوع اللعبة", onBack: { picking = false }) {
+                // نتيجة البحث للمبصر (ما لقينا طاولة): فوق الأزرار، وقارئ الشاشة ينطقها بعد
+                if !randomStatus.isEmpty {
+                    Text(trSpoken(randomStatus)).font(.system(size: fsT(15), weight: .bold))
+                        .foregroundColor(Color(red: 1, green: 0.42, blue: 0.42))
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+                }
+                ForEach(["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES.filter { features.betaGames.contains($0) }, id: \.self) { k in
+                    MButton(GAME_NAMES[k] ?? k, .secondary, enabled: busy.isEmpty) {
+                        guard let t = rows.flatMap({ randomTable($0, kind: k) }) else {
+                            randomStatus = "لم يتم العثور على طاولة \(GAME_NAMES[k] ?? k) فيها مقعد متاح حالياً"
+                            Announcer.announce(randomStatus)
+                            return
+                        }
+                        busy = t.id
+                        Task { @MainActor in
+                            do { try await Tables.join(t.id); picking = false; openTable(t.id) }
+                            catch { randomStatus = Tables.error(error, "تعذّر الانضمام"); Announcer.announce(randomStatus) }
+                            busy = ""
+                        }
+                    }
+                }
+            }
+            .onAppear { features.refresh() }
+        }
         .sheet(item: $requesting) { r in
             Sheet(title: r.label, onBack: { requesting = nil }) {
                 BodyText("\(gameTitle(r.kind, r.variant))، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")

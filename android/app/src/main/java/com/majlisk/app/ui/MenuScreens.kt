@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,8 @@ import com.majlisk.app.data.Profile
 import com.majlisk.app.data.TableRow
 import com.majlisk.app.data.Tables
 import com.majlisk.app.data.gameTitle
+import com.majlisk.app.data.GAME_NAMES
+import com.majlisk.app.data.randomTable
 import kotlinx.coroutines.launch
 
 @Composable
@@ -279,6 +282,10 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     /** طاولة خاصة ضغطتها: نافذة فيها «طلب الانضمام»، وحالة الطلب مكتوبة تحت */
     var requesting by remember { mutableStateOf<TableRow?>(null) }
     var requestStatus by remember { mutableStateOf("") }
+    /** «عشوائي»: نافذة اختيار اللعبة، والنتيجة (ما لقينا طاولة) مكتوبة فيها للمبصر */
+    var picking by remember { mutableStateOf(false) }
+    var randomStatus by remember { mutableStateOf("") }
+    val beta by com.majlisk.app.data.Features.betaGames.collectAsState()
     val scope = rememberCoroutineScope()
     /** يرسل طلب الانضمام لمالك الطاولة الخاصة وينتظر رده (قبول = تدخل على طول)، والحالة تنكتب في النافذة */
     fun sendJoinRequest(r: TableRow) {
@@ -309,22 +316,13 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     }
     Screen {
         TopBar("الطاولات النشطة", onBack = { navigate(Route.Menu) }, tabRoot = true)
-        // دخول سريع: أول طاولة عامة تنتظر وفيها كرسي فاضي
-        val quick = rows?.firstOrNull { !it.isPrivate && !it.locked && it.status == "waiting" && it.seats > 0 && it.players < it.seats }
-        if (quick != null) {
+        // عشوائي: تختار اللعبة ويدخلك أنسب طاولة عامة منها (randomTable)، ودايماً ظاهر
+        run {
             val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-            Text("⚡ دخول سريع", color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            Text("🎲 عشوائي", color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().raised3d(Raised.dark, Raised.darkEdge, shape, 5.dp).clip(shape)
-                    .clickable(enabled = busy.isEmpty(), role = androidx.compose.ui.semantics.Role.Button) {
-                        busy = quick.id
-                        scope.launch {
-                            runCatching { Tables.join(quick.id) }
-                                .onSuccess { openTable(quick.id) }
-                                .onFailure { Announcer.announce(Tables.error(it, "تعذّر الانضمام")) }
-                            busy = ""
-                        }
-                    }
-                    .describe("دخول سريع، يدخلك ${quick.label}، ${gameTitle(quick.kind, quick.variant)}")
+                    .clickable(enabled = busy.isEmpty(), role = androidx.compose.ui.semantics.Role.Button) { randomStatus = ""; picking = true }
+                    .describe("عشوائي، تختار اللعبة ويدخلك طاولة عامة فيها مكان")
                     .padding(vertical = 12.dp))
         }
         when {
@@ -363,6 +361,31 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
                 onLongClick = if (closed) null else ({ showing = r }),
             )
         } }
+    }
+    if (picking) {
+        MajliskDialog("اختر نوع اللعبة", { picking = false }, onBack = { picking = false }) {
+            LaunchedEffect(Unit) { com.majlisk.app.data.Features.refresh() }
+            // نتيجة البحث للمبصر (ما لقينا طاولة): فوق الأزرار، وقارئ الشاشة ينطقها بعد
+            if (randomStatus.isNotEmpty()) Text(randomStatus, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
+            (listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES.filter { it in beta }).forEach { k ->
+                SecondaryButton(GAME_NAMES[k] ?: k, {
+                    val t = rows?.let { randomTable(it, k) }
+                    if (t == null) {
+                        randomStatus = "لم يتم العثور على طاولة ${GAME_NAMES[k]} فيها مقعد متاح حالياً"
+                        Announcer.announce(randomStatus)
+                    } else {
+                        busy = t.id
+                        scope.launch {
+                            runCatching { Tables.join(t.id) }
+                                .onSuccess { picking = false; openTable(t.id) }
+                                .onFailure { randomStatus = Tables.error(it, "تعذّر الانضمام"); Announcer.announce(randomStatus) }
+                            busy = ""
+                        }
+                    }
+                }, enabled = busy.isEmpty(), fill = true)
+            }
+        }
     }
     requesting?.let { r ->
         MajliskDialog(r.label, { requesting = null }, onBack = { requesting = null }) {
