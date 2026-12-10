@@ -9,8 +9,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import okhttp3.Request
 import okhttp3.Response
@@ -81,7 +79,6 @@ object Hub {
     /** عدد أصدقائك المتصلين الحين (null = ما وصل بعد): يطلع رقم على تبويب الأصدقاء */
     private val _friendsOnline = MutableStateFlow<Int?>(null)
     val friendsOnline: StateFlow<Int?> = _friendsOnline
-    private var countJob: Job? = null
     /** قائمة الأصدقاء انجابت (من شاشة الأصدقاء مثلاً): نحدّث الرقم منها */
     fun noteFriends(list: List<Friend>) { _friendsOnline.value = list.count { it.online } }
     private var ws: WebSocket? = null
@@ -122,15 +119,7 @@ object Hub {
         if (enabled) return
         enabled = true
         Online.start()
-        // رقم الأصدقاء المتصلين: أول ما نتصل، وكل ما اتصل صديق أو طلع أو تغيّرت قائمة الأصدقاء
-        countJob = Session.scope.launch {
-            kotlinx.coroutines.flow.combine(_presence, _state) { p, st -> p to st.friends.map { it.uid } }
-                .distinctUntilChanged()
-                .collectLatest {
-                    delay(1500)
-                    runCatching { Social.listFriends().friends }.onSuccess { noteFriends(it) }
-                }
-        }
+        // رقم الأصدقاء المتصلين: الخادم يرسله جاهز (friendsOnline) أول ما نتصل، وكل ما اتصل صديق أو طلع أو تغيّرت قائمة الأصدقاء
         job = Session.scope.launch {
             var retry = 0
             while (enabled) {
@@ -147,7 +136,7 @@ object Hub {
                     if (!current) { Session.scope.launch { lock() }; break }
                 }
                 val closed = kotlinx.coroutines.CompletableDeferred<Unit>()
-                ws = Api.http.newWebSocket(Request.Builder().url(Api.wsUrl("/me/ws", token) + "&device=" + Prefs.deviceId + "&hw=a-" + java.net.URLEncoder.encode(Prefs.hwId, "UTF-8")).build(), object : WebSocketListener() {
+                ws = Api.http.newWebSocket(Request.Builder().url(Api.wsUrl("/me/ws", token) + "&counts=1&device=" + Prefs.deviceId + "&hw=a-" + java.net.URLEncoder.encode(Prefs.hwId, "UTF-8")).build(), object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         retry = 0
                         // فتحت التطبيق (أو رجع الاتصال): إعلان المطور اللي فاتك
@@ -159,6 +148,7 @@ object Hub {
                         when (msg.optString("type")) {
                             "state" -> _state.value = HubState(friends(msg, "friends"), friends(msg, "requests"), invites(msg))
                             "presence" -> _presence.value++
+                            "friendsOnline" -> _friendsOnline.value = msg.optInt("n")
                             // الحساب انفتح من جهاز ثاني: نقفل هالجهاز (بدون تسجيل خروج)
                             "loggedOut" -> Session.scope.launch {
                                 // نتأكد من الخادم إن جهاز ثاني فعلاً أخذ الحساب (ما نتقفل بالغلط)
@@ -186,7 +176,6 @@ object Hub {
     fun stop() {
         enabled = false
         Online.stop()
-        countJob?.cancel()
         _friendsOnline.value = null
         job?.cancel()
         ws?.close(1000, null)
