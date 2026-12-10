@@ -110,6 +110,8 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
             })
             Text("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام.", color = Palette.textDim, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
         }
+        // دليل الاستخدام: صفحة في الموقع (نحدّثها بدون تحديث التطبيق)
+        LinkSection("📖", "دليل الاستخدام") { AuthService.openUrl(context, "$site/guide.html") }
         LinkSection("🛟", "المساعدة والدعم") { support = true }
         FoldSection("ℹ️", "عن التطبيق", open == "about", { toggle("about") }) {
             SecondaryButton("الشروط والأحكام", { AuthService.openUrl(context, "$site/terms.html") }, fill = true)

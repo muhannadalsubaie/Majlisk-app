@@ -1891,6 +1891,10 @@
   "en": "No {0} table with a free seat right now",
   "fr": "Aucune table de {0} avec une place libre pour le moment"
  },
+ "دليل الاستخدام": {
+  "en": "User guide",
+  "fr": "Guide d’utilisation"
+ },
  "تحدّثت القائمة": {
   "en": "List refreshed",
   "fr": "Liste actualisée"

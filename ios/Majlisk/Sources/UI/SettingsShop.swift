@@ -83,6 +83,8 @@ struct SettingsScreen: View {
                 Text(trSpoken("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام."))
                     .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
             }
+            // دليل الاستخدام: صفحة في الموقع (نحدّثها بدون تحديث التطبيق)
+            LinkSection(icon: "📖", title: "دليل الاستخدام") { UIApplication.shared.open(URL(string: Api.site + "/guide.html")!) }
             LinkSection(icon: "🛟", title: "المساعدة والدعم") { support = true }
             FoldSection(icon: "ℹ️", title: "عن التطبيق", open: open == "about", onToggle: { toggle("about") }) {
                 MButton("الشروط والأحكام") { UIApplication.shared.open(URL(string: Api.site + "/terms.html")!) }
