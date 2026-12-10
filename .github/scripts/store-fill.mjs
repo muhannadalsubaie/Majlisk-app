@@ -93,6 +93,20 @@ if (process.env.ONLY !== 'play') {
   const api = asc();
   const app = (await api('apps?filter[bundleId]=com.majlisk.app')).data[0];
   let ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
+  // REPLACE_REVIEW=1: نسحب النسخة اللي في المراجعة (لو بناء VER جاهز) وتصير قابلة للتعديل، فتنرسل بدالها VER بكل التعديلات
+  if (!ver && process.env.REPLACE_REVIEW === '1') await step(`سحب النسخة اللي في المراجعة واستبدالها بـ ${VER}`, async () => {
+    const ready = (await api(`builds?filter[app]=${app.id}&filter[processingState]=VALID&filter[preReleaseVersion.version]=${VER}&limit=1`)).data[0];
+    if (!ready) throw new Error(`بناء ${VER} مو جاهز عند آبل للحين — ما سحبت شيء`);
+    const subs = (await api(`reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES`)).data;
+    if (!subs.length) return 'ما فيه نسخة في المراجعة';
+    for (const sub of subs) await api(`reviewSubmissions/${sub.id}`, 'PATCH', { data: { type: 'reviewSubmissions', id: sub.id, attributes: { canceled: true } } });
+    for (let i = 0; i < 40 && !ver; i++) {
+      await new Promise((r) => setTimeout(r, 15000));
+      ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
+    }
+    if (!ver) throw new Error('انلغى الإرسال بس النسخة ما صارت قابلة للتعديل للحين — أعد التشغيل بعد دقائق');
+    return `انسحبت ${ver.attributes.versionString}`;
+  });
   // تحديث: النسخة المنشورة ما تتعدل، فننشئ نسخة جديدة برقم VER (آبل تنسخ لها الوصف والصور، وتفتح «معلومات التطبيق» للتعديل)
   if (!ver) await step(`نسخة جديدة ${VER}`, async () => { ver = (await api('appStoreVersions', 'POST', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: VER }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data; });
   const info = (await api.all(`apps/${app.id}/appInfos`)).find((i) => (i.attributes.appStoreState ?? i.attributes.state) !== 'READY_FOR_SALE');

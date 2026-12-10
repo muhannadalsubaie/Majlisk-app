@@ -11,6 +11,10 @@ on:
       only:
         description: play = Google Play بس (ما يلمس App Store) · website = رابط الموقع في Google Play بس · apple = App Store بس
         default: ''
+      replace_review:
+        description: يسحب نسخة آبل اللي في المراجعة ويرسل بدالها النسخة الجديدة (لو بناءها جاهز)
+        type: boolean
+        default: false
       contact:
         description: بيانات تواصل مراجعة آبل (JSON فيه first, last, phone, email) — تشوفها آبل بس، اختياري
         default: ''
@@ -33,6 +37,7 @@ jobs:
           KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           CONTACT: ${{ inputs.contact }}
           ONLY: ${{ inputs.only }}
+          REPLACE_REVIEW: ${{ inputs.replace_review && '1' || '' }}
         run: |
           KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY; export KEY
           [ "${{ inputs.mode }}" = publish ] && export PUBLISH=1; S=${{ inputs.mode }}; [ $S = publish ] && S=fill; node .github/scripts/store-$S.mjs | tee -a $GITHUB_STEP_SUMMARY; exit ${PIPESTATUS[0]}
