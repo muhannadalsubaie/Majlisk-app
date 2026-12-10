@@ -136,7 +136,10 @@ object Tables {
     fun listen(onRows: (List<TableRow>) -> Unit): ListenerRegistration {
         var fire = emptyList<TableRow>()
         var hidden = emptyList<TableRow>()
-        val emit = { onRows(fire.filterNot { it.locked } + hidden) }
+        // Firestore يعطي أول شي نسخة قديمة محفوظة في الجهاز (طاولات انتهت من زمان)، ثم الحقيقية من الخادم:
+        // ما نعرض القائمة إلا بعد ما توصل النسخة الحقيقية، عشان ما تطلع طاولات وهمية وتختفي
+        var fresh = false
+        val emit = { if (fresh) onRows(fire.filterNot { it.locked } + hidden) }
         val job = Session.scope.launch {
             while (true) {
                 runCatching {
@@ -149,7 +152,10 @@ object Tables {
         }
         val reg = FirebaseFirestore.getInstance().collection("tables")
             .orderBy("updatedAt", Query.Direction.DESCENDING).limit(50)
-            .addSnapshotListener { snap, err ->
+            // MetadataChanges.INCLUDE: لو النسخة المحفوظة نفس اللي في الخادم، Firestore ما يرسل تحديث ثاني إلا بهالخيار
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snap, err ->
+                if (err == null && snap != null && snap.metadata.isFromCache) return@addSnapshotListener
+                fresh = true
                 fire = if (err != null || snap == null) emptyList() else snap.documents.map { d -> rowOf(d.id) { k -> d.get(k) } }
                 emit()
             }

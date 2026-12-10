@@ -418,7 +418,9 @@ enum Tables {
     /// تطلع بس لصاحبها ولأصدقائه اللي اختارهم (من الخادم، تتحدث كل ٢٠ ثانية)
     static func listen(_ onRows: @escaping ([TableRow]) -> Void) -> ListenerRegistration {
         let box = TablesListener()
-        let emit = { DispatchQueue.main.async { onRows(box.fire.filter { !$0.locked } + box.hidden) } }
+        // Firestore يعطي أول شي نسخة قديمة محفوظة في الجهاز (طاولات انتهت من زمان)، ثم الحقيقية من الخادم:
+        // ما نعرض القائمة إلا بعد ما توصل النسخة الحقيقية، عشان ما تطلع طاولات وهمية وتختفي
+        let emit = { DispatchQueue.main.async { if box.fresh { onRows(box.fire.filter { !$0.locked } + box.hidden) } } }
         box.task = Task {
             while !Task.isCancelled {
                 if let r = try? await Api.post("/tables/visible") {
@@ -428,7 +430,9 @@ enum Tables {
                 try? await Task.sleep(nanoseconds: 20_000_000_000)
             }
         }
-        box.reg = Firestore.firestore().collection("tables").order(by: "updatedAt", descending: true).limit(to: 50).addSnapshotListener { snap, _ in
+        box.reg = Firestore.firestore().collection("tables").order(by: "updatedAt", descending: true).limit(to: 50).addSnapshotListener(includeMetadataChanges: true) { snap, err in
+            if err == nil, let s = snap, s.metadata.isFromCache { return }
+            DispatchQueue.main.async { box.fresh = true }
             box.fire = snap?.documents.map { row($0.documentID, $0.data()) } ?? []
             emit()
         }
@@ -442,6 +446,7 @@ final class TablesListener: NSObject, ListenerRegistration {
     var task: Task<Void, Never>?
     var fire: [TableRow] = []
     var hidden: [TableRow] = []
+    var fresh = false
     func remove() { reg?.remove(); task?.cancel() }
 }
 
