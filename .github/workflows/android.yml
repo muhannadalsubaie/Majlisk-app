@@ -24,9 +24,9 @@ on:
         type: boolean
         default: true
       track:
-        description: مسار Google Play (production = للكل بعد مراجعة قوقل، alpha = المختبرين)
+        description: مسار Google Play — الأساس production (المتجر الرسمي). alpha = الاختبار المغلق، internal = المختبرين الداخليين (بس لو طلبها صاحب التطبيق)
         type: choice
-        options: [production, alpha]
+        options: [production, alpha, internal]
         default: production
       test:
         description: نسخة تجريبية لك بس على رابط منفصل (android-test) — ما تنرفع لقوقل بلاي ولا لرابط الناس
@@ -98,20 +98,20 @@ jobs:
           prerelease: true
           files: majlisk.apk
       - name: Prepare Google Play key
-        if: steps.key.outputs.signed == 'true' && env.HAS_PLAY == 'true' && (github.event_name != 'workflow_dispatch' || (inputs.publish && inputs.play))
+        if: steps.key.outputs.signed == 'true' && env.HAS_PLAY == 'true' && (github.event_name == 'workflow_dispatch' && inputs.publish && inputs.play)
         run: node .github/scripts/play-key.mjs /tmp/play-sa.json
         env:
           SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-      - name: Upload to Google Play (production يدوياً، alpha تلقائياً)
+      - name: Upload to Google Play (يدوي فقط — الأساس المتجر الرسمي)
         id: play
-        if: steps.key.outputs.signed == 'true' && env.HAS_PLAY == 'true' && (github.event_name != 'workflow_dispatch' || (inputs.publish && inputs.play))
+        if: steps.key.outputs.signed == 'true' && env.HAS_PLAY == 'true' && (github.event_name == 'workflow_dispatch' && inputs.publish && inputs.play)
         continue-on-error: true
         uses: r0adkll/upload-google-play@v1.1.3
         with:
           serviceAccountJson: /tmp/play-sa.json
           packageName: com.majlisk.app
           releaseFiles: majlisk.aab
-          track: ${{ github.event_name == 'workflow_dispatch' && inputs.track || 'alpha' }}
+          track: ${{ inputs.track || 'production' }}
           status: completed
       - name: Upload to Google Play as draft (app not published yet)
         if: steps.play.outcome == 'failure'
@@ -120,12 +120,12 @@ jobs:
           serviceAccountJson: /tmp/play-sa.json
           packageName: com.majlisk.app
           releaseFiles: majlisk.aab
-          track: ${{ github.event_name == 'workflow_dispatch' && inputs.track || 'alpha' }}
+          track: ${{ inputs.track || 'production' }}
           status: draft
       # نزلت النسخة لمختبرين قوقل بلاي: التطبيق يطلع للاعبين «تحديث جديد»
       # production تمر بمراجعة قوقل أول: ما نطلّع «تحديث جديد» للاعبين قبل ما تنزل فعلاً (نبلّغ الخادم بعد الموافقة)
       - name: Mark new version for in-app update prompt
-        if: steps.play.outcome == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.track == 'production')
+        if: steps.play.outcome == 'success' && inputs.track != 'production'
         continue-on-error: true
         env:
           SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
