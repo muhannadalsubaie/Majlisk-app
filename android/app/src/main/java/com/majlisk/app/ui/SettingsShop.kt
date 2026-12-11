@@ -51,7 +51,7 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val site = Api.BASE.removeSuffix("/api")
+    val site = Api.SITE
 
     // قسم واحد مفتوح بالمرة (الضغط على المفتوح يقفله)
     var open by remember { mutableStateOf<String?>(null) }
@@ -82,6 +82,13 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
             // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)
             SwitchRow("تسميات خليجية (أكة، شايب، بنت، ولد…)", Prefs.cardNames.value == "gulf", { if (it) Prefs.setCardNames("gulf") })
             SwitchRow("تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)", Prefs.cardNames.value == "levant", { if (it) Prefs.setCardNames("levant") })
+        }
+        // الخادم التجريبي السري: بس للحسابات المسموحة، وما يتحول من داخل الطاولة
+        val stgAllowed by com.majlisk.app.data.Features.staging.collectAsState()
+        val stgOn by com.majlisk.app.data.Server.staging.collectAsState()
+        if (!embedded && (stgAllowed || stgOn)) FoldSection("🧪", "الخادم التجريبي", open == "staging", { toggle("staging") }) {
+            SwitchRow("الخادم التجريبي (سري)", stgOn, { com.majlisk.app.data.Server.use(it) })
+            Text("في الخادم التجريبي طاولاتك وحالة اتصالك منفصلة تماماً: ما أحد في الخادم الأساسي يشوف طاولاتك ولا يعرف إنك متصل. العملات ما تتغير، والإشعارات والشراء مقفلة. أطفه عشان ترجع للناس.", color = Palette.textDim, fontSize = 13.sp)
         }
         // المطور بس: إعلان يوصل لكل مستخدمي التطبيق مرة وحدة
         val isDev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }

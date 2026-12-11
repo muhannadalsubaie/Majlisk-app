@@ -19,6 +19,11 @@ object Prefs {
     val chatStyle: androidx.compose.runtime.MutableState<String> by lazy { androidx.compose.runtime.mutableStateOf(sp.getString("chatStyle", "inline") ?: "inline") }
     fun setChatStyle(v: String) { chatStyle.value = v; sp.edit().putString("chatStyle", v).apply() }
 
+    /** الخادم التجريبي السري (للحسابات المسموحة بس) */
+    var staging: Boolean
+        get() = sp.getBoolean("server.staging", false)
+        set(v) { sp.edit().putBoolean("server.staging", v).apply() }
+
     var muted: Boolean
         get() = sp.getBoolean("muted", false)
         set(v) { sp.edit().putBoolean("muted", v).apply() }

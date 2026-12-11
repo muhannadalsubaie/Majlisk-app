@@ -7998,5 +7998,29 @@
  "جاري إصلاح الاتصال الصوتي وفتح الميكروفون": {
   "en": "Fixing the voice connection and turning on your mic",
   "fr": "Réparation de la connexion vocale et activation du micro"
+ },
+ "الخادم التجريبي": {
+  "en": "Test server",
+  "fr": "Serveur de test"
+ },
+ "الخادم التجريبي (سري)": {
+  "en": "Test server (private)",
+  "fr": "Serveur de test (privé)"
+ },
+ "تحولت للخادم التجريبي. ما أحد في الخادم الأساسي يشوفك": {
+  "en": "Switched to the test server. Nobody on the main server can see you",
+  "fr": "Passé sur le serveur de test. Personne sur le serveur principal ne vous voit"
+ },
+ "رجعت للخادم الأساسي": {
+  "en": "Back on the main server",
+  "fr": "De retour sur le serveur principal"
+ },
+ "في الخادم التجريبي طاولاتك وحالة اتصالك منفصلة تماماً: ما أحد في الخادم الأساسي يشوف طاولاتك ولا يعرف إنك متصل. العملات ما تتغير، والإشعارات والشراء مقفلة. أطفه عشان ترجع للناس.": {
+  "en": "On the test server your tables and online status are fully separate: nobody on the main server sees your tables or knows you're online. Coins don't change, and notifications and purchases are off. Turn it off to go back.",
+  "fr": "Sur le serveur de test, vos tables et votre statut en ligne sont totalement séparés : personne sur le serveur principal ne voit vos tables ni ne sait que vous êtes en ligne. Les pièces ne changent pas, les notifications et les achats sont désactivés. Désactivez-le pour revenir."
+ },
+ "🧪 الخادم التجريبي": {
+  "en": "🧪 Test server",
+  "fr": "🧪 Serveur de test"
  }
 }

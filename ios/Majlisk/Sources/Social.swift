@@ -315,11 +315,23 @@ final class Announce: ObservableObject {
 final class Features: ObservableObject {
     static let shared = Features()
     @Published private(set) var betaGames: [String] = []
+    /// مسموح لك بالخادم التجريبي السري؟ (يطلع زر التحويل في الإعدادات)
+    @Published private(set) var staging = false
     func refresh() {
         Task {
-            guard let o = try? await Api.get("/me/features") else { return }
+            let o: JSON
+            do { o = try await Api.get("/me/features") } catch {
+                // انشال حسابك من قائمة التجريبي وأنت فيه: نرجعك للأساسي
+                if (error as? ApiError)?.code == "staging" { await MainActor.run { self.staging = false; Server.use(staging: false) } }
+                return
+            }
             let list = o.strs("betaGames").filter { BETA_GAMES.contains($0) }
-            await MainActor.run { self.betaGames = list }
+            let allowed = o["staging"] != nil
+            await MainActor.run {
+                self.betaGames = list
+                self.staging = allowed
+                if !allowed && Server.staging { Server.use(staging: false) }
+            }
         }
     }
 }
@@ -444,18 +456,38 @@ enum Tables {
         // ما نعرض القائمة إلا بعد ما توصل النسخة الحقيقية، عشان ما تطلع طاولات وهمية وتختفي
         let emit = { DispatchQueue.main.async { if box.fresh { onRows(box.fire.filter { !$0.locked } + box.hidden) } } }
         box.task = Task {
+            var wasStaging = Server.staging
             while !Task.isCancelled {
-                if let r = try? await Api.post("/tables/visible") {
-                    box.hidden = r.objs("tables").map { row($0.str("id"), $0) }
-                    emit()
+                let staging = Server.staging
+                // تحولت بين الخادمين: نمسح قائمة الخادم الثاني على طول
+                if staging != wasStaging { wasStaging = staging; box.fire = staging ? [] : (box.mainRows ?? []); box.hidden = []; emit() }
+                if staging {
+                    // الخادم التجريبي: قائمته منه هو (مو من Firestore)، فما تنكشف لأحد
+                    if let r = try? await Api.get("/tables/list") {
+                        box.fire = r.objs("tables").map { row($0.str("id"), $0) }   // الأحدث أول (من الخادم)
+                        box.hidden = []
+                        DispatchQueue.main.async { box.fresh = true }
+                        emit()
+                    }
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                } else {
+                    if let r = try? await Api.post("/tables/visible") {
+                        box.hidden = r.objs("tables").map { row($0.str("id"), $0) }
+                        emit()
+                    }
+                    // كل ٢٠ ثانية، بس نتابع كل ٣ عشان التحويل للتجريبي يبان على طول
+                    for _ in 0..<7 where !Task.isCancelled && !Server.staging { try? await Task.sleep(nanoseconds: 3_000_000_000) }
                 }
-                try? await Task.sleep(nanoseconds: 20_000_000_000)
             }
         }
         box.reg = Firestore.firestore().collection("tables").order(by: "updatedAt", descending: true).limit(to: 50).addSnapshotListener(includeMetadataChanges: true) { snap, err in
             if err == nil, let s = snap, s.metadata.isFromCache { return }
+            let rows = snap?.documents.map { row($0.documentID, $0.data()) } ?? []
+            box.mainRows = rows
+            // في الخادم التجريبي ما نعرض طاولات الأساسي (بس نحفظها لما ترجع)
+            if Server.staging { return }
             DispatchQueue.main.async { box.fresh = true }
-            box.fire = snap?.documents.map { row($0.documentID, $0.data()) } ?? []
+            box.fire = rows
             emit()
         }
         return box
@@ -469,6 +501,8 @@ final class TablesListener: NSObject, ListenerRegistration {
     var fire: [TableRow] = []
     var hidden: [TableRow] = []
     var fresh = false
+    /// آخر طاولات الخادم الأساسي (من Firestore): نرجعها على طول لما ترجع من التجريبي
+    var mainRows: [TableRow]? = nil
     func remove() { reg?.remove(); task?.cancel() }
 }
 

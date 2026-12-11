@@ -15,6 +15,8 @@ struct SettingsScreen: View {
     @State private var open: String?
     @State private var privacy = false
     @ObservedObject private var session = Session.shared
+    @ObservedObject private var features = Features.shared
+    @ObservedObject private var server = ServerState.shared
 
     var body: some View {
         if support { SupportScreen(dev: session.profile?.dev == true || session.profile?.support == true || session.profile?.unlimited == true) { support = false } } else {
@@ -82,6 +84,14 @@ struct SettingsScreen: View {
                 .task { if let r = try? await Api.post("/profile/privacy"), let on = r["on"] as? Bool { privacy = on } }
                 Text(trSpoken("إذا شغلته: طاولتك العامة ما يدخلها إلا أصدقاؤك. الطاولة الخاصة تبقى بدعوة أو طلب انضمام."))
                     .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // الخادم التجريبي السري: بس للحسابات المسموحة، وما يتحول من داخل الطاولة
+            if !embedded && (features.staging || server.staging) {
+                FoldSection(icon: "🧪", title: "الخادم التجريبي", open: open == "staging", onToggle: { toggle("staging") }) {
+                    SwitchRow(label: "الخادم التجريبي (سري)", isOn: server.staging, onChange: { Server.use(staging: $0) })
+                    Text(trSpoken("في الخادم التجريبي طاولاتك وحالة اتصالك منفصلة تماماً: ما أحد في الخادم الأساسي يشوف طاولاتك ولا يعرف إنك متصل. العملات ما تتغير، والإشعارات والشراء مقفلة. أطفه عشان ترجع للناس."))
+                        .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             // دليل الاستخدام: صفحة في الموقع (نحدّثها بدون تحديث التطبيق)
             LinkSection(icon: "📖", title: "دليل الاستخدام") { UIApplication.shared.open(URL(string: Api.site + "/guide.html")!) }
