@@ -816,6 +816,29 @@ static void dumpSounds(const SimResult& r, const std::string& path) {
 static std::vector<Clip> throwClips(const SimResult& r, bool replay) {
     std::vector<Clip> clips;
     float impact = r.impactT > 0 ? r.impactT : 2.3f;
+    if (getenv("SPINCAM")) {
+        // a) from behind the bowler: ball leaves the hand
+        float t1 = std::min(0.9f, impact * 0.35f);
+        clips.push_back({t1, 0.0f, 1.0f, [](Scene3D& s, const SimFrame& f, float t, float u) {
+            float3 b = f.ballP;
+            setCamera(s, float3(b.x * 0.5f, 0.9f, b.z - 2.4f), float3(b.x * 0.7f, 0.2f, b.z + 4.0f), 40.0f);
+        }});
+        // b) close tracking shot beside the ball, slowed down, so its spin and hook are clear
+        float t2 = impact - 0.25f - t1;
+        clips.push_back({t2 / 0.45f, t1, 0.45f, [](Scene3D& s, const SimFrame& f, float t, float u) {
+            float3 b = f.ballP;
+            float3 eye(b.x + 0.75f, 0.28f, b.z - 0.55f);
+            setCamera(s, eye, float3(b.x - 0.05f, 0.1f, b.z + 0.25f), 34.0f);
+        }});
+        // c) low behind the ball into the pins
+        clips.push_back({0.25f / 0.45f + 2.4f, impact - 0.25f, 0.45f, [](Scene3D& s, const SimFrame& f, float t, float u) {
+            setCamera(s, float3(0.15f, 0.32f, 15.4f), float3(-0.05f, 0.18f, 18.7f), 30.0f);
+        }});
+        clips.push_back({1.6f, impact + 2.0f, 1.0f, [](Scene3D& s, const SimFrame& f, float t, float u) {
+            setCamera(s, float3(0.0f, 0.65f, 15.2f), float3(0.0f, 0.2f, 18.8f), 26.0f);
+        }});
+        return clips;
+    }
     // 1) follow from behind
     float followDur = impact + 0.1f;
     clips.push_back({followDur, 0.0f, 1.0f, [impact](Scene3D& s, const SimFrame& f, float t, float u) {

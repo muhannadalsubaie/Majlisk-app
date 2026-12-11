@@ -184,12 +184,22 @@ def main(name):
 
     # must match throwClips() in main.cpp
     follow = impact + 0.1
-    parts = [
+    import os
+    if os.environ.get('SPINCAM'):
+        t1 = min(0.9, impact * 0.35)
+        t2 = impact - 0.25 - t1
+        parts = [
+            seg(real, 0.0, t1),
+            seg(real, t1, t2 / 0.45, 0.45),
+            seg(rep, impact - 0.25, 0.25 / 0.45 + 2.4, 0.45) * 1.1,
+            seg(real, impact + 2.0, 1.6),
+        ]
+    else: parts = [
         seg(real, 0.0, follow),
         seg(real, follow, 2.4),
         seg(rep, impact - 0.35, 4.2, 0.3) * 1.1,  # slow motion: pitched down
-        seg(real, impact + 2.6, 1.6),
-    ]
+            seg(real, impact + 2.6, 1.6),
+        ]
     # gentle fades at cuts
     for p in parts:
         f = int(0.03 * SR)
