@@ -4,7 +4,7 @@ material {
     requires : [ uv0 ],
     reflections : screenspace,
     parameters : [
-        { type : float, name : approachZ }
+        { type : float3, name : laneTint }
     ]
 }
 
@@ -114,7 +114,7 @@ fragment {
 
         // oil: glossier on the front of the lane
         float oil = 1.0 - smoothstep(11.0, 13.0, v);
-        material.baseColor.rgb = col * col; // to linear-ish
+        material.baseColor.rgb = col * col * materialParams.laneTint;
         material.roughness = approach ? 0.45 : mix(0.32, 0.16, oil) + 0.08 * g;
         material.metallic = 0.0;
         material.clearCoat = approach ? 0.35 : 1.0;

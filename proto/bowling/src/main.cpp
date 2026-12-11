@@ -527,6 +527,8 @@ static void addPoint(Scene3D& s, float3 pos, float lumens, float3 color, float f
     s.scene->addEntity(e);
 }
 
+#include "venue.h"
+
 static void buildScene(Scene3D& s) {
     Engine* e = s.engine;
     s.mLane = loadMat(e, "lane");
@@ -534,6 +536,10 @@ static void buildScene(Scene3D& s) {
     s.mBall = loadMat(e, "ball");
     s.mStd = loadMat(e, "std");
     s.mNeon = loadMat(e, "neon");
+    gMatTex = loadMat(e, "tex");
+    gMatGlow = loadMat(e, "glow");
+    gMatScreen = loadMat(e, "screen");
+    gMatSadu = loadMat(e, "sadu");
 
     // ----- IBL
     {
@@ -546,7 +552,7 @@ static void buildScene(Scene3D& s) {
         IndirectLight* ibl = IndirectLight::Builder()
                 .reflections(tex)
                 .irradiance(3, sh)
-                .intensity(getenv("IBLI") ? atof(getenv("IBLI")) : 600.0f)
+                .intensity(getenv("IBLI") ? atof(getenv("IBLI")) : gTheme->ibl)
                 .build(*e);
         s.scene->setIndirectLight(ibl);
     }
@@ -568,7 +574,7 @@ static void buildScene(Scene3D& s) {
     GpuMesh ballG = upload(e, ballM);
 
     MaterialInstance* laneMI = s.mLane->createInstance();
-    laneMI->setParameter("approachZ", 0.0f);
+    laneMI->setParameter("laneTint", gTheme->laneTint);
     MaterialInstance* gutterMI = stdMat(s, {0.035f, 0.036f, 0.04f}, 0.28f, 0.0f, 0.6f);
     MaterialInstance* capMI = stdMat(s, {0.02f, 0.02f, 0.025f}, 0.2f, 0.0f, 1.0f);
     MaterialInstance* kickMI = stdMat(s, {0.008f, 0.012f, 0.035f}, 0.55f, 0.0f, 0.25f);
@@ -604,12 +610,6 @@ static void buildScene(Scene3D& s) {
         addRenderable(s, upload(e, pit), darkMI, false);
         MeshData cur; addBox(cur, {cx, 0.5f, 21.15f}, {HALF_W + GUTTER_W + 0.1f, 0.9f, 0.05f});
         addRenderable(s, upload(e, cur), darkMI, false);
-        // neon masking panel above this lane
-        MeshData np; addQuad(np, {cx + PITCH * 0.5f - 0.02f, 0.98f, 17.25f}, {cx - PITCH * 0.5f + 0.02f, 0.98f, 17.25f},
-                {cx - PITCH * 0.5f + 0.02f, 2.55f, 17.25f}, {cx + PITCH * 0.5f - 0.02f, 2.55f, 17.25f}, {0, 0, -1});
-        MaterialInstance* nmi = s.mNeon->createInstance();
-        nmi->setParameter("laneIndex", (float)i);
-        addRenderable(s, upload(e, np), nmi, false);
         // pins for neighbour lanes are static
         if (i != NLANES / 2) {
             for (int k = 0; k < 10; k++) {
@@ -619,51 +619,7 @@ static void buildScene(Scene3D& s) {
         // pin deck light for this lane
         addSpot(s, {cx, 0.92f, 17.5f}, {cx, 0.0f, 18.75f}, 9000.0f, 0.5f, 0.95f, i == NLANES / 2 || std::abs(i - NLANES / 2) == 1, {1.0f, 0.97f, 0.92f}, 4.0f);
     }
-    // masking unit frame (dark) top and the area above
-    {
-        float xw = NLANES * PITCH * 0.5f + 2.0f;
-        MeshData mu; addBox(mu, {0, 2.95f, 17.2f}, {xw, 0.4f, 0.06f});
-        addRenderable(s, upload(e, mu), darkMI, false);
-        MeshData mb; addBox(mb, {0, 0.95f, 17.27f}, {xw, 0.03f, 0.05f});
-        addRenderable(s, upload(e, mb), stdMat(s, {0.1f, 0.1f, 0.12f}, 0.3f, 0.8f), false);
-        // floor behind the approach (carpet)
-        MeshData fl; addBox(fl, {0, -0.02f, -APPROACH - 4.0f}, {xw, 0.02f, 4.0f});
-        addRenderable(s, upload(e, fl), carpetMI, false);
-        // side walls and ceiling
-        MeshData wl; addBox(wl, {-xw - 0.1f, 1.7f, 6.0f}, {0.1f, 1.8f, 16.0f});
-        addRenderable(s, upload(e, wl), wallMI, false);
-        MeshData wr; addBox(wr, {xw + 0.1f, 1.7f, 6.0f}, {0.1f, 1.8f, 16.0f});
-        addRenderable(s, upload(e, wr), wallMI, false);
-        MeshData ce; addBox(ce, {0, 3.5f, 6.0f}, {xw, 0.05f, 16.0f});
-        addRenderable(s, upload(e, ce), stdMat(s, {0.02f, 0.02f, 0.025f}, 0.8f), false);
-        MeshData bw; addBox(bw, {0, 1.7f, -10.0f}, {xw, 1.8f, 0.1f});
-        addRenderable(s, upload(e, bw), wallMI, false);
-        // ceiling light strips across lanes
-        for (float z : {-3.0f, 1.5f, 6.0f, 10.5f, 15.0f}) {
-            MeshData st; addBox(st, {0, 3.42f, z}, {xw - 0.3f, 0.015f, 0.06f});
-            addRenderable(s, upload(e, st), stripMI, false);
-        }
-        // ball return hood between lane 0 and lane 1 at the approach end + ball rack
-        float bx = (lanesX[NLANES / 2] + lanesX[NLANES / 2 + 1]) * 0.5f;
-        MeshData br; addBox(br, {bx, 0.33f, -APPROACH - 0.7f}, {0.28f, 0.33f, 0.65f});
-        addRenderable(s, upload(e, br), stdMat(s, {0.04f, 0.05f, 0.1f}, 0.2f, 0.0f, 1.0f), true);
-        MeshData rk; addBox(rk, {bx, 0.68f, -APPROACH - 0.7f}, {0.2f, 0.02f, 0.55f});
-        addRenderable(s, upload(e, rk), stdMat(s, {0.6f, 0.6f, 0.65f}, 0.25f, 1.0f), true);
-        float3 rackCols[3][3] = {
-            {{0.02f, 0.25f, 0.6f}, {0.6f, 0.75f, 0.95f}, {0.01f, 0.05f, 0.2f}},
-            {{0.5f, 0.02f, 0.02f}, {0.95f, 0.55f, 0.1f}, {0.1f, 0.0f, 0.0f}},
-            {{0.02f, 0.35f, 0.15f}, {0.75f, 0.9f, 0.3f}, {0.0f, 0.08f, 0.03f}},
-        };
-        for (int k = 0; k < 3; k++) {
-            MaterialInstance* bm = s.mBall->createInstance();
-            bm->setParameter("colorA", rackCols[k][0]);
-            bm->setParameter("colorB", rackCols[k][1]);
-            bm->setParameter("colorC", rackCols[k][2]);
-            mat4f T = mat4f::translation(float3(bx, 0.70f + BALL_R, -APPROACH - 0.3f - k * 0.3f)) *
-                      mat4f(quatf::fromAxisAngle(normalize(float3(0.3f, 1.0f, 0.2f * k)), 1.2f + k));
-            addRenderable(s, ballG, bm, true, T);
-        }
-    }
+    buildVenue(s, lanesX, NLANES, ballG);
 
     // played lane: dynamic pins and ball
     for (int k = 0; k < 10; k++) {
@@ -681,15 +637,6 @@ static void buildScene(Scene3D& s) {
         for (int i = 0; i < NLANES; i++) if (i != NLANES / 2) {
             addSpot(s, {lanesX[i], 3.3f, z}, {lanesX[i], 0.0f, z + 1.2f}, 14000.0f, 0.35f, 0.75f, false, {1.0f, 0.93f, 0.82f}, 7.0f);
         }
-    }
-    // light over the ball rack
-    {
-        float bx = (lanesX[NLANES / 2] + lanesX[NLANES / 2 + 1]) * 0.5f;
-        addSpot(s, {bx, 2.6f, -APPROACH - 0.2f}, {bx, 0.7f, -APPROACH - 0.7f}, 4000.0f, 0.3f, 0.6f, true, {1.0f, 0.9f, 0.78f}, 5.0f);
-    }
-    // coloured accent lights near the masking unit
-    for (int i = 0; i < NLANES; i++) {
-        addPoint(s, {lanesX[i] + PITCH * 0.5f, 1.6f, 16.9f}, 600.0f, i % 2 ? float3(0.2f, 0.7f, 1.0f) : float3(1.0f, 0.25f, 0.8f), 3.0f);
     }
 }
 
@@ -902,6 +849,10 @@ static std::vector<Clip> throwClips(const SimResult& r, bool replay) {
 int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "still";
     std::string out = argc > 2 ? argv[2] : "out";
+    if (const char* th = getenv("THEME")) {
+        for (auto& t : THEMES) if (std::string(t.name) == th) gTheme = &t;
+    }
+    gLightScale = gTheme->lightScale;
     if (getenv("LSC")) gLightScale = atof(getenv("LSC"));
     const char* md = getenv("MAT_DIR"); if (md) gMatDir = md;
     const char* ib = getenv("IBL"); gIblPath = ib ? ib : "ibl/ibl2_ibl.ktx";
@@ -957,6 +908,12 @@ int main(int argc, char** argv) {
             {"04_overview", {2.6f, 2.6f, -6.5f}, {0.0f, 0.4f, 10.0f}, 42.0f, 3.0f, -0.25f},
             {"05_deck_low", {-0.05f, 0.09f, 12.5f}, {0.0f, 0.2f, 18.8f}, 22.0f, -100.0f, 0.0f},
             {"06_ball_rack", {0.35f, 1.05f, -4.0f}, {0.85f, 0.75f, -5.3f}, 36.0f, -100.0f, 0.0f},
+            {"10_hero", {-6.6f, 2.3f, -10.4f}, {0.6f, 0.9f, 4.0f}, 50.0f, 4.0f, -0.25f},
+            {"11_sofa", {-2.2f, 1.25f, -5.6f}, {-0.6f, 0.5f, -8.6f}, 46.0f, -100.0f, 0.0f},
+            {"12_screens", {-0.6f, 1.25f, -7.2f}, {-0.3f, 2.45f, -3.3f}, 42.0f, -100.0f, 0.0f},
+            {"13_neon_wall", {2.0f, 1.6f, -6.0f}, {-7.4f, 2.2f, -2.0f}, 48.0f, -100.0f, 0.0f},
+            {"14_lanes_masking", {0.4f, 1.4f, -2.5f}, {0.0f, 1.6f, 17.2f}, 42.0f, 6.0f, -0.2f},
+            {"15_back_wall", {1.5f, 1.5f, -4.0f}, {-0.5f, 1.6f, -11.0f}, 58.0f, -100.0f, 0.0f},
         };
         const char* only = getenv("ONLY");
         for (auto& sh : shots) {

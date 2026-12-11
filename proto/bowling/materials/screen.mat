@@ -1,0 +1,22 @@
+material {
+    name : screen,
+    shadingModel : lit,
+    requires : [ uv0 ],
+    parameters : [
+        { type : sampler2d, name : image },
+        { type : float, name : intensity }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec3 t = texture(materialParams_image, getUV0()).rgb;
+        material.baseColor.rgb = vec3(0.0);
+        material.roughness = 0.08;
+        material.metallic = 0.0;
+        material.clearCoat = 1.0;
+        material.clearCoatRoughness = 0.02;
+        material.emissive = vec4(t * materialParams.intensity, 0.0);
+    }
+}
