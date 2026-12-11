@@ -1014,6 +1014,9 @@ int main(int argc, char** argv) {
             st.drag(sx);
             st.gesture(demoSwipe(sx, du, le, bu));
             tp = st.tp;
+            // touch throw + tilt steering while it rolls (same Steering as the motion controls)
+            float amp = getenv("MSTEER") ? atof(getenv("MSTEER")) : 0.0f, swt = getenv("MSWITCH") ? atof(getenv("MSWITCH")) : 9.0f;
+            if (amp != 0) gSteer.gx = [amp, swt](float t) { return t < swt ? amp : -amp; };
             fprintf(stderr, "swipe: x=%.3f speed=%.2f angle=%.2f revs=%.0f axis=%.1f\n", tp.x, tp.speed, tp.angleDeg, tp.revs, tp.axisDeg);
         }
         if (getenv("MOTION")) {
