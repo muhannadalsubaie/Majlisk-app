@@ -1,23 +1,33 @@
-// Bowling throw area (iOS): the same drag-to-place / swipe-up-to-throw for everyone, with or without VoiceOver.
-// VoiceOver: the area has the .allowsDirectInteraction trait, so once VoiceOver reaches it, touches go
-// straight to the game (no VoiceOver gestures inside it). One finger or two fingers both work, so the
-// two-finger swipe taught for Android works here too.
-// Not wired into the app: bowling is a separate prototype (proto/bowling). Mirrors src/swipe.h.
+// Bowling throw area (iOS). Mirrors src/swipe.h; the Android file uses the same model and the same gesture.
+//
+// Without VoiceOver: put a finger down, slide sideways to move the ball, swipe up to throw.
+// With VoiceOver: the SAME movement after "double-tap and hold": double-tap, keep the second tap down,
+//   then slide/swipe. VoiceOver's pass-through sends the finger movement to this view (Apple: "As the
+//   person's finger moves around, VoiceOver sends touch events directly to the control"). TalkBack does the
+//   same with the same gesture (it is how sliders are dragged there), so blind players learn one method.
+// Placing is RELATIVE (the ball moves by how far the finger moved), because VoiceOver starts the
+// pass-through at the activation point, not under the finger.
+// Not wired into the app: bowling is a separate prototype (proto/bowling).
 import SwiftUI
 import UIKit
 
 struct BowlingThrow { var x: Float; var speed: Float; var angleDeg: Float; var revs: Float; var axisDeg: Float }
 
-/// Gesture -> throw, same numbers as src/swipe.h (SwipeThrow).
+/// Gesture -> throw, same numbers as src/swipe.h and the Android model.
 struct SwipeThrowModel {
     static let maxX: Float = 0.42, placeSpan: Float = 0.7, minSwipe: Float = 0.12
     var aimX: Float = 0
-    static func laneX(_ sx: Float) -> Float { -min(max((sx - 0.5) / (placeSpan * 0.5), -1), 1) * maxX }
-    mutating func drag(_ sx: Float) { aimX = Self.laneX(sx) }
-    /// points: (t seconds, x 0..1 left->right, y 0..1 top->bottom). Returns a throw, or nil when it was a placement.
+    private var startX: Float = 0
+    static func laneDelta(_ dx: Float) -> Float { -dx / (placeSpan * 0.5) * maxX }
+    mutating func begin() { startX = aimX }
+    mutating func move(from x0: Float, to x: Float) { aimX = min(max(startX + Self.laneDelta(x - x0), -Self.maxX), Self.maxX) }
+    /// points: (t s, x 0..1 left->right, y 0..1 top->bottom). Returns a throw, or nil when it was only placing.
     mutating func gesture(_ g: [(t: Float, x: Float, y: Float)]) -> BowlingThrow? {
-        guard g.count >= 3, let first = g.first, let last = g.last else { return nil }
-        if first.y - last.y < Self.minSwipe { drag(last.x); return nil }
+        guard g.count >= 2, let first = g.first, let last = g.last else { return nil }
+        begin()
+        var k = 0
+        while k < g.count && first.y - g[k].y < Self.minSwipe { move(from: first.x, to: g[k].x); k += 1 }
+        if k == g.count || g.count < 3 { return nil }
         let i0 = g.firstIndex { $0.y <= last.y + 0.35 } ?? 0
         let a = g[i0]
         let dy = a.y - last.y, dx = last.x - a.x, dt = max(0.02, last.t - a.t)
@@ -25,16 +35,24 @@ struct SwipeThrowModel {
         let L = max(1e-3, (dx * dx + dy * dy).squareRoot())
         var curve: Float = 0
         for p in g[i0...] {
-            let cx = p.x - a.x, cy = a.y - p.y
-            let d = (dx * cy - dy * cx) / L
+            let d = (dx * (a.y - p.y) - dy * (p.x - a.x)) / L
             if abs(d) > abs(curve) { curve = d }
         }
-        let c = min(max(curve / L, -0.3), 0.3), k = abs(c) / 0.3
+        let c = min(max(curve / L, -0.3), 0.3), kk = abs(c) / 0.3
         return BowlingThrow(x: aimX,
                             speed: min(max(3.6 + 1.5 * vel, 5), 10.5),
                             angleDeg: min(max(-atan2(dx, dy) * 57.2958 * 0.08, -3), 3),
-                            revs: 60 + 400 * k,
-                            axisDeg: (5 + 50 * k) * (c > 0 ? -1 : 1))
+                            revs: 60 + 400 * kk,
+                            axisDeg: (5 + 50 * kk) * (c > 0 ? -1 : 1))
+    }
+    /// spoken position for screen reader players
+    static func zoneName(_ x: Float) -> String {
+        let u = -x / maxX   // +1 = right
+        if u > 0.8 { return "أقصى اليمين" }
+        if u > 0.25 { return "يمين" }
+        if u < -0.8 { return "أقصى اليسار" }
+        if u < -0.25 { return "يسار" }
+        return "وسط"
     }
 }
 
@@ -44,7 +62,8 @@ final class BowlingThrowView: UIView {
     private var model = SwipeThrowModel()
     private var points: [(t: Float, x: Float, y: Float)] = []
     private var t0: TimeInterval = 0
-    private var lastTick: Int = 0
+    private var zone = "وسط"
+    private var lastSpoken = Date.distantPast
     private let tick = UISelectionFeedbackGenerator()
 
     override init(frame: CGRect) {
@@ -52,12 +71,16 @@ final class BowlingThrowView: UIView {
         isMultipleTouchEnabled = true
         isAccessibilityElement = true
         accessibilityLabel = "منطقة الرمي"
-        accessibilityHint = "اسحب يمين ويسار لمكان الكورة، واسحب لفوق بإصبع أو إصبعين للرمي"
-        accessibilityTraits = [.allowsDirectInteraction]
+        accessibilityHint = "انقر مرتين وثبّت، ثم اسحب يمين ويسار لمكان الكورة، واسحب لفوق للرمي"
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    // two fingers: follow their midpoint, so a two-finger swipe reads like a one-finger swipe
+    // the pass-through drag starts here: bottom centre, where the ball is
+    override var accessibilityActivationPoint: CGPoint {
+        get { convert(CGPoint(x: bounds.midX, y: bounds.maxY - bounds.height * 0.15), to: nil) }
+        set { }
+    }
+
     private func point(_ e: UIEvent?) -> CGPoint? {
         guard let ts = e?.touches(for: self), !ts.isEmpty else { return nil }
         let ps = ts.map { $0.location(in: self) }
@@ -65,16 +88,21 @@ final class BowlingThrowView: UIView {
     }
     private func add(_ e: UIEvent?) {
         guard let p = point(e), bounds.width > 0, bounds.height > 0 else { return }
-        let t = Float((e?.timestamp ?? 0) - t0)
-        let x = Float(p.x / bounds.width), y = Float(p.y / bounds.height)
-        points.append((t, x, y))
-        // placing (finger mostly sideways): the ball follows live, with a tick at centre and edges
-        if let f = points.first, f.y - y < SwipeThrowModel.minSwipe {
-            let lx = SwipeThrowModel.laneX(x)
-            onPlace?(lx)
-            let zone = abs(lx) < 0.03 ? 1 : (abs(lx) > SwipeThrowModel.maxX - 0.01 ? 2 : 0)
-            if zone != 0 && zone != lastTick { tick.selectionChanged() }
-            lastTick = zone
+        let pt = (t: Float((e?.timestamp ?? 0) - t0), x: Float(p.x / bounds.width), y: Float(p.y / bounds.height))
+        points.append(pt)
+        guard let f = points.first, f.y - pt.y < SwipeThrowModel.minSwipe else { return }
+        // still placing: move the ball live (relative to where the finger started)
+        var m = model; m.begin(); m.move(from: f.x, to: pt.x)
+        onPlace?(m.aimX)
+        let z = SwipeThrowModel.zoneName(m.aimX)
+        if z != zone {
+            zone = z
+            if z == "وسط" || z.hasPrefix("أقصى") { tick.selectionChanged() }
+            // VoiceOver: say where the ball is, throttled so it doesn't talk over the game sound
+            if UIAccessibility.isVoiceOverRunning, Date().timeIntervalSince(lastSpoken) > 0.3 {
+                lastSpoken = Date()
+                UIAccessibility.post(notification: .announcement, argument: z)
+            }
         }
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -84,13 +112,12 @@ final class BowlingThrowView: UIView {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { add(event) }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         add(event)
-        // wait for the last finger to lift
         if let all = event?.touches(for: self), all.allSatisfy({ $0.phase == .ended || $0.phase == .cancelled }) { finish() }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { points.removeAll() }
     private func finish() {
         let g = points; points.removeAll()
-        if let th = model.gesture(g) { onThrow?(th) } else if let l = g.last { model.drag(l.x); onPlace?(model.aimX) }
+        if let th = model.gesture(g) { onThrow?(th) } else { onPlace?(model.aimX) }
     }
 }
 

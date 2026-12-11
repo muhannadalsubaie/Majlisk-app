@@ -1011,7 +1011,6 @@ int main(int argc, char** argv) {
             float sx = 0.5f, du = 0.2f, le = 0, bu = 0;
             sscanf(getenv("SWIPE"), "%f %f %f %f", &sx, &du, &le, &bu);
             SwipeThrow st;
-            st.drag(sx);
             st.gesture(demoSwipe(sx, du, le, bu));
             tp = st.tp;
             // touch throw + tilt steering while it rolls (same Steering as the motion controls)
