@@ -416,6 +416,19 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                         }
                     }
                     ProjectSpotlight(v, g, text)
+                    // نهاية المباراة: النتيجة وزر المباراة الجديدة في نافذة فوق الطاولة (ما تغيّر طول الشاشة ولا تحرك شي)
+                    if (g.phase == "matchOver" && g.outcomeStatus == "won") Column(
+                        Modifier.align(Alignment.Center).wrapContentSize(unbounded = true).widthIn(max = 300.dp)
+                            .background(Color(0xEE0B1A14), RoundedCornerShape(18.dp))
+                            .border(1.5.dp, Palette.gold, RoundedCornerShape(18.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
+                        Text(if (mySeat == null) "فاز فريق ${teamName(g.outcomeWinner ?: 0)}" else if (g.outcomeWinner == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر", color = Palette.goldSoft,
+                            style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                        if (isOwner) NewMatchButton("مباراة جديدة", v, conn)
+                    }
                 }
                 PlayerTag(v, g, seatOf(3), faces = g.sawaHands?.getOrNull(seatOf(3)) ?: text.faces(seatOf(3)), note = seatNote(g, seatOf(3)), modifier = Modifier.weight(1f), conn = conn, me = uid)
             }
@@ -547,19 +560,10 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                 }
             }
         }
-        if (g.phase == "matchOver") Column(Modifier.fillMaxWidth().heightIn(min = BALOOT_ACTIONS_SLOT), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-            if (g.phase == "matchOver" && g.outcomeStatus == "won") {
-                // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
-                Text(if (mySeat == null) "فاز فريق ${teamName(g.outcomeWinner ?: 0)}" else if (g.outcomeWinner == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر", color = Palette.goldSoft,
-                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            }
-            // (القيد: بعد آخر أكلة فيه مهلة للتسجيلة، والنتيجة وزر المباراة الجديدة بعدها)
-            if (g.phase == "matchOver" && g.outcomeStatus == "won" && isOwner) NewMatchButton("مباراة جديدة", v, conn)
-            buttons { Modifier.fillMaxWidth() }
-        }
-        // أثناء اللعب: كل الأزرار في صف واحد بارتفاع ثابت (مثلاً الشراء و«ورق» جنب بعض). صفين كانوا يطلعون برا الخانة
+        // كل الأزرار في صف واحد بارتفاع ثابت (مثلاً الشراء و«ورق» جنب بعض). صفين كانوا يطلعون برا الخانة
         // ويدخلون تحت الطاولة، فالأزرار مكانها وحجمها ثابت والطاولة ثابتة
-        else Row(Modifier.fillMaxWidth().height(BALOOT_ACTIONS_SLOT), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        // (نتيجة المباراة وزر المباراة الجديدة: نافذة فوق الطاولة، مثل الدومينو، فالخانة ما تكبر)
+        Row(Modifier.fillMaxWidth().height(BALOOT_ACTIONS_SLOT), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
             buttons { Modifier.weight(it) }
         }
         // يد اللاعب

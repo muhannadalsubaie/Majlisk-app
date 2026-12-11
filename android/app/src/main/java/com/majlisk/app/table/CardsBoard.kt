@@ -316,8 +316,11 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     // وسط الطاولة: الأكلة الحالية (وفوقها الأوراق الخطرة وعداد العقد)، أو السحب والأرض (الكنكان)، أو كومة الأزواج (الشايب)
                     val heaps = board?.stock != null || board?.discard != null
                     val marks = board?.marks.orEmpty()
+                    // التركس: مكان الأوراق الخطرة والعداد محجوز في كل العقود (فيه عقود فيها أوراق خطرة وعقود لا)،
+                    // فالطاولة بنفس الحجم والأكلة بنفس المكان طول اللعبة، ما تكبر وتصغر مع تغيّر العقد
+                    val trix = c.game == "trix"
                     Box(
-                        Modifier.weight(1f).then(if (hasRows) Modifier.height(112.dp) else Modifier.heightIn(min = 90.dp).height(if (marks.isNotEmpty()) 200.dp else 160.dp))
+                        Modifier.weight(1f).then(if (hasRows) Modifier.height(112.dp) else Modifier.heightIn(min = 90.dp).height(if (marks.isNotEmpty() || trix) 200.dp else 160.dp))
                             .background(com.majlisk.app.data.Look.cardsFelt(c.game), RoundedCornerShape(70.dp))
                             .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), RoundedCornerShape(70.dp))
                             .then(if (heaps) Modifier else Modifier.semantics(mergeDescendants = true) {
@@ -342,7 +345,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                             // الأكلة مثل البلوت: ورقة كل لاعب جهته (أنت تحت، اللي قدامك فوق، والجنبين على الجنبين)
                             val bottomSeat = if (myIdx >= 0) v.mySeat else c.seats.firstOrNull()?.seat
                             val counter = board?.counter?.takeIf { it.isNotEmpty() }
-                            Box(Modifier.fillMaxSize().padding(top = if (marks.isNotEmpty()) 62.dp else 8.dp, bottom = if (counter != null) 20.dp else 8.dp, start = 18.dp, end = 18.dp)) {
+                            Box(Modifier.fillMaxSize().padding(top = if (marks.isNotEmpty() || trix) 62.dp else 8.dp, bottom = if (counter != null || trix) 20.dp else 8.dp, start = 18.dp, end = 18.dp)) {
                                 centerShown.forEach { (seat, face) ->
                                     val (align, tilt) = when (seat) {
                                         bottomSeat -> Alignment.BottomCenter to -2f

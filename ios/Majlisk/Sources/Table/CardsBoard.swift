@@ -565,7 +565,10 @@ private struct CardsTableArea: View {
         let b = c.board
         let heaps = b?.stock != nil || b?.discard != nil
         let marks = b?.marks ?? []
-        let h: CGFloat = !marks.isEmpty ? 200 : hasRows ? 112 : 160
+        // التركس: مكان الأوراق الخطرة والعداد محجوز في كل العقود (فيه عقود فيها أوراق خطرة وعقود لا)،
+        // فالطاولة بنفس الحجم والأكلة بنفس المكان طول اللعبة، ما تكبر وتصغر مع تغيّر العقد
+        let trix = c.game == "trix"
+        let h: CGFloat = !marks.isEmpty || trix ? 200 : hasRows ? 112 : 160
         let oval = ZStack {
             RoundedRectangle(cornerRadius: 70).fill(felt)
             RoundedRectangle(cornerRadius: 70).stroke(rim, lineWidth: 3)
@@ -591,7 +594,7 @@ private struct CardsTableArea: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place.0)
                     }
                 }
-                .padding(.top, marks.isEmpty ? 8 : 62).padding(.bottom, counter.isEmpty ? 8 : 20).padding(.horizontal, 18)
+                .padding(.top, marks.isEmpty && !trix ? 8 : 62).padding(.bottom, counter.isEmpty && !trix ? 8 : 20).padding(.horizontal, 18)
                 if !counter.isEmpty {
                     Text(trSpoken(counter)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(boardTone(b?.tone ?? "")).lineLimit(1)
                         .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)

@@ -393,23 +393,30 @@ struct BalootBoard: View {
             .background(RadialGradient(colors: [Palette.green700.opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: 220))
             // كشف المشروع: أوراقه كبيرة وسط الطاولة
             .overlay(ProjectSpotlight(g: g, text: text, faces: (0..<4).map { text.faces($0) }))
+            // نهاية المباراة: النتيجة وزر المباراة الجديدة في نافذة فوق الطاولة (ما تغيّر طول الشاشة ولا تحرك شي)
+            .overlay {
+                if g.phase == "matchOver" && g.outcomeStatus == "won" {
+                    // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
+                    let w = g.outcomeWinner ?? 0
+                    VStack(spacing: 10) {
+                        Text(trSpoken(mySeat == nil ? "فاز فريق \(text.name(w)) و\(text.name(w + 2))" : w == myTeam ? "🎉 فاز فريقك!" : "فاز الفريق الآخر")).font(.system(size: fsT(21), weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
+                        if v.ownerUid == uid { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn) }
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: 300)
+                    .background(RoundedRectangle(cornerRadius: 18).fill(Color(red: 0.04, green: 0.10, blue: 0.08).opacity(0.93)))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold, lineWidth: 1.5))
+                }
+            }
             .zIndex(1)
 
             // أزرار الشراء فوق الأوراق مباشرة، بمسافة بسيطة جداً
             VStack(spacing: 4) {
                 // خانة ثابتة لكل الأزرار (الشراء، الدبل، التسجيلة، المشاريع، ورق، نتيجة المباراة):
                 // مكانها محجوز دائماً، تطلع فيها الأزرار وتختفي والشاشة ما تتحرك
-                // أثناء اللعب كل الأزرار في صف واحد (مثلاً الشراء و«ورق» جنب بعض): صفين كانوا يطلعون برا الخانة
-                // وينزلون تحت الطاولة. نهاية المباراة بس تحت بعض (النتيجة وزر المباراة الجديدة)
-                let slotLayout = g.phase == "matchOver" ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
-                slotLayout {
-                if g.phase == "matchOver" && g.outcomeStatus == "won" {
-                    // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
-                    let w = g.outcomeWinner ?? 0
-                    Text(trSpoken(mySeat == nil ? "فاز فريق \(text.name(w)) و\(text.name(w + 2))" : w == myTeam ? "🎉 فاز فريقك!" : "فاز الفريق الآخر")).font(.system(size: fsT(21), weight: .bold)).foregroundColor(Palette.goldSoft)
-                }
-                // (القيد: بعد آخر أكلة فيه مهلة للتسجيلة، والنتيجة وزر المباراة الجديدة بعدها)
-                if g.phase == "matchOver" && g.outcomeStatus == "won" && v.ownerUid == uid { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn) }
+                // كل الأزرار في صف واحد (مثلاً الشراء و«ورق» جنب بعض): صفين كانوا يطلعون برا الخانة وينزلون تحت الطاولة.
+                // (نتيجة المباراة وزر المباراة الجديدة: نافذة فوق الطاولة، مثل الدومينو، فالخانة ما تكبر)
+                HStack(spacing: 6) {
                 // أزرار المزايدة
                 if !g.actions.bids.isEmpty {
                     // صف واحد جنب بعض (ما ينزل لسطر ثاني فالطاولة والأوراق ما تتحرك)
@@ -468,8 +475,8 @@ struct BalootBoard: View {
                     }
                 }
                 }
-                // ارتفاع ثابت (إلا نهاية المباراة): الأزرار تطلع وتختفي والطاولة وأوراقك ما تتحرك
-                .frame(maxWidth: .infinity, minHeight: BALOOT_ACTIONS_SLOT, maxHeight: g.phase == "matchOver" ? .infinity : BALOOT_ACTIONS_SLOT)
+                // ارتفاع ثابت دايماً: الأزرار تطلع وتختفي والطاولة وأوراقك ما تتحرك
+                .frame(maxWidth: .infinity, minHeight: BALOOT_ACTIONS_SLOT, maxHeight: BALOOT_ACTIONS_SLOT)
                 // يد اللاعب
                 if let mine = mySeat {
                     // سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
