@@ -548,6 +548,8 @@ static void buildScene(Scene3D& s) {
         auto* bundle = new image::Ktx1Bundle(d.data(), (uint32_t)d.size());
         float3 sh[9];
         bundle->getSphericalHarmonics(sh);
+        // the HDR is an outdoor sky: neutralise its colour so indoor surfaces (ceiling!) don't pick up blue
+        for (auto& c : sh) { float l = dot(c, float3(0.2126f, 0.7152f, 0.0722f)); c = float3(l) * float3(1.0f, 0.93f, 0.84f); }
         Texture* tex = ktxreader::Ktx1Reader::createTexture(e, bundle, false);
         IndirectLight* ibl = IndirectLight::Builder()
                 .reflections(tex)
@@ -929,6 +931,44 @@ int main(int argc, char** argv) {
             std::string path = out + "/" + sh.name + ".ppm";
             writePPMFlipped(path.c_str(), px, s.W, s.H);
             fprintf(stderr, "wrote %s\n", path.c_str());
+        }
+    } else if (mode == "tour") {
+        // venue fly-through: Catmull-Rom path through key views, pins standing, no ball
+        struct Key { float3 eye, target; float fov; };
+        std::vector<Key> keys = {
+            {{-1.2f, 1.7f, -10.2f}, {1.5f, 1.4f, -6.0f}, 52.0f},
+            {{-3.0f, 1.4f, -6.2f}, {-1.0f, 0.6f, -8.6f}, 48.0f},
+            {{-2.4f, 1.3f, -5.4f}, {-0.4f, 2.2f, -3.3f}, 46.0f},
+            {{0.6f, 1.5f, -4.8f}, {-6.0f, 2.1f, -2.0f}, 50.0f},
+            {{1.0f, 1.6f, -3.6f}, {0.0f, 1.2f, 12.0f}, 44.0f},
+            {{0.0f, 1.2f, 4.0f}, {0.0f, 0.6f, 17.5f}, 40.0f},
+            {{0.0f, 0.7f, 12.5f}, {0.0f, 0.3f, 18.6f}, 32.0f},
+        };
+        float dur = getenv("TOURDUR") ? atof(getenv("TOURDUR")) : 14.0f;
+        int fps = getenv("FPS") ? atoi(getenv("FPS")) : 30;
+        int n = (int)std::round(dur * fps);
+        auto cr = [](float3 p0, float3 p1, float3 p2, float3 p3, float t) {
+            float t2 = t * t, t3 = t2 * t;
+            return 0.5f * ((2.0f * p1) + (p2 - p0) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2 + (3.0f * p1 - p0 - 3.0f * p2 + p3) * t3);
+        };
+        SimFrame f;
+        f.ballP = float3(0, -5, 0); f.ballQ = quatf(1, 0, 0, 0);
+        for (int k = 0; k < 10; k++) { f.pinP[k] = {PIN_SPOTS[k].x, 0, PIN_SPOTS[k].y}; f.pinQ[k] = quatf(1, 0, 0, 0); }
+        applyFrame(s, f);
+        VideoWriter vw(out + ".mp4", s.W, s.H, fps);
+        int segs = (int)keys.size() - 1;
+        for (int i = 0; i < n; i++) {
+            float u = smooth((float)i / (n - 1)) * segs;   // ease in/out over the whole path
+            int a = std::min((int)u, segs - 1);
+            float t = u - a;
+            auto K = [&](int j) { return keys[std::clamp(j, 0, segs)]; };
+            float3 eye = cr(K(a - 1).eye, K(a).eye, K(a + 1).eye, K(a + 2).eye, t);
+            float3 tg = cr(K(a - 1).target, K(a).target, K(a + 1).target, K(a + 2).target, t);
+            float fov = K(a).fov + (K(a + 1).fov - K(a).fov) * t;
+            setCamera(s, eye, tg, fov);
+            if (i == 0) for (int w = 0; w < 8; w++) renderFrame(s, false);
+            vw.write(renderFrame(s));
+            if (i % 30 == 0) fprintf(stderr, "  tour %d/%d\n", i, n);
         }
     } else if (mode == "video") {
         SimResult r = simulate(tp, 9.0f, true);

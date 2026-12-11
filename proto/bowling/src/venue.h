@@ -32,7 +32,7 @@ static Theme THEMES[] = {
      {1.0f, 0.74f, 0.36f}, {1.0f, 0.62f, 0.22f}, {0.25f, 0.75f, 1.0f},
      {{0.55f, 0.06f, 0.05f}, {0.02f, 0.015f, 0.012f}, {0.85f, 0.78f, 0.66f}, {0.9f, 0.62f, 0.2f}},
      {0.02f, 0.018f, 0.016f}, {0.03f, 0.022f, 0.015f}, {1.0f, 0.62f, 0.25f},
-     35.0f, 600.0f, 4.0f, false, true, {0.6f, 0.45f, 0.2f}},
+     55.0f, 900.0f, 4.0f, false, true, {0.6f, 0.45f, 0.2f}},
     // light: white leather, cream plaster + marble, oak, rose-gold neon
     {"light", {1.05f, 1.0f, 0.95f}, {0.82f, 0.79f, 0.74f}, 0.5f,
      "plastered_wall", {0.95f, 0.9f, 0.82f}, 2.0f,
@@ -41,7 +41,7 @@ static Theme THEMES[] = {
      {0.95f, 0.72f, 0.42f}, {1.0f, 0.55f, 0.45f}, {1.0f, 0.82f, 0.55f},
      {{0.62f, 0.12f, 0.08f}, {0.12f, 0.08f, 0.06f}, {0.92f, 0.88f, 0.8f}, {0.85f, 0.6f, 0.3f}},
      {0.75f, 0.72f, 0.66f}, {0.6f, 0.55f, 0.48f}, {1.0f, 0.85f, 0.65f},
-     55.0f, 1600.0f, 4.0f, false, false, {0.75f, 0.6f, 0.4f}},
+     75.0f, 2200.0f, 4.0f, false, false, {0.75f, 0.6f, 0.4f}},
     // sadu / burgundy: burgundy leather, sadu wall band, brass, red-orange neon
     {"sadu", {0.95f, 0.85f, 0.75f}, {0.26f, 0.03f, 0.04f}, 0.45f,
      "plastered_wall", {0.32f, 0.07f, 0.07f}, 2.0f,
@@ -50,7 +50,7 @@ static Theme THEMES[] = {
      {0.9f, 0.6f, 0.3f}, {1.0f, 0.35f, 0.18f}, {1.0f, 0.75f, 0.35f},
      {{0.6f, 0.05f, 0.05f}, {0.03f, 0.02f, 0.02f}, {0.9f, 0.84f, 0.72f}, {0.95f, 0.55f, 0.15f}},
      {0.05f, 0.015f, 0.015f}, {0.08f, 0.012f, 0.015f}, {1.0f, 0.45f, 0.25f},
-     40.0f, 800.0f, 4.0f, true, false, {0.85f, 0.78f, 0.66f}},
+     60.0f, 1200.0f, 4.0f, true, false, {0.85f, 0.78f, 0.66f}},
 };
 
 static Theme* gTheme = &THEMES[0];
@@ -129,12 +129,18 @@ static MaterialInstance* screenMat(Scene3D& s, const std::string& tex, float int
     return mi;
 }
 
-static MaterialInstance* saduMat(Scene3D& s, float band, bool vertical = false) {
+// mute: 0 = full sadu colours, 1 = soft (desaturated, closer to a neutral wool tone) for big surfaces like rugs
+static float3 muteCol(float3 c, float mute) {
+    float l = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
+    float3 wool = float3(1.0f, 0.9f, 0.78f) * (l * 0.85f + 0.06f);
+    return c * (1.0f - mute) + wool * mute;
+}
+static MaterialInstance* saduMat(Scene3D& s, float band, bool vertical = false, float mute = 0.0f) {
     MaterialInstance* mi = gMatSadu->createInstance();
-    mi->setParameter("cRed", gTheme->sadu[0]);
-    mi->setParameter("cDark", gTheme->sadu[1]);
-    mi->setParameter("cLight", gTheme->sadu[2]);
-    mi->setParameter("cAccent", gTheme->sadu[3]);
+    mi->setParameter("cRed", muteCol(gTheme->sadu[0], mute));
+    mi->setParameter("cDark", muteCol(gTheme->sadu[1], mute));
+    mi->setParameter("cLight", muteCol(gTheme->sadu[2], mute * 0.6f));
+    mi->setParameter("cAccent", muteCol(gTheme->sadu[3], mute));
     mi->setParameter("bandHeight", band);
     mi->setParameter("vertical", vertical ? 1.0f : 0.0f);
     return mi;
@@ -417,7 +423,7 @@ static void buildVenue(Scene3D& s, const float* lanesX, int nl, GpuMesh ballG) {
         // rug under the set
         {
             MeshData rug; addBox(rug, {gx, 0.004f, sz + 0.9f}, {1.7f, 0.004f, 1.25f});
-            addRenderable(s, upload(e, rug), saduMat(s, 2.5f, true), false);
+            addRenderable(s, upload(e, rug), saduMat(s, 2.5f, true, 0.6f), false);
         }
         // coffee table: marble top on brass base
         {
@@ -462,7 +468,7 @@ static void buildVenue(Scene3D& s, const float* lanesX, int nl, GpuMesh ballG) {
             // texture u runs left->right as seen from the seats (looking +z): left is +x
             addQuadMesh(s, p0, p1, p2, p3, screenMat(s, "score_" + std::to_string(scoreIdx % 4), 8.0f));
             // light from the screen
-            addPoint(s, (X * float4(0, 0, -0.6f, 1)).xyz, 350.0f, {0.4f, 0.55f, 1.0f}, 2.5f);
+            addPoint(s, (X * float4(0, 0, -0.6f, 1)).xyz, 200.0f, {0.65f, 0.72f, 1.0f}, 2.5f);
             MeshData rods;
             for (int k = -1; k <= 1; k += 2) addBox(rods, {lx + k * 0.4f, (sy + 0.4f + ceilY) * 0.5f, szs}, {0.008f, (ceilY - sy - 0.4f) * 0.5f, 0.008f});
             addRenderable(s, upload(e, rods), metalMI, false);
@@ -481,6 +487,10 @@ static void buildVenue(Scene3D& s, const float* lanesX, int nl, GpuMesh ballG) {
     }
     for (float x = -xw + 1.0f; x < xw; x += 2.4f)
         addSpot(s, {x, ceilY - 0.15f, zBack + 0.4f}, {x, 0.6f, zBack - 0.05f}, 1600.0f, 0.35f, 0.8f, false, {1.0f, 0.8f, 0.58f}, 5.0f);
+    // ceiling uplights: warm wash on the ceiling between the beams (keeps it from reading cold/blue)
+    for (float z = zBack + 1.5f; z < 16.0f; z += 3.0f)
+        for (float x = -xw + 1.2f; x < xw; x += 3.0f)
+            addPoint(s, {x, ceilY - 0.6f, z}, 450.0f, T.cove, 2.2f);
     // cove wash
     for (float z = zBack + 1.0f; z < 16.0f; z += 4.0f) {
         addPoint(s, {-xw + 0.3f, ceilY - 0.3f, z}, 500.0f, T.cove, 3.0f);
