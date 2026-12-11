@@ -355,7 +355,7 @@ struct BalootBoard: View {
             Group {
                 VStack(spacing: 6) {
                     // الشريك بعرض الشاشة: اسمه في النص، ومشروعه على جنبه في مكان فاضي (ما يحرك الاسم)
-                    PlayerTag(v: v, g: g, seat: (me + 2) % 4, faces: shownFaces((me + 2) % 4), note: seatNote(g, (me + 2) % 4), partner: mySeat != nil, wide: true, conn: conn, me: uid).frame(maxWidth: .infinity)
+                    PlayerTag(v: v, g: g, seat: (me + 2) % 4, faces: shownFaces((me + 2) % 4), note: seatNote(g, (me + 2) % 4), partner: mySeat != nil, wide: true, conn: conn, me: uid).frame(maxWidth: .infinity).zIndex(3)
                     HStack(spacing: 6) {
                         // مشاريع اللاعبين على الجنب: تحت اسمه ومايلة لجهة الطاولة (ما تطلع برا الشاشة ولا تطوّلها)
                         PlayerTag(v: v, g: g, seat: (me + 1) % 4, faces: shownFaces((me + 1) % 4), note: seatNote(g, (me + 1) % 4), conn: conn, me: uid,
@@ -877,13 +877,13 @@ private struct PlayerTag: View {
         .modifier(PlayerPeopleActions(v: v, seat: seat, conn: conn, me: me))
         let fan = ProjectFaces(sorted: faces, maxWidth: 62, onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
         Group {
-            // فوق وتحت: مشروعه جنب اسمه مباشرة (فوق المكان الفاضي، ما يحرك الاسم ولا يطلع فوق الطاولة)
+            // فوق وتحت: مشروعه عند اسمه، تحته مباشرة (مثل اللي على الجنب). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
             if wide || partner {
-                who.overlay(alignment: .trailing) {
+                who.overlay(alignment: .bottom) {
                     if !faces.isEmpty && g.sawaHands == nil {
                         ProjectFaces(sorted: faces, maxWidth: 120, onTap: { ProjectSpot.shared.spot = Spot(title: "مشروع \(s?.username ?? "")", cards: faces) })
                             .fixedSize()
-                            .alignmentGuide(.trailing) { d in d[.leading] - 6 }
+                            .alignmentGuide(.bottom) { d in d[.top] }
                     }
                 }
                 .frame(maxWidth: .infinity)

@@ -394,7 +394,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // الشريك بعرض الشاشة: اسمه في النص، ومشروعه على جنبه في مكان فاضي (ما يحرك الاسم)
-            PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), note = seatNote(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.fillMaxWidth(), wide = true, conn = conn, me = uid)
+            PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), note = seatNote(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid)
             // نفس مقاسات الآيفون: الطاولة مربع ٣٫١ من (عرض الشاشة ÷ ٤٫٥) وأقصاها ٣٦٠، والأسماء على الجنب تاخذ الباقي
             val boardW = minOf(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 32, 520)
             val tableS = minOf(boardW / 4.5f * 3.1f, 360f).dp
@@ -749,7 +749,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         }
     }
     val onTap = { projectSpot.value = Spot("أوراق ${s?.username ?: "اللاعب"}", faces) }
-    // فوق وتحت: الاسم في النص، ومشروعه جنب اسمه مباشرة (ما يحرك الاسم ولا يطلع فوق الطاولة)
+    // فوق وتحت: الاسم في النص، ومشروعه عند اسمه تحته مباشرة (مثل اللي على الجنب). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
     if (wide) {
         val fan = faces.isNotEmpty() && g.sawaHands == null
         androidx.compose.ui.layout.Layout(
@@ -766,7 +766,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             layout(width, w.height) {
                 val x = (width - w.width) / 2
                 w.placeRelative(x, 0)
-                f?.placeRelative(x + w.width + 6.dp.roundToPx(), (w.height - f.height) / 2)
+                f?.placeRelative((width - f.width) / 2, w.height - 4.dp.roundToPx())
             }
         }
     }
