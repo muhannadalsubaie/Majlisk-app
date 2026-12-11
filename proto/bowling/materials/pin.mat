@@ -1,0 +1,45 @@
+material {
+    name : pin,
+    shadingModel : lit,
+    requires : [ uv0 ],
+    variables : [ objPos ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.objPos = getPosition();
+    }
+}
+
+fragment {
+    float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vnoise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h1(i), h1(i + vec2(1, 0)), u.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), u.x), u.y);
+    }
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float y = variable_objPos.y; // meters, 0..0.381
+        vec3 col = vec3(0.93, 0.92, 0.89);
+        // two red neck stripes
+        float s1 = smoothstep(0.0012, 0.0, abs(y - 0.2405) - 0.0045);
+        float s2 = smoothstep(0.0012, 0.0, abs(y - 0.2585) - 0.0045);
+        vec3 red = vec3(0.72, 0.03, 0.04);
+        col = mix(col, red, max(s1, s2));
+        // crown emblem band (thin red ring on the head)
+        float ang = atan(variable_objPos.z, variable_objPos.x);
+        float emblem = smoothstep(0.001, 0.0, abs(y - 0.305) - 0.006) * smoothstep(0.35, 0.3, abs(ang - 1.5708));
+        col = mix(col, vec3(0.75, 0.05, 0.05), emblem * 0.85);
+        // subtle scuffs
+        float sc = vnoise(vec2(ang * 9.0, y * 140.0)) * vnoise(vec2(ang * 30.0, y * 25.0));
+        col *= 1.0 - 0.10 * smoothstep(0.35, 0.8, sc) * smoothstep(0.08, 0.16, y);
+        // base is dull plastic
+        float base = 1.0 - smoothstep(0.004, 0.008, y);
+        material.baseColor.rgb = col * col;
+        material.roughness = mix(0.22, 0.6, base);
+        material.metallic = 0.0;
+        material.clearCoat = 1.0 - base;
+        material.clearCoatRoughness = 0.05;
+    }
+}
