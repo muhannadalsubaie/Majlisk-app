@@ -633,7 +633,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             }
         }
         // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
-        if (mySeat == null) PlayerTag(v, g, seatOf(0), faces = g.sawaHands?.getOrNull(seatOf(0)) ?: text.faces(seatOf(0)), note = seatNote(g, seatOf(0)), modifier = Modifier.fillMaxWidth(), wide = true, conn = conn, me = uid)
+        if (mySeat == null) PlayerTag(v, g, seatOf(0), faces = g.sawaHands?.getOrNull(seatOf(0)) ?: text.faces(seatOf(0)), note = seatNote(g, seatOf(0)), modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid, projectAbove = true)
         }
     }
 }
@@ -696,7 +696,7 @@ private fun seatNote(g: GameView, seat: Int): String? {
 }
 
 @Composable
-private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, note: String? = null, modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "") {
+private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, note: String? = null, modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "", projectAbove: Boolean = false) {
     val s = v.seats.getOrNull(seat)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val target = v.seatUids.getOrNull(seat)
@@ -749,7 +749,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         }
     }
     val onTap = { projectSpot.value = Spot("أوراق ${s?.username ?: "اللاعب"}", faces) }
-    // فوق وتحت: الاسم في النص، ومشروعه عند اسمه تحته مباشرة (مثل اللي على الجنب). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
+    // فوق وتحت: الاسم في النص، ومشروعه عند اسمه (اللي فوق: تحته، واللي تحت: فوق صورته). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
     if (wide) {
         val fan = faces.isNotEmpty() && g.sawaHands == null
         androidx.compose.ui.layout.Layout(
@@ -766,7 +766,8 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             layout(width, w.height) {
                 val x = (width - w.width) / 2
                 w.placeRelative(x, 0)
-                f?.placeRelative((width - f.width) / 2, w.height - 4.dp.roundToPx())
+                // اللي فوق: تحت اسمه. اللي تحت (عند المشاهد): فوق صورته، بينها وبين الطاولة
+                f?.placeRelative((width - f.width) / 2, if (projectAbove) -f.height + 4.dp.roundToPx() else w.height - 4.dp.roundToPx())
             }
         }
     }

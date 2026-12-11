@@ -541,7 +541,7 @@ struct BalootBoard: View {
                     }
                 } else {
                     // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
-                    PlayerTag(v: v, g: g, seat: 0, faces: shownFaces(0), note: seatNote(g, 0), wide: true, conn: conn, me: uid)
+                    PlayerTag(v: v, g: g, seat: 0, faces: shownFaces(0), note: seatNote(g, 0), wide: true, conn: conn, me: uid, projectAbove: true)
                 }
             }
         }
@@ -848,6 +848,8 @@ private struct PlayerTag: View {
     var me = ""
     /// اللاعب على الجنب: كم تنزاح مروحة مشروعه لجهة الطاولة
     var fanShift: CGFloat = 0
+    /// اللي تحت (عند المشاهد): مشروعه فوق صورته، بين الطاولة وصورته
+    var projectAbove = false
     var body: some View {
         let s = v.seat(seat)
         let turn = g.turn == seat && g.phase != "matchOver"
@@ -877,13 +879,15 @@ private struct PlayerTag: View {
         .modifier(PlayerPeopleActions(v: v, seat: seat, conn: conn, me: me))
         let fan = ProjectFaces(sorted: faces, maxWidth: 62, onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
         Group {
-            // فوق وتحت: مشروعه عند اسمه، تحته مباشرة (مثل اللي على الجنب). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
+            // فوق وتحت: مشروعه عند اسمه. اللي فوق: تحت اسمه مباشرة (مثل اللي على الجنب)، واللي تحت: فوق صورته (بينها وبين الطاولة).
+            // ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
             if wide || partner {
-                who.overlay(alignment: .bottom) {
+                who.overlay(alignment: projectAbove ? .top : .bottom) {
                     if !faces.isEmpty && g.sawaHands == nil {
                         ProjectFaces(sorted: faces, maxWidth: 120, onTap: { ProjectSpot.shared.spot = Spot(title: "مشروع \(s?.username ?? "")", cards: faces) })
                             .fixedSize()
                             .alignmentGuide(.bottom) { d in d[.top] }
+                            .alignmentGuide(.top) { d in d[.bottom] }
                     }
                 }
                 .frame(maxWidth: .infinity)
