@@ -302,6 +302,18 @@ struct BalootBoard: View {
 
     private func act(_ a: JSON) { conn.send(["type": "action", "action": a]) }
 
+    /// مشروعك (اللفة الثانية): صغير على طرف أوراقك، بعنوان «مشروعك»
+    @ViewBuilder private var myProject: some View {
+        let f = g.sawaHands == nil ? text.faces(me) : []
+        if mySeat != nil && !f.isEmpty {
+            VStack(spacing: 2) {
+                Text(trSpoken("مشروعك")).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
+                ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: "مشروعك", cards: f) })
+            }
+            .fixedSize().padding(.horizontal, 2).accessibilityHidden(true)
+        }
+    }
+
     private func read(_ dir: SwipeDir) -> Bool {
         // نقرأ من آخر حالة وصلت من الخادم وقت الإيماءة نفسها، فلا تُقرأ حالة قديمة
         let text = conn.view.flatMap { v in v.game.map { BalootText(view: v, g: $0, shownTrick: $0.trick) } } ?? self.text
@@ -348,35 +360,11 @@ struct BalootBoard: View {
                         // مشاريع اللاعبين على الجنب: تحت اسمه ومايلة لجهة الطاولة (ما تطلع برا الشاشة ولا تطوّلها)
                         PlayerTag(v: v, g: g, seat: (me + 1) % 4, faces: shownFaces((me + 1) % 4), note: seatNote(g, (me + 1) % 4), conn: conn, me: uid,
                                   fanShift: I18n.shared.rtl ? -unit * 0.55 : unit * 0.55).frame(width: unit * 0.7).zIndex(2)
-                        // الطاولة مائلة فشكلها أقصر من مربعها، لكن طرفها القريب يكبر مع الميلان: نحجز لها ٨٤٪ من الطول
-                        // (أقل من كذا كان طرفها ينزل فوق الأزرار والأوراق)
+                        // الطاولة مائلة: شكلها ~٧٨٪ من مربعها، وطرفها القريب يكبر فتنزل لتحت. نرفعها شوي ونحجز لها ٨٠٪:
+                        // كل الطاولة داخل مكانها بالضبط، فما تغطي الأزرار تحتها ولا اسم الشريك فوقها
                         trickArea.frame(width: min(unit * 3.1, 360), height: min(unit * 3.1, 360))
-                            .frame(height: min(unit * 3.1, 360) * 0.84)
-                            // المشاريع اللي تحت وفوق (أنت أو اللي تحت عند المشاهد، والشريك): على طرف الطاولة من جهة صاحبها،
-                            // في الزاوية بعيد عن الورق الملعوب. فوق الطاولة نفسها: ما تاخذ مكان ولا تحرك الأسماء والأزرار والأوراق
-                            .overlay(alignment: .bottomTrailing) {
-                                let f = g.sawaHands == nil ? text.faces(me) : []
-                                if !f.isEmpty {
-                                    let title = mySeat != nil ? "مشروعك" : "مشروع \(v.seat(me)?.username ?? "")"
-                                    VStack(spacing: 2) {
-                                        Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
-                                        ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
-                                    }
-                                    .fixedSize().padding(.trailing, 2).padding(.bottom, 2).accessibilityHidden(true)
-                                }
-                            }
-                            .overlay(alignment: .topLeading) {
-                                let p = (me + 2) % 4
-                                let f = g.sawaHands == nil ? text.faces(p) : []
-                                if !f.isEmpty {
-                                    let title = "مشروع \(v.seat(p)?.username ?? "")"
-                                    VStack(spacing: 2) {
-                                        ProjectFaces(sorted: f, maxWidth: 76, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
-                                        Text(trSpoken(title)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1)
-                                    }
-                                    .fixedSize().padding(.leading, 2).padding(.top, 2).accessibilityHidden(true)
-                                }
-                            }
+                            .offset(y: -min(unit * 3.1, 360) * 0.056)
+                            .frame(height: min(unit * 3.1, 360) * 0.80)
                             // بعد «سوا»: أوراق اللي تحت واللي فوق قدامه على حافة الطاولة من جهته (فوق الطاولة: ما تحرك شي)
                             .overlay(alignment: .bottom) {
                                 if let sh = g.sawaHands, me < sh.count, !sh[me].isEmpty {
@@ -411,7 +399,10 @@ struct BalootBoard: View {
             VStack(spacing: 4) {
                 // خانة ثابتة لكل الأزرار (الشراء، الدبل، التسجيلة، المشاريع، ورق، نتيجة المباراة):
                 // مكانها محجوز دائماً، تطلع فيها الأزرار وتختفي والشاشة ما تتحرك
-                VStack(spacing: 4) {
+                // أثناء اللعب كل الأزرار في صف واحد (مثلاً الشراء و«ورق» جنب بعض): صفين كانوا يطلعون برا الخانة
+                // وينزلون تحت الطاولة. نهاية المباراة بس تحت بعض (النتيجة وزر المباراة الجديدة)
+                let slotLayout = g.phase == "matchOver" ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
+                slotLayout {
                 if g.phase == "matchOver" && g.outcomeStatus == "won" {
                     // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
                     let w = g.outcomeWinner ?? 0
@@ -517,6 +508,7 @@ struct BalootBoard: View {
                         })
                         .frame(minHeight: rowHandH, alignment: .top)
                         .padding(.bottom, 6)
+                        .overlay(alignment: .topTrailing) { myProject.offset(y: -60) }
                         .environment(\.layoutDirection, mirror ? .rightToLeft : .leftToRight)
                         .accessibilityElement(children: .contain)
                     } else {
@@ -542,6 +534,8 @@ struct BalootBoard: View {
                     .padding(.bottom, 18)
                     .frame(maxWidth: .infinity, minHeight: 164, alignment: .bottom)
                     .environment(\.layoutDirection, .leftToRight)
+                    // مشروعك: عندك أنت (على طرف أوراقك)، مو فوق الطاولة
+                    .overlay(alignment: .topTrailing) { myProject }
                     // ترتيب الأوراق لـ VoiceOver داخل اليد فقط
                     .accessibilityElement(children: .contain)
                     }
@@ -883,8 +877,17 @@ private struct PlayerTag: View {
         .modifier(PlayerPeopleActions(v: v, seat: seat, conn: conn, me: me))
         let fan = ProjectFaces(sorted: faces, maxWidth: 62, onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
         Group {
-            // فوق وتحت: الاسم بس (مشروعه على طرف الطاولة من جهته)، فما يتحرك الاسم ولا الطاولة
-            if wide || partner { who.frame(maxWidth: .infinity) }
+            // فوق وتحت: مشروعه جنب اسمه مباشرة (فوق المكان الفاضي، ما يحرك الاسم ولا يطلع فوق الطاولة)
+            if wide || partner {
+                who.overlay(alignment: .trailing) {
+                    if !faces.isEmpty && g.sawaHands == nil {
+                        ProjectFaces(sorted: faces, maxWidth: 120, onTap: { ProjectSpot.shared.spot = Spot(title: "مشروع \(s?.username ?? "")", cards: faces) })
+                            .fixedSize()
+                            .alignmentGuide(.trailing) { d in d[.leading] - 6 }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
             // على الجنب: المروحة فوق الطاولة تحت الاسم ومايلة لجهة الطاولة — ما تاخذ مكان (الشاشة ما تطول) وما تطلع برا الشاشة
             else { who.overlay(alignment: .bottom) { if !faces.isEmpty { fan.fixedSize().offset(x: fanShift, y: 64) } } }
         }
