@@ -42,7 +42,7 @@ enum Announcer {
         })
     }
 
-    /// urgent: رد إيماءة سويتها أو زر ضغطته (ما يقطعه شي)
+    /// urgent: رد إيماءة سويتها أو زر ضغطته، وورقة اللي بعدك لو وصلت بعد لعبك على طول (ما يقطعه شي)
     private static func post(_ text: String, queued: Bool, urgent: Bool = false) {
         current = text
         busyUntil = Date().addingTimeInterval(readTime(text))
@@ -86,7 +86,11 @@ enum Announcer {
 
     /// بعد ما تلعب وينتقل المؤشر لـ«أوراقك»: أول إعلان يجي بعدها (ورقة اللاعب اللي بعدك) يقطع القراءة على طول،
     /// حتى لو تأخر اللاعب (كانت المهلة ٣ ثواني بس فيروح الإعلان بالطابور ورا قراءة المؤشر)
-    static func interruptNextEvents() { interruptUntil = Date().addingTimeInterval(30) }
+    static func interruptNextEvents() { interruptUntil = Date().addingTimeInterval(30); playedAt = Date() }
+    /// وقت ما لعبت: ورقة اللي بعدك لو وصلت خلال ثانيتين تكون عاجلة (المؤشر ينتقل لحاله بهالوقت فما يقطعها)،
+    /// وبعدها عادية (لو تنقلت أنت بين أوراقك تنقطع وما ترجع)
+    private static var playedAt = Date.distantPast
+    private static var cutUrgent: Bool { Date().timeIntervalSince(playedAt) < 2 }
 
     /// قائمة الطاولة مفتوحة (الإعدادات، الأصدقاء…): إعلانات اللعب تسكت لين ترجع لصفحة اللعبة،
     /// وأول ما تنفتح يروح اللي كان ينتظر منها في الطابور
@@ -120,8 +124,8 @@ enum Announcer {
             if Date() < interruptUntil {
                 interruptUntil = .distantPast
                 queue = Array(parts.dropFirst())
-                // يقطع قراءة المؤشر، بس بأولوية عادية: لو تنقلت بين أوراقك ينقطع وما يرجع
-                post(parts[0], queued: false)
+                // يقطع قراءة المؤشر: عاجل لو وصل بعد لعبك على طول، وإلا عادي (تنقلك بين أوراقك يقطعه وما يرجع)
+                post(parts[0], queued: false, urgent: cutUrgent)
             } else {
                 queue.append(contentsOf: parts)
                 pump()
@@ -141,12 +145,12 @@ enum Announcer {
         }
     }
 
-    /// حدث لعب يقطع اللي ينقرأ الحين (بعد حركتك)، بأولوية عادية: تنقلك بين العناصر يقطعه وما يرجع
+    /// حدث لعب يقطع اللي ينقرأ الحين (بعد حركتك): عاجل لو وصل بعد لعبك على طول، وإلا عادي
     private static func cutIn(_ text: String) {
         guard !paused else { return }
         listen()
         queue.removeAll()
-        post(text, queued: false)
+        post(text, queued: false, urgent: cutUrgent)
     }
 
     /// القراءة بالسحب: نفس «يُقرأ الآن»
