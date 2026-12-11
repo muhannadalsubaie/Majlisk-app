@@ -136,6 +136,8 @@ object Sounds {
     /** الدومينو: ضغطت زر «قفلة» / اختيار عادي أو دبل (لكل اللاعبين) / قفلة غشيم */
     fun dominoLock() = play("domino-lock", gain = 1f, vary = false)
     fun dominoLockKind(double: Boolean) = play(if (double) "domino-lock-double" else "domino-lock-normal", gain = 1f, vary = false)
+    /** الدومينو: لاعب ثاني أعلن قفلة — الكل يسمع «قفلة» ثم نوعها (عادي أو دبل) */
+    fun dominoLockCall(double: Boolean) { play("domino-lock", gain = 1f, vary = false); play(if (double) "domino-lock-double" else "domino-lock-normal", at = 0.7, gain = 1f, vary = false) }
     fun dominoGhashim(at: Double = 0.0) = play("domino-ghashim", at = at, gain = 1f, vary = false)
     /** الدومينو: سحب حجر من البنك */
     fun dominoDraw() = play("domino-draw", gain = 1f)

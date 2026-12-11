@@ -121,6 +121,8 @@ final class Sounds {
     /// الدومينو: ضغطت زر «قفلة» / اختيار عادي أو دبل (لكل اللاعبين) / قفلة غشيم
     func dominoLock() { play("domino-lock", gain: 1, vary: false) }
     func dominoLockKind(_ double: Bool) { play(double ? "domino-lock-double" : "domino-lock-normal", gain: 1, vary: false) }
+    /// الدومينو: لاعب ثاني أعلن قفلة — الكل يسمع «قفلة» ثم نوعها (عادي أو دبل)
+    func dominoLockCall(_ double: Bool) { play("domino-lock", gain: 1, vary: false); play(double ? "domino-lock-double" : "domino-lock-normal", at: 0.7, gain: 1, vary: false) }
     func dominoGhashim(at: Double = 0) { play("domino-ghashim", at: at, gain: 1, vary: false) }
     /// الدومينو: سحب حجر من البنك
     func dominoDraw() { play("domino-draw", gain: 1) }
