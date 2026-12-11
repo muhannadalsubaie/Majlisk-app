@@ -200,6 +200,27 @@ def main(name):
         seg(rep, impact - 0.35, 4.2, 0.3) * 1.1,  # slow motion: pitched down
             seg(real, impact + 2.6, 1.6),
         ]
+    # motion aim phase (phone tilt moves the held ball): a soft rumble that follows the ball between the ears
+    aim = [tuple(map(float, l.split()[1:])) for l in open(name + '.events.txt') if l.startswith('A ')]
+    mline = [float(l.split()[1]) for l in open(name + '.events.txt') if l.startswith('M ')]
+    if aim and mline:
+        adur = mline[0]
+        n = int(round(adur * SR))
+        t = np.arange(n) / SR
+        at = np.array([a[0] for a in aim]); ax = np.array([a[1] for a in aim])
+        x = np.interp(t, at, ax, right=ax[-1])
+        vel = np.abs(np.gradient(x) * SR)
+        sw = np.clip((t - (adur - 0.9)) / 0.9, 0, 1)          # swing at the end: whoosh
+        noise = rng.normal(0, 1, n)
+        hum = sosfilt(butter(2, [60, 220], 'band', fs=SR, output='sos'), noise)
+        slide = sosfilt(butter(2, [250, 1200], 'band', fs=SR, output='sos'), rng.normal(0, 1, n))
+        whoosh = sosfilt(butter(2, [400, 2500], 'band', fs=SR, output='sos'), rng.normal(0, 1, n)) * np.sin(sw * np.pi) ** 2
+        sig = hum * 0.35 + slide * np.clip(vel / 0.5, 0, 1) * 0.9 + whoosh * 0.8
+        pos = np.stack([x, np.full(n, 0.6), np.full(n, 0.25)], 1)
+        gl, gr, dl, dr, dist, ss = spatial_gains(pos, np.array([0.0, 1.5, -0.6]))
+        a = np.stack([sig * gl, sig * gr], 1) * 2.2
+        a /= np.max(np.abs(a)) + 1e-9
+        parts.insert(0, a * 0.55)
     # gentle fades at cuts
     for p in parts:
         f = int(0.03 * SR)

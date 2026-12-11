@@ -162,6 +162,8 @@ struct ThrowParams {
     float tiltDeg = 12.0f;  // axis tilt
 };
 
+#include "motion.h"
+
 struct SimFrame {
     float3 ballP; quatf ballQ;
     float3 pinP[10]; quatf pinQ[10];
@@ -994,11 +996,47 @@ int main(int argc, char** argv) {
             if (i % 30 == 0) fprintf(stderr, "  tour %d/%d\n", i, n);
         }
     } else if (mode == "video") {
+        // MOTION=1: the throw comes from (scripted) phone motion sensors; the aim phase is shown first
+        std::vector<std::pair<float, float>> aim;   // (video time, ball x) while aiming
+        float aimDur = 0;
+        if (getenv("MOTION")) {
+            MotionThrow mt;
+            auto rec = demoMotion(getenv("MGX") ? atof(getenv("MGX")) : 0.47f, getenv("MYAW") ? atof(getenv("MYAW")) : -0.25f);
+            FILE* gf = fopen((out + ".sensors.txt").c_str(), "w");
+            for (auto& m : rec) {
+                fprintf(gf, "%.3f %.4f %.4f %.4f %.4f\n", m.t, m.gx, m.wx, m.wy, m.wz);
+                if (mt.state == MotionThrow::Aiming) aim.push_back({m.t, mt.aimX});
+                mt.feed(m);
+                if (mt.released()) break;
+            }
+            fclose(gf);
+            aimDur = mt.tRelease;
+            tp = mt.params();
+            fprintf(stderr, "motion: x=%.3f speed=%.2f angle=%.2f revs=%.0f axis=%.1f release=%.2fs\n", tp.x, tp.speed, tp.angleDeg, tp.revs, tp.axisDeg, aimDur);
+        }
         SimResult r = simulate(tp, 9.0f, true);
         fprintf(stderr, "sim: entry=%.3f impact=%.3f down=%d\n", r.entryX, r.impactT, r.pinsDown);
         dumpSounds(r, out + ".events.txt");
         int fps = getenv("FPS") ? atoi(getenv("FPS")) : 30;
         auto clips = throwClips(r, true);
+        if (!aim.empty()) {
+            FILE* ef = fopen((out + ".events.txt").c_str(), "a");
+            fprintf(ef, "M %.4f\n", aimDur);
+            for (auto& a : aim) fprintf(ef, "A %.4f %.4f\n", a.first, a.second);
+            fclose(ef);
+            float holdX = tp.x;
+            Clip c{aimDur, 0.0f, 0.0f, [aim, aimDur, holdX](Scene3D& s, const SimFrame& f, float t, float u) {
+                float vt = u * aimDur, x = holdX;
+                for (auto& a : aim) { if (a.first > vt) break; x = a.second; }
+                float sw = std::clamp((vt - (aimDur - 0.9f)) / 0.9f, 0.0f, 1.0f);   // swing: ball drops back then comes forward
+                SimFrame g = f;
+                g.ballP = float3(x, BALL_R + 0.55f * (1.0f - sw) + 0.25f * std::sin(sw * 3.14159f), 0.25f - 0.35f * std::sin(sw * 3.14159f));
+                g.ballQ = quatf(1, 0, 0, 0);
+                applyFrame(s, g);
+                setCamera(s, float3(x * 0.35f, 1.35f, -2.2f), float3(x * 0.3f, 0.35f, 6.0f), 44.0f);
+            }};
+            clips.insert(clips.begin(), c);
+        }
         if (getenv("MAXDUR")) { float md2 = atof(getenv("MAXDUR")); for (auto& c : clips) c.dur = std::min(c.dur, md2); }
         renderClips(s, r, clips, out + ".mp4", fps);
     }
