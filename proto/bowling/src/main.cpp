@@ -163,6 +163,7 @@ struct ThrowParams {
 };
 
 #include "motion.h"
+#include "swipe.h"
 static Steering gSteer;   // tilt steering while the ball rolls (motion controls)
 
 struct SimFrame {
@@ -1005,6 +1006,16 @@ int main(int argc, char** argv) {
         // MOTION=1: the throw comes from (scripted) phone motion sensors; the aim phase is shown first
         std::vector<std::pair<float, float>> aim;   // (video time, ball x) while aiming
         float aimDur = 0;
+        if (getenv("SWIPE")) {
+            // SWIPE="screenX dur lean bulge"
+            float sx = 0.5f, du = 0.2f, le = 0, bu = 0;
+            sscanf(getenv("SWIPE"), "%f %f %f %f", &sx, &du, &le, &bu);
+            SwipeThrow st;
+            st.drag(sx);
+            st.gesture(demoSwipe(sx, du, le, bu));
+            tp = st.tp;
+            fprintf(stderr, "swipe: x=%.3f speed=%.2f angle=%.2f revs=%.0f axis=%.1f\n", tp.x, tp.speed, tp.angleDeg, tp.revs, tp.axisDeg);
+        }
         if (getenv("MOTION")) {
             MotionThrow mt;
             float amp = getenv("MSTEER") ? atof(getenv("MSTEER")) : 0.0f, sw = getenv("MSWITCH") ? atof(getenv("MSWITCH")) : 0.7f;
