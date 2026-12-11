@@ -163,6 +163,7 @@ struct ThrowParams {
 };
 
 #include "motion.h"
+static Steering gSteer;   // tilt steering while the ball rolls (motion controls)
 
 struct SimFrame {
     float3 ballP; quatf ballQ;
@@ -396,6 +397,11 @@ static SimResult simulate(const ThrowParams& tp, float duration, bool withPins =
         res.frames.push_back(f);
         if (s == steps) break;
         ph.now = s * dt;
+        // tilt steering: gradual sideways drift on top of the physics, stops before the pins
+        if (gSteer.gx && f.ballOnLane && bp.GetZ() < HEAD_PIN_Z - Steering::STOP_BEFORE) {
+            float d = gSteer.step(ph.now, dt);
+            if (d != 0) bi.SetLinearVelocity(ph.ball, bv + JPH::Vec3(d, 0, 0));
+        }
         // light wake-up of pins once the ball gets close
         if (withPins && bp.GetZ() > 17.0f) for (int i = 0; i < 10; i++) bi.ActivateBody(ph.pins[i]);
         ph.sys.Update(dt, 1, ph.temp, ph.jobs);
@@ -1001,10 +1007,13 @@ int main(int argc, char** argv) {
         float aimDur = 0;
         if (getenv("MOTION")) {
             MotionThrow mt;
-            auto rec = demoMotion(getenv("MGX") ? atof(getenv("MGX")) : 0.47f, getenv("MYAW") ? atof(getenv("MYAW")) : -0.25f);
+            float amp = getenv("MSTEER") ? atof(getenv("MSTEER")) : 0.0f, sw = getenv("MSWITCH") ? atof(getenv("MSWITCH")) : 0.7f;
+            auto steer = [amp, sw](float t) { return t < 0 ? 0.0f : (t < sw ? amp : -amp); };
+            auto rec = demoMotion(getenv("MGX") ? atof(getenv("MGX")) : 0.47f, getenv("MFLICK") ? atof(getenv("MFLICK")) : 3.0f, steer);
+            gSteer.gx = steer;
             FILE* gf = fopen((out + ".sensors.txt").c_str(), "w");
             for (auto& m : rec) {
-                fprintf(gf, "%.3f %.4f %.4f %.4f %.4f\n", m.t, m.gx, m.wx, m.wy, m.wz);
+                fprintf(gf, "%.3f %.4f %.4f %.4f %.4f\n", m.t, m.gx, m.ay, m.wy, m.wz);
                 if (mt.state == MotionThrow::Aiming) aim.push_back({m.t, mt.aimX});
                 mt.feed(m);
                 if (mt.released()) break;
