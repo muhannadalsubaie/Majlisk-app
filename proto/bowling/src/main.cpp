@@ -45,6 +45,7 @@
 #include <Jolt/Physics/Collision/ContactListener.h>
 
 #include "mesh.h"
+#include "../core/game.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -181,6 +182,8 @@ struct SimResult {
     std::vector<int> standing;
     float impactT = -1;
     float entryX = 0;
+    uint16_t standingMask = 0;     // pins still up after this ball (bitmask, pin 1 = bit 0)
+    bool gutter = false;           // the ball ended in a gutter before the pins
 };
 
 static const int SIM_HZ = 240;
@@ -369,12 +372,17 @@ static void buildPhysics(Physics& ph, const ThrowParams& tp, SimResult& res) {
     ph.sys.OptimizeBroadPhase();
 }
 
-static SimResult simulate(const ThrowParams& tp, float duration, bool withPins = true) {
+// pinsUp: bitmask of the pins standing before this ball (pin 1 = bit 0); knocked pins of the frame are gone
+static SimResult simulate(const ThrowParams& tp, float duration, bool withPins = true, uint16_t pinsUp = 0x3FF) {
     SimResult res;
     Physics ph;
     buildPhysics(ph, tp, res);
     JPH::BodyInterface& bi = ph.sys.GetBodyInterface();
-    if (!withPins) for (int i = 0; i < 10; i++) bi.RemoveBody(ph.pins[i]);
+    bool up[10];
+    for (int i = 0; i < 10; i++) {
+        up[i] = withPins && ((pinsUp >> i) & 1);
+        if (!up[i]) bi.RemoveBody(ph.pins[i]);
+    }
     int steps = (int)(duration * SIM_HZ);
     float dt = 1.0f / SIM_HZ;
     bool entered = false;
@@ -395,6 +403,7 @@ static SimResult simulate(const ThrowParams& tp, float duration, bool withPins =
             f.pinQ[i] = quatf(q.GetW(), q.GetX(), q.GetY(), q.GetZ());
         }
         if (!entered && bp.GetZ() >= HEAD_PIN_Z - 0.12f - BALL_R) { entered = true; res.entryX = bp.GetX(); }
+        if (f.ballInGutter && bp.GetZ() < HEAD_PIN_Z - 0.5f) res.gutter = true;
         res.frames.push_back(f);
         if (s == steps) break;
         ph.now = s * dt;
@@ -404,21 +413,22 @@ static SimResult simulate(const ThrowParams& tp, float duration, bool withPins =
             if (d != 0) bi.SetLinearVelocity(ph.ball, bv + JPH::Vec3(d, 0, 0));
         }
         // light wake-up of pins once the ball gets close
-        if (withPins && bp.GetZ() > 17.0f) for (int i = 0; i < 10; i++) bi.ActivateBody(ph.pins[i]);
+        if (withPins && bp.GetZ() > 17.0f) for (int i = 0; i < 10; i++) if (up[i]) bi.ActivateBody(ph.pins[i]);
         ph.sys.Update(dt, 1, ph.temp, ph.jobs);
     }
     for (auto& e : res.sounds) if (e.kind == 0) { res.impactT = e.t; break; }
     if (withPins) {
         const SimFrame& last = res.frames.back();
         for (int i = 0; i < 10; i++) {
+            if (!up[i]) continue;
             // standing: upright and still near its spot
-            float3 up = last.pinQ[i] * float3(0, 1, 0);
-            bool standing = up.y > 0.95f && last.pinP[i].y > -0.01f && last.pinP[i].z < DECK_END;
-            if (standing) res.standing.push_back(i + 1); else res.pinsDown++;
+            float3 upv = last.pinQ[i] * float3(0, 1, 0);
+            bool standing = upv.y > 0.95f && last.pinP[i].y > -0.01f && last.pinP[i].z < DECK_END;
+            if (standing) { res.standing.push_back(i + 1); res.standingMask |= 1 << i; } else res.pinsDown++;
         }
     }
     // cleanup
-    for (int i = 0; i < 10; i++) if (withPins) { bi.RemoveBody(ph.pins[i]); }
+    for (int i = 0; i < 10; i++) if (up[i]) { bi.RemoveBody(ph.pins[i]); }
     return res;
 }
 
@@ -915,6 +925,52 @@ int main(int argc, char** argv) {
                 fflush(stdout);
                 (void)bestX;
             }
+        }
+        return 0;
+    }
+    if (mode == "game") {
+        // a whole game for 2-4 players with the real physics (no rendering): checks rules + physics together.
+        // Throws vary with a fixed seed, like players of different skill.
+        setenv("FRS", "1.3", 0);
+        int np = getenv("PLAYERS") ? atoi(getenv("PLAYERS")) : 2;
+        std::vector<std::string> names = {"فهد", "ريم", "سعود", "نورة"};
+        names.resize(std::clamp(np, 1, 4));
+        bowling::Game g(names);
+        uint32_t seed = getenv("SEED") ? atoi(getenv("SEED")) : 7;
+        auto rnd = [&]() { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / 16777216.0f; };
+        static const char* OUT[] = {"", "gutter", "open", "spare", "strike", "split", "foul"};
+        while (g.phase != bowling::Phase::GameOver) {
+            g.ready();
+            ThrowParams q;
+            float skill = 1.0f - 0.25f * g.cur;
+            // around the reference strike throw of the review videos (TX=-0.45 TA=-0.5 TS=8.6, oil FRS=1.3)
+            q.x = -0.45f + (rnd() - 0.5f) * 0.10f / skill;
+            q.angleDeg = -0.5f + (rnd() - 0.5f) * 0.5f / skill;
+            q.speed = 8.2f + rnd() * 0.8f;
+            q.revs = 280 + rnd() * 40;
+            q.axisDeg = 45 + rnd() * 10;
+            // second ball: aim at what is left (centre of the standing pins)
+            if (g.standing != bowling::ALL_PINS) {
+                float cx = 0; int n = 0;
+                for (int i = 0; i < 10; i++) if ((g.standing >> i) & 1) { cx += PIN_SPOTS[i].x; n++; }
+                if (n) { cx /= n; q.revs = 120; q.axisDeg = 10; q.x = cx * 0.6f; q.angleDeg = cx * 1.2f + (rnd() - 0.5f) * 0.5f / skill; }
+            }
+            g.thrown();
+            SimResult r = simulate(q, 6.0f, true, g.standing);
+            const bowling::Sheet& sh = g.player().sheet;
+            int f = (int)sh.frameStart.size() - ((sh.frameStart.empty() || sh.frameDone()) ? 0 : 1);
+            bowling::Outcome o = g.settled(r.standingMask, r.gutter);
+            printf("%-6s frame %2d  %2d pins  %s\n", g.players[g.cur].name.c_str(), std::min(f, 9) + 1, g.lastPins, OUT[(int)o]);
+            g.sweepDone();
+        }
+        for (auto& p : g.players) {
+            printf("%-6s", p.name.c_str());
+            auto c = p.sheet.cumulative();
+            for (int k = 0; k < 10; k++) {
+                std::string m; for (auto& x : p.sheet.marks(k)) m += x;
+                printf(" |%-3s %3d", m.c_str(), c[k]);
+            }
+            printf(" | total %d\n", p.sheet.total());
         }
         return 0;
     }
