@@ -752,6 +752,7 @@ static void writePPMFlipped(const char* path, const uint8_t* px, int W, int H) {
 // ------------------------------------------------------------------ shots
 static float3 lerp3(float3 a, float3 b, float t) { return a + (b - a) * t; }
 static float smooth(float t) { t = std::clamp(t, 0.0f, 1.0f); return t * t * (3 - 2 * t); }
+#include "turn.h"
 
 static SimFrame sampleSim(const SimResult& r, float t) {
     float fi = t * SIM_HZ;
@@ -1002,6 +1003,41 @@ int main(int argc, char** argv) {
             vw.write(renderFrame(s));
             if (i % 30 == 0) fprintf(stderr, "  tour %d/%d\n", i, n);
         }
+    } else if (mode == "intro") {
+        // start of a turn: up from the sofa, walk to the lane, ball into the hands.
+        // Stills at key moments (<out>/intro_XX.ppm) + <out>/intro.haptics.txt; VIDEO=1 also writes <out>/intro.mp4
+        TurnIntro ti;
+        SimFrame f;
+        for (int k = 0; k < 10; k++) { f.pinP[k] = {PIN_SPOTS[k].x, 0, PIN_SPOTS[k].y}; f.pinQ[k] = quatf(1, 0, 0, 0); }
+        auto pose = [&](float t) {
+            TurnPose p = ti.at(t);
+            f.ballP = p.ball;
+            f.ballQ = quatf::fromAxisAngle(float3(0, 1, 0), p.ballSpin) * quatf::fromAxisAngle(normalize(float3(1, 0.3f, -0.6f)), 2.0f);
+            applyFrame(s, f);
+            setCamera(s, p.eye, p.target, p.fov);
+        };
+        ti.haptics().write(out + "/intro.haptics.txt");
+        if (getenv("VIDEO")) {
+            int fps = getenv("FPS") ? atoi(getenv("FPS")) : 30;
+            VideoWriter vw(out + "/intro.mp4", s.W, s.H, fps);
+            int n = (int)std::round(ti.duration() * fps);
+            for (int i = 0; i < n; i++) {
+                pose(i / (float)fps);
+                if (i == 0) for (int w = 0; w < 8; w++) renderFrame(s, false);
+                vw.write(renderFrame(s));
+                if (i % 30 == 0) fprintf(stderr, "  intro %d/%d\n", i, n);
+            }
+        } else {
+            const float times[] = {0.3f, 1.15f, 1.75f, 2.6f, 3.6f, 4.7f, 5.7f, 6.25f, 6.8f};
+            int i = 0;
+            for (float t : times) {
+                pose(t);
+                for (int w = 0; w < 16; w++) renderFrame(s, false);
+                char path[512]; snprintf(path, sizeof path, "%s/intro_%02d.ppm", out.c_str(), i++);
+                writePPMFlipped(path, renderFrame(s), s.W, s.H);
+                fprintf(stderr, "wrote %s (t=%.2f)\n", path, t);
+            }
+        }
     } else if (mode == "video") {
         // MOTION=1: the throw comes from (scripted) phone motion sensors; the aim phase is shown first
         std::vector<std::pair<float, float>> aim;   // (video time, ball x) while aiming
@@ -1018,8 +1054,12 @@ int main(int argc, char** argv) {
             if (amp != 0) gSteer.gx = [amp, swt](float t) { return t < swt ? amp : -amp; };
             fprintf(stderr, "swipe: x=%.3f speed=%.2f angle=%.2f revs=%.0f axis=%.1f\n", tp.x, tp.speed, tp.angleDeg, tp.revs, tp.axisDeg);
         }
+        HapticTrack aimHaptics;
         if (getenv("MOTION")) {
             MotionThrow mt;
+            mt.haptics = &aimHaptics;
+            if (getenv("SENS")) gTuning.level = atoi(getenv("SENS"));
+            // (in the app: calibrate from the first moment the ball is in the hands)
             float amp = getenv("MSTEER") ? atof(getenv("MSTEER")) : 0.0f, sw = getenv("MSWITCH") ? atof(getenv("MSWITCH")) : 0.7f;
             auto steer = [amp, sw](float t) { return t < 0 ? 0.0f : (t < sw ? amp : -amp); };
             auto rec = demoMotion(getenv("MGX") ? atof(getenv("MGX")) : 0.47f, getenv("MFLICK") ? atof(getenv("MFLICK")) : 3.0f, steer);
@@ -1039,6 +1079,13 @@ int main(int argc, char** argv) {
         SimResult r = simulate(tp, 9.0f, true);
         fprintf(stderr, "sim: entry=%.3f impact=%.3f down=%d\n", r.entryX, r.impactT, r.pinsDown);
         dumpSounds(r, out + ".events.txt");
+        {
+            // vibration for the whole clip: aiming (if any) then the throw, on the same clock as the video
+            HapticTrack h = aimHaptics;
+            h.append(throwHaptics(r, SIM_HZ, HEAD_PIN_Z), aimDur > 0 ? aimDur : 0.0f);
+            h.sort();
+            h.write(out + ".haptics.txt");
+        }
         int fps = getenv("FPS") ? atoi(getenv("FPS")) : 30;
         auto clips = throwClips(r, true);
         if (!aim.empty()) {
