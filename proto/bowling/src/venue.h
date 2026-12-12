@@ -21,6 +21,7 @@ struct Theme {
     float lightScale, ibl, exposure;
     bool saduWalls, slats;
     float3 pillowA;        // second pillow fabric colour
+    float laneDark = 0;    // 1 = dark mode lane (charcoal boards, light markings)
 };
 
 static Theme THEMES[] = {
@@ -51,6 +52,15 @@ static Theme THEMES[] = {
      {{0.6f, 0.05f, 0.05f}, {0.03f, 0.02f, 0.02f}, {0.9f, 0.84f, 0.72f}, {0.95f, 0.55f, 0.15f}},
      {0.05f, 0.015f, 0.015f}, {0.08f, 0.012f, 0.015f}, {1.0f, 0.45f, 0.25f},
      60.0f, 1200.0f, 4.0f, true, false, {0.85f, 0.78f, 0.66f}},
+    // dark mode: charcoal lanes with light markings, black leather, graphite walls, cool white/blue neon
+    {"dark", {1.0f, 1.0f, 1.02f}, {0.025f, 0.025f, 0.028f}, 0.5f,
+     "black_walnut_veneer_01", {0.07f, 0.07f, 0.08f}, 1.2f,
+     "herringbone_parquet", {0.12f, 0.115f, 0.115f}, 2.0f, 0.6f,
+     "black_walnut_veneer_01", {0.1f, 0.1f, 0.11f},
+     {0.78f, 0.8f, 0.84f}, {0.55f, 0.75f, 1.0f}, {0.85f, 0.9f, 1.0f},
+     {{0.5f, 0.06f, 0.06f}, {0.015f, 0.015f, 0.017f}, {0.75f, 0.75f, 0.76f}, {0.6f, 0.65f, 0.75f}},
+     {0.012f, 0.012f, 0.014f}, {0.015f, 0.015f, 0.018f}, {0.7f, 0.82f, 1.0f},
+     55.0f, 800.0f, 4.0f, false, true, {0.3f, 0.32f, 0.36f}, 1.0f},
 };
 
 static Theme* gTheme = &THEMES[0];

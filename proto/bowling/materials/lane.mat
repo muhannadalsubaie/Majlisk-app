@@ -4,7 +4,8 @@ material {
     requires : [ uv0 ],
     reflections : screenspace,
     parameters : [
-        { type : float3, name : laneTint }
+        { type : float3, name : laneTint },
+        { type : float, name : laneDark }
     ]
 }
 
@@ -54,6 +55,12 @@ fragment {
         vec3 pineB  = vec3(0.68, 0.43, 0.22);
         vec3 ca = maple ? mapleA : pineA;
         vec3 cb = maple ? mapleB : pineB;
+        // dark mode lane: charcoal/ebony boards (same grain and seams), light markings
+        bool dark = materialParams.laneDark > 0.5;
+        if (dark) {
+            ca = maple ? vec3(0.27, 0.25, 0.24) : vec3(0.24, 0.22, 0.21);
+            cb = maple ? vec3(0.19, 0.18, 0.175) : vec3(0.17, 0.155, 0.15);
+        }
         if (approach) { ca *= 0.92; cb *= 0.92; }
 
         float bseed = h1(vec2(board, maple ? 3.0 : 7.0));
@@ -73,7 +80,7 @@ fragment {
         float joint = smoothstep(0.0, 0.004, fs) * smoothstep(segLen, segLen - 0.004, fs);
         if (!approach) col *= mix(0.7, 1.0, joint);
 
-        vec3 ink = vec3(0.10, 0.04, 0.02);
+        vec3 ink = dark ? vec3(0.86, 0.84, 0.8) : vec3(0.10, 0.04, 0.02);
         float mark = 0.0;
         float bc = (board + 0.5) * BW - W * 0.5; // board center
         float du = u - bc;
@@ -110,7 +117,7 @@ fragment {
             mark = max(mark, 0.8 * dotMask(u - spots[i].x, v - spots[i].y, 0.028) * (1.0 - dotMask(u - spots[i].x, v - spots[i].y, 0.022)));
         }
         col = mix(col, ink, mark);
-        col = mix(col, vec3(0.03), foul);
+        col = mix(col, dark ? vec3(0.75, 0.12, 0.08) : vec3(0.03), foul);
 
         // oil: glossier on the front of the lane
         float oil = 1.0 - smoothstep(11.0, 13.0, v);

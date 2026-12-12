@@ -586,6 +586,7 @@ static void buildScene(Scene3D& s) {
 
     MaterialInstance* laneMI = s.mLane->createInstance();
     laneMI->setParameter("laneTint", gTheme->laneTint);
+    laneMI->setParameter("laneDark", gTheme->laneDark);
     MaterialInstance* gutterMI = stdMat(s, {0.035f, 0.036f, 0.04f}, 0.28f, 0.0f, 0.6f);
     MaterialInstance* capMI = stdMat(s, {0.02f, 0.02f, 0.025f}, 0.2f, 0.0f, 1.0f);
     MaterialInstance* kickMI = stdMat(s, {0.008f, 0.012f, 0.035f}, 0.55f, 0.0f, 0.25f);
