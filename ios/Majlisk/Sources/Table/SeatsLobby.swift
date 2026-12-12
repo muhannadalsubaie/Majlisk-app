@@ -333,10 +333,11 @@ struct VoiceButton: View {
         // نفس ألوان زر الميكروفون في التطبيق الحالي: ذهبي مفتوح، وأخضر بإطار ذهبي مغلق، وباهت خارج المحادثة
         let on = joined && !muted
         Text(trSpoken("🎤 \(status)"))
-            .font(.system(size: fsT(13), weight: .bold))
-            .lineLimit(2)
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .frame(maxWidth: 200, minHeight: 40)
+            // سطر واحد بخط أصغر (كان ياخذ سطرين): لو ما كفّى يصغر الخط شوي بدل ما ينزل سطر ثاني
+            .font(.system(size: fsT(11), weight: .bold))
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .frame(maxWidth: 260, minHeight: 32)
             .foregroundColor(!joined ? Palette.textDim : muted ? Palette.gold : Palette.green900)
             .background(on ? Palette.gold : Palette.green700)
             .clipShape(RoundedRectangle(cornerRadius: 20))

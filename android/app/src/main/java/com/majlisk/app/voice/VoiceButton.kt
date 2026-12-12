@@ -88,9 +88,13 @@ fun VoiceButton(tableId: String, uid: String) {
     Text(
         "🎤 $status",
         color = fg,
-        fontSize = 13.sp,
-        lineHeight = 17.sp,
-        modifier = Modifier.widthIn(max = 200.dp).heightIn(min = 40.dp)
+        // سطر واحد بخط أصغر (كان ياخذ سطرين)
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        maxLines = 1,
+        softWrap = false,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = 260.dp).heightIn(min = 32.dp)
             .background(bg, RoundedCornerShape(20.dp))
             .border(borderWidth, Palette.gold, RoundedCornerShape(20.dp))
             .focusRequester(fr)
@@ -114,6 +118,6 @@ fun VoiceButton(tableId: String, uid: String) {
             }
             .focusable()
             .combinedClickable(onClick = toggleMute, onLongClick = toggleJoin)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
     )
 }
