@@ -237,8 +237,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                     v.domino != null -> com.majlisk.app.ui.BackButton({ dominoLogOpen = true }, "السجل")
                     else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.BackButton({}, "السجل") }
                 }
-                // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
-                val headText = "${if (v.title.isNotEmpty()) "${v.title} · " else ""}طاولة ${gameTitle(v.kind, v.variant)}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
+                // اسم اللعبة والمالك بس (مثل «تريكس فرق — المالك فلان»)، ويتحدث أول ما يتغير المالك
+                val headText = "${gameTitle(v.kind, v.variant)}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
                 // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة.
                 // يبدأ بـ13 ويصغر لين يكفي (ما يرسم إلا بعد ما يكفي، فما يرمش)
                 var headSize by remember(headText) { mutableStateOf(13f) }
