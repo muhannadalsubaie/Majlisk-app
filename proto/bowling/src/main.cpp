@@ -612,7 +612,7 @@ static void buildScene(Scene3D& s) {
             addRenderable(s, upload(e, cap), capMI, true);
             // approach filler between lanes
             MeshData ap; addBox(ap, {(x0 + x1) * 0.5f + 0.0f, -0.01f, -APPROACH * 0.5f}, {(x1 - x0) * 0.5f + GUTTER_W + 0.001f, 0.01f, APPROACH * 0.5f});
-            addRenderable(s, upload(e, ap), stdMat(s, {0.55f, 0.36f, 0.2f}, 0.3f, 0, 0.6f), false);
+            addRenderable(s, upload(e, ap), stdMat(s, gTheme->laneDark > 0.5f ? float3(0.035f, 0.033f, 0.032f) : float3(0.55f, 0.36f, 0.2f), 0.3f, 0, 0.6f), false);
             // kickback panels between decks
             MeshData kb; addBox(kb, {(x0 + x1) * 0.5f, 0.48f, 19.1f}, {(x1 - x0) * 0.5f + 0.03f, 0.48f, 1.8f});
             addRenderable(s, upload(e, kb), kickMI, true);

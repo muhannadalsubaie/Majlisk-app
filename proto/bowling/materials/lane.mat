@@ -58,8 +58,8 @@ fragment {
         // dark mode lane: charcoal/ebony boards (same grain and seams), light markings
         bool dark = materialParams.laneDark > 0.5;
         if (dark) {
-            ca = maple ? vec3(0.27, 0.25, 0.24) : vec3(0.24, 0.22, 0.21);
-            cb = maple ? vec3(0.19, 0.18, 0.175) : vec3(0.17, 0.155, 0.15);
+            ca = maple ? vec3(0.19, 0.18, 0.175) : vec3(0.17, 0.16, 0.155);
+            cb = maple ? vec3(0.13, 0.125, 0.12) : vec3(0.115, 0.11, 0.105);
         }
         if (approach) { ca *= 0.92; cb *= 0.92; }
 
