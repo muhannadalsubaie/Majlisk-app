@@ -16,6 +16,32 @@ SR = 48000
 WIDEN = 4.0
 rng = np.random.default_rng(7)
 
+# Real recordings cut by tools/cut_sounds.py (sounds/bank). NOBANK=1 keeps the old synthesized sounds.
+import os
+from scipy.io import wavfile
+BANK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sounds', 'bank')
+BANK = {}
+if not os.environ.get('NOBANK') and os.path.isdir(BANK_DIR):
+    for f in sorted(os.listdir(BANK_DIR)):
+        if f.endswith('.wav'):
+            sr_, x_ = wavfile.read(os.path.join(BANK_DIR, f))
+            x_ = x_.astype(np.float64) / (2 ** 31 if x_.dtype == np.int32 else 2 ** 15 if x_.dtype == np.int16 else 1)
+            BANK[f[:-4]] = x_
+
+
+def bank(prefix):
+    """A random take of one sound (strike_1..6 -> 'strike'), so repeated hits never sound identical."""
+    keys = [k for k in BANK if k == prefix or (k.startswith(prefix + '_') and k[len(prefix) + 1:].isdigit())]
+    return BANK[keys[rng.integers(len(keys))]].copy() if keys else None
+
+
+def looped(x, rate):
+    """Play a loop with a varying rate (per output sample): pitch and pace follow the ball speed."""
+    ph = np.cumsum(rate) % len(x)
+    i = ph.astype(int)
+    f = ph - i
+    return x[i] * (1 - f) + x[(i + 1) % len(x)] * f
+
 
 def load(path):
     roll, ev = [], []
@@ -114,9 +140,17 @@ def roll_track(roll, listener, dur):
     rev = np.cumsum(sp / (2 * np.pi * 0.1085)) / SR
     holes = 1 + 0.25 * np.maximum(np.sin(2 * np.pi * rev), 0) ** 8
     sig = (low * 1.0 + mid * (0.18 + 0.35 * grit) + hiss * 0.04) * holes
+    if 'roll_loop' in BANK:
+        # recorded roll: the lane loop for the texture, the rumble loop for the weight, both sped up/slowed
+        # with the ball; the dry back end gets a little more of the brighter loop
+        rate = np.clip(sp / 8.0, 0.55, 1.35)
+        lane = looped(BANK['roll_loop'], rate)
+        rum = looped(BANK['roll_rumble_loop'], rate * 0.9)
+        sig = (lane * (0.8 + 0.4 * grit) + rum * 0.7) * 0.35 * holes
     sig = sig * np.clip(sp / 8.0, 0, 1.2) * on
     # gutter: metallic hollow roll
-    gsig = sosfilt(butter(2, [500, 900], 'band', fs=SR, output='sos'), noise) * gut * np.clip(sp / 8, 0, 1) * 0.6
+    gsrc = sig if 'roll_loop' in BANK else noise
+    gsig = sosfilt(butter(2, [500, 900], 'band', fs=SR, output='sos'), gsrc) * gut * np.clip(sp / 8, 0, 1) * (2.0 if 'roll_loop' in BANK else 0.6)
     sig = sig + gsig
     pos = np.stack([px, py, pz], 1)
     gl, gr, dl, dr, dist, s = spatial_gains(pos, listener)
@@ -147,6 +181,8 @@ def reverb(x, rt=1.2, mix=0.14):
 
 def sim_track(roll, ev, listener, dur):
     out = roll_track(roll, listener, dur)
+    if BANK:
+        return bank_events(out, ev, listener, dur)
     for (t, kind, x, y, z, v) in ev:
         if t >= dur:
             continue
@@ -163,6 +199,62 @@ def sim_track(roll, ev, listener, dur):
             sig = wall_knock(st) * 0.3
         place(out, sig, t, (x, y, z), listener)
     return out
+
+
+def grain(x, n_ms):
+    """Just the attack of a recorded pin sound, for the many small pin-on-pin knocks."""
+    n = int(n_ms / 1000 * SR)
+    g = x[:n].copy()
+    g[-n // 2:] *= np.linspace(1, 0, n - n // 2) ** 2
+    return g
+
+
+def bank_events(out, ev, listener, dur):
+    """Recorded sounds placed in 3D at each physics contact (same ears/distance/room as the synth)."""
+    lane_t = [e for e in ev if e[1] == 4]
+    if lane_t:
+        t, _, x, y, z, v = lane_t[0]
+        place(out, bank('ball_drop') * 0.5, t, (x, y, z), listener)
+    first = [e for e in ev if e[1] == 0]
+    if first:
+        t0 = first[0][0]
+        # how hard the ball went in: the first 0.3 s of ball-pin contacts
+        power = sum(e[5] for e in first if e[0] - t0 < 0.3)
+        knocked = len({round(e[4], 1) for e in ev if e[1] in (1, 2) and e[0] - t0 < 1.5})
+        x = np.mean([e[2] for e in first[:3]]); z = np.mean([e[4] for e in first[:3]])
+        crash = bank('strike') if power > 9 or knocked > 6 else bank('hit')
+        place(out, crash * 2.5 * min(0.55 + power / 25, 1.1), t0 - 0.004, (x, 0.2, z + 0.4), listener)
+        # the rack spreads the crash: a softer copy from each side of the pin deck
+        for side in (-0.35, 0.35):
+            place(out, bank('pins') * 0.35, t0 + 0.03 + rng.uniform(0, 0.04), (side, 0.2, z + 0.6), listener)
+        # the pinsetter sweeps and resets the rack after the pins settle
+        if 'pinsetter' in BANK and t0 + 3.0 < dur:
+            place(out, BANK['pinsetter'] * 0.35, t0 + 3.0, (0.0, 0.9, 19.6), listener)
+    last = -1.0
+    for (t, kind, x, y, z, v) in ev:
+        if t >= dur or kind in (0, 4):
+            continue
+        st = min(v / 4.0, 1.5) ** 0.8
+        if kind == 1:
+            if t - last < 0.025:  # dense pile-ups: one knock every 25 ms is plenty under the crash
+                continue
+            last = t
+            place(out, grain(bank('pins'), 120) * st * 0.35, t, (x, y, z), listener)
+        elif kind == 2:
+            g = sosfilt(butter(2, 2500, 'low', fs=SR, output='sos'), grain(bank('pins'), 200))
+            place(out, g * st * 0.3, t, (x, y, z), listener)
+        else:
+            place(out, wall_knock(st) * (0.5 if kind == 3 else 0.2), t, (x, y, z), listener)
+    return out
+
+
+def ambience(n):
+    """Stereo room bed (other lanes, far away): surrounds the player, not placed at a point."""
+    a = BANK.get('ambience_loop')
+    if a is None:
+        return np.zeros((n, 2))
+    reps = int(np.ceil(n / len(a)))
+    return np.tile(a, (reps, 1))[:n]
 
 
 def main(name):
@@ -227,6 +319,8 @@ def main(name):
         p[:f] *= np.linspace(0, 1, f)[:, None]
         p[-f:] *= np.linspace(1, 0, f)[:, None]
     mix = np.concatenate(parts)
+    if BANK:
+        mix = mix + ambience(len(mix)) * 0.6
     # soft limiter so the rolling sound stays present next to the crash
     mix = np.tanh(mix * 2.2) / np.tanh(2.2)
     mix *= 0.9
