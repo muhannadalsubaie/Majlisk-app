@@ -138,6 +138,16 @@ fun LookScreen(onBack: () -> Unit) {
                         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) { repeat(2) { Box(Modifier.size(6.dp).background(t[1], CircleShape)) } }
                     }
                 }
+                // التريكس: لوحة صفوف التركس مصغّرة بالشكل واللون المختار
+                "trix" -> Column(Modifier.size(230.dp, 130.dp).background(Look.cardsFeltAny(game), Look.trixShapeOf(oval = false, any = true))
+                    .border(3.dp, Look.cardsRimAny(game), Look.trixShapeOf(oval = false, any = true)).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.SpaceEvenly) {
+                    repeat(4) { r ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)) {
+                            repeat(listOf(5, 3, 7, 1)[r]) { Box(Modifier.size(14.dp, 20.dp).background(Color.White, RoundedCornerShape(3.dp)).border(1.dp, Look.CARD_EDGES[Look.edgeOf(game)].colors[0], RoundedCornerShape(3.dp))) }
+                        }
+                    }
+                }
                 in Look.CARD_GAMES -> Box(Modifier.size(230.dp, 130.dp).background(Look.cardsFeltAny(game), RoundedCornerShape(65.dp))
                     .border(3.dp, Look.cardsRimAny(game), RoundedCornerShape(65.dp)), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.edgeOf(game)].colors[0], RoundedCornerShape(5.dp)))
@@ -219,6 +229,13 @@ fun LookScreen(onBack: () -> Unit) {
                 Section("حافة الطاولة") {
                     Look.RIMS.forEachIndexed { i, o -> Choice(o.name, (Look.gameRim[game] ?: 0) == i, { pick { Look.gameRim[game] = i } }) {
                         Box(Modifier.size(40.dp).background(Brush.verticalGradient(o.colors), CircleShape))
+                    } }
+                }
+                // التريكس: شكل الطاولة (الزوايا بس، والمقاس نفسه)
+                if (game == "trix") Section("شكل الطاولة") {
+                    Look.TRIX_SHAPES.forEachIndexed { i, n -> Choice(n, Look.trixShape == i, { pick { Look.trixShape = i } }) {
+                        val sh = when (i) { 1 -> RoundedCornerShape(7.dp); 2 -> CutCornerShape(7.dp); 3 -> RoundedCornerShape(2.dp); else -> RoundedCornerShape(14.dp) }
+                        Box(Modifier.size(52.dp, 36.dp).background(Look.cardsFeltAny(game), sh).border(2.dp, Look.cardsRimAny(game), sh))
                     } }
                 }
                 // وجه الورق وإطاره: لهالعبة بس

@@ -4,6 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 
 /** خيار شكل: اسم يُقرأ، وألوانه */
 data class LookOption(val name: String, val colors: List<Color>)
@@ -74,6 +78,9 @@ object Look {
     var dominoSize by mutableIntStateOf(saved("dominoSize").let { if (it == 0 && !Prefs.lookHas("dominoSize")) 1 else it })
     var jkBoard by mutableIntStateOf(saved("jkBoard"))
     var ludoDice by mutableIntStateOf(saved("ludoDice"))
+    /** شكل طاولة التريكس (زواياها وإطارها بس، والمقاس نفسه): دائرية، ناعمة، مثمّنة، حادة */
+    var trixShape by mutableIntStateOf(saved("trixShape"))
+    val TRIX_SHAPES = listOf("دائرية", "ناعمة", "مثمّنة", "حادة")
     /** ألعاب الورق الأربع (طرنيب، تريكس، كنكان، شايب): لون طاولة كل لعبة وحافتها */
     val CARD_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
     val gameFelt = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Felt")) } }
@@ -91,7 +98,7 @@ object Look {
     fun save() {
         mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
             "dominoFelt" to dominoFelt, "dominoRim" to dominoRim, "dominoTile" to dominoTile, "dominoSize" to dominoSize,
-            "jkBoard" to jkBoard, "ludoDice" to ludoDice).forEach { (k, v) -> Prefs.lookSet(k, v) }
+            "jkBoard" to jkBoard, "ludoDice" to ludoDice, "trixShape" to trixShape).forEach { (k, v) -> Prefs.lookSet(k, v) }
         CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0)
             Prefs.lookSet("${g}Face", faceOf(g)); Prefs.lookSet("${g}Edge", edgeOf(g)) }
     }
@@ -114,6 +121,16 @@ object Look {
     /** طاولة لعبة ورق: لونها (وسطها) وحافتها */
     fun cardsFelt(game: String) = pick(FELTS, gameFelt[game] ?: 0).colors[1]
     fun cardsRim(game: String) = pick(RIMS, gameRim[game] ?: 0).colors[1]
+    /**
+     * شكل طاولة التريكس: يتغير شكل الزوايا بس، والمقاس والمسافات داخلها نفسها (الأوراق ما تتغطى ولا تنقص).
+     * oval: طاولة عقود الأكلات (الأصلية بحواف دائرية كبيرة)، وإلا لوحة صفوف التركس. any: للمعاينة (حتى لغير المشترك)
+     */
+    fun trixShapeOf(oval: Boolean, any: Boolean = false): Shape = when (if (any || pro) trixShape else 0) {
+        1 -> RoundedCornerShape(12.dp)
+        2 -> CutCornerShape(10.dp)
+        3 -> RoundedCornerShape(4.dp)
+        else -> RoundedCornerShape(if (oval) 70.dp else 22.dp)
+    }
     /** للمعاينة في «تخصيص الشكل»: اختيارك حتى لو ما أنت مشترك */
     fun cardsFeltAny(game: String) = FELTS.getOrElse(gameFelt[game] ?: 0) { FELTS[0] }.colors[1]
     fun cardsRimAny(game: String) = RIMS.getOrElse(gameRim[game] ?: 0) { RIMS[0] }.colors[1]

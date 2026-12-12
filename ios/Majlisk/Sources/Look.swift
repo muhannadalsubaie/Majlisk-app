@@ -68,6 +68,9 @@ final class Look: ObservableObject {
     @Published var dominoSize = Look.saved("dominoSize", 1) { didSet { save("dominoSize", dominoSize) } }
     @Published var jkBoard = Look.saved("jkBoard") { didSet { save("jkBoard", jkBoard) } }
     @Published var ludoDice = Look.saved("ludoDice") { didSet { save("ludoDice", ludoDice) } }
+    /// شكل طاولة التريكس (زواياها وإطارها بس، والمقاس نفسه): دائرية، ناعمة، مثمّنة، حادة
+    @Published var trixShape = Look.saved("trixShape") { didSet { save("trixShape", trixShape) } }
+    static let trixShapes = ["دائرية", "ناعمة", "مثمّنة", "حادة"]
     /// ألعاب الورق الأربع (طرنيب، تريكس، كنكان، شايب): لون طاولة كل لعبة وحافتها
     static let cardGames = ["tarneeb", "trix", "konkan", "shayeb"]
     @Published var gameFelt: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Felt")) }) {
@@ -112,6 +115,17 @@ final class Look: ObservableObject {
     static func cardsFelt(_ game: String) -> Color { pick(felts, shared.gameFelt[game] ?? 0)[1] }
     static func cardsRim(_ game: String) -> Color { pick(rims, shared.gameRim[game] ?? 0)[1] }
 
+    /// شكل طاولة التريكس: يتغير شكل الزوايا بس، والمقاس والمسافات داخلها نفسها (الأوراق ما تتغطى ولا تنقص).
+    /// oval: طاولة عقود الأكلات (الأصلية بحواف دائرية كبيرة)، وإلا لوحة صفوف التركس. any: للمعاينة (حتى لغير المشترك)
+    static func trixShape(oval: Bool, any: Bool = false) -> AnyShape {
+        switch any || pro ? shared.trixShape : 0 {
+        case 1: return AnyShape(RoundedRectangle(cornerRadius: 12))
+        case 2: return AnyShape(CutCornerShape(cut: 10))
+        case 3: return AnyShape(RoundedRectangle(cornerRadius: 4))
+        default: return AnyShape(RoundedRectangle(cornerRadius: oval ? 70 : 22))
+        }
+    }
+
     /// شكل طاولة البلوت
     static func tableShape(_ i: Int) -> AnyShape {
         switch i {
@@ -126,6 +140,21 @@ final class Look: ObservableObject {
 struct OctagonShape: Shape {
     func path(in r: CGRect) -> Path {
         let c = min(r.width, r.height) * 0.29
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + c, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY + c)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - c))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX + c, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY - c)); p.addLine(to: CGPoint(x: r.minX, y: r.minY + c))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// زوايا مقصوصة بمسافة ثابتة (طاولة التريكس المثمّنة: القص صغير فما يوصل للأوراق والكتابة)
+struct CutCornerShape: Shape {
+    var cut: CGFloat
+    func path(in r: CGRect) -> Path {
+        let c = min(cut, r.width / 2, r.height / 2)
         var p = Path()
         p.move(to: CGPoint(x: r.minX + c, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
         p.addLine(to: CGPoint(x: r.maxX, y: r.minY + c)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - c))
