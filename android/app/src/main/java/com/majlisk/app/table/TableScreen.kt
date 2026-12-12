@@ -40,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -236,13 +237,18 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                     v.domino != null -> com.majlisk.app.ui.BackButton({ dominoLogOpen = true }, "السجل")
                     else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.BackButton({}, "السجل") }
                 }
+                // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
+                val headText = "${if (v.title.isNotEmpty()) "${v.title} · " else ""}طاولة ${gameTitle(v.kind, v.variant)}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
+                // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة.
+                // يبدأ بـ13 ويصغر لين يكفي (ما يرسم إلا بعد ما يكفي، فما يرمش)
+                var headSize by remember(headText) { mutableStateOf(13f) }
+                var headReady by remember(headText) { mutableStateOf(false) }
                 Text(
-                    // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
-                    "${if (v.title.isNotEmpty()) "${v.title} · " else ""}طاولة ${gameTitle(v.kind, v.variant)}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}",
+                    headText,
                     color = Palette.textDim,
-                    // سطرين بالكثير (كان ينكسر أسطر كثيرة جنب الأزرار ويدف الطاولة والأوراق لتحت)
-                    fontSize = 13.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    fontSize = headSize.sp, maxLines = 1, softWrap = false,
+                    onTextLayout = { r -> if (r.hasVisualOverflow && headSize > 6f) headSize -= 0.5f else headReady = true },
+                    modifier = Modifier.weight(1f).semantics { heading() }.drawWithContent { if (headReady) drawContent() },
                     textAlign = TextAlign.End,
                 )
             }

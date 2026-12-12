@@ -135,9 +135,9 @@ struct TableScreen: View {
                 else if v.domino != nil { SmallButton("السجل") { dominoLogOpen = true } }
                 else { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
                 // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
-                // سطرين بالكثير ويصغر الخط لو طال (كان ينكسر خمسة أسطر جنب الأزرار ويدف الطاولة والأوراق لتحت)
+                // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة
                 Text(trSpoken("\(v.tableName.isEmpty ? "" : "\(v.tableName) · ")طاولة \(v.title)\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
-                    .font(.system(size: fsT(13))).lineLimit(2).minimumScaleFactor(0.6)
+                    .font(.system(size: fsT(13))).lineLimit(1).minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
             if !v.hasGame {
