@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- اهتزاز البولينج (ضربة الكورة والقوارير) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- المحادثة الصوتية -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

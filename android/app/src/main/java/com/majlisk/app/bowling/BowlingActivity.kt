@@ -291,8 +291,11 @@ class BowlingActivity : ComponentActivity() {
         if (intensity <= 0 || ms <= 0) return
         val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
         if (!v.hasVibrator()) return
-        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms.toLong(), (intensity * 2.55f).toInt().coerceIn(1, 255)))
-        else v.vibrate(ms.toLong())
+        // الاهتزاز زيادة: لو رفضه الجوال ما يطلّعنا من اللعبة
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms.toLong(), (intensity * 2.55f).toInt().coerceIn(1, 255)))
+            else v.vibrate(ms.toLong())
+        }
     }
 
     // ───────────── الإمالة (توجيه الكورة) ─────────────

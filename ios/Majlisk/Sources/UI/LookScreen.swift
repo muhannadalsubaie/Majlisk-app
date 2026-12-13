@@ -21,7 +21,7 @@ private struct Choice<Swatch: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected ? Pro.gold : Pro.goldLight.opacity(0.2), lineWidth: selected ? 2 : 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(spokenText(name) + (desc.map { "، \($0)" } ?? ""))
+        .accessibilityLabel(spokenText(name) + Text(verbatim: desc.map { "، \($0)" } ?? ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
