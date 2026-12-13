@@ -45,6 +45,8 @@ struct CardsView {
     let reveal: [Int: [CardsCard]]
     /// نص الكشف لكل لاعب (لقارئ الشاشة)
     let revealText: [Int: String]
+    /// الشطرنج: اللوحة وحركاتك المسموحة
+    let chess: ChessView?
 
     init(_ c: JSON) {
         let u = c.obj("ui") ?? [:]
@@ -63,6 +65,7 @@ struct CardsView {
         revealKey = u.obj("reveal")?.str("key") ?? ""
         reveal = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.objs("cards").map { CardsCard($0) }) }, uniquingKeysWith: { a, _ in a })
         revealText = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.str("text")) }, uniquingKeysWith: { a, _ in a })
+        chess = u.obj("chess").map { ChessView($0) }
         hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal")) }
         select = u.bool("select")
         buttons = u.objs("buttons").map { Button(id: $0.str("id"), label: $0.str("label"), primary: $0.bool("primary"), needsSelection: $0.bool("needsSelection")) }
@@ -348,6 +351,10 @@ struct CardsBoard: View {
                 }
             }
             .frame(minHeight: 34) }
+            // الشطرنج: لوحته الخاصة بدل الطاولة واليد
+            if c.game == "chess", let ch = c.chess {
+                ChessBoardView(v: v, c: c, ch: ch, conn: conn, isOwner: isOwner)
+            } else {
             // الطاولة مثل البلوت: اللاعبين حولها (اللي بعدك على جنب، واللي قدامك فوق) ووسطها الأرض
             let myIdx = c.seats.firstIndex { $0.seat == v.mySeat }
             let n = c.seats.count
@@ -469,6 +476,7 @@ struct CardsBoard: View {
             }
             .onAppear { prevIds = Set(c.hand.map { $0.face.id }) }
             .onChange(of: c.game) { _ in keptRows = 1; slotW = HAND_SLOTS[0]; planHand() }
+            }
         }
         .onChange(of: c.hand.count) { n in
             guard let p = playedPos else { return }

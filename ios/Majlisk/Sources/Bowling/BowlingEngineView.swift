@@ -123,6 +123,7 @@ final class BowlingGame: NSObject, ObservableObject {
         _ = bowling_frame(s, dt)
         if let o = online { while let p = bowling_net_take(s) { o.send(String(cString: p)) } }
         drainEvents()
+        speakPending()
         var h = BowlingHud()
         bowling_hud(s, &h)
         audio?.roll(gain: h.rollGain, pan: h.rollPan, rate: h.rollRate)
@@ -141,6 +142,20 @@ final class BowlingGame: NSObject, ObservableObject {
         if next.state != BowlingState.aiming { calibrateNext = true }
     }
 
+    // VoiceOver: كل إعلان جديد كان يقطع اللي قبله (النتيجة وكم باقي، ثم المجموع، ثم الإعادة)، فما ينسمع كم طاح.
+    // نجمع اللي يجي مع بعض في جملة وحدة، واللي بعده ينتظر لين يخلص الكلام (تقدير بطول النص)
+    private var pendingSpeech: [String] = []
+    private var speechBusyUntil: CFTimeInterval = 0
+    private func speakPending() {
+        guard !pendingSpeech.isEmpty else { return }
+        let now = CACurrentMediaTime()
+        guard now >= speechBusyUntil else { return }
+        let text = pendingSpeech.joined(separator: "، ")
+        pendingSpeech.removeAll()
+        UIAccessibility.post(notification: .announcement, argument: text)
+        speechBusyUntil = now + 0.7 + 0.075 * Double(text.count)
+    }
+
     private func drainEvents() {
         guard let s = session else { return }
         var e = BowlingEvent()
@@ -150,7 +165,7 @@ final class BowlingGame: NSObject, ObservableObject {
             case Int(BOWLING_EV_HAPTIC.rawValue): BowlingGame.haptic(Int(e.value), ms: Int(e.duration))
             case Int(BOWLING_EV_ANNOUNCE.rawValue):
                 let text = cString(e.text)
-                if UIAccessibility.isVoiceOverRunning && !text.isEmpty { UIAccessibility.post(notification: .announcement, argument: text) }
+                if UIAccessibility.isVoiceOverRunning && !text.isEmpty { pendingSpeech.append(text) }
             case Int(BOWLING_EV_TURN.rawValue):
                 let p = Int(e.player)
                 let name = p < names.count ? names[p] : ""

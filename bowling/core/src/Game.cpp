@@ -350,6 +350,9 @@ void Game::update(float dt) {
             break;
         case GameState::Aiming: {
             if (players_[currentPlayer_].isBot) {
+                // Online: only the room's bot driver plans the throw; the
+                // others get it through the remote queue.
+                if (options_.online && !botDriver_) break;
                 botThinkTimer_ += dt;
                 if (botThinkTimer_ >= players_[currentPlayer_].bot.thinkSeconds()) {
                     ThrowParams botThrow = players_[currentPlayer_].bot.planThrow(
@@ -516,6 +519,7 @@ void Game::finishRoll() {
         standing_ = localOverride_ & standingBeforeThrow_;
         hasLocalOverride_ = false;
     }
+    lastResult_ = standing_;
     int pinsHit = countPins(standingBeforeThrow_) - countPins(standing_);
     pinsHit = std::max(pinsHit, 0);
     Player& player = players_[currentPlayer_];

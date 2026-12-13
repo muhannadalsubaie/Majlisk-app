@@ -610,6 +610,7 @@ struct BowlingSession {
     std::deque<std::string> netOut;
     std::string netCur;
     bool netLocal = false;       // this device's throw is in flight
+    int droveSeat = -1;          // bot seat this device is throwing for (online)
     bool netDoneSent = false;
     size_t steerSent = 0;
     bool acceptSelf = false;     // server auto-threw for this seat
@@ -789,7 +790,9 @@ void emitCoreEvents(BowlingSession* s) {
                 break;
             case mb::EventType::ThrowSync:
                 // This device threw: tell the room (quantized, as simulated).
-                if (s->online && !g.activeRemoteThrow() && g.isLocalTurn()) {
+                // (or threw for a bot it drives for the room)
+                if (s->online && !g.activeRemoteThrow() && g.drivesTurn()) {
+                    s->droveSeat = g.isLocalTurn() ? -1 : g.currentPlayer();
                     mb::QuantizedThrow q = mb::quantizeThrow(e.throwParams);
                     char buf[160];
                     std::snprintf(buf, sizeof buf, "{\"t\":\"throw\",\"p\":%d,\"a\":%d,\"g\":%d,\"w\":%d,\"s\":%d}",
@@ -804,7 +807,7 @@ void emitCoreEvents(BowlingSession* s) {
                 if (s->netLocal) {
                     netFlush(s, true);
                     char buf[96];
-                    std::snprintf(buf, sizeof buf, "{\"t\":\"result\",\"p\":%d,\"m\":%d}", s->thrower, (int)g.standingPins());
+                    std::snprintf(buf, sizeof buf, "{\"t\":\"result\",\"p\":%d,\"m\":%d}", s->thrower, (int)g.lastResultStanding());
                     s->netOut.emplace_back(buf);
                     s->netLocal = false;
                 }
@@ -1297,7 +1300,20 @@ void bowling_net_apply(BowlingSession* s, const char* json) {
     const std::string t = jsonStr(j, "t");
     long long p = -1;
     if (!jsonInt(j, "p", p) || p < 0 || p >= g.playerCount()) return;
-    const bool self = (int)p == g.localPlayer();
+    if (t == "driver") {
+        // The room picked the phone that throws for the bots.
+        long long d = -1;
+        jsonInt(j, "d", d);
+        g.setBotDriver(d >= 0 && (int)d == g.localPlayer());
+        return;
+    }
+    if (t == "bot") {
+        // A player left the table: a bot finishes the match for them.
+        if ((int)p != g.localPlayer()) g.setPlayerBot((int)p, mb::BotSkill::Casual);
+        return;
+    }
+    // Our own messages come back from the room: our seat, or the bot we threw for.
+    const bool self = (int)p == g.localPlayer() || (int)p == s->droveSeat;
     if (t == "throw") {
         long long autoThrow = 0;
         jsonInt(j, "auto", autoThrow);
@@ -1325,6 +1341,7 @@ void bowling_net_apply(BowlingSession* s, const char* json) {
             g.netLocalResult((mb::PinMask)(m & 0x3FF));
             s->netLocal = false;
         }
+        if (t == "result" && (int)p == s->droveSeat) s->droveSeat = -1;
         return;
     }
     if (t == "steer") {
@@ -1341,6 +1358,7 @@ void bowling_net_apply(BowlingSession* s, const char* json) {
         jsonInt(j, "m", m);
         g.netResult((int)p, (mb::PinMask)(m & 0x3FF));
         if (self) s->acceptSelf = false;
+        if ((int)p == s->droveSeat) s->droveSeat = -1;
     }
 }
 
@@ -1366,6 +1384,10 @@ void bowling_ball_colour(int i, float rgb[3]) {
 
 #ifdef BOWLING_DESKTOP
 void bowling_debug_step(BowlingSession* s, double dt) { advance(s, dt); }
+void bowling_debug_ball(BowlingSession* s, float out[3]) {
+    const auto p = s->game->ballPosition();
+    out[0] = p.x; out[1] = p.y; out[2] = p.z;
+}
 void bowling_debug_camera(BowlingSession* s, const float* pos, const float* look) {
     s->camForced = true;
     s->forcedPos = {pos[0], pos[1], pos[2]};

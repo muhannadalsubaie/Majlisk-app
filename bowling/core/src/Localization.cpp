@@ -210,7 +210,9 @@ std::string announceAiming(Language language, const std::string& name, int frame
 }
 std::string announceThrowResult(Language language, int pinsHit,
                                 PinMask standingAfter, bool gutter) {
-    if (gutter) return tr(language, StringId::Gutter);
+    // Gutter: still say how many fell (usually none) and what is left standing.
+    if (gutter && pinsHit == 0)
+        return std::string(tr(language, StringId::Gutter)) + ". " + describeStandingPins(language, standingAfter);
     if (pinsHit == 10) return tr(language, StringId::Strike);
     if (pinsHit == 0)
         return std::string(tr(language, StringId::NoPinsHit)) + ". " +

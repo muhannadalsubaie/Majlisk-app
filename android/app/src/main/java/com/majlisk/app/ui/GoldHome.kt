@@ -185,14 +185,12 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                 GameCard("كنكان", "♦️", false, Modifier.weight(1f), CARD_FANS.getValue("konkan")) { play("konkan") }
                 GameCard("شايب", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
             }
-            // البولينج (تجريبي): يطلع بس للحسابات المسموح لها بالخادم التجريبي
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            val bowlingAllowed by com.majlisk.app.data.Features.staging.collectAsState()
-            if (bowlingAllowed) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GameCard("بولينج", "🎳", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.bowling_table) {
-                    ctx.startActivity(android.content.Intent(ctx, com.majlisk.app.bowling.BowlingActivity::class.java))
-                }
-                Spacer(Modifier.weight(1f))
+            // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
+            val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
+            if (stagingGames.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if ("bowling" in stagingGames) GameCard("بولينج", "🎳", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.bowling_table) { play("bowling") }
+                if ("chess" in stagingGames) GameCard("شطرنج", "♞", false, Modifier.weight(1f)) { play("chess") }
+                if (stagingGames.size < 2) Spacer(Modifier.weight(1f))
             }
         }
     }

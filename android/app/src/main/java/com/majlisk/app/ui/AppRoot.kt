@@ -181,12 +181,7 @@ fun AppRoot() {
                 runCatching { Social.respondInvite(invite.tableId, accept) }
                     .onSuccess {
                         Hub.dropInvite(invite.tableId)
-                        val room = invite.bowlingRoom
-                        if (accept && room != null) {
-                            // البولينج: تنفتح غرفته (المقعد محجوز لك فيها، أو تدخل مشاهد)
-                            ctx.startActivity(android.content.Intent(ctx, com.majlisk.app.bowling.BowlingActivity::class.java)
-                                .putExtra("room", room).putExtra("watch", invite.watch))
-                        } else if (accept) openTable(invite.tableId)
+                        if (accept) openTable(invite.tableId)
                     }
                     .onFailure { Hub.dropInvite(invite.tableId); Announcer.announce(Social.error(it)) }
                 busy = false
@@ -195,8 +190,6 @@ fun AppRoot() {
         MajliskDialog("دعوة لطاولة", onDismiss = { answer(false) }) {
             // نوع اللعبة: «فلان دعاك لطاولة بلوت»
             Body(when {
-                invite.bowlingRoom != null && invite.watch -> "${invite.fromName} يدعوك تتفرج على مباراة بولينج"
-                invite.bowlingRoom != null -> "${invite.fromName} يدعوك تلعب معه بولينج"
                 invite.game.isNotEmpty() -> "${invite.fromName} دعاك لطاولة ${invite.game}"
                 else -> "${invite.fromName} يدعوك للعب معه في طاولته."
             })

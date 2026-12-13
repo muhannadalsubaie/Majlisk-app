@@ -232,12 +232,10 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
             CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
             CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
-            // البولينج (نسخة تجريبية على فرع البولينج): يفتح شاشته الخاصة
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            val bowlingAllowed by com.majlisk.app.data.Features.staging.collectAsState()
-            if (bowlingAllowed) GameTile("بولينج", com.majlisk.app.R.drawable.bowling_table) {
-                ctx.startActivity(android.content.Intent(ctx, com.majlisk.app.bowling.BowlingActivity::class.java))
-            }
+            // ألعاب الخادم التجريبي (البولينج والشطرنج): تطلع بس وأنت متصل فيه بحساب مسموح
+            val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
+            if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
+            if ("bowling" in stagingGames) GameTile("بولينج", com.majlisk.app.R.drawable.bowling_table) { picked = "bowling"; variant = "classic" }
         }
         return
     }

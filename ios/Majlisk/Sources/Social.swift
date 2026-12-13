@@ -287,7 +287,7 @@ final class Online: ObservableObject {
 }
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب"]
+                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج", "bowling": "بولينج"]
 /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
 let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb"]
 
@@ -328,18 +328,23 @@ final class Features: ObservableObject {
     @Published private(set) var betaGames: [String] = []
     /// مسموح لك بالخادم التجريبي السري؟ (يطلع زر التحويل في الإعدادات)
     @Published private(set) var staging = false
+    /// ألعاب الخادم التجريبي (البولينج والشطرنج): السيرفر يرسلها بس لما يكون التطبيق متصل فيه
+    @Published private(set) var stagingGames: [String] = []
     func refresh() {
         Task {
             let o: JSON
             do { o = try await Api.get("/me/features") } catch {
                 // انشال حسابك من قائمة التجريبي وأنت فيه: نرجعك للأساسي
+                await MainActor.run { self.stagingGames = [] }
                 if (error as? ApiError)?.code == "staging" { await MainActor.run { self.staging = false; Server.use(staging: false) } }
                 return
             }
             let list = o.strs("betaGames").filter { BETA_GAMES.contains($0) }
             let allowed = o["staging"] != nil
+            let stg = o.strs("stagingGames").filter { $0 == "bowling" || $0 == "chess" }
             await MainActor.run {
                 self.betaGames = list
+                self.stagingGames = Server.staging ? stg : []
                 self.staging = allowed
                 if !allowed && Server.staging { Server.use(staging: false) }
             }

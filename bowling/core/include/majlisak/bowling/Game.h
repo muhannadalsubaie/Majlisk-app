@@ -76,6 +76,16 @@ public:
     int localPlayer() const { return options_.spectator ? -1 : options_.localPlayerIndex; }
     bool isSpectator() const { return options_.spectator; }
     bool isLocalTurn() const { return !options_.spectator && currentPlayer_ == options_.localPlayerIndex; }
+    // Online with bots: exactly one connected phone (the room picks it) plans
+    // and throws for every bot seat; everyone else replays that throw.
+    void setBotDriver(bool on) { botDriver_ = on; }
+    bool botDriver() const { return botDriver_; }
+    // Pins left standing by the last finished throw (the rack may already be reset).
+    PinMask lastResultStanding() const { return lastResult_; }
+    // This device throws now (its own turn, or a bot it drives).
+    bool drivesTurn() const {
+        return players_[currentPlayer_].isBot ? (!options_.online || botDriver_) : isLocalTurn();
+    }
 
     // Theme (whole hall) and ball (colour/pattern) are INDEPENDENT
     // selections, and the ball is PER PLAYER: changing one never changes
@@ -279,6 +289,8 @@ private:
     };
     std::vector<RemoteThrow> remoteQ_;
     std::vector<std::int32_t> steerLog_;
+    bool botDriver_ = false;
+    PinMask lastResult_ = kFullRackMask;  // pins left standing by the last finished throw
     std::uint32_t steerTick_ = 0;
     int owedSteps_ = 0;
     bool rollSettled_ = false;

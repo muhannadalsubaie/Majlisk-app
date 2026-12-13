@@ -26,7 +26,7 @@ import org.json.JSONObject
 
 val GAME_NAMES = mapOf(
     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
-    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب",
+    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج", "bowling" to "بولينج",
 )
 /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
 val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
@@ -605,13 +605,18 @@ object Features {
     val betaGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
     /** هالحساب مسموح له بالخادم التجريبي (يطلع له زر التحويل في الإعدادات) */
     val staging = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** ألعاب الخادم التجريبي (البولينج والشطرنج): السيرفر يرسلها بس لما يكون التطبيق متصل فيه */
+    val stagingGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
     suspend fun refresh() {
         val r = runCatching { com.majlisk.app.net.Api.get("/me/features") }
         r.onSuccess { o ->
             val a = o.optJSONArray("betaGames")
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
             staging.value = o.has("staging")
+            val g = o.optJSONArray("stagingGames")
+            stagingGames.value = if (g == null || !Prefs.staging) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it == "bowling" || it == "chess" }
         }
+        if (r.isFailure || !Prefs.staging) stagingGames.value = emptyList()
         // انشال من القائمة (أو التجريبي رفضه): نرجعه للأساسي
         val denied = (r.exceptionOrNull() as? com.majlisk.app.net.ApiError)?.code == "staging"
         if (denied) staging.value = false

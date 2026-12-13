@@ -116,6 +116,17 @@ struct SeatsLobby: View {
         if v.kind == "jackaroo" || v.kind == "trix" {
             choice("عادي", "كومبلكس", second: v.optComplex) { conn.send("setOptions", ["complex": $0]) }
         }
+        // الشطرنج: مستوى الروبوت
+        if v.kind == "chess" {
+            Note("مستوى الروبوت")
+            HStack(spacing: 8) {
+                ForEach([(1, "سهل"), (2, "متوسط"), (3, "صعب")], id: \.0) { lv, name in
+                    let on = v.optLevel == lv
+                    SmallButton(name, primary: on, label: "مستوى الروبوت \(name)\(on ? "، محدد" : "")") { if isOwner && !on { conn.send("setOptions", ["level": lv]) } }
+                        .disabled(!isOwner && !on)
+                }
+            }
+        }
         // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
         if v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan" {
             if isOwner {
@@ -321,6 +332,8 @@ final class MicFocus: ObservableObject {
 struct VoiceButton: View {
     let tableId: String
     let uid: String
+    /// البولينج: علامة ميكروفون صغيرة بس (بلا كتابة)، والحالة لقارئ الشاشة
+    var iconOnly = false
     @ObservedObject private var voice = Voice.shared
     @ObservedObject private var micFocus = MicFocus.shared
     @AccessibilityFocusState private var focused: Bool
@@ -332,16 +345,17 @@ struct VoiceButton: View {
         let status = voice.busy && !voice.reconnecting ? "جارٍ الاتصال بالمحادثة الصوتية" : !joined ? "المحادثة الصوتية: اضغط مطولاً للانضمام" : muted ? "الميكروفون مغلق" : "الميكروفون مفتوح"
         // نفس ألوان زر الميكروفون في التطبيق الحالي: ذهبي مفتوح، وأخضر بإطار ذهبي مغلق، وباهت خارج المحادثة
         let on = joined && !muted
-        Text(trSpoken("🎤 \(status)"))
+        Text(iconOnly ? "🎤" : trSpoken("🎤 \(status)"))
             // سطر واحد بخط أصغر (كان ياخذ سطرين): لو ما كفّى يصغر الخط شوي بدل ما ينزل سطر ثاني
-            .font(.system(size: fsT(11), weight: .bold))
+            .font(.system(size: iconOnly ? 18 : fsT(11), weight: .bold))
             .lineLimit(1).minimumScaleFactor(0.75)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .frame(maxWidth: 260, minHeight: 32)
+            .padding(.horizontal, iconOnly ? 0 : 10).padding(.vertical, iconOnly ? 0 : 5)
+            .frame(width: iconOnly ? 44 : nil, height: iconOnly ? 44 : nil)
+            .frame(maxWidth: iconOnly ? 44 : 260, minHeight: iconOnly ? 44 : 32)
             .foregroundColor(!joined ? Palette.textDim : muted ? Palette.gold : Palette.green900)
             .background(on ? Palette.gold : Palette.green700)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.gold, lineWidth: joined && muted ? 2 : 1))
+            .clipShape(RoundedRectangle(cornerRadius: iconOnly ? 22 : 20))
+            .overlay(RoundedRectangle(cornerRadius: iconOnly ? 22 : 20).stroke(Palette.gold, lineWidth: joined && muted ? 2 : 1))
             .onTapGesture(perform: toggleMute)
             .onLongPressGesture(perform: toggleJoin)
             .accessibilityElement(children: .ignore)

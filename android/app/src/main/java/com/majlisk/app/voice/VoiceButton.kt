@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +58,7 @@ object MicFocus {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VoiceButton(tableId: String, uid: String) {
+fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false) {
     val raw by Voice.state.collectAsState()
     // أثناء إعادة الاتصال الصامتة يبقى الزر على حاله: في المحادثة والميكروفون مغلق
     val s = if (raw.reconnecting) raw.copy(joined = true, muted = true, busy = false) else raw
@@ -86,16 +87,18 @@ fun VoiceButton(tableId: String, uid: String) {
     }
     val silent by MicFocus.silent
     Text(
-        "🎤 $status",
+        // البولينج: علامة ميكروفون صغيرة بس (بدون كتابة)، والحالة لقارئ الشاشة
+        if (iconOnly) "🎤" else "🎤 $status",
         color = fg,
         // سطر واحد بخط أصغر (كان ياخذ سطرين)
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontSize = if (iconOnly) 18.sp else 11.sp,
+        lineHeight = if (iconOnly) 22.sp else 14.sp,
         maxLines = 1,
         softWrap = false,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        modifier = Modifier.widthIn(max = 260.dp).heightIn(min = 32.dp)
-            .background(bg, RoundedCornerShape(20.dp))
+        textAlign = if (iconOnly) androidx.compose.ui.text.style.TextAlign.Center else null,
+        modifier = (if (iconOnly) Modifier.size(44.dp).wrapContentHeight() else Modifier.widthIn(max = 260.dp).heightIn(min = 32.dp))
+            .background(bg, RoundedCornerShape(if (iconOnly) 22.dp else 20.dp))
             .border(borderWidth, Palette.gold, RoundedCornerShape(20.dp))
             .focusRequester(fr)
             // صامت بعد لعب ورقة: ما ينطق شي أبداً (ولا «زر»)، عشان تسمع لعب اللي بعدك؛ وإلا حالته وإجراءاته.
@@ -118,6 +121,6 @@ fun VoiceButton(tableId: String, uid: String) {
             }
             .focusable()
             .combinedClickable(onClick = toggleMute, onLongClick = toggleJoin)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = if (iconOnly) 0.dp else 10.dp, vertical = if (iconOnly) 0.dp else 8.dp),
     )
 }

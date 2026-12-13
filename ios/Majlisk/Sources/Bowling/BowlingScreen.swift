@@ -28,17 +28,18 @@ struct BowlingSetup: Equatable {
     }
 }
 
-/// يفتح البولينج فوق الشاشة الحالية (نسخة تجريبية على فرع البولينج بس).
-/// room: غرفة أونلاين من دعوة مقبولة (تنفتح على طول)، watch: دعوة تفرج
-func presentBowling(room: String? = nil, watch: Bool = false) {
+/// يفتح مباراة البولينج (ثلاثية الأبعاد) فوق الطاولة: الطاولة تبقى متصلة تحتها (الصوت والمقاعد).
+/// room = nil: تدريب لوحدك (لفحص الرسم بس)
+func presentBowling(table: String, room: String?, uid: String) {
     guard let top = topViewController() else { return }
+    if room != nil { bowlingOpened.insert(room!) }
     weak var host: UIViewController?
-    let online = room.map { code -> BowlingOnline in
-        let r = BowlingOnline(code: code, ball: BowlingLooks.ball, watch: watch)
-        r.connect()
-        return r
+    let online = room.map { r -> BowlingOnline in
+        let o = BowlingOnline(tableId: table, room: r)
+        o.connect()
+        return o
     }
-    let root = BowlingRoot(close: { host?.dismiss(animated: true) }, initialRoom: online)
+    let root = BowlingRoot(close: { host?.dismiss(animated: true) }, room: online, table: table, uid: uid)
         .environment(\.layoutDirection, .rightToLeft)
     let vc = UIHostingController(rootView: root)
     vc.modalPresentationStyle = .fullScreen
@@ -47,33 +48,72 @@ func presentBowling(room: String? = nil, watch: Bool = false) {
     top.present(vc, animated: true)
 }
 
+/// غرف المباريات اللي انفتحت من هالجهاز (ما تنفتح مرة ثانية لحالها لو رجعت منها للطاولة)
+var bowlingOpened = Set<String>()
+
 struct BowlingRoot: View {
     let close: () -> Void
-    @State private var setup: BowlingSetup? = nil
-    @State private var room: BowlingOnline?
+    @ObservedObject var room: BowlingOnlineBox
+    let table: String
+    let uid: String
+    @State private var practice: BowlingSetup?
 
-    init(close: @escaping () -> Void, initialRoom: BowlingOnline? = nil) {
+    init(close: @escaping () -> Void, room: BowlingOnline?, table: String, uid: String) {
         self.close = close
-        _room = State(initialValue: initialRoom)
+        self.room = BowlingOnlineBox(room)
+        self.table = table
+        self.uid = uid
+        _practice = State(initialValue: room == nil
+            ? BowlingSetup(names: ["أنت"], bots: [-1], passAndPlay: false, theme: BowlingLooks.hall, balls: BowlingLooks.ballsFor(1)) : nil)
     }
-    @State private var runId = 0
+
+    private var setup: BowlingSetup? {
+        if let p = practice { return p }
+        guard let r = room.online, let st = r.start else { return nil }
+        // you = -1: تتفرج. الروبوت: جوال واحد يرمي عنه (يختاره السيرفر)
+        return BowlingSetup(names: st.names, bots: st.bots.map { $0 ? 1 : -1 }, passAndPlay: false,
+                            theme: st.theme, balls: st.balls, local: st.you, online: r)
+    }
+
     var body: some View {
         ZStack {
             bInk.ignoresSafeArea()
-            if let s = setup {
-                BowlingGameScreen(setup: s, onExit: { setup = nil; room?.close(); room = nil }, onAgain: { runId += 1 })
-                    .id(runId)
-            } else if let r = room {
-                BowlingLobbyScreen(room: r, onLeave: { r.close(); room = nil }, onStart: { st in
-                    setup = BowlingSetup(names: st.names, bots: Array(repeating: -1, count: st.names.count), passAndPlay: false,
-                                         theme: st.theme, balls: st.balls, local: st.you, online: r)
-                })
+            if let r = room.online, r.aborted {
+                message("توقفت المباراة")
+            } else if let s = setup {
+                BowlingGameScreen(setup: s, onExit: { room.online?.close(); close() })
+            } else if let err = room.online?.error {
+                message(err)
             } else {
-                BowlingSetupScreen(onStart: { setup = $0 }, onOnline: { room = $0 }, onClose: close)
+                Text("جاري الاتصال بالمباراة…").font(.system(size: 17)).foregroundColor(bCream)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            // المحادثة الصوتية للطاولة: علامة ميكروفون صغيرة في الزاوية تحت يسار (بدون كتابة)
+            if room.online != nil {
+                VStack { Spacer(); HStack { VoiceButton(tableId: table, uid: uid, iconOnly: true); Spacer() } }
+                    .environment(\.layoutDirection, .leftToRight)
+                    .padding(12)
             }
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+    }
+
+    private func message(_ t: String) -> some View {
+        VStack(spacing: 16) {
+            Text(t).font(.system(size: 18)).foregroundColor(bCream).multilineTextAlignment(.center)
+            BPill("رجوع للطاولة") { room.online?.close(); close() }
+        }.padding(32)
+    }
+}
+
+/// يعيد رسم الشاشة لما تتغير حالة الاتصال (البداية، الخطأ، الإيقاف)
+final class BowlingOnlineBox: ObservableObject {
+    let online: BowlingOnline?
+    private var sub: Any?
+    init(_ o: BowlingOnline?) {
+        online = o
+        sub = o?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
 }
 
@@ -93,15 +133,13 @@ private struct BowlingSurface: UIViewRepresentable {
 struct BowlingGameScreen: View {
     let setup: BowlingSetup
     let onExit: () -> Void
-    let onAgain: () -> Void
     @StateObject private var game: BowlingGame
     @State private var confirmExit = false
     @State private var bannerVisible = false
 
-    init(setup: BowlingSetup, onExit: @escaping () -> Void, onAgain: @escaping () -> Void) {
+    init(setup: BowlingSetup, onExit: @escaping () -> Void) {
         self.setup = setup
         self.onExit = onExit
-        self.onAgain = onAgain
         _game = StateObject(wrappedValue: BowlingGame(setup: setup))
     }
 
@@ -159,7 +197,8 @@ struct BowlingGameScreen: View {
                     .padding(.horizontal, 26).padding(.vertical, 14)
                     .background(Color.black.opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 22))
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
-                    .accessibilityAddTraits(.updatesFrequently)
+                    // قارئ الشاشة يسمع النتيجة كاملة من إعلان اللعبة (كم طاح وكم باقي)، فاللافتة ما تقاطعه
+                    .accessibilityHidden(true)
             }
 
             VStack(spacing: 10) {
@@ -171,7 +210,7 @@ struct BowlingGameScreen: View {
         }
         // نفس نافذة «مغادرة الطاولة» في الألعاب الثانية
         .confirm("الخروج من اللعبة", isPresented: $confirmExit,
-                 message: setup.online != nil ? "المباراة شغالة مع أخوياك، ولو طلعت يرمي السيرفر عنك. متأكد إنك تبي تطلع؟" : "متأكد إنك تبي تطلع؟ اللعبة ما تنحفظ.",
+                 message: setup.online != nil ? "المباراة شغالة مع أخوياك، ولو طلعت للطاولة يرمي السيرفر عنك لين ترجع. متأكد؟" : "متأكد إنك تبي تطلع؟ اللعبة ما تنحفظ.",
                  confirm: "اطلع", destructive: true) { game.stop(); onExit() }
         .onChange(of: game.banner?.id ?? 0) { id in
             guard id > 0 else { return }
@@ -208,8 +247,7 @@ struct BowlingGameScreen: View {
                         Text("\(h.totals.indices.contains(p) ? h.totals[p] : 0)").font(.system(size: 17, weight: .bold)).foregroundColor(bGold)
                     }.frame(width: 240)
                 }
-                if setup.online == nil { BPill("العب مرة ثانية") { game.stop(); onAgain() } }
-                BPill("خروج", label: "خروج من اللعبة") { game.stop(); onExit() }
+                BPill(setup.online != nil ? "رجوع للطاولة" : "خروج") { game.stop(); onExit() }
             }
             .padding(22)
             .background(LinearGradient(colors: [Color(red: 0.14, green: 0.10, blue: 0.055), Color(red: 0.07, green: 0.05, blue: 0.03)], startPoint: .top, endPoint: .bottom))
@@ -292,281 +330,7 @@ private struct TiltBar: View {
     }
 }
 
-// ───────────── شاشة الاختيار ─────────────
-
-struct BowlingSetupScreen: View {
-    let onStart: (BowlingSetup) -> Void
-    let onOnline: (BowlingOnline) -> Void
-    let onClose: () -> Void
-    @State private var mode = 0        // 0 ضد البوت، 1 أونلاين
-    @State private var bots = 1
-    @State private var skill = 1
-    @State private var joinCode = ""
-    @State private var busy = false
-    @State private var onlineErr: String? = nil
-    /// القاعة من «المظهر» في التطبيق
-    private var theme: String { BowlingLooks.hall }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 10) {
-                    BRound("✕", "إغلاق", onClose)
-                    Text("بولينج 🎳").font(.system(size: 28, weight: .heavy)).foregroundColor(bGold).accessibilityAddTraits(.isHeader)
-                    Text("تجريبي").font(.system(size: 11, weight: .bold)).foregroundColor(bInk)
-                        .padding(.horizontal, 6).padding(.vertical, 2).background(bGold).clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-                section("طريقة اللعب")
-                choice("ضد البوت", "أنت ضد 1 إلى 3 بوتات", 0)
-                choice("أونلاين", "غرفة بأربع مقاعد، تدعو فيها أخوياك يلعبون أو يتفرجون", 1)
-                if mode == 0 {
-                    section("عدد البوتات")
-                    BSegments(items: ["1", "2", "3"], selected: bots - 1) { bots = $0 + 1 }
-                    section("مستوى البوت")
-                    BSegments(items: ["مبتدئ", "عادي", "محترف", "خارق"], selected: skill) { skill = $0 }
-                    BPill("ابدأ اللعب") { start() }.frame(maxWidth: .infinity).padding(.top, 6)
-                } else {
-                    BPill(busy ? "لحظة…" : "أنشئ غرفة", label: "أنشئ غرفة أونلاين بأربع مقاعد") { createRoom() }
-                        .frame(maxWidth: .infinity)
-                    section("أو ادخل غرفة بكودها")
-                    TextField("كود الغرفة (5 حروف)", text: Binding(get: { joinCode }, set: { joinCode = String($0.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(5)) }))
-                        .font(.system(size: 18, weight: .bold)).foregroundColor(bCream)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .padding(12).background(bCard).clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(bGoldDeep.opacity(0.5), lineWidth: 1))
-                        .accessibilityLabel("كود الغرفة")
-                    BPill("ادخل الغرفة", label: "ادخل الغرفة بالكود") {
-                        if joinCode.count == 5 { enter(joinCode) } else { onlineErr = "اكتب كود الغرفة كامل (5 حروف)" }
-                    }.frame(maxWidth: .infinity)
-                    if let e = onlineErr { Text(e).font(.system(size: 14)).foregroundColor(Color(red: 1, green: 0.54, blue: 0.5)) }
-                }
-                Text("القاعة والكورة تختارها من «المظهر» في إعدادات التطبيق.").font(.system(size: 13)).foregroundColor(bDim)
-            }
-            .padding(20)
-        }
-        .background(LinearGradient(colors: [Color(red: 0.106, green: 0.078, blue: 0.047), bInk], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
-        .onChange(of: onlineErr) { e in if let e { UIAccessibility.post(notification: .announcement, argument: e) } }
-    }
-
-    private func start() {
-        onStart(BowlingSetup(names: ["أنت"] + (1...bots).map { bots == 1 ? "البوت" : "بوت \($0)" },
-                             bots: [-1] + Array(repeating: skill, count: bots), passAndPlay: false, theme: theme, balls: BowlingLooks.ballsFor(1 + bots)))
-    }
-
-    private func enter(_ code: String) {
-        let r = BowlingOnline(code: code, ball: BowlingLooks.ball)
-        r.connect(); onOnline(r)
-    }
-
-    private func createRoom() {
-        guard !busy else { return }
-        busy = true; onlineErr = nil
-        Task { @MainActor in
-            do { let code = try await BowlingOnline.create(); busy = false; enter(code) }
-            catch { busy = false; onlineErr = "ما قدرنا ننشئ الغرفة، تأكد من النت وجرب مرة ثانية" }
-        }
-    }
-
-    private func section(_ t: String) -> some View {
-        Text(t).font(.system(size: 16, weight: .bold)).foregroundColor(bCream).accessibilityAddTraits(.isHeader)
-    }
-
-    private func choice(_ title: String, _ sub: String, _ value: Int) -> some View {
-        let sel = mode == value
-        return Button { mode = value } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().stroke(sel ? bGold : bDim, lineWidth: 2).frame(width: 20, height: 20)
-                    if sel { Circle().fill(bGold).frame(width: 10, height: 10) }
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(bCream)
-                    Text(sub).font(.system(size: 13)).foregroundColor(bDim)
-                }
-                Spacer()
-            }
-            .padding(14)
-            .background(sel ? Color(red: 0.18, green: 0.13, blue: 0.063) : bCard)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(sel ? bGold : bGoldDeep.opacity(0.25), lineWidth: sel ? 1.5 : 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title)، \(sub)")
-        .accessibilityAddTraits(sel ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-// ───────────── غرفة الانتظار (أونلاين): أربع مقاعد ─────────────
-
-/// مقعد تدعو له صديق (0..3)، أو -1 = يتفرج
-private struct InviteTarget: Identifiable { let seat: Int; var id: Int { seat } }
-
-struct BowlingLobbyScreen: View {
-    @ObservedObject var room: BowlingOnline
-    let onLeave: () -> Void
-    let onStart: (BowlingStart) -> Void
-    @State private var inviteFor: InviteTarget? = nil
-    @State private var cancelFor: BowlingSeatInvite? = nil
-    @State private var leaveAsk = false
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    BRound("✕", "اطلع من الغرفة") { leaveAsk = true }
-                    Text("غرفة البولينج").font(.system(size: 26, weight: .heavy)).foregroundColor(bGold).accessibilityAddTraits(.isHeader)
-                }
-                Text("الكود: \(room.code)").font(.system(size: 22, weight: .heavy)).foregroundColor(bCream)
-                    .frame(maxWidth: .infinity).padding(10).background(bCard).clipShape(RoundedRectangle(cornerRadius: 14))
-                    .accessibilityLabel("كود الغرفة: \(room.code.map(String.init).joined(separator: " "))")
-                if let e = room.error { Text(e).font(.system(size: 15)).foregroundColor(Color(red: 1, green: 0.54, blue: 0.5)) }
-                else if !room.connected { Text("جاري الاتصال…").font(.system(size: 15)).foregroundColor(bDim) }
-                if let l = room.lobby { seats(l) }
-            }
-            .padding(20)
-        }
-        .background(LinearGradient(colors: [Color(red: 0.106, green: 0.078, blue: 0.047), bInk], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
-        .onReceive(room.$start) { s in if let s { onStart(s) } }
-        .onChange(of: room.error) { e in if let e { UIAccessibility.post(notification: .announcement, argument: e) } }
-        // الرجوع بإيماءة VoiceOver: يسأل أول، مثل الطاولات
-        .accessibilityAction(.escape) { leaveAsk = true }
-        .confirm("مغادرة الغرفة", isPresented: $leaveAsk, message: "متأكد إنك تبي تطلع من الغرفة؟", confirm: "اطلع", destructive: true) { onLeave() }
-        .confirm("إلغاء الدعوة", isPresented: Binding(get: { cancelFor != nil }, set: { if !$0 { cancelFor = nil } }),
-                 message: cancelFor.map { "تلغي دعوة \($0.name) للمقعد \($0.slot + 1)؟" } ?? "", confirm: "ألغِ الدعوة") {
-            if let c = cancelFor { room.uninvite(slot: c.slot) }
-            cancelFor = nil
-        }
-        .sheet(item: $inviteFor) { t in BowlingInviteSheet(code: room.code, seat: t.seat) { inviteFor = nil } }
-    }
-
-    @ViewBuilder private func seats(_ l: BowlingLobby) -> some View {
-        let seated = l.you >= 0
-        Text("المقاعد").font(.system(size: 16, weight: .bold)).foregroundColor(bCream).accessibilityAddTraits(.isHeader)
-        ForEach(0..<4, id: \.self) { slot in
-            if let i = l.players.firstIndex(where: { $0.slot == slot }) {
-                let p = l.players[i]
-                let ball = BowlingLooks.balls.first { $0.id == p.ball }
-                let tags = [i == l.host ? "صاحب الغرفة" : nil, i == l.you ? "أنت" : nil, p.online ? nil : "منقطع"].compactMap { $0 }
-                seatRow((["المقعد \(slot + 1): \(p.name)"] + tags + ["كورته \(ball?.name ?? "")"]).joined(separator: "، "), nil) {
-                    if let b = ball, let path = Bundle.main.path(forResource: b.image, ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
-                        Image(uiImage: img).resizable().scaledToFit().frame(width: 36, height: 36)
-                    }
-                    Text(p.name).font(.system(size: 17, weight: .bold)).foregroundColor(p.online ? bCream : bDim)
-                    Spacer()
-                    if !tags.isEmpty { Text(tags.joined(separator: " · ")).font(.system(size: 13)).foregroundColor(bGold) }
-                }
-            } else if let inv = l.invites.first(where: { !$0.watch && $0.slot == slot }) {
-                let host = l.you == l.host
-                seatRow("المقعد \(slot + 1): بانتظار \(inv.name)", host ? "انقر مرتين لإلغاء الدعوة" : nil, host ? { cancelFor = inv } : nil) {
-                    Text("⏳").font(.system(size: 22)).accessibilityHidden(true)
-                    Text("بانتظار \(inv.name)…").font(.system(size: 16)).foregroundColor(bDim)
-                    Spacer()
-                }
-            } else {
-                seatRow("المقعد \(slot + 1) فاضي", seated ? "انقر مرتين لدعوة صديق يلعب فيه" : nil, seated ? { inviteFor = InviteTarget(seat: slot) } : nil) {
-                    Text("＋").font(.system(size: 24)).foregroundColor(bGold).accessibilityHidden(true)
-                    Text(seated ? "مقعد فاضي — ادعُ صديق" : "مقعد فاضي").font(.system(size: 16)).foregroundColor(bDim)
-                    Spacer()
-                }
-            }
-        }
-        let watching = l.watchers + l.invites.filter { $0.watch }.map { "\($0.name) (مدعو)" }
-        Text("المتفرجين: " + (watching.isEmpty ? "لا أحد" : watching.joined(separator: "، "))).font(.system(size: 14)).foregroundColor(bDim)
-        if seated { BPill("ادعُ صديق يتفرج", label: "ادعُ صديق يتفرج على المباراة") { inviteFor = InviteTarget(seat: -1) }.frame(maxWidth: .infinity) }
-        if l.watching {
-            Text("أنت تتفرج. المباراة تبدأ لما يبدأها صاحب الغرفة.").font(.system(size: 15)).foregroundColor(bCream)
-        } else if l.you == l.host {
-            Text("القاعة: \(BowlingLooks.halls.first { $0.id == BowlingLooks.hall }?.name ?? "") (من «المظهر»)").font(.system(size: 13)).foregroundColor(bDim)
-            if l.players.count >= 2 { BPill("ابدأ المباراة") { room.startGame(theme: BowlingLooks.hall) }.frame(maxWidth: .infinity) }
-            else { Text("ادعُ صديق واحد على الأقل عشان تبدأ.").font(.system(size: 14)).foregroundColor(bDim) }
-        } else {
-            Text("انتظر صاحب الغرفة يبدأ المباراة.").font(.system(size: 14)).foregroundColor(bDim)
-        }
-    }
-
-    /// مقعد: عنصر واحد يقراه VoiceOver كامل، وزر لو له عمل
-    private func seatRow<C: View>(_ label: String, _ hint: String?, _ action: (() -> Void)? = nil, @ViewBuilder _ content: () -> C) -> some View {
-        let row = HStack(spacing: 10) { content() }
-            .padding(12).frame(maxWidth: .infinity, minHeight: 60).background(bCard).clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(bGoldDeep.opacity(0.3), lineWidth: 1))
-        return Group {
-            if let action {
-                Button(action: action) { row }.buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore).accessibilityLabel(label).accessibilityHint(hint ?? "").accessibilityAddTraits(.isButton)
-            } else {
-                row.accessibilityElement(children: .ignore).accessibilityLabel(label)
-            }
-        }
-    }
-}
-
-/// أصدقاؤك (المتصلين أول): دعوة يلعب في المقعد، أو يتفرج (seat = -1)
-private struct BowlingInviteSheet: View {
-    let code: String
-    let seat: Int
-    let onClose: () -> Void
-    @State private var friends: [BowlingFriend]? = nil
-    @State private var busy = ""
-    @State private var msg: String? = nil
-
-    var body: some View {
-        Sheet(title: seat < 0 ? "ادعُ صديق يتفرج" : "ادعُ صديق للمقعد \(seat + 1)", onBack: onClose) {
-            if friends == nil { BodyText("جاري التحميل…") }
-            else if friends?.isEmpty == true { BodyText("ما عندك أصدقاء في الخادم التجريبي. أضفهم من شاشة الأصدقاء، أو أرسل لهم كود الغرفة.") }
-            if let m = msg { Text(m).font(.system(size: 15)).foregroundColor(Palette.danger) }
-            ForEach(friends ?? []) { f in
-                ItemRow {
-                    Text("\(f.name)، \(f.online ? "متصل" : "غير متصل")").foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
-                    SmallButton("دعوة", enabled: busy != f.uid, label: "دعوة \(f.name)" + (seat < 0 ? " يتفرج" : " يلعب في المقعد \(seat + 1)")) { send(f) }
-                }
-            }
-        }
-        .task {
-            while !Task.isCancelled {
-                if let list = try? await BowlingOnline.friends() { friends = list } else if friends == nil { friends = [] }
-                try? await Task.sleep(nanoseconds: 10_000_000_000)
-            }
-        }
-    }
-
-    private func send(_ f: BowlingFriend) {
-        busy = f.uid; msg = nil
-        Task { @MainActor in
-            do {
-                try await BowlingOnline.invite(code: code, uid: f.uid, seat: seat, watch: seat < 0)
-                Announcer.announce("انرسلت الدعوة لـ \(f.name)")
-                onClose()
-            } catch {
-                msg = BowlingOnline.errorOf(error)
-                UIAccessibility.post(notification: .announcement, argument: msg)
-            }
-            busy = ""
-        }
-    }
-}
-
 // ───────────── عناصر صغيرة ─────────────
-
-private struct BSegments: View {
-    let items: [String]
-    let selected: Int
-    let onPick: (Int) -> Void
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(Array(items.enumerated()), id: \.offset) { i, t in
-                Button { onPick(i) } label: {
-                    Text(t).font(.system(size: 14, weight: .bold)).foregroundColor(i == selected ? bInk : bCream)
-                        .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .background(i == selected ? bGold : Color.clear).clipShape(RoundedRectangle(cornerRadius: 10))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(i == selected ? [.isButton, .isSelected] : .isButton)
-            }
-        }
-        .padding(4).background(bCard).clipShape(RoundedRectangle(cornerRadius: 14))
-    }
-}
 
 private struct BPill: View {
     let text: String

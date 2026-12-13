@@ -90,4 +90,7 @@ if(BOWLING_DESKTOP)
   add_executable(bowling_net_test desktop/net_test.cpp)
   target_link_libraries(bowling_net_test PRIVATE bowling_engine
     -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)
+  add_executable(bowling_steer_test desktop/steer_test.cpp)
+  target_link_libraries(bowling_steer_test PRIVATE bowling_engine
+    -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)
 endif()

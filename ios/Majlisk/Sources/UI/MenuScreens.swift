@@ -242,8 +242,9 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
-                // البولينج (تجريبي): للحسابات المسموح لها بالخادم التجريبي بس
-                if features.staging { GameTile(name: "بولينج", image: "bowling_table") { presentBowling() } }
+                // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
+                if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" } }
+                if features.stagingGames.contains("bowling") { GameTile(name: "بولينج", image: "bowling_table") { picked = "bowling"; variant = "classic" } }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية

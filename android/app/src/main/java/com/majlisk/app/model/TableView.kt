@@ -5,6 +5,9 @@ import org.json.JSONObject
 
 /** حالة الطاولة كما يرسلها الخادم لكل شخص (shared/table.ts → viewFor) */
 data class SeatInfo(val username: String, val isBot: Boolean, val away: Boolean)
+
+/** مباراة البولينج في الطاولة (الرميات نفسها في غرفة المباراة: room) */
+data class BowlingView(val no: Int, val over: Boolean, val totals: List<Int>, val theme: String, val room: String, val names: List<String>, val seats: List<Int>)
 data class Person(val uid: String, val username: String)
 data class VoiceMember(val uid: String, val username: String, val sessionId: String, val muted: Boolean, val mic: Boolean, val blocked: Boolean)
 
@@ -152,6 +155,8 @@ data class TableView(
     /** التريكس فرق: كشف أوراق ٢ */
     val optTwos: Boolean = true,
     val optTarget: Int = 100,
+    /** الشطرنج: مستوى الروبوت (1 سهل، 2 متوسط، 3 صعب) */
+    val optLevel: Int = 2,
     /** اسم مالك الطاولة */
     val ownerName: String = "",
     /** اسم الطاولة (للمشترك) */
@@ -168,11 +173,14 @@ data class TableView(
     /** أنت صاحب الطاولة الثابتة الأصلي، ومين من أصدقائك يقدر يشوفها */
     val pinnedOwner: Boolean = false,
     val pinnedViewers: List<String> = emptyList(),
+    /** البولينج (الخادم التجريبي): المباراة الحالية أو الأخيرة، وكورة كل مقعد */
+    val bowling: BowlingView? = null,
+    val bowlingBalls: List<String> = emptyList(),
 ) {
     val hasGame: Boolean get() = game != null || otherGame
     val playing: Boolean get() = (game != null && game.phase != "matchOver") ||
         (domino != null && domino.phase != "matchOver") || jackaroo?.phase == "playing" || (ludo != null && ludo.phase != "over") ||
-        (cards != null && !cards.over)
+        (cards != null && !cards.over) || (bowling != null && !bowling.over)
 
     companion object {
         fun parse(o: JSONObject): TableView = TableView(
@@ -190,7 +198,12 @@ data class TableView(
             game = o.optJSONObject("game")?.let(::parseGame),
             kind = o.optString("kind", "baloot"),
             variant = o.optString("variant", "classic"),
-            otherGame = listOf("domino", "jackaroo", "ludo", "cards").any { o.optJSONObject(it) != null },
+            otherGame = listOf("domino", "jackaroo", "ludo", "cards", "bowling").any { o.optJSONObject(it) != null },
+            bowling = o.optJSONObject("bowling")?.let { b ->
+                BowlingView(b.optInt("no"), b.optBoolean("over"), b.optJSONArray("totals")?.ints() ?: emptyList(), b.optString("theme", "dark"),
+                    b.optString("room"), b.optJSONArray("names").mapIndexed { a, i -> a.optString(i) }, b.optJSONArray("seats")?.ints() ?: emptyList())
+            },
+            bowlingBalls = o.optJSONArray("bowlingBalls").mapIndexed { a, i -> a.optString(i, "") },
             history = o.optJSONArray("history").objects().map(::parseRecord),
             domino = o.optJSONObject("domino")?.let { DominoView.parse(it, o.optJSONObject("ui") ?: JSONObject(), o.optJSONArray("dominoLog")) },
             jackaroo = o.optJSONObject("jackaroo")?.let { JackarooView.parse(it, o.optJSONObject("ui") ?: JSONObject(), o.optIntOrNull("mySeat")) },
@@ -203,6 +216,7 @@ data class TableView(
             optComplex = o.optJSONObject("options")?.optBoolean("complex") == true,
             optTwos = o.optJSONObject("options")?.optBoolean("twos", true) ?: true,
             optTarget = o.optJSONObject("options")?.optInt("target", 100) ?: 100,
+            optLevel = o.optJSONObject("options")?.optInt("level", 2) ?: 2,
             ownerName = o.optString("ownerName"),
             title = o.optString("title"),
             manualProjects = o.optBoolean("manualProjects"),

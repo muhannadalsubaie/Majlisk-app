@@ -258,7 +258,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // (الجاكارو الطويلة تملأ المساحة كلها بنفسها)
             val jkTall = JK_TALL && v.jackaroo != null
             if (v.hasGame && v.domino == null && (v.jackaroo != null || v.ludo != null) && !jkTall) Spacer(Modifier.weight(1f))
+            val bowling = v.kind == "bowling"
             when {
+                // البولينج (الخادم التجريبي): نفس نظام الطاولات بشكل البولينج، والمباراة تنفتح بشاشتها
+                bowling -> com.majlisk.app.bowling.BowlingTablePanel(v, uid, conn, Modifier.weight(1f))
                 !v.hasGame -> SeatsLobby(v, uid, conn)
                 // الدومينو: الطاولة تملأ المساحة الباقية بالضبط (صفحة وحدة بدون تمرير)
                 v.domino != null -> DominoBoard(v, v.domino, conn, v.ownerUid == uid, Modifier.weight(1f)) { dominoLogOpen = true }
@@ -271,13 +274,16 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // زر الميكروفون أسفل يسار الشاشة، بعد الأوراق مباشرة في ترتيب قارئ الشاشة
             // (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
             // للمشاهد (بلا أوراق) يبقى الزر في أسفل الشاشة
-            if (v.domino == null && v.cards == null && !jkTall) Spacer(Modifier.weight(1f))
+            if (v.domino == null && v.cards == null && !jkTall && !bowling) Spacer(Modifier.weight(1f))
             // الدومينو: قطعك تحت فوق الميكروفون
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
             // اللودو مع قارئ الشاشة: اختيار الحجر في مكان ثابت فوق الميكروفون
             if (v.ludo != null && v.mySeat != null && Announcer.readerOn) LudoReaderChoices(v.ludo, conn)
             // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            // البولينج: ما فيه دردشة كتابية، بس علامة ميكروفون صغيرة في الزاوية تحت يسار
+            if (bowling) Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterLeft)) { VoiceButton(v.id, uid, iconOnly = true) }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
                 if (chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn) { chatOpen = true; conn.chatOpen = true }
                 else Box(Modifier.alpha(0f).clearAndSetSemantics { }) { ChatButton(conn) {} }
@@ -285,7 +291,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             }
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
-        if (!chatOpen) ChatToast(conn, Modifier.align(Alignment.BottomStart))
+        if (!chatOpen && v.kind != "bowling") ChatToast(conn, Modifier.align(Alignment.BottomStart))
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         NoticeBanner(Modifier.align(Alignment.TopCenter).padding(top = 100.dp))
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)
