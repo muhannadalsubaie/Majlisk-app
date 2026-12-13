@@ -638,6 +638,7 @@ struct BowlingSession {
     bool touchActive = false;
     bool dragAim = false;
     float aimAtDown = 0.0f;
+    int aimStep = 0;  // last 6 cm step the dragged ball was heard at
 
     // sounds per throw
     int crashSounds = 0;
@@ -926,6 +927,8 @@ BowlingSession* bowling_create(const BowlingConfig* c) {
     mb::GameOptions opt;
     opt.mode = s->names.size() == 1 ? mb::GameMode::Practice : mb::GameMode::Multiplayer;
     opt.localPlayerIndex = std::clamp(c->localPlayer, 0, (int)s->names.size() - 1);
+    // Online watcher (localPlayer < 0): sits nowhere, replays everyone's throws.
+    opt.spectator = c->online != 0 && c->localPlayer < 0;
     opt.passAndPlay = c->passAndPlay != 0;
     opt.online = c->online != 0;
     s->online = opt.online;
@@ -1041,6 +1044,9 @@ int bowling_frame(BowlingSession* s, double dt) {
     return (int)s->game->state();
 }
 
+static constexpr float kAimStepM = 0.06f;  // one heard/felt step of the ball's start position
+static void aimFeedback(BowlingSession* s);
+
 void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
     if (!s) return;
     mb::Game& g = *s->game;
@@ -1069,6 +1075,7 @@ void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
             s->touchActive = true;
             s->dragAim = false;
             s->aimAtDown = g.aimOffset();
+            s->aimStep = (int)std::lround(s->aimAtDown / kAimStepM);
             break;
         case BOWLING_TOUCH_MOVE: {
             if (!s->touchActive) break;
@@ -1078,7 +1085,14 @@ void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
             // Sideways drag before any upward flick slides the ball along the
             // approach (aim); an upward flick throws.
             if (!s->dragAim && std::fabs(dx) > 0.03f && std::fabs(dx) > std::fabs(dy) * 1.4f) s->dragAim = true;
-            if (s->dragAim) g.setAimOffset(clampf(s->aimAtDown + dx * 1.4f, -cfg::kMaxAimOffsetM, cfg::kMaxAimOffsetM));
+            if (s->dragAim) {
+                g.setAimOffset(clampf(s->aimAtDown + dx * 1.4f, -cfg::kMaxAimOffsetM, cfg::kMaxAimOffsetM));
+                // Every 6 cm the ball passes: a tick from its side (stereo) and a
+                // light pulse; the centre has its own tone, so a blind player
+                // dragging the ball hears and feels exactly where it stands.
+                const int step = (int)std::lround(g.aimOffset() / kAimStepM);
+                if (step != s->aimStep) { s->aimStep = step; aimFeedback(s); }
+            }
             break;
         }
         case BOWLING_TOUCH_UP: {
@@ -1091,7 +1105,10 @@ void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
                 size_t k = s->touch.size() - 1;
                 while (k > 0 && b.t - s->touch[k - 1].t < 0.09) k--;
                 float vy = (b.y - s->touch[k].y) / (float)std::max(1e-3, b.t - s->touch[k].t);
-                if (vy > -0.9f) break;
+                if (vy > -0.9f) {
+                    g.adjustAimOffset(0.0f);  // ball placed: the screen reader says where
+                    break;
+                }
             }
             // Velocity over the last ~90 ms of the gesture.
             const auto& b = s->touch.back();
@@ -1151,10 +1168,14 @@ int bowling_ball_screen(BowlingSession* s, float out[3]) {
 
 void bowling_nudge_aim(BowlingSession* s, float d) {
     if (!s || !s->game->adjustAimOffset(d)) return;
-    // Hear and feel where the ball now stands (blind players): a tick from
-    // the ball's side, and a distinct tone + double pulse right at the centre.
+    aimFeedback(s);
+}
+
+// Hear and feel where the ball now stands (blind players): a tick from the
+// ball's side, and a distinct tone + double pulse right at the centre.
+static void aimFeedback(BowlingSession* s) {
     const float aim = s->game->aimOffset();
-    if (std::fabs(aim) < 0.005f) {
+    if (std::fabs(aim) < kAimStepM * 0.5f) {
         s->sound(BOWLING_SND_CENTRE, 0.7f, 0.0f);
         s->haptic(60, 60);
     } else {

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -105,6 +106,8 @@ class BowlingActivity : ComponentActivity() {
     private val bannerState = mutableStateOf<Pair<String, Long>?>(null)
     private val gameOverState = mutableStateOf<Int?>(null)
     private val errorState = mutableStateOf<String?>(null)
+    /** «تبي تطلع؟» (زر الخروج، أو الرجوع بالإيماءة/الزر مثل الطاولات) */
+    private val exitAsk = mutableStateOf(false)
     private var names: List<String> = emptyList()
     private var online: BowlingOnline? = null
     /** كورتك وقاعتك: تنختار من «المظهر» في التطبيق (مو من هنا) */
@@ -132,11 +135,18 @@ class BowlingActivity : ComponentActivity() {
                 // فحص المحاكي في GitHub يفتح تدريب على طول (الشاشة مو مصدّرة: ما يقدر يفتحها إلا adb)
                 val ciPractice = intent?.getBooleanExtra("ci_practice", false) == true
                 var setup by remember { mutableStateOf(if (ciPractice) BowlingSetup(listOf("أنت"), listOf(-1), false, BowlingLooks.hall(this@BowlingActivity), ballsFor(1)) else null) }
-                var room by remember { mutableStateOf<BowlingOnline?>(null) }
+                // دعوة بولينج مقبولة: تنفتح الغرفة على طول (مقعدك محجوز، أو تتفرج)
+                var room by remember {
+                    mutableStateOf(intent?.getStringExtra("room")?.takeIf { it.length == 5 }?.let {
+                        BowlingOnline(it, myBall, watch = intent.getBooleanExtra("watch", false)).also { r -> r.connect() }
+                    })
+                }
+                // الرجوع (الزر أو الإيماءة) ما يطلّعك على طول: يسألك أول، مثل الطاولات
                 BackHandler {
                     when {
-                        setup != null -> { stopGame(); setup = null; room = null }
-                        room != null -> { room?.close(); room = null }
+                        exitAsk.value -> exitAsk.value = false
+                        setup != null && (gameOverState.value != null || errorState.value != null) -> { stopGame(); setup = null; room = null }
+                        setup != null || room != null -> exitAsk.value = true
                         else -> finish()
                     }
                 }
@@ -148,6 +158,7 @@ class BowlingActivity : ComponentActivity() {
                     when {
                         s != null -> GameScreen(s, onExit = { stopGame(); setup = null; room = null })
                         r != null -> LobbyScreen(r, onLeave = { r.close(); room = null }, onStart = { st ->
+                            // you = -1: تتفرج (ما لك دور)
                             setup = BowlingSetup(st.names, List(st.names.size) { -1 }, false, st.theme, st.balls, st.you, r)
                         })
                         else -> SetupScreen(onStart = { setup = it }, onOnline = { room = it }, onClose = { finish() })
@@ -394,7 +405,7 @@ class BowlingActivity : ComponentActivity() {
 
     @Composable
     private fun Hud(hud: BowlingHud, onExit: () -> Unit) {
-        var confirmExit by remember { mutableStateOf(false) }
+        var confirmExit by exitAsk
         val banner by bannerState
         val winner by gameOverState
         Box(Modifier.fillMaxSize()) {
@@ -421,23 +432,20 @@ class BowlingActivity : ComponentActivity() {
                             .semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
-            // التعليمات تحت
+            // تحت: أزرار التخطي، وشريط الإمالة وقت التدحرج، ودور مين (ما فيه شرح ولا أزرار تحريك:
+            // الكورة تنسحب يمين ويسار بالإصبع، ومع قارئ الشاشة بالنقر المزدوج مع الإمساك)
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
                     hud.state == BowlingNative.SEATED || hud.state == BowlingNative.MOVE_TO_LANE ->
                         Pill("تخطي ⏭", "تخطي الحركة والذهاب للمسار") { if (handle != 0L) BowlingNative.skip(handle) }
                     hud.state == BowlingNative.REPLAY -> Pill("تخطي الإعادة ⏭", "تخطي الإعادة البطيئة") { if (handle != 0L) BowlingNative.skip(handle) }
-                    hud.state == BowlingNative.AIMING && hud.localTurn -> {
-                        Hint("اسحب الكورة لفوق بقوة للرمي\nوحرّكها يمين ويسار تحدد مكانها")
-                        if (talkBack) AccessibleControls()
-                    }
                     hud.state == BowlingNative.ROLLING && hud.localTurn -> TiltBar(hud.tilt)
                     hud.state == BowlingNative.AIMING && !hud.localTurn -> Hint(if (hud.isBot) "البوت يجهز رميته…" else "دور ${names.getOrElse(hud.current) { "" }}")
                 }
             }
             if (winner != null) GameOver(hud, winner!!, onAgain = if (online != null) null else ({ val s = lastSetup; stopGame(); s?.let { startGame(it) } }), onExit = onExit)
-            if (confirmExit) ConfirmExit(onYes = { confirmExit = false; onExit() }, onNo = { confirmExit = false })
+            if (confirmExit) ConfirmExit(online != null, onYes = { confirmExit = false; onExit() }, onNo = { confirmExit = false })
         }
         }
     }
@@ -456,22 +464,12 @@ class BowlingActivity : ComponentActivity() {
             val x = maxWidth * b[0] - size / 2
             val y = maxHeight * b[1] - size / 2
             Box(Modifier.offset(x, y).size(size).semantics {
-                contentDescription = "أنت على الكورة. انقر مرتين وامسك في الضغطة الثانية، واسحب لفوق للرمي: سرعة السحب قوة الرمية، واتجاهه يمين أو يسار انحراف الكورة"
+                contentDescription = "أنت على الكورة. انقر مرتين وامسك في الضغطة الثانية: اسحب يمين أو يسار تحرّك الكورة، أو اسحب لفوق للرمي، وسرعة السحب قوة الرمية واتجاهه انحرافها"
             })
         }
     }
 
     private var lastSetup: BowlingSetup? = null
-
-    @Composable
-    private fun AccessibleControls() {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill("◀ يسار", "حرّك الكورة لليسار") { BowlingNative.nudgeAim(handle, -0.06f) }
-            Pill("يمين ▶", "حرّك الكورة لليمين") { BowlingNative.nudgeAim(handle, 0.06f) }
-        }
-    }
-
-    /** رمية مستقيمة قوية (لقارئ الشاشة): نفس معادلة السحب */
 
     @Composable
     private fun ScoreStrip(hud: BowlingHud) {
@@ -548,18 +546,14 @@ class BowlingActivity : ComponentActivity() {
         }
     }
 
+    /** نفس نافذة «مغادرة الطاولة» في الألعاب الثانية (قارئ الشاشة يقراها ويرجع للعبة بالرجوع) */
     @Composable
-    private fun ConfirmExit(onYes: () -> Unit, onNo: () -> Unit) {
-        Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = onNo), contentAlignment = Alignment.Center) {
-            Column(Modifier.padding(24.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF1A140E)).border(1.dp, GoldDeep, RoundedCornerShape(20.dp)).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("تبي تطلع من اللعبة؟", color = Cream, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Pill("أطلع", "أطلع من اللعبة", onClick = onYes)
-                    Pill("أكمّل", "أكمّل اللعب", onClick = onNo)
-                }
-            }
-        }
+    private fun ConfirmExit(online: Boolean, onYes: () -> Unit, onNo: () -> Unit) {
+        com.majlisk.app.ui.ConfirmDialog(
+            "الخروج من اللعبة",
+            if (online) "المباراة شغالة مع أخوياك، ولو طلعت يرمي السيرفر عنك. متأكد إنك تبي تطلع؟" else "متأكد إنك تبي تطلع؟ اللعبة ما تنحفظ.",
+            "اطلع", danger = true, onConfirm = onYes, onCancel = onNo,
+        )
     }
 
     @Composable
@@ -573,11 +567,9 @@ class BowlingActivity : ComponentActivity() {
 
     @Composable
     private fun SetupScreen(onStart: (BowlingSetup) -> Unit, onOnline: (BowlingOnline) -> Unit, onClose: () -> Unit) {
-        var mode by remember { mutableStateOf(1) }  // 0 تدريب، 1 ضد البوت، 2 مع أخوياك
+        var mode by remember { mutableStateOf(0) }  // 0 ضد البوت، 1 أونلاين
         var bots by remember { mutableStateOf(1) }
         var skill by remember { mutableStateOf(1) }
-        var count by remember { mutableStateOf(2) }
-        val friendNames = remember { mutableStateListOf("لاعب 1", "لاعب 2", "لاعب 3", "لاعب 4") }
         var joinCode by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var onlineErr by remember { mutableStateOf<String?>(null) }
@@ -601,28 +593,22 @@ class BowlingActivity : ComponentActivity() {
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Gold).padding(horizontal = 6.dp, vertical = 2.dp))
             }
             Section("طريقة اللعب")
-            Choice("تدريب", "العب لحالك", mode == 0) { mode = 0 }
-            Choice("ضد البوت", "أنت ضد 1 إلى 3 بوتات", mode == 1) { mode = 1 }
-            Choice("مع أخوياك على نفس الجوال", "من 2 إلى 4 لاعبين بالدور", mode == 2) { mode = 2 }
-            Choice("أونلاين مع أخوياك (تجريبي)", "غرفة بكود، من 2 إلى 4 لاعبين كل واحد من جواله", mode == 3) { mode = 3 }
-            if (mode == 1) {
+            Choice("ضد البوت", "أنت ضد 1 إلى 3 بوتات", mode == 0) { mode = 0 }
+            Choice("أونلاين", "غرفة بأربع مقاعد، تدعو فيها أخوياك يلعبون أو يتفرجون", mode == 1) { mode = 1 }
+            if (mode == 0) {
                 Section("عدد البوتات")
                 Segments(listOf("1", "2", "3"), bots - 1) { bots = it + 1 }
                 Section("مستوى البوت")
                 Segments(listOf("مبتدئ", "عادي", "محترف", "خارق"), skill) { skill = it }
-            }
-            if (mode == 2) {
-                Section("عدد اللاعبين")
-                Segments(listOf("2", "3", "4"), count - 2) { count = it + 2 }
-                for (i in 0 until count) OutlinedTextField(
-                    value = friendNames[i], onValueChange = { friendNames[i] = it.take(14) }, singleLine = true,
-                    label = { Text("اسم اللاعب ${i + 1}") }, modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Cream, unfocusedTextColor = Cream, focusedBorderColor = Gold,
-                        unfocusedBorderColor = GoldDeep.copy(alpha = 0.5f), focusedLabelColor = Gold, unfocusedLabelColor = Dim),
-                )
-            }
-            if (mode == 3) {
-                Pill(if (busy) "لحظة…" else "أنشئ غرفة جديدة", "أنشئ غرفة جديدة وشارك كودها مع أخوياك", Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(6.dp))
+                Pill("ابدأ اللعب", "ابدأ اللعب", Modifier.fillMaxWidth()) {
+                    val setup = BowlingSetup(listOf("أنت") + (1..bots).map { if (bots == 1) "البوت" else "بوت $it" }, listOf(-1) + List(bots) { skill },
+                        false, theme, ballsFor(1 + bots))
+                    lastSetup = setup
+                    onStart(setup)
+                }
+            } else {
+                Pill(if (busy) "لحظة…" else "أنشئ غرفة", "أنشئ غرفة أونلاين بأربع مقاعد", Modifier.fillMaxWidth()) {
                     if (busy) return@Pill
                     busy = true; onlineErr = null
                     scope.launch {
@@ -644,17 +630,6 @@ class BowlingActivity : ComponentActivity() {
                 onlineErr?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 14.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             }
             Text("القاعة والكورة تختارها من «المظهر» في إعدادات التطبيق.", color = Dim, fontSize = 13.sp)
-            Spacer(Modifier.height(6.dp))
-            if (mode != 3) Pill("ابدأ اللعب", "ابدأ اللعب", Modifier.fillMaxWidth()) {
-                val setup = when (mode) {
-                    0 -> BowlingSetup(listOf("أنت"), listOf(-1), false, theme, ballsFor(1))
-                    1 -> BowlingSetup(listOf("أنت") + (1..bots).map { if (bots == 1) "البوت" else "بوت $it" }, listOf(-1) + List(bots) { skill }, false, theme, ballsFor(1 + bots))
-                    else -> BowlingSetup((0 until count).map { friendNames[it].trim().ifBlank { "لاعب ${it + 1}" } }, List(count) { -1 }, true, theme, ballsFor(count))
-                }
-                lastSetup = setup
-                onStart(setup)
-            }
-            Text("اسحب الكورة لفوق للرمي، وأمل الجوال وهي تتدحرج عشان توجهها.", color = Dim, fontSize = 13.sp)
         }
     }
 
@@ -668,42 +643,130 @@ class BowlingActivity : ComponentActivity() {
         val lobby = room.lobby.value
         val err = room.error.value
         val conn = room.connected.value
+        var inviteFor by remember { mutableStateOf<Int?>(null) }   // مقعد (0..3) أو -1 = يتفرج
+        var cancelFor by remember { mutableStateOf<BowlingSeatInvite?>(null) }
+        var leaveAsk by exitAsk
         Column(
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B140C), Ink))).safeDrawingPadding()
                 .verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RoundButton("✕", "اطلع من الغرفة", onLeave)
+                RoundButton("✕", "اطلع من الغرفة") { leaveAsk = true }
                 Spacer(Modifier.width(10.dp))
                 Text("غرفة البولينج", color = Gold, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
             }
             val codeSpoken = room.code.toList().joinToString(" ")
-            Text("الكود: ${room.code}", color = Cream, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(14.dp)
+            Text("الكود: ${room.code}", color = Cream, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(10.dp)
                     .semantics { contentDescription = "كود الغرفة: $codeSpoken" })
-            Text("أرسل الكود لأخوياك عشان يدخلون من «أونلاين مع أخوياك».", color = Dim, fontSize = 14.sp)
             if (err != null) Text(err, color = Color(0xFFFF8A80), fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             else if (!conn) Text("جاري الاتصال…", color = Dim, fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (lobby != null) {
-                Section("اللاعبين (${lobby.players.size} من 4)")
-                lobby.players.forEachIndexed { i, p ->
-                    val ballName = BowlingLooks.BALLS.firstOrNull { it.id == p.ball }
-                    val tags = listOfNotNull(if (i == lobby.host) "صاحب الغرفة" else null, if (i == lobby.you) "أنت" else null, if (!p.online) "منقطع" else null)
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(12.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = "${p.name}${tags.joinToString("") { "، $it" }}، كورته ${ballName?.name ?: ""}" },
-                        verticalAlignment = Alignment.CenterVertically) {
-                        if (ballName != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ballName.image), null, Modifier.size(36.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(p.name, color = if (p.online) Cream else Dim, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        if (tags.isNotEmpty()) Text(tags.joinToString(" · "), color = Gold, fontSize = 13.sp)
+                val seated = lobby.you >= 0
+                Section("المقاعد")
+                for (slot in 0 until 4) {
+                    val i = lobby.players.indexOfFirst { it.slot == slot }
+                    val p = lobby.players.getOrNull(i)
+                    val inv = lobby.invites.firstOrNull { !it.watch && it.slot == slot }
+                    when {
+                        p != null -> {
+                            val ball = BowlingLooks.BALLS.firstOrNull { it.id == p.ball }
+                            val tags = listOfNotNull(if (i == lobby.host) "صاحب الغرفة" else null, if (i == lobby.you) "أنت" else null, if (!p.online) "منقطع" else null)
+                            SeatRow("المقعد ${slot + 1}: ${p.name}${tags.joinToString("") { "، $it" }}، كورته ${ball?.name ?: ""}", null) {
+                                if (ball != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ball.image), null, Modifier.size(36.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Text(p.name, color = if (p.online) Cream else Dim, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), color = Gold, fontSize = 13.sp)
+                            }
+                        }
+                        inv != null -> SeatRow(
+                            "المقعد ${slot + 1}: بانتظار ${inv.name}" + if (lobby.you == lobby.host) "، انقر مرتين لإلغاء الدعوة" else "",
+                            if (lobby.you == lobby.host) ({ cancelFor = inv }) else null,
+                        ) {
+                            Text("⏳", fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
+                            Spacer(Modifier.width(10.dp))
+                            Text("بانتظار ${inv.name}…", color = Dim, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        }
+                        else -> SeatRow(
+                            if (seated) "المقعد ${slot + 1} فاضي، انقر مرتين لدعوة صديق يلعب فيه" else "المقعد ${slot + 1} فاضي",
+                            if (seated) ({ inviteFor = slot }) else null,
+                        ) {
+                            Text("＋", color = Gold, fontSize = 24.sp, modifier = Modifier.clearAndSetSemantics { })
+                            Spacer(Modifier.width(10.dp))
+                            Text(if (seated) "مقعد فاضي — ادعُ صديق" else "مقعد فاضي", color = Dim, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
-                if (lobby.you == lobby.host) {
+                val watching = lobby.watchers + lobby.invites.filter { it.watch }.map { "${it.name} (مدعو)" }
+                Text("المتفرجين: " + (if (watching.isEmpty()) "لا أحد" else watching.joinToString("، ")), color = Dim, fontSize = 14.sp)
+                if (seated) Pill("ادعُ صديق يتفرج", "ادعُ صديق يتفرج على المباراة", Modifier.fillMaxWidth()) { inviteFor = -1 }
+                if (lobby.watching) Text("أنت تتفرج. المباراة تبدأ لما يبدأها صاحب الغرفة.", color = Cream, fontSize = 15.sp)
+                else if (lobby.you == lobby.host) {
                     Text("القاعة: ${BowlingLooks.HALLS.firstOrNull { it.id == myTheme }?.name ?: ""} (من «المظهر»)", color = Dim, fontSize = 13.sp)
                     if (lobby.players.size >= 2) Pill("ابدأ المباراة", "ابدأ المباراة", Modifier.fillMaxWidth()) { room.startGame(myTheme) }
-                    else Text("انتظر لين يدخل لاعب ثاني على الأقل.", color = Dim, fontSize = 14.sp)
+                    else Text("ادعُ صديق واحد على الأقل عشان تبدأ.", color = Dim, fontSize = 14.sp)
                 } else Text("انتظر صاحب الغرفة يبدأ المباراة.", color = Dim, fontSize = 14.sp)
+            }
+        }
+        inviteFor?.let { seat -> InviteDialog(room.code, seat) { inviteFor = null } }
+        cancelFor?.let { inv ->
+            com.majlisk.app.ui.ConfirmDialog("إلغاء الدعوة", "تلغي دعوة ${inv.name} للمقعد ${inv.slot + 1}؟", "ألغِ الدعوة",
+                onConfirm = { room.uninvite(inv.slot); cancelFor = null }, onCancel = { cancelFor = null })
+        }
+        if (leaveAsk) com.majlisk.app.ui.ConfirmDialog("مغادرة الغرفة", "متأكد إنك تبي تطلع من الغرفة؟", "اطلع", danger = true,
+            onConfirm = { leaveAsk = false; onLeave() }, onCancel = { leaveAsk = false })
+    }
+
+    /** مقعد: سطر واحد يقراه قارئ الشاشة كامل، وينضغط لو له عمل */
+    @Composable
+    private fun SeatRow(spoken: String, onClick: (() -> Unit)?, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp)).background(Card)
+                .border(1.dp, GoldDeep.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(12.dp)
+                .clearAndSetSemantics { contentDescription = spoken; if (onClick != null) role = Role.Button },
+            verticalAlignment = Alignment.CenterVertically, content = content,
+        )
+    }
+
+    /** أصدقاؤك (المتصلين أول): دعوة يلعب في المقعد، أو يتفرج (seat = -1) */
+    @Composable
+    private fun InviteDialog(code: String, seat: Int, onClose: () -> Unit) {
+        var friends by remember { mutableStateOf<List<BowlingFriend>?>(null) }
+        var busy by remember { mutableStateOf("") }
+        var msg by remember { mutableStateOf<String?>(null) }
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(Unit) {
+            while (true) {
+                friends = runCatching { BowlingOnline.friends() }.getOrDefault(friends ?: emptyList())
+                delay(10_000)
+            }
+        }
+        com.majlisk.app.ui.MajliskDialog(if (seat < 0) "ادعُ صديق يتفرج" else "ادعُ صديق للمقعد ${seat + 1}", onClose, onBack = onClose) {
+            val list = friends
+            when {
+                list == null -> com.majlisk.app.ui.Body("جاري التحميل…")
+                list.isEmpty() -> com.majlisk.app.ui.Body("ما عندك أصدقاء في الخادم التجريبي. أضفهم من شاشة الأصدقاء، أو أرسل لهم كود الغرفة.")
+            }
+            msg?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 14.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+            list?.forEach { f ->
+                com.majlisk.app.ui.ItemRow {
+                    Text("${f.name}، ${if (f.online) "متصل" else "غير متصل"}", color = com.majlisk.app.ui.Palette.text, modifier = Modifier.weight(1f))
+                    com.majlisk.app.ui.SmallButton("دعوة", {
+                        busy = f.uid; msg = null
+                        scope.launch {
+                            runCatching { BowlingOnline.invite(code, f.uid, seat, seat < 0) }
+                                .onSuccess {
+                                    com.majlisk.app.a11y.Announcer.announce("انرسلت الدعوة لـ ${f.name}")
+                                    onClose()
+                                }
+                                .onFailure { msg = BowlingOnline.errorOf(it) }
+                            busy = ""
+                        }
+                    }, enabled = busy != f.uid, description = "دعوة ${f.name}" + if (seat < 0) " يتفرج" else " يلعب في المقعد ${seat + 1}")
+                }
             }
         }
     }

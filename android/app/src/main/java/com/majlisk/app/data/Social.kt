@@ -18,13 +18,16 @@ import org.json.JSONObject
 
 /** tableId: الطاولة اللي فيها الصديق المتصل الآن (إن وُجدت) */
 data class Friend(val uid: String, val username: String, val online: Boolean = false, val tableId: String? = null, val tablePrivate: Boolean = false, val tableGame: String = "")
-data class TableInvite(val tableId: String, val code: String, val fromUid: String, val fromName: String, val game: String = "")
+data class TableInvite(val tableId: String, val code: String, val fromUid: String, val fromName: String, val game: String = "", val watch: Boolean = false) {
+    /** دعوة غرفة بولينج (bowling-<الكود>): تنفتح شاشة البولينج بدل الطاولة */
+    val bowlingRoom: String? get() = tableId.removePrefix("bowling-").takeIf { tableId.startsWith("bowling-") }
+}
 data class HubState(val friends: List<Friend> = emptyList(), val requests: List<Friend> = emptyList(), val invites: List<TableInvite> = emptyList())
 
 private fun friends(o: JSONObject, key: String) = o.optJSONArray(key).objects().map { Friend(it.optString("uid"), it.optString("username"), it.optBoolean("online"), it.optString("tableId").ifEmpty { null }, it.optBoolean("tablePrivate"),
     if (it.has("tableKind")) gameTitle(it.optString("tableKind"), it.optString("tableVariant")) else "") }
 private fun invites(o: JSONObject) = o.optJSONArray("invites").objects().map {
-    TableInvite(it.optString("tableId"), it.optString("code"), it.optString("fromUid"), it.optString("fromName"), it.optString("game"))
+    TableInvite(it.optString("tableId"), it.optString("code"), it.optString("fromUid"), it.optString("fromName"), it.optString("game"), it.optBoolean("watch"))
 }
 
 object Social {
@@ -156,7 +159,12 @@ object Hub {
                                 if (!current) lock()
                             }
                             "notice" -> { Sounds.notifyTone(); Announcer.announce(msg.optString("text")) }
-                            "invite" -> { Sounds.inviteIn(); val inv = msg.optJSONObject("invite"); val g = inv?.optString("game").orEmpty(); Announcer.announce(if (g.isNotEmpty()) "${inv?.optString("fromName")} دعاك لطاولة $g" else "${inv?.optString("fromName")} يدعوك لطاولته") }
+                            "invite" -> { Sounds.inviteIn(); val inv = msg.optJSONObject("invite"); val g = inv?.optString("game").orEmpty(); val from = inv?.optString("fromName")
+                                Announcer.announce(when {
+                                    inv?.optString("tableId").orEmpty().startsWith("bowling-") -> if (inv?.optBoolean("watch") == true) "$from يدعوك تتفرج على مباراة بولينج" else "$from يدعوك تلعب معه بولينج"
+                                    g.isNotEmpty() -> "$from دعاك لطاولة $g"
+                                    else -> "$from يدعوك لطاولته"
+                                }) }
                         }
                     }
                     override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { closed.complete(Unit) }

@@ -1,9 +1,16 @@
 import Foundation
 
-/// لاعب في غرفة البولينج
-struct BowlingRoomPlayer: Equatable { let name: String; let ball: String; let online: Bool }
-/// غرفة الانتظار (قبل ما يبدأ صاحب الغرفة)
-struct BowlingLobby: Equatable { let code: String; let players: [BowlingRoomPlayer]; let host: Int; let you: Int; let theme: String }
+/// لاعب في غرفة البولينج، ومقعده من الأربعة (slot)
+struct BowlingRoomPlayer: Equatable { let name: String; let ball: String; let online: Bool; var slot: Int = 0 }
+/// دعوة بانتظار الرد: لمقعد (يلعب) أو للتفرج
+struct BowlingSeatInvite: Equatable, Identifiable { let slot: Int; let name: String; let watch: Bool; var id: String { "\(slot)-\(name)" } }
+/// صديق تقدر تدعوه (من الخادم التجريبي)
+struct BowlingFriend: Equatable, Identifiable { let uid: String; let name: String; let online: Bool; var id: String { uid } }
+/// غرفة الانتظار (قبل ما يبدأ صاحب الغرفة). players مرتبين بمقاعدهم
+struct BowlingLobby: Equatable {
+    let code: String; let players: [BowlingRoomPlayer]; let host: Int; let you: Int; let theme: String
+    var invites: [BowlingSeatInvite] = []; var watchers: [String] = []; var watching = false
+}
 /// المباراة بدأت: الأسماء والكور بترتيب المقاعد، ومقعدك
 struct BowlingStart: Equatable { let names: [String]; let balls: [String]; let theme: String; let you: Int }
 
@@ -12,6 +19,8 @@ struct BowlingStart: Equatable { let names: [String]; let balls: [String]; let t
 final class BowlingOnline: ObservableObject {
     let code: String
     private let ball: String
+    /// دخل يتفرج (من دعوة تفرج)
+    let watch: Bool
     @Published var lobby: BowlingLobby?
     @Published var error: String?
     @Published var connected = false
@@ -27,7 +36,7 @@ final class BowlingOnline: ObservableObject {
     private var retries = 0
     private var noticeCount = 0
 
-    init(code: String, ball: String) { self.code = code.uppercased(); self.ball = ball }
+    init(code: String, ball: String, watch: Bool = false) { self.code = code.uppercased(); self.ball = ball; self.watch = watch }
 
     func connect() {
         guard !closed else { return }
@@ -40,7 +49,7 @@ final class BowlingOnline: ObservableObject {
             let ws = URLSession.shared.webSocketTask(with: url)
             self.task = ws
             ws.resume()
-            self.raw(Self.json(["t": "hello", "ball": self.ball, "since": self.lastSeq]), on: ws)
+            self.raw(Self.json(["t": "hello", "ball": self.ball, "since": self.lastSeq, "watch": self.watch ? 1 : 0]), on: ws)
             for m in self.outbox { self.raw(m, on: ws) }
             self.outbox.removeAll()
             self.receive(ws)
@@ -75,8 +84,12 @@ final class BowlingOnline: ObservableObject {
         guard let d = text.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? JSON else { return }
         switch o.str("t") {
         case "lobby":
-            let players = o.objs("players").map { BowlingRoomPlayer(name: $0.str("name"), ball: $0.str("ball"), online: $0.int("on", 1) == 1) }
-            lobby = BowlingLobby(code: o.str("code", code), players: players, host: o.int("host"), you: o.int("you"), theme: o.str("theme", "dark"))
+            let players = o.objs("players").enumerated().map { i, p in
+                BowlingRoomPlayer(name: p.str("name"), ball: p.str("ball"), online: p.int("on", 1) == 1, slot: p.int("slot", i))
+            }
+            let invites = o.objs("invites").map { BowlingSeatInvite(slot: $0.int("slot", -1), name: $0.str("name"), watch: $0.int("watch") == 1) }
+            lobby = BowlingLobby(code: o.str("code", code), players: players, host: o.int("host"), you: o.int("you", -1), theme: o.str("theme", "dark"),
+                                 invites: invites, watchers: o.strs("watchers"), watching: o.int("watching") == 1)
         case "start":
             let q = o.int("q")
             if q > lastSeq { lastSeq = q }
@@ -122,6 +135,8 @@ final class BowlingOnline: ObservableObject {
     func poll() -> String? { inbox.isEmpty ? nil : inbox.removeFirst() }
 
     func startGame(theme: String) { send(Self.json(["t": "start", "theme": theme])) }
+    /// صاحب الغرفة يلغي دعوة مقعد
+    func uninvite(slot: Int) { send(Self.json(["t": "uninvite", "slot": slot])) }
 
     func close() {
         closed = true
@@ -138,7 +153,8 @@ final class BowlingOnline: ObservableObject {
 
     private static func errorText(_ e: String) -> String {
         switch e {
-        case "full": return "الغرفة مليانة (4 لاعبين)"
+        case "full": return "الغرفة مليانة"
+        case "over": return "المباراة في هالغرفة خلصت"
         case "started": return "المباراة بدأت في هالغرفة"
         case "not-found": return "ما لقينا غرفة بهالكود"
         case "need-two": return "لازم لاعبين على الأقل"
@@ -146,16 +162,49 @@ final class BowlingOnline: ObservableObject {
         }
     }
 
-    /// ينشئ غرفة جديدة في الخادم التجريبي ويرجع كودها
-    static func create() async throws -> String {
-        var req = URLRequest(url: URL(string: Server.stagingAPI + "/bowling/create")!)
+    /// طلب للخادم التجريبي (البولينج كله هناك)
+    private static func staging(_ path: String, _ body: JSON = [:]) async throws -> JSON {
+        var req = URLRequest(url: URL(string: Server.stagingAPI + path)!)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(try await Api.token())", forHTTPHeaderField: "Authorization")
-        req.httpBody = Data("{}".utf8)
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, res) = try await URLSession.shared.data(for: req)
         let o = (try? JSONSerialization.jsonObject(with: data)) as? JSON ?? [:]
-        guard (res as? HTTPURLResponse)?.statusCode == 200, let code = o["code"] as? String else { throw ApiError(code: o.str("error", "http")) }
+        guard (res as? HTTPURLResponse)?.statusCode == 200 else { throw ApiError(code: o.str("error", "http")) }
+        return o
+    }
+
+    /// ينشئ غرفة جديدة في الخادم التجريبي ويرجع كودها
+    static func create() async throws -> String {
+        guard let code = try await staging("/bowling/create")["code"] as? String else { throw ApiError(code: "http") }
         return code
+    }
+
+    /// أصدقاؤك (المتصلين أول)
+    static func friends() async throws -> [BowlingFriend] {
+        try await staging("/friends/list").objs("friends")
+            .map { BowlingFriend(uid: $0.str("uid"), name: $0.str("username"), online: $0.bool("online")) }
+            .sorted { $0.online && !$1.online }
+    }
+
+    /// دعوة صديق يلعب في مقعد، أو يتفرج (seat = -1)
+    static func invite(code: String, uid: String, seat: Int, watch: Bool) async throws {
+        _ = try await staging("/bowling/invite", ["code": code, "uid": uid, "seat": seat, "watch": watch])
+    }
+
+    /// نص الخطأ للاعب (من رد الخادم)
+    static func errorOf(_ e: Error) -> String {
+        switch (e as? ApiError)?.code {
+        case "not-friends": return "لازم تكونون أصدقاء عشان تدعوه"
+        case "offline": return "صديقك غير متصل وما عنده إشعارات"
+        case "invite-wait": return "أرسلت له دعوة قبل شوي. تقدر ترسل له ثانية بعد ١٠ دقائق"
+        case "seat-taken": return "هالمقعد محجوز"
+        case "started": return "المباراة بدأت"
+        case "staging": return "البولينج للحسابات التجريبية بس"
+        case "already-in-room": return "صديقك موجود في الغرفة"
+        case "not-found": return "الغرفة انتهت"
+        default: return "ما قدرنا نرسل الدعوة، تأكد من النت وجرب مرة ثانية"
+        }
     }
 }

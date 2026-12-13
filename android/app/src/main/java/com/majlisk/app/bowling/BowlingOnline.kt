@@ -20,11 +20,20 @@ import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/** لاعب في غرفة البولينج */
-data class BowlingRoomPlayer(val name: String, val ball: String, val online: Boolean)
+/** لاعب في غرفة البولينج، ومقعده من الأربعة (slot) */
+data class BowlingRoomPlayer(val name: String, val ball: String, val online: Boolean, val slot: Int = 0)
 
-/** حالة غرفة الانتظار (قبل ما يبدأ المضيف) */
-data class BowlingLobby(val code: String, val players: List<BowlingRoomPlayer>, val host: Int, val you: Int, val theme: String)
+/** دعوة بانتظار الرد: لمقعد (يلعب) أو للتفرج */
+data class BowlingSeatInvite(val slot: Int, val name: String, val watch: Boolean)
+
+/** صديق تقدر تدعوه (من الخادم التجريبي) */
+data class BowlingFriend(val uid: String, val name: String, val online: Boolean)
+
+/** حالة غرفة الانتظار (قبل ما يبدأ المضيف). players مرتبين بمقاعدهم */
+data class BowlingLobby(
+    val code: String, val players: List<BowlingRoomPlayer>, val host: Int, val you: Int, val theme: String,
+    val invites: List<BowlingSeatInvite> = emptyList(), val watchers: List<String> = emptyList(), val watching: Boolean = false,
+)
 
 /** المباراة بدأت: الأسماء والكور بترتيب المقاعد، ومقعدك */
 data class BowlingStart(val names: List<String>, val balls: List<String>, val theme: String, val you: Int)
@@ -34,7 +43,7 @@ data class BowlingStart(val names: List<String>, val balls: List<String>, val th
  * السيرفر يرتب الأدوار وينقل رسائل الرمية (القوة والاتجاه والإمالة لكل لحظة) لكل اللاعبين بالترتيب،
  * وكل جوال يعيد نفس الرمية بنفس الفيزياء فيطلع نفس الشي عند الكل.
  */
-class BowlingOnline(val code: String, private val ball: String) {
+class BowlingOnline(val code: String, private val ball: String, val watch: Boolean = false) {
     val lobby = mutableStateOf<BowlingLobby?>(null)
     val error = mutableStateOf<String?>(null)
     val connected = mutableStateOf(false)
@@ -72,7 +81,7 @@ class BowlingOnline(val code: String, private val ball: String) {
         override fun onOpen(webSocket: WebSocket, response: Response) {
             if (closed) { webSocket.close(1000, null); return }
             retries = 0
-            webSocket.send(JSONObject().put("t", "hello").put("ball", ball).put("since", lastSeq).toString())
+            webSocket.send(JSONObject().put("t", "hello").put("ball", ball).put("since", lastSeq).put("watch", if (watch) 1 else 0).toString())
             while (true) { val m = outbox.poll() ?: break; webSocket.send(m) }
             main.post { connected.value = true }
         }
@@ -85,9 +94,17 @@ class BowlingOnline(val code: String, private val ball: String) {
                     val arr = o.optJSONArray("players")
                     val players = (0 until (arr?.length() ?: 0)).map {
                         val p = arr!!.getJSONObject(it)
-                        BowlingRoomPlayer(p.optString("name"), p.optString("ball"), p.optInt("on", 1) == 1)
+                        BowlingRoomPlayer(p.optString("name"), p.optString("ball"), p.optInt("on", 1) == 1, p.optInt("slot", it))
                     }
-                    val l = BowlingLobby(o.optString("code", code), players, o.optInt("host"), o.optInt("you"), o.optString("theme", "dark"))
+                    val inv = o.optJSONArray("invites")
+                    val invites = (0 until (inv?.length() ?: 0)).map {
+                        val p = inv!!.getJSONObject(it)
+                        BowlingSeatInvite(p.optInt("slot", -1), p.optString("name"), p.optInt("watch") == 1)
+                    }
+                    val w = o.optJSONArray("watchers")
+                    val watchers = (0 until (w?.length() ?: 0)).map { w!!.optString(it) }
+                    val l = BowlingLobby(o.optString("code", code), players, o.optInt("host"), o.optInt("you", -1), o.optString("theme", "dark"),
+                        invites, watchers, o.optInt("watching") == 1)
                     main.post { lobby.value = l }
                 }
                 "start" -> {
@@ -148,6 +165,8 @@ class BowlingOnline(val code: String, private val ball: String) {
 
     fun startGame(theme: String) = send(JSONObject().put("t", "start").put("theme", theme).toString())
     fun setTheme(theme: String) = send(JSONObject().put("t", "theme").put("theme", theme).toString())
+    /** صاحب الغرفة يلغي دعوة مقعد */
+    fun uninvite(slot: Int) = send(JSONObject().put("t", "uninvite").put("slot", slot).toString())
 
     fun close() {
         closed = true
@@ -156,27 +175,58 @@ class BowlingOnline(val code: String, private val ball: String) {
     }
 
     private fun errorText(e: String) = when (e) {
-        "full" -> "الغرفة مليانة (4 لاعبين)"
+        "full" -> "الغرفة مليانة"
         "started" -> "المباراة بدأت في هالغرفة"
         "not-found" -> "ما لقينا غرفة بهالكود"
         "need-two" -> "لازم لاعبين على الأقل"
+        "over" -> "المباراة في هالغرفة خلصت"
         else -> "صار خطأ في الاتصال"
     }
 
     companion object {
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-        /** ينشئ غرفة جديدة في الخادم التجريبي ويرجع كودها */
-        suspend fun create(): String = withContext(Dispatchers.IO) {
+        /** طلب للخادم التجريبي (البولينج كله هناك) */
+        private suspend fun staging(path: String, body: JSONObject = JSONObject()): JSONObject = withContext(Dispatchers.IO) {
             val token = Api.token()
-            val req = Request.Builder().url(Server.stagingAPI + "/bowling/create")
+            val req = Request.Builder().url(Server.stagingAPI + path)
                 .header("Authorization", "Bearer $token")
-                .post("{}".toRequestBody("application/json".toMediaType())).build()
+                .post(body.toString().toRequestBody("application/json".toMediaType())).build()
             Api.http.newCall(req).execute().use { r ->
                 val o = runCatching { JSONObject(r.body?.string().orEmpty()) }.getOrDefault(JSONObject())
                 if (!r.isSuccessful) throw IllegalStateException(o.optString("error").ifEmpty { "http-${r.code}" })
-                o.getString("code")
+                o
             }
+        }
+
+        /** ينشئ غرفة جديدة في الخادم التجريبي ويرجع كودها */
+        suspend fun create(): String = staging("/bowling/create").getString("code")
+
+        /** أصدقاؤك (المتصلين أول) */
+        suspend fun friends(): List<BowlingFriend> {
+            val arr = staging("/friends/list").optJSONArray("friends")
+            return (0 until (arr?.length() ?: 0)).map {
+                val f = arr!!.getJSONObject(it)
+                BowlingFriend(f.optString("uid"), f.optString("username"), f.optBoolean("online"))
+            }.sortedByDescending { it.online }
+        }
+
+        /** دعوة صديق يلعب في مقعد، أو يتفرج */
+        suspend fun invite(code: String, uid: String, seat: Int, watch: Boolean) {
+            staging("/bowling/invite", JSONObject().put("code", code).put("uid", uid).put("seat", seat).put("watch", watch))
+        }
+
+        /** نص الخطأ للاعب (من رد الخادم) */
+        fun errorOf(t: Throwable): String = when (t.message) {
+            "not-friends" -> "لازم تكونون أصدقاء عشان تدعوه"
+            "offline" -> "صديقك غير متصل وما عنده إشعارات"
+            "invite-wait" -> "أرسلت له دعوة قبل شوي. تقدر ترسل له ثانية بعد ١٠ دقائق"
+            "seat-taken" -> "هالمقعد محجوز"
+            "started" -> "المباراة بدأت"
+            "staging" -> "البولينج للحسابات التجريبية بس"
+            "already-in-room" -> "صديقك موجود في الغرفة"
+            "not-found" -> "الغرفة انتهت"
+            else -> "ما قدرنا نرسل الدعوة، تأكد من النت وجرب مرة ثانية"
         }
     }
 }

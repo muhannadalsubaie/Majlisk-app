@@ -142,6 +142,38 @@ int main(int argc, char** argv) {
             check(c.has(BOWLING_EV_HAPTIC), "centre: vibration pulse");
         }
         for (auto& e : a.ev) if (e.type == BOWLING_EV_ANNOUNCE) std::printf("      «%s»\n", e.text);
+
+        // ---- 1b) drag the ball sideways with a finger (no buttons) ----
+        auto drag = [&](float fromX, float toX, Log& l) {
+            double t0 = clk;
+            bowling_touch(s, 0, fromX, 0.85f, t0);
+            for (int i = 1; i <= 20; i++) {
+                bowling_touch(s, 1, fromX + (toX - fromX) * i / 20.0f, 0.85f, t0 + 0.03 * i);
+                pump(s, l, 0.03);
+            }
+            bowling_touch(s, 2, toX, 0.85f, clk);
+            pump(s, l, 0.3);
+        };
+        Log d;
+        drag(0.5f, 0.7f, d);
+        {
+            int ticks = 0; bool right = true;
+            for (auto& e : d.ev) if (e.type == BOWLING_EV_SOUND && e.value == 4) { ticks++; right = right && e.pan > 0.0f; }
+            std::printf("      drag right: %d ticks\n", ticks);
+            check(ticks >= 3 && right, "drag right: a tick every step, all in the RIGHT ear");
+            check(d.has(BOWLING_EV_HAPTIC), "drag right: light vibration each step");
+            check(d.said("يمين"), "drag right: where the ball stands is announced (يمين)");
+            BowlingHud h; bowling_hud(s, &h);
+            check(h.state == 2, "a sideways drag does not throw");
+        }
+        Log d2;
+        drag(0.7f, 0.5f, d2);
+        {
+            bool tone = false;
+            for (auto& e : d2.ev) if (e.type == BOWLING_EV_SOUND && e.value == 9 && std::fabs(e.pan) < 0.01f) tone = true;
+            check(tone, "drag back to the middle: the centre tone");
+            check(d2.said("المنتصف"), "drag back: announced in the middle (في المنتصف)");
+        }
         bowling_destroy(s);
     }
 

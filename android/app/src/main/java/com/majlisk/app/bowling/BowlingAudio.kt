@@ -8,7 +8,7 @@ import android.media.SoundPool
 /**
  * أصوات البولينج (ملفات كريم في bowling/audio): الأصوات القصيرة بـ SoundPool مع توزيع يمين/يسار
  * حسب مكان الكورة والقوارير، وصوت تدحرج الكورة حلقة مستمرة يتغير صوتها ومكانها مع الكورة،
- * وجو المجلس والموسيقى بالخلفية.
+ * والموسيقى بالخلفية. (جو المجلس majlis_ambience_loop شلناه: ضوضاء مركّبة تنسمع «هوا» مزعج)
  */
 class BowlingAudio(private val ctx: Context, private val effects: Float = 1f, private val music: Float = 0.35f) {
     // نفس ترتيب SoundId في الكود الأساسي (bowling/docs/audio_manifest.json)
@@ -21,7 +21,6 @@ class BowlingAudio(private val ctx: Context, private val effects: Float = 1f, pr
     ).build()
     private val ids = IntArray(files.size) { 0 }
     private var rollStream = 0
-    private var ambience: MediaPlayer? = null
     private var musicPlayer: MediaPlayer? = null
 
     init {
@@ -29,7 +28,6 @@ class BowlingAudio(private val ctx: Context, private val effects: Float = 1f, pr
             if (i == 11 || i == 12) return@forEachIndexed  // loops below
             runCatching { ctx.assets.openFd("bowling/audio/$f.wav").use { ids[i] = pool.load(it, 1) } }
         }
-        ambience = loop("majlis_ambience_loop", 0.5f * effects)
         musicPlayer = loop("music_loop", music)
     }
 
@@ -69,12 +67,11 @@ class BowlingAudio(private val ctx: Context, private val effects: Float = 1f, pr
         return (g * kotlin.math.cos(a) * 1.41f).coerceIn(0f, 1f) to (g * kotlin.math.sin(a) * 1.41f).coerceIn(0f, 1f)
     }
 
-    fun pause() { ambience?.pause(); musicPlayer?.pause(); pool.autoPause() }
-    fun resume() { ambience?.start(); musicPlayer?.start(); pool.autoResume() }
+    fun pause() { musicPlayer?.pause(); pool.autoPause() }
+    fun resume() { musicPlayer?.start(); pool.autoResume() }
 
     fun release() {
         pool.release()
-        ambience?.release(); ambience = null
         musicPlayer?.release(); musicPlayer = null
     }
 }

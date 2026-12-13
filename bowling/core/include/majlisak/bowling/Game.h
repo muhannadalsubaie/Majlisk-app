@@ -27,6 +27,7 @@ namespace majlisak::bowling {
 struct GameOptions {
     GameMode mode = GameMode::Multiplayer;  // 2-4 players, rotating turns
     int localPlayerIndex = 0;               // whose seat POV / input is ours
+    bool spectator = false;                 // online watcher: no seat, every throw arrives from the room
     bool replayEnabled = true;              // slow-mo replay, strong throws
     float replaySpeed = 0.35f;              // 0.35x slow motion (configurable)
     // Strong-throw threshold: replay triggers on strike, spare, or a throw
@@ -72,8 +73,9 @@ public:
 
     void setRenderer(IRenderer* renderer) { renderer_ = renderer; }
     GameMode mode() const { return options_.mode; }
-    int localPlayer() const { return options_.localPlayerIndex; }
-    bool isLocalTurn() const { return currentPlayer_ == options_.localPlayerIndex; }
+    int localPlayer() const { return options_.spectator ? -1 : options_.localPlayerIndex; }
+    bool isSpectator() const { return options_.spectator; }
+    bool isLocalTurn() const { return !options_.spectator && currentPlayer_ == options_.localPlayerIndex; }
 
     // Theme (whole hall) and ball (colour/pattern) are INDEPENDENT
     // selections, and the ball is PER PLAYER: changing one never changes

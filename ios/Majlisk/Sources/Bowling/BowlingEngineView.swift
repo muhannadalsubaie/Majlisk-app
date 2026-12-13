@@ -293,7 +293,8 @@ final class BowlingMetalView: UIView {
 }
 
 /// أصوات البولينج (ملفات كريم في bowling/audio): أصوات قصيرة بتوزيع يمين/يسار،
-/// صوت تدحرج الكورة حلقة يتغير مع الكورة، وجو المجلس والموسيقى بالخلفية.
+/// صوت تدحرج الكورة حلقة يتغير مع الكورة، والموسيقى بالخلفية.
+/// (جو المجلس majlis_ambience_loop شلناه: ضوضاء مركّبة تنسمع «هوا» مزعج)
 final class BowlingSound {
     // نفس ترتيب SoundId في الكود الأساسي (bowling/docs/audio_manifest.json)
     private static let files = [
@@ -315,8 +316,8 @@ final class BowlingSound {
             }
             voices.append(list); next.append(0)
             if i == 0, let url { rollPlayer = try? AVAudioPlayer(contentsOf: url); rollPlayer?.enableRate = true; rollPlayer?.numberOfLoops = -1; rollPlayer?.volume = 0 }
-            if (i == 11 || i == 12), let url, let p = try? AVAudioPlayer(contentsOf: url) {
-                p.numberOfLoops = -1; p.volume = i == 11 ? 0.5 : 0.35; p.play(); loops.append(p)
+            if i == 12, let url, let p = try? AVAudioPlayer(contentsOf: url) {
+                p.numberOfLoops = -1; p.volume = 0.35; p.play(); loops.append(p)
             }
         }
     }
