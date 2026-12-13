@@ -100,6 +100,7 @@ struct GoldMenuScreen: View {
     let navigate: (Route) -> Void
     @State private var getCoins = false
     @ObservedObject private var theme = UiTheme.shared
+    @ObservedObject private var bowlingFeatures = Features.shared
 
     private func play(_ game: String?) { PendingGame.game = game; navigate(.createTable) }
 
@@ -158,11 +159,11 @@ struct GoldMenuScreen: View {
                         GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
                         GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
-                    // البولينج (تجريبي، فرع البولينج بس)
-                    HStack(spacing: 14) {
+                    // البولينج (تجريبي): للحسابات المسموح لها بالخادم التجريبي بس
+                    if bowlingFeatures.staging { HStack(spacing: 14) {
                         GameCard(name: "بولينج", icon: "🎳", featured: false, image: "bowling_table") { presentBowling() }
                         Color.clear.frame(maxWidth: .infinity, minHeight: 104).accessibilityHidden(true)
-                    }
+                    } }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)
             }

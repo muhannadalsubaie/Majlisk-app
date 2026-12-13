@@ -242,7 +242,8 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
-                GameTile(name: "بولينج", image: "bowling_table") { presentBowling() }
+                // البولينج (تجريبي): للحسابات المسموح لها بالخادم التجريبي بس
+                if features.staging { GameTile(name: "بولينج", image: "bowling_table") { presentBowling() } }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية

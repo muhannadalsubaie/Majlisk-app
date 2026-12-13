@@ -13,6 +13,8 @@ final class BowlingGame: NSObject, ObservableObject {
 
     private(set) var session: OpaquePointer?
     let names: [String]
+    /// غرفة الأونلاين (nil = على نفس الجوال)
+    let online: BowlingOnline?
     private var audio: BowlingSound?
     private var link: CADisplayLink?
     private var lastStamp: CFTimeInterval = 0
@@ -25,6 +27,7 @@ final class BowlingGame: NSObject, ObservableObject {
 
     init(setup: BowlingSetup) {
         names = setup.names
+        online = setup.online
         super.init()
         let tier = BowlingGame.deviceTier()
         guard let scene = BowlingGame.scenePath(setup.theme, lite: tier == 0) ?? BowlingGame.scenePath(setup.theme, lite: false) else {
@@ -32,11 +35,18 @@ final class BowlingGame: NSObject, ObservableObject {
         }
         let joined = setup.names.map { $0.replacingOccurrences(of: ",", with: " ") }.joined(separator: ",")
         let bots = setup.bots.map(String.init).joined(separator: ",")
+        let skins = setup.balls.joined(separator: ",")
+        let ballsDir = Bundle.main.resourcePath.map { $0 + "/bowling/balls" }
+            .flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil } ?? ""
         session = scene.withCString { sp in setup.theme.withCString { tp in joined.withCString { np in bots.withCString { bp in "ar".withCString { lp in
-            var c = BowlingConfig(sceneGlb: sp, themeId: tp, playerNames: np, botSkills: bp, localPlayer: 0,
-                                  passAndPlay: setup.passAndPlay ? 1 : 0, language: lp, quality: Int32(tier),
-                                  backend: Int32(BOWLING_BACKEND_METAL.rawValue), accessibleThrow: 0)
-            return bowling_create(&c)
+            skins.withCString { kp in ballsDir.withCString { dp in
+                var c = BowlingConfig(sceneGlb: sp, themeId: tp, playerNames: np, botSkills: bp, localPlayer: Int32(setup.local),
+                                      passAndPlay: setup.passAndPlay ? 1 : 0, language: lp, quality: Int32(tier),
+                                      backend: Int32(BOWLING_BACKEND_METAL.rawValue), accessibleThrow: 0,
+                                      online: setup.online != nil ? 1 : 0,
+                                      ballSkins: skins.isEmpty ? nil : kp, ballsDir: ballsDir.isEmpty ? nil : dp)
+                return bowling_create(&c)
+            } }
         } } } } }
         if session == nil { error = "ما قدرنا نشغّل اللعبة على هذا الجوال"; return }
         audio = BowlingSound()
@@ -99,13 +109,17 @@ final class BowlingGame: NSObject, ObservableObject {
         motion.stopDeviceMotionUpdates()
         audio?.stopAll(); audio = nil
         if let s = session { bowling_destroy(s); session = nil }
+        online?.close()
     }
 
     @objc private func tick(_ l: CADisplayLink) {
         guard let s = session else { return }
         let dt = lastStamp == 0 ? 1.0 / 60 : min(max(l.timestamp - lastStamp, 0), 0.1)
         lastStamp = l.timestamp
+        // الأونلاين: رسائل الرمية من السيرفر قبل الإطار، واللي طلع منا بعده
+        if let o = online { while let m = o.poll() { m.withCString { bowling_net_apply(s, $0) } } }
         _ = bowling_frame(s, dt)
+        if let o = online { while let p = bowling_net_take(s) { o.send(String(cString: p)) } }
         drainEvents()
         var h = BowlingHud()
         bowling_hud(s, &h)
@@ -146,7 +160,7 @@ final class BowlingGame: NSObject, ObservableObject {
         }
     }
 
-    private func show(_ text: String) { bannerCount += 1; banner = (text, bannerCount) }
+    func show(_ text: String) { bannerCount += 1; banner = (text, bannerCount) }
 
     private static func haptic(_ intensity: Int, ms: Int) {
         if intensity <= 0 || ms <= 0 { return }
