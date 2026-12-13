@@ -43,7 +43,8 @@ jobs:
             rm -f out.bin
             openssl enc -d $1 -pass "env:$2" -in all.enc -out out.bin 2>/dev/null || return 1
             t=$(file -b out.bin)
-            case "$t" in data|"") return 1;; esac
+            # only accept real archives: random bytes from a wrong key can look like anything to `file`
+            case "$t" in *"Zip archive"*|*"gzip compressed"*|*"XZ compressed"*|*"Zstandard compressed"*|*"POSIX tar"*|*"7-zip archive"*|*"RAR archive"*|*"bzip2 compressed"*) ;; *) return 1;; esac
             echo "decrypted with: $1 ($2) -> $t"; return 0
           }
           for v in PW PW2; do
