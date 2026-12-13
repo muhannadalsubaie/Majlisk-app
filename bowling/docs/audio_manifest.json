@@ -1,0 +1,131 @@
+{
+  "format": "WAV PCM 16-bit",
+  "sample_rate": 44100,
+  "licensing": "Procedurally synthesized for Majlisak; free to use in the app, no third-party recordings.",
+  "spatial_notes": "Mono files are spatialised by the bridges (HRTF/pan/gain/lowpass/reverb/Doppler from core). Ambience and music are stereo loops.",
+  "sound_id_order": [
+    "ball_roll_loop",
+    "pin_crash",
+    "strike_stinger",
+    "gutter",
+    "ui_tap",
+    "pin_crash_light",
+    "pin_crash_heavy",
+    "spare_stinger",
+    "ready_cue",
+    "centre_cue",
+    "turn_cue",
+    "majlis_ambience_loop",
+    "music_loop",
+    "ball_release",
+    "pin_settle"
+  ],
+  "files": [
+    {
+      "file": "ball_roll_loop.wav",
+      "duration_s": 3.75,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 330794
+    },
+    {
+      "file": "pin_crash.wav",
+      "duration_s": 1.4,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 123522
+    },
+    {
+      "file": "strike_stinger.wav",
+      "duration_s": 2.2,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 194084
+    },
+    {
+      "file": "gutter.wav",
+      "duration_s": 1.0,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 88244
+    },
+    {
+      "file": "ui_tap.wav",
+      "duration_s": 0.12,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 10628
+    },
+    {
+      "file": "pin_crash_light.wav",
+      "duration_s": 1.4,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 123522
+    },
+    {
+      "file": "pin_crash_heavy.wav",
+      "duration_s": 1.4,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 123522
+    },
+    {
+      "file": "spare_stinger.wav",
+      "duration_s": 1.6,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 141164
+    },
+    {
+      "file": "ready_cue.wav",
+      "duration_s": 0.45,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 39734
+    },
+    {
+      "file": "centre_cue.wav",
+      "duration_s": 0.8,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 70604
+    },
+    {
+      "file": "turn_cue.wav",
+      "duration_s": 0.62,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 54728
+    },
+    {
+      "file": "majlis_ambience_loop.wav",
+      "duration_s": 13.5,
+      "channels": 2,
+      "sample_rate": 44100,
+      "bytes": 2381444
+    },
+    {
+      "file": "music_loop.wav",
+      "duration_s": 15.5,
+      "channels": 2,
+      "sample_rate": 44100,
+      "bytes": 2734244
+    },
+    {
+      "file": "ball_release.wav",
+      "duration_s": 0.6,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 52964
+    },
+    {
+      "file": "pin_settle.wav",
+      "duration_s": 0.9,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bytes": 79424
+    }
+  ],
+  "total_bytes": 6548622
+}

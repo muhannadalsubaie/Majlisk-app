@@ -9,10 +9,6 @@
 name: iOS
 
 on:
-  push:
-    paths:
-      - ios/**
-      - .github/workflows/ios.yml
   workflow_dispatch:
     inputs:
       upload:
@@ -111,7 +107,7 @@ jobs:
   # على لينكس (أرخص من الماك)، والانتظار هنا بدل ما يوقف الماك.
   testers:
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.upload && inputs.public_link
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.upload && inputs.public_link
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:

@@ -1,0 +1,371 @@
+{
+ "engine": "custom C++ / Google Filament (Metal, Vulkan, OpenGL ES), Jolt physics",
+ "materials": [
+  {
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.0,
+   "name": "lane_wood",
+   "note": "One texture spans the full lane width (1.054 m); repeat along length. Planks run along V.",
+   "roughnessFactor": 1.0,
+   "uvRepeat": [
+    1,
+    18
+   ]
+  },
+  {
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.0,
+   "name": "approach_wood",
+   "note": "Darker wood for the approach area behind the foul line.",
+   "roughnessFactor": 1.0,
+   "uvRepeat": [
+    3,
+    3
+   ]
+  },
+  {
+   "maps": [
+    "baseColor"
+   ],
+   "name": "lane_markings",
+   "note": "Transparent decal (7 arrows + dots). Place as a quad over the lane, arrows pointing toward the pins (-Z). Alpha in baseColor."
+  },
+  {
+   "baseColorTint": "#1A1512",
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.0,
+   "name": "dark_wall",
+   "note": "Panel seams every 256 px; tileable.",
+   "roughnessFactor": 1.0,
+   "uvRepeat": [
+    4,
+    2
+   ]
+  },
+  {
+   "baseColorTint": "#C9A227",
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 1.0,
+   "name": "gold_trim",
+   "note": "Brushed gold for wall strips, frames, pin-deck trim.",
+   "roughnessFactor": 1.0
+  },
+  {
+   "baseColorTint": "#2A2C2E",
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.9,
+   "name": "gutter_metal",
+   "roughnessFactor": 1.0
+  },
+  {
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.0,
+   "name": "pin",
+   "note": "Lathe UV: v=0 base, v=1 top. Red neck stripes + thin gold lines.",
+   "roughnessFactor": 0.18
+  },
+  {
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 1.0,
+   "name": "ball_black_gold",
+   "note": "Equirectangular. Gold veins are in the metallic map; keep metallicFactor 1 so veins reflect as metal.",
+   "roughnessFactor": 1.0
+  },
+  {
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.0,
+   "name": "ball_blue",
+   "note": "Equirectangular swirl.",
+   "roughnessFactor": 1.0
+  },
+  {
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.0,
+   "name": "ball_red",
+   "note": "Equirectangular swirl.",
+   "roughnessFactor": 1.0
+  },
+  {
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "metallicFactor": 0.0,
+   "name": "ball_purple",
+   "note": "Equirectangular swirl.",
+   "roughnessFactor": 1.0
+  },
+  {
+   "emissiveColor": "#FFC766",
+   "emissiveCoreColor": "#FFF4D6",
+   "glowStrength": 3.5,
+   "maps": [
+    "baseColor",
+    "emissive"
+   ],
+   "name": "neon_majlisak",
+   "note": "Transparent quad on the back wall. Glow is baked into the image; multiply emissive by glowStrength in your Filament material and enable bloom. Suggested quad size 3.2 x 3.2 m (text occupies the middle band).",
+   "transparent": true
+  },
+  {
+   "emissiveColor": "#FFCD69",
+   "glowStrength": 1.2,
+   "maps": [
+    "baseColor",
+    "emissive",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "name": "score_screen",
+   "note": "Interior score screen with مجلسك header and 10-frame grid. Draw live scores over it or use as a static backdrop texture.",
+   "transparent": false
+  },
+  {
+   "name": "wall_inlay",
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "roughnessFactor": 1.0,
+   "metallicFactor": 0.0,
+   "note": "Dark wall panels with gold diamond lattice."
+  },
+  {
+   "name": "leather_dark",
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "roughnessFactor": 1.0,
+   "metallicFactor": 0.0,
+   "note": "Sofa leather."
+  },
+  {
+   "name": "carpet_dark",
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "roughnessFactor": 1.0,
+   "metallicFactor": 0.0,
+   "note": "Seating carpet, gold motif."
+  },
+  {
+   "name": "ceiling_dark",
+   "maps": [
+    "baseColor",
+    "normal",
+    "roughness",
+    "metallic"
+   ],
+   "roughnessFactor": 1.0,
+   "metallicFactor": 0.0,
+   "note": "Coffered ceiling panels."
+  }
+ ],
+ "models": [
+  {
+   "file": "models/pin.glb",
+   "height": 0.381,
+   "maxRadius": 0.0605,
+   "note": "Geometry + UV only; assign pin_* textures in your material. Jolt: convex hull or compound of spheres along the profile.",
+   "origin": "base centre",
+   "units": "meters",
+   "uv": "lathe, v=0 base to v=1 top"
+  },
+  {
+   "file": "models/ball.glb",
+   "note": "Geometry + UV only; assign any ball_* texture set. Finger holes are not modelled; add as decal/normal detail if needed.",
+   "origin": "centre",
+   "radius": 0.108,
+   "units": "meters",
+   "uv": "equirectangular"
+  },
+  {
+   "file": "models/majlisak_hall.glb",
+   "units": "meters",
+   "sizeBytes": 10173820,
+   "nodes": 125,
+   "triangles": 115130,
+   "materials": 39,
+   "embeddedTextures": 49,
+   "description": "Full hall, first-person turn intro: 3 lanes, 30 pins, seating/sofas + majlis coffee table (cups, dallah, dates) behind approach, gold neon Majlisak on back/left/right/seating walls, hanging score monitors, ball return, centred gameplay ball. NO visible player character or hand. Default theme royal_gold (emerald sofas).",
+   "animations": [
+    {
+     "name": "turn_intro_pov",
+     "duration_s": 5.6,
+     "channels": 2,
+     "timeline": "0-1 seated at majlis table (coffee cups foreground, Majlisak neon logo ahead); 1-1.9 camera rises standing; 1.9-4.2 moves around table to approach; 4.2-5.6 settles centred behind ball looking at pins"
+    }
+   ],
+   "camera": {
+    "node": "camera_intro",
+    "staticNode": "camera_seated_pov",
+    "verticalFovDeg": 58,
+    "aspectRatio": 0.5625,
+    "seatedPosition_m": [
+     0,
+     1.18,
+     7.05
+    ],
+    "seatedLookAt_m": [
+     0,
+     0.1,
+     2.0
+    ],
+    "endPosition_m": [
+     0,
+     1.12,
+     2.85
+    ],
+    "endLookAt_m": [
+     0,
+     0.12,
+     -0.2
+    ]
+   },
+   "neon": {
+    "material": "neon",
+    "emissiveColor": "#FFC766",
+    "glowStrength": 3.5,
+    "positions": "back wall big; left wall z=-4.5,-11,-17,3.5; right wall z=-7.5,-14,3.5; seating back wall"
+   },
+   "notes": "See SCENE.md. Character turn_intro/sit_idle from v2 superseded by turn_intro_pov. Themes in themes.json + textures/themes/; balls independent catalog textures/balls/. Embedded opaque colour maps JPEG q90; alpha/data PNG."
+  }
+ ],
+ "pack": "majlisak-bowling-assets",
+ "scene": {
+  "camera": {
+   "seatedPosition_m": [
+    0,
+    1.18,
+    7.05
+   ],
+   "seatedLookAt_m": [
+    0,
+    0.1,
+    2.0
+   ],
+   "endPosition_m": [
+    0,
+    1.12,
+    2.85
+   ],
+   "endLookAt_m": [
+    0,
+    0.12,
+    -0.2
+   ],
+   "verticalFovDeg": 58
+  },
+  "foulLineToHeadPin_m": 18.288,
+  "laneDirection": "-Z toward pins, foul line at z=0",
+  "laneWidth_m": 1.054,
+  "lighting": {
+   "ambientIblIntensity": 12000,
+   "keyDirection": [
+    0.25,
+    -1,
+    0.35
+   ],
+   "keyDirectionalLux": 45000,
+   "note": "Starting values for Filament physical lights; tune exposure to taste. Warm key light sells the gold."
+  },
+  "orientation": "portrait",
+  "palette": {
+   "gold": "#C9A227",
+   "goldBright": "#E8BE60",
+   "laneWoodDeep": "#80522A",
+   "laneWoodLight": "#C48A52",
+   "neonGold": "#FFC766",
+   "pinRed": "#B01E26",
+   "wallDark": "#1A1512"
+  },
+  "pinRows": "row r (0..3) at z = -18.288 - r*0.264, x offsets centred, step 0.3048",
+  "pinSpacing_m": 0.3048,
+  "seating": "Sofas/armchairs/majlis coffee table (cups, dallah, dates)/lamps behind approach, z=4.7..9.2; first-person camera rises from sofa and moves to lane in turn_intro_pov. No visible player/hand."
+ },
+ "textureSpec": {
+  "colorSpace": {
+   "baseColor": "sRGB",
+   "emissive": "sRGB",
+   "metallic": "linear",
+   "normal": "linear",
+   "roughness": "linear"
+  },
+  "format": "PNG",
+  "normalConvention": "tangent-space, OpenGL (green up)",
+  "notes": "Roughness/metallic are separate grayscale maps as requested; they can be packed ORM-style (G=roughness, B=metallic) if your Filament material prefers it. Generate mipmaps; use anisotropy 8 on the lane.",
+  "size": [
+   1024,
+   1024
+  ]
+ },
+ "version": 3,
+ "themes": {
+  "manifest": "themes.json",
+  "preview": "themes_preview.jpg",
+  "note": "Themes change whole hall only; balls are an independent catalog (textures/balls/), any ball with any theme.",
+  "ids": [
+   "royal_gold",
+   "violet_nights",
+   "red_sea",
+   "desert_sands"
+  ],
+  "ballSkins": 16
+ }
+}
