@@ -15,8 +15,28 @@ ReplaySample ReplayRecording::sampleAt(float t) const {
             const ReplaySample& b = samples[i];
             float span = std::max(b.timeSeconds - a.timeSeconds, 1e-5f);
             float f = (t - a.timeSeconds) / span;
-            ReplaySample out = (f < 0.5f) ? a : b;  // pins: nearest sample
+            ReplaySample out = (f < 0.5f) ? a : b;  // flags: nearest sample
             out.timeSeconds = t;
+            // Smooth slow motion: interpolate pin positions and rotations
+            // (nlerp, shortest arc) between the 30 Hz samples.
+            for (std::size_t k = 0; k < out.pins.size(); ++k) {
+                const PinState& pa = a.pins[k];
+                const PinState& pb = b.pins[k];
+                PinState& po = out.pins[k];
+                po.position = {pa.position.x + (pb.position.x - pa.position.x) * f,
+                               pa.position.y + (pb.position.y - pa.position.y) * f,
+                               pa.position.z + (pb.position.z - pa.position.z) * f};
+                po.tiltDeg = pa.tiltDeg + (pb.tiltDeg - pa.tiltDeg) * f;
+                float dot = 0.0f;
+                for (int c = 0; c < 4; ++c) dot += pa.rotation[c] * pb.rotation[c];
+                float sgn = dot < 0.0f ? -1.0f : 1.0f, len = 0.0f;
+                for (int c = 0; c < 4; ++c) {
+                    po.rotation[c] = pa.rotation[c] + (sgn * pb.rotation[c] - pa.rotation[c]) * f;
+                    len += po.rotation[c] * po.rotation[c];
+                }
+                len = len > 1e-12f ? 1.0f / std::sqrt(len) : 1.0f;
+                for (int c = 0; c < 4; ++c) po.rotation[c] *= len;
+            }
             out.ballPosition = {
                 a.ballPosition.x + (b.ballPosition.x - a.ballPosition.x) * f,
                 a.ballPosition.y + (b.ballPosition.y - a.ballPosition.y) * f,

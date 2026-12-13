@@ -1,0 +1,1094 @@
+// «مجلسك» bowling runtime: Filament hall renderer + Jolt physics + Karim's
+// game core, behind the C interface in bowling_engine.h.
+//
+// Look (lights, IBL, grading, camera moves) follows Karim's offline renderer
+// (renderer/src/main.cpp) that produced the approved theme videos, adapted
+// to real time and to phone GPUs with three quality tiers.
+#include "bowling_engine.h"
+#include "JoltPhysics.h"
+#include "majlisak/bowling/Game.h"
+#include "majlisak/bowling/Config.h"
+
+#include <filament/Camera.h>
+#include <filament/ColorGrading.h>
+#include <filament/Engine.h>
+#include <filament/IndirectLight.h>
+#include <filament/LightManager.h>
+#include <filament/MaterialInstance.h>
+#include <filament/RenderableManager.h>
+#include <filament/Renderer.h>
+#include <filament/Scene.h>
+#include <filament/Skybox.h>
+#include <filament/SwapChain.h>
+#include <filament/Texture.h>
+#include <filament/TransformManager.h>
+#include <filament/View.h>
+#include <filament/Viewport.h>
+#include <gltfio/AssetLoader.h>
+#include <gltfio/FilamentAsset.h>
+#include <gltfio/MaterialProvider.h>
+#include <gltfio/ResourceLoader.h>
+#include <gltfio/TextureProvider.h>
+#include <gltfio/materials/uberarchive.h>
+#include <math/mat4.h>
+#include <math/quat.h>
+#include <math/vec3.h>
+#include <utils/EntityManager.h>
+#include <utils/NameComponentManager.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <deque>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using namespace filament;
+using namespace filament::math;
+namespace mb = majlisak::bowling;
+namespace cfg = majlisak::bowling::config;
+using bowling_engine::Contact;
+using bowling_engine::JoltPhysics;
+
+namespace {
+
+float clampf(float v, float a, float b) { return std::max(a, std::min(b, v)); }
+float smoothstep(float t) { t = clampf(t, 0, 1); return t * t * (3 - 2 * t); }
+float3 lerp3(float3 a, float3 b, float t) { return a + (b - a) * t; }
+float3 toF3(const mb::Vec3& v) { return {v.x, v.y, v.z}; }
+float expSmooth(float dt, float tau) { return tau <= 0 ? 1.0f : 1.0f - std::exp(-dt / tau); }
+
+struct Key { float t; float3 pos; float3 look; };
+void sampleKeys(const std::vector<Key>& ks, float t, float3& pos, float3& look) {
+    if (t <= ks.front().t) { pos = ks.front().pos; look = ks.front().look; return; }
+    for (size_t i = 1; i < ks.size(); i++) {
+        if (t <= ks[i].t) {
+            float u = smoothstep((t - ks[i - 1].t) / std::max(1e-5f, ks[i].t - ks[i - 1].t));
+            pos = lerp3(ks[i - 1].pos, ks[i].pos, u);
+            look = lerp3(ks[i - 1].look, ks[i].look, u);
+            return;
+        }
+    }
+    pos = ks.back().pos;
+    look = ks.back().look;
+}
+
+// Theme lighting presets (Karim's render_themes.sh values).
+struct LightPreset {
+    float3 warm, tint;
+    float exposure, ibl;
+    float3 envLow, envHigh, envNeon;
+};
+LightPreset presetFor(const std::string& id) {
+    if (id == "violet")
+        return {{0.92f, 0.80f, 1.0f}, {0.7f, 1.5f, 1.8f}, 1.0f, 26000.0f,
+                {0.05f, 0.03f, 0.10f}, {0.10f, 0.06f, 0.20f}, {0.80f, 0.51f, 1.0f}};
+    if (id == "desert")
+        return {{1.0f, 0.85f, 0.62f}, {1.7f, 0.7f, 0.4f}, 0.72f, 17000.0f,
+                {0.09f, 0.05f, 0.03f}, {0.18f, 0.11f, 0.06f}, {1.0f, 0.62f, 0.32f}};
+    // "dark" (royal gold, default)
+    return {{1.0f, 0.80f, 0.50f}, {1.6f, 1.3f, 0.5f}, 0.60f, 11000.0f,
+            {0.04f, 0.03f, 0.02f}, {0.09f, 0.07f, 0.04f}, {1.0f, 0.72f, 0.36f}};
+}
+
+// Per-player ball tints (Karim's preview players), multiplied on the GLB ball.
+const float4 kBallTints[4] = {{1, 1, 1, 1}, {0.62f, 0.30f, 1.15f, 1}, {0.30f, 0.50f, 1.25f, 1}, {1.25f, 0.32f, 0.28f, 1}};
+
+uint16_t toHalf(float v) {
+    uint32_t x;
+    std::memcpy(&x, &v, 4);
+    uint32_t sign = (x >> 16) & 0x8000;
+    int exp = (int)((x >> 23) & 0xff) - 112;
+    uint32_t frac = x & 0x7fffff;
+    if (exp <= 0) return (uint16_t)sign;
+    if (exp >= 31) return (uint16_t)(sign | 0x7c00);
+    return (uint16_t)(sign | (exp << 10) | (frac >> 13));
+}
+
+std::vector<std::string> splitCsv(const char* s) {
+    std::vector<std::string> out;
+    if (!s) return out;
+    std::stringstream ss(s);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+        size_t a = item.find_first_not_of(" \t"), b = item.find_last_not_of(" \t");
+        out.push_back(a == std::string::npos ? std::string() : item.substr(a, b - a + 1));
+    }
+    return out;
+}
+
+std::string marksFor(const mb::ScoreCard& card) {
+    std::string out;
+    const auto& r = card.rolls();
+    size_t i = 0;
+    for (int f = 1; f <= 10 && i < r.size(); f++) {
+        if (f > 1) out += '|';
+        auto mark = [](int v) { return v == 0 ? std::string("-") : std::to_string(v); };
+        if (f < 10) {
+            if (r[i] == 10) { out += "X"; i += 1; continue; }
+            out += mark(r[i]);
+            if (i + 1 < r.size()) out += (r[i] + r[i + 1] == 10) ? "/" : mark(r[i + 1]);
+            i += 2;
+        } else {
+            int standing = 10;
+            for (int b = 0; b < 3 && i < r.size(); b++, i++) {
+                int v = r[i];
+                if (v == standing && standing == 10) { out += "X"; standing = 10; }
+                else if (v == standing) { out += "/"; standing = 10; }
+                else { out += mark(v); standing -= v; if (b == 1 && standing > 0) { i++; break; } }
+            }
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Renderer: the hall scene, lights, camera. Implements the core IRenderer so
+// the core can push ball/pin states (live and replay).
+// ---------------------------------------------------------------------------
+class HallRenderer final : public mb::IRenderer {
+public:
+    HallRenderer(Engine* engine, int quality, const LightPreset& preset)
+        : engine_(engine), quality_(quality), preset_(preset) {
+        renderer_ = engine_->createRenderer();
+        renderer_->setClearOptions({{0.012f, 0.016f, 0.035f, 1.0f}, 0, true, true});
+        scene_ = engine_->createScene();
+        view_ = engine_->createView();
+        view_->setScene(scene_);
+        cameraEntity_ = utils::EntityManager::get().create();
+        camera_ = engine_->createCamera(cameraEntity_);
+        camera_->setExposure(2.8f, 1.0f / 60.0f, 13.0f * preset_.exposure);
+        view_->setCamera(camera_);
+        setupView();
+        setupEnvironment();
+        setupLights();
+    }
+
+    ~HallRenderer() override {
+        if (asset_) {
+            scene_->removeEntities(asset_->getEntities(), asset_->getEntityCount());
+            loader_->destroyAsset(asset_);
+        }
+        if (resources_) { resources_->evictResourceData(); delete resources_; }
+        delete stb_;
+        delete ktx2_;
+        if (materials_) { materials_->destroyMaterials(); delete materials_; }
+        if (loader_) gltfio::AssetLoader::destroy(&loader_);
+        for (auto e : lights_) { engine_->destroy(e); utils::EntityManager::get().destroy(e); }
+        if (ibl_) engine_->destroy(ibl_);
+        if (envTex_) engine_->destroy(envTex_);
+        if (skybox_) engine_->destroy(skybox_);
+        if (grading_) engine_->destroy(grading_);
+        if (swapChain_) engine_->destroy(swapChain_);
+        engine_->destroyCameraComponent(cameraEntity_);
+        utils::EntityManager::get().destroy(cameraEntity_);
+        engine_->destroy(view_);
+        engine_->destroy(scene_);
+        engine_->destroy(renderer_);
+    }
+
+    bool setSurface(void* nativeWindow, int w, int h) {
+        if (swapChain_) { engine_->destroy(swapChain_); swapChain_ = nullptr; }
+        if (!nativeWindow) return true;
+        swapChain_ = engine_->createSwapChain(nativeWindow, 0);
+        resize(w, h);
+        return swapChain_ != nullptr;
+    }
+
+    bool setHeadless(int w, int h) {  // desktop test harness
+        if (swapChain_) engine_->destroy(swapChain_);
+        swapChain_ = engine_->createSwapChain(w, h, SwapChain::CONFIG_READABLE);
+        resize(w, h);
+        return swapChain_ != nullptr;
+    }
+
+    void resize(int w, int h) {
+        w_ = std::max(1, w);
+        h_ = std::max(1, h);
+        view_->setViewport({0, 0, (uint32_t)w_, (uint32_t)h_});
+    }
+
+    bool loadScene(const std::string& glbPath) override {
+        std::ifstream in(glbPath, std::ios::binary);
+        if (!in) { std::fprintf(stderr, "[bowling] cannot open %s\n", glbPath.c_str()); return false; }
+        std::vector<uint8_t> glb((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        names_ = std::make_unique<utils::NameComponentManager>(utils::EntityManager::get());
+        materials_ = gltfio::createUbershaderProvider(engine_, UBERARCHIVE_DEFAULT_DATA, UBERARCHIVE_DEFAULT_SIZE);
+        loader_ = gltfio::AssetLoader::create({engine_, materials_, names_.get()});
+        asset_ = loader_->createAsset(glb.data(), (uint32_t)glb.size());
+        if (!asset_) { std::fprintf(stderr, "[bowling] glb parse failed\n"); return false; }
+        gltfio::ResourceConfiguration rc{};
+        rc.engine = engine_;
+        rc.gltfPath = glbPath.c_str();
+        rc.normalizeSkinningWeights = true;
+        resources_ = new gltfio::ResourceLoader(rc);
+        stb_ = gltfio::createStbProvider(engine_);
+        ktx2_ = gltfio::createKtx2Provider(engine_);
+        resources_->addTextureProvider("image/png", stb_);
+        resources_->addTextureProvider("image/jpeg", stb_);
+        resources_->addTextureProvider("image/ktx2", ktx2_);
+        if (!resources_->loadResources(asset_)) { std::fprintf(stderr, "[bowling] glb resources failed\n"); return false; }
+        asset_->releaseSourceData();
+        scene_->addEntities(asset_->getEntities(), asset_->getEntityCount());
+
+        auto& rcm = engine_->getRenderableManager();
+        auto find = [&](const char* name) {
+            utils::Entity e;
+            if (asset_->getEntitiesByName(name, &e, 1) == 0) std::fprintf(stderr, "[bowling] missing node %s\n", name);
+            return e;
+        };
+        ball_ = find("gameplay_ball");
+        for (int i = 0; i < 10; i++) {
+            char nm[32];
+            std::snprintf(nm, sizeof nm, "pin_lane1_%d", i + 1);
+            pins_[i] = find(nm);
+        }
+        for (utils::Entity e : pins_) if (auto ri = rcm.getInstance(e)) rcm.setCulling(ri, false);
+        if (auto ri = rcm.getInstance(ball_)) {
+            rcm.setCulling(ri, false);
+            ballMat_ = rcm.getMaterialInstanceAt(ri, 0);
+        }
+        // Shadows: only the moving objects cast (cheap and enough to ground them).
+        for (size_t i = 0; i < asset_->getRenderableEntityCount(); i++) {
+            auto ri = rcm.getInstance(asset_->getRenderableEntities()[i]);
+            if (!ri) continue;
+            rcm.setCastShadows(ri, false);
+            rcm.setReceiveShadows(ri, quality_ > 0);
+        }
+        for (utils::Entity e : pins_) if (auto ri = rcm.getInstance(e)) rcm.setCastShadows(ri, quality_ > 0);
+        if (auto ri = rcm.getInstance(ball_)) rcm.setCastShadows(ri, quality_ > 0);
+        return true;
+    }
+
+    // ---- IRenderer (core -> renderer) ----
+    void playAnimation(const std::string&, bool) override {}
+    void setCameraMode(mb::CameraMode) override {}
+    void applyBallSkin(const mb::BallSkinDef&) override {}
+    void applyTheme(const mb::Theme&) override {}
+    void applyCameraPose(const mb::CameraPose&) override {}
+    void setPlayerVisible(bool) override {}
+    void syncBall(const mb::Vec3& p) override { ballPos_ = toF3(p); }
+    void syncPins(mb::PinMask) override {}
+    void syncPinStates(const std::array<mb::PinState, 10>& pins) override { pinStates_ = pins; havePins_ = true; }
+    void render(float) override {}
+
+    void setBallTint(int player) {
+        if (ballMat_) ballMat_->setParameter("baseColorFactor", kBallTints[std::clamp(player, 0, 3)]);
+    }
+    void setBall(float3 pos, quatf rot) { ballPos_ = pos; ballRot_ = rot; }
+    void setPins(const std::array<mb::PinState, 10>& pins) { pinStates_ = pins; havePins_ = true; }
+    void setCamera(float3 pos, float3 look) { camPos_ = pos; camLook_ = look; }
+    float3 syncedBall() const { return ballPos_; }
+
+    bool draw() {
+        if (!swapChain_ || !asset_) return false;
+        auto& tcm = engine_->getTransformManager();
+        if (auto ti = tcm.getInstance(ball_))
+            tcm.setTransform(ti, mat4f::translation(ballPos_) * mat4f(ballRot_));
+        if (havePins_) {
+            for (int k = 0; k < 10; k++) {
+                auto ti = tcm.getInstance(pins_[k]);
+                if (!ti) continue;
+                const mb::PinState& s = pinStates_[k];
+                quatf q(s.rotation[3], s.rotation[0], s.rotation[1], s.rotation[2]);
+                tcm.setTransform(ti, mat4f::translation(toF3(s.position)) * mat4f(q));
+            }
+        }
+        // Portrait framing: keep the horizontal field of Karim's 9:16 shot
+        // (56 deg vertical) on every aspect, so tall phones see the same lane.
+        double aspect = (double)w_ / h_;
+        double hHalf = std::atan(std::tan(28.0 * M_PI / 180.0) * 0.5625);
+        double vFov = 2.0 * std::atan(std::tan(hHalf) / aspect) * 180.0 / M_PI;
+        vFov = std::clamp(vFov, 45.0, 74.0);
+        camera_->setProjection(vFov, aspect, 0.05, 90.0, Camera::Fov::VERTICAL);
+        camera_->lookAt(double3(camPos_), double3(camLook_), double3{0, 1, 0});
+        if (renderer_->beginFrame(swapChain_)) {
+            renderer_->render(view_);
+            renderer_->endFrame();
+            return true;
+        }
+        return false;
+    }
+
+    // Desktop harness: draw and read back RGBA (bottom-up rows).
+    bool drawAndRead(std::vector<uint8_t>& rgba) {
+        if (!swapChain_ || !asset_) return false;
+        rgba.assign((size_t)w_ * h_ * 4, 0);
+        bool done = false;
+        draw();  // transforms + camera
+        if (renderer_->beginFrame(swapChain_)) {
+            renderer_->render(view_);
+            backend::PixelBufferDescriptor pb(rgba.data(), rgba.size(), backend::PixelDataFormat::RGBA,
+                                              backend::PixelDataType::UBYTE,
+                                              [](void*, size_t, void* u) { *(bool*)u = true; }, &done);
+            renderer_->readPixels(0, 0, w_, h_, std::move(pb));
+            renderer_->endFrame();
+        }
+        engine_->flushAndWait();
+        return done;
+    }
+
+private:
+    void setupView() {
+        view_->setPostProcessingEnabled(true);
+        view_->setAntiAliasing(View::AntiAliasing::FXAA);
+        if (quality_ >= 2) {
+            MultiSampleAntiAliasingOptions msaa;
+            msaa.enabled = true;
+            msaa.sampleCount = 4;
+            view_->setMultiSampleAntiAliasingOptions(msaa);
+        }
+        BloomOptions bloom;
+        bloom.enabled = true;
+        bloom.strength = 0.24f;
+        bloom.resolution = quality_ >= 2 ? 512 : (quality_ == 1 ? 384 : 256);
+        bloom.levels = quality_ >= 1 ? 7 : 5;
+        bloom.threshold = true;
+        bloom.quality = quality_ >= 2 ? QualityLevel::HIGH : QualityLevel::MEDIUM;
+        view_->setBloomOptions(bloom);
+        if (quality_ >= 1) {
+            AmbientOcclusionOptions ao;
+            ao.enabled = true;
+            ao.aoType = quality_ >= 2 ? AmbientOcclusionOptions::AmbientOcclusionType::GTAO
+                                      : AmbientOcclusionOptions::AmbientOcclusionType::SAO;
+            ao.radius = 0.45f;
+            ao.power = 1.15f;
+            ao.bias = 0.0005f;
+            ao.resolution = 0.5f;
+            ao.quality = quality_ >= 2 ? QualityLevel::HIGH : QualityLevel::LOW;
+            view_->setAmbientOcclusionOptions(ao);
+        }
+        VignetteOptions vig;
+        vig.enabled = true;
+        vig.midPoint = 0.55f;
+        vig.roundness = 0.65f;
+        vig.feather = 0.55f;
+        view_->setVignetteOptions(vig);
+        view_->setShadowType(View::ShadowType::PCF);
+        view_->setShadowingEnabled(quality_ > 0);
+        DynamicResolutionOptions dyn;
+        dyn.enabled = quality_ < 2;
+        dyn.minScale = {quality_ == 0 ? 0.6f : 0.75f};
+        dyn.maxScale = {1.0f};
+        dyn.quality = QualityLevel::MEDIUM;
+        view_->setDynamicResolutionOptions(dyn);
+        grading_ = ColorGrading::Builder()
+                       .quality(quality_ >= 2 ? ColorGrading::QualityLevel::HIGH : ColorGrading::QualityLevel::MEDIUM)
+                       .toneMapping(ColorGrading::ToneMapping::ACES_LEGACY)
+                       .exposure(preset_.exposure)
+                       .contrast(1.10f)
+                       .vibrance(1.16f)
+                       .saturation(1.18f)
+                       .build(*engine_);
+        view_->setColorGrading(grading_);
+    }
+
+    // Procedural prefiltered environment (no cmgen asset): the hall's
+    // neon band, ceiling strips and side panels in the theme colours, so the
+    // glossy lane and ball get real streak reflections.
+    void setupEnvironment() {
+        skybox_ = Skybox::Builder().color({0.012f, 0.016f, 0.035f, 1.0f}).build(*engine_);
+        scene_->setSkybox(skybox_);
+        const LightPreset P = preset_;
+        auto envColor = [P](float3 d) -> float3 {
+            float3 col = lerp3(P.envLow, P.envHigh, clampf(d.y * 0.5f + 0.5f, 0.0f, 1.0f));
+            float neon = std::pow(clampf(-d.z, 0.0f, 1.0f), 6.0f) * std::exp(-std::pow((d.y - 0.18f) * 4.5f, 2.0f));
+            col += P.envNeon * neon * 14.0f;
+            float strip = std::pow(clampf(d.y, 0.0f, 1.0f), 24.0f) * (0.55f + 0.45f * std::sin(d.x * 22.0f));
+            col += P.warm * strip * 9.0f;
+            float side = std::pow(std::fabs(d.x), 8.0f) * std::exp(-std::pow(d.y * 3.0f, 2.0f));
+            col += P.envNeon * side * 3.0f;
+            float floorGlow = std::pow(clampf(-d.y, 0.0f, 1.0f), 3.0f);
+            col += P.envHigh * floorGlow * 2.0f;
+            return col;
+        };
+        const int ENV = 64, MIP = 7;
+        envTex_ = Texture::Builder().width(ENV).height(ENV).levels(MIP).sampler(Texture::Sampler::SAMPLER_CUBEMAP)
+                      .format(Texture::InternalFormat::RGBA16F).build(*engine_);
+        uint32_t rng = 1234567u;
+        auto rnd = [&]() { rng = rng * 1664525u + 1013904223u; return (rng >> 8) / 16777216.0f; };
+        for (int mip = 0; mip < MIP; mip++) {
+            int sz = ENV >> mip;
+            float rough = mip / (float)(MIP - 1);
+            size_t bytes = (size_t)sz * sz * 6 * 4 * sizeof(uint16_t);
+            auto* data = (uint16_t*)std::malloc(bytes);
+            for (int face = 0; face < 6; face++)
+                for (int y = 0; y < sz; y++)
+                    for (int x = 0; x < sz; x++) {
+                        float u = (x + 0.5f) / sz * 2 - 1, v = (y + 0.5f) / sz * 2 - 1;
+                        float3 d;
+                        switch (face) {
+                            case 0: d = {1, -v, -u}; break;
+                            case 1: d = {-1, -v, u}; break;
+                            case 2: d = {u, 1, v}; break;
+                            case 3: d = {u, -1, -v}; break;
+                            case 4: d = {u, -v, 1}; break;
+                            default: d = {-u, -v, -1}; break;
+                        }
+                        d = normalize(d);
+                        float3 acc{0, 0, 0};
+                        int samples = mip == 0 ? 1 : 16;
+                        float3 tang = normalize(cross(d, std::fabs(d.y) < 0.9f ? float3{0, 1, 0} : float3{1, 0, 0}));
+                        float3 bitan = cross(d, tang);
+                        for (int s = 0; s < samples; s++) {
+                            float3 dir = d;
+                            if (samples > 1) {
+                                float a = rnd() * 6.28318f, r = std::sqrt(rnd()) * rough * 1.15f;
+                                dir = normalize(d + tang * (std::cos(a) * r) + bitan * (std::sin(a) * r));
+                            }
+                            acc += envColor(dir);
+                        }
+                        acc = acc * (1.0f / samples);
+                        size_t o = (((size_t)face * sz + y) * sz + x) * 4;
+                        data[o] = toHalf(acc.x);
+                        data[o + 1] = toHalf(acc.y);
+                        data[o + 2] = toHalf(acc.z);
+                        data[o + 3] = toHalf(1.0f);
+                    }
+            backend::PixelBufferDescriptor pb(data, bytes, backend::PixelDataFormat::RGBA, backend::PixelDataType::HALF,
+                                              [](void* buf, size_t, void*) { std::free(buf); });
+            envTex_->setImage(*engine_, mip, std::move(pb));
+        }
+        float3 sh[9] = {P.envHigh * 2.2f, P.envLow * 0.3f, P.envHigh * 0.8f, {0, 0, 0}, {0, 0, 0},
+                        P.envLow * 0.4f, {0, 0, 0}, {0, 0, 0}, P.envLow * -0.3f};
+        ibl_ = IndirectLight::Builder().reflections(envTex_).irradiance(3, sh).intensity(P.ibl).build(*engine_);
+        scene_->setIndirectLight(ibl_);
+    }
+
+    void setupLights() {
+        const float3 warm = preset_.warm;
+        const float3 gold = {warm.x, warm.y * 0.85f, warm.z * 0.7f};
+        auto add = [&](LightManager::Type type, float3 pos, float3 dir, float3 color, float intensity, float falloff,
+                       float inner, float outer, bool shadow) {
+            utils::Entity e = utils::EntityManager::get().create();
+            LightManager::Builder b(type);
+            b.color(color).intensity(intensity).position(pos).direction(dir).castShadows(shadow && quality_ > 0);
+            if (falloff > 0) b.falloff(falloff);
+            if (outer > 0) b.spotLightCone(inner, outer);
+            if (shadow && quality_ > 0) {
+                LightManager::ShadowOptions so;
+                so.mapSize = quality_ >= 2 ? 2048 : 1024;
+                so.shadowCascades = 1;
+                so.constantBias = 0.01f;
+                so.normalBias = 1.2f;
+                b.shadowOptions(so);
+            }
+            b.build(*engine_, e);
+            scene_->addEntity(e);
+            lights_.push_back(e);
+        };
+        using T = LightManager::Type;
+        add(T::DIRECTIONAL, {0, 8, 2}, normalize(float3{0.15f, -1, -0.25f}), {0.90f, 0.82f, 1.0f}, 3000.0f, 0, 0, 0, false);
+        add(T::FOCUSED_SPOT, {0, 4.9f, -4.7f}, {0, -1, -0.15f}, warm, 16500.0f, 16.0f, 0.55f, 0.95f, true);
+        add(T::FOCUSED_SPOT, {0, 4.9f, -13.0f}, {0, -1, -0.1f}, warm, 16500.0f, 16.0f, 0.55f, 0.95f, false);
+        add(T::FOCUSED_SPOT, {0, 4.6f, -20.4f}, {0, -1, -0.25f}, {0.96f, 0.90f, 1.0f}, 21000.0f, 12.0f, 0.45f, 0.8f, true);
+        add(T::POINT, {0, 3.4f, -22.9f}, {0, -1, 0}, gold, 3500.0f, 9.0f, 0, 0, false);
+        add(T::POINT, {-3.6f, 2.8f, -9.5f}, {0, -1, 0}, gold, 1400.0f, 10.0f, 0, 0, false);
+        add(T::POINT, {3.6f, 2.8f, -9.5f}, {0, -1, 0}, gold, 1400.0f, 10.0f, 0, 0, false);
+        add(T::POINT, {0, 3.0f, 7.2f}, {0, -1, 0}, warm, 2600.0f, 10.0f, 0, 0, false);
+        add(T::POINT, {0, 2.6f, 2.2f}, {0, -1, 0}, warm, 1500.0f, 8.0f, 0, 0, false);
+    }
+
+    Engine* engine_;
+    int quality_;
+    LightPreset preset_;
+    Renderer* renderer_ = nullptr;
+    Scene* scene_ = nullptr;
+    View* view_ = nullptr;
+    Camera* camera_ = nullptr;
+    utils::Entity cameraEntity_;
+    SwapChain* swapChain_ = nullptr;
+    ColorGrading* grading_ = nullptr;
+    Skybox* skybox_ = nullptr;
+    Texture* envTex_ = nullptr;
+    IndirectLight* ibl_ = nullptr;
+    std::vector<utils::Entity> lights_;
+    std::unique_ptr<utils::NameComponentManager> names_;
+    gltfio::MaterialProvider* materials_ = nullptr;
+    gltfio::AssetLoader* loader_ = nullptr;
+    gltfio::FilamentAsset* asset_ = nullptr;
+    gltfio::ResourceLoader* resources_ = nullptr;
+    gltfio::TextureProvider* stb_ = nullptr;
+    gltfio::TextureProvider* ktx2_ = nullptr;
+    utils::Entity ball_;
+    utils::Entity pins_[10];
+    MaterialInstance* ballMat_ = nullptr;
+    std::array<mb::PinState, 10> pinStates_{};
+    bool havePins_ = false;
+    float3 ballPos_{0, 0.108f, 1.2f};
+    quatf ballRot_{1, 0, 0, 0};
+    float3 camPos_{0, 1.18f, 7.05f}, camLook_{0, 0.85f, -10.0f};
+    int w_ = 1080, h_ = 1920;
+};
+
+// ---------------------------------------------------------------------------
+// Session: owns the engine, the game, input and the camera director.
+// ---------------------------------------------------------------------------
+struct BowlingSession {
+    Engine* engine = nullptr;
+    std::unique_ptr<HallRenderer> hall;
+    std::unique_ptr<mb::Game> game;
+    JoltPhysics* physics = nullptr;  // owned by game
+    std::vector<std::string> names;
+    std::deque<BowlingEvent> events;
+    bool accessible = false;
+
+    // state tracking
+    mb::GameState lastState = mb::GameState::GameOver;
+    float stateTime = 0.0f;
+    double clock = 0.0;
+    int turnPlayer = -1;
+    int thrower = 0;
+
+    // camera
+    float3 camPos{0, 1.18f, 7.05f}, camLook{0, 0.85f, -10.0f};
+    float3 blendFromPos, blendFromLook;
+    float blendT = 1.0f;
+    float3 followPos, followLook;
+    bool followInit = false;
+
+    // ball visual rotation for replay (integrated from velocity)
+    quatf replayRot{1, 0, 0, 0};
+    float3 lastReplayBall{0, 0, 0};
+
+    // touch
+    struct TouchSample { float x, y; double t; };
+    std::vector<TouchSample> touch;
+    bool touchActive = false;
+    bool dragAim = false;
+    float aimAtDown = 0.0f;
+
+    // sounds per throw
+    int crashSounds = 0;
+    bool firstPinHit = false;
+    double lastPinSound = -1.0;
+    float tiltShown = 0.0f;
+    bool camForced = false;
+    float3 forcedPos, forcedLook;
+
+    void push(BowlingEvent e) { events.push_back(e); }
+    void sound(int id, float gain, float pan = 0.0f, float rate = 1.0f) {
+        BowlingEvent e{};
+        e.type = BOWLING_EV_SOUND;
+        e.value = id;
+        e.gain = clampf(gain, 0, 1);
+        e.pan = clampf(pan, -1, 1);
+        e.rate = rate;
+        push(e);
+    }
+    void haptic(int intensity, int ms, int pattern = 0) {
+        BowlingEvent e{};
+        e.type = BOWLING_EV_HAPTIC;
+        e.value = std::clamp(intensity, 0, 100);
+        e.duration = ms;
+        e.pattern = pattern;
+        push(e);
+    }
+};
+
+namespace {
+
+void cameraFor(BowlingSession* s, float dt, float3& pos, float3& look) {
+    mb::Game& g = *s->game;
+    const mb::GameState st = g.state();
+    const bool local = g.isLocalTurn() && !g.isBotPlayer(g.currentPlayer());
+    const float t = s->stateTime;
+    const float aim = g.aimOffset();
+    float3 ball = toF3(g.ballPosition());
+    switch (st) {
+        case mb::GameState::SeatedPov:
+        case mb::GameState::CameraMoveToLane: {
+            // MY turn: seated at the majlis table (cups in the foreground, the
+            // «مجلسك» neon far ahead) -> rise with a 3D angle of the lanes ->
+            // close behind the centred ball. Karim's approved POV path,
+            // stretched over the core's 5.6 s move.
+            static const std::vector<Key> pov = {
+                {0.0f, {0, 1.18f, 7.05f}, {0, 0.85f, -10.0f}},
+                {1.3f, {0, 1.20f, 7.05f}, {0, 0.86f, -10.0f}},
+                {2.4f, {0, 1.34f, 7.0f}, {0, 0.8f, -8.0f}},
+                {3.6f, {0.0f, 2.2f, 5.6f}, {0.0f, 0.3f, -12.0f}},
+                {4.6f, {0.0f, 1.35f, 3.9f}, {0.0f, 0.2f, -6.0f}},
+                {5.6f, {0.0f, 0.80f, 2.45f}, {0.0f, 0.08f, -6.0f}},
+            };
+            sampleKeys(pov, st == mb::GameState::SeatedPov ? 0.0f : t, pos, look);
+            break;
+        }
+        case mb::GameState::Aiming:
+            if (local) {  // close behind the ball for precise aiming
+                pos = {aim * 0.85f, 0.80f, 2.45f};
+                look = {aim * 0.45f, 0.08f, -6.0f};
+            } else {      // spectator: straight to the lanes, elevated side angle
+                static const std::vector<Key> spec = {
+                    {0.0f, {2.6f, 2.1f, 3.2f}, {0, 0.2f, -8.0f}},
+                    {0.9f, {1.9f, 1.8f, 2.6f}, {0, 0.15f, -8.0f}},
+                    {1.8f, {1.35f, 1.55f, 2.9f}, {0, 0.12f, -7.0f}},
+                };
+                sampleKeys(spec, t, pos, look);
+                look.x += aim * 0.4f;
+            }
+            break;
+        case mb::GameState::Rolling:
+        case mb::GameState::PinSettle:
+        case mb::GameState::Scoring: {
+            float bz = ball.z;
+            float3 desired{ball.x * 0.78f, 1.18f + clampf(-bz * 0.010f, 0, 0.30f), bz + 3.4f};
+            if (bz < -18.5f || st != mb::GameState::Rolling) desired = {ball.x * 0.3f, 1.3f, -17.9f};
+            float3 lookTarget = lerp3(ball, float3{0, 0.25f, -21.9f}, clampf((-bz - 8.0f) / 16.0f, 0.08f, 0.55f));
+            if (st != mb::GameState::Rolling) lookTarget = {0, 0.18f, -22.0f};
+            if (!s->followInit) { s->followPos = s->camPos; s->followLook = s->camLook; s->followInit = true; }
+            s->followPos = lerp3(s->followPos, desired, expSmooth(dt, st == mb::GameState::Rolling ? 0.24f : 0.45f));
+            s->followLook = lerp3(s->followLook, lookTarget, expSmooth(dt, 0.17f));
+            pos = s->followPos;
+            look = s->followLook;
+            return;
+        }
+        case mb::GameState::Replay: {
+            ball = s->hall->syncedBall();
+            pos = {2.35f, 1.05f, ball.z + 1.6f};
+            look = lerp3(ball, float3{0, 0.25f, -21.9f}, 0.35f);
+            break;
+        }
+        case mb::GameState::GameOver: {
+            float u = smoothstep(t / 3.2f);
+            pos = lerp3(float3{0, 1.7f, -16.5f}, float3{0, 2.4f, 8.6f}, u);
+            look = lerp3(float3{0, 0.3f, -21.9f}, float3{0, 1.0f, -6.0f}, u);
+            break;
+        }
+    }
+    s->followInit = false;
+}
+
+void emitCoreEvents(BowlingSession* s) {
+    mb::Event e;
+    mb::Game& g = *s->game;
+    while (g.pollEvent(e)) {
+        switch (e.type) {
+            case mb::EventType::TurnStarted: {
+                BowlingEvent b{};
+                b.type = BOWLING_EV_TURN;
+                b.player = e.player >= 0 ? e.player : g.currentPlayer();
+                b.value = e.value;
+                b.local = g.isLocalTurn() && !g.isBotPlayer(g.currentPlayer());
+                s->push(b);
+                s->sound(BOWLING_SND_TURN, 0.5f);
+                break;
+            }
+            case mb::EventType::BallReleased:
+                s->thrower = g.currentPlayer();
+                s->sound(BOWLING_SND_RELEASE, 0.85f, clampf(g.aimOffset() * 1.5f, -0.6f, 0.6f));
+                s->crashSounds = 0;
+                s->firstPinHit = false;
+                break;
+            case mb::EventType::PinsHit: {
+                BowlingEvent b{};
+                b.type = BOWLING_EV_RESULT;
+                b.player = s->thrower;
+                b.value = e.value;
+                b.pattern = s->physics->ballInGutter() && e.value == 0 ? 3 : 0;
+                s->push(b);
+                break;
+            }
+            case mb::EventType::Strike:
+                for (auto it = s->events.rbegin(); it != s->events.rend(); ++it)
+                    if (it->type == BOWLING_EV_RESULT) { it->pattern = 1; break; }
+                s->sound(BOWLING_SND_STRIKE, 0.9f);
+                s->haptic(100, 420, (int)mb::HapticPattern::StrikeCelebration);
+                break;
+            case mb::EventType::Spare:
+                for (auto it = s->events.rbegin(); it != s->events.rend(); ++it)
+                    if (it->type == BOWLING_EV_RESULT) { it->pattern = 2; break; }
+                s->sound(BOWLING_SND_SPARE, 0.85f);
+                break;
+            case mb::EventType::GameComplete: {
+                BowlingEvent b{};
+                b.type = BOWLING_EV_GAME_OVER;
+                b.player = e.value;
+                s->push(b);
+                break;
+            }
+            case mb::EventType::Haptic: {
+                auto cmd = mb::hapticForPattern((mb::HapticPattern)e.value);
+                if (cmd.pattern != mb::HapticPattern::StrikeCelebration)
+                    s->haptic(cmd.intensity, cmd.durationMs, (int)cmd.pattern);
+                break;
+            }
+            case mb::EventType::Announce: {
+                BowlingEvent b{};
+                b.type = BOWLING_EV_ANNOUNCE;
+                std::snprintf(b.text, sizeof b.text, "%s", e.message.c_str());
+                s->push(b);
+                break;
+            }
+            case mb::EventType::Sound:
+                // Ball roll is a continuous loop (HUD); impacts come from the
+                // real physics contacts below, at the moment they happen.
+                if (e.value == (int)mb::SoundId::Gutter) s->sound(BOWLING_SND_GUTTER, 0.8f, clampf(g.ballPosition().x, -1, 1));
+                else if (e.value == (int)mb::SoundId::ReadyCue || e.value == (int)mb::SoundId::CentreCue)
+                    s->sound(e.value, 0.7f);
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+void emitContacts(BowlingSession* s) {
+    for (const Contact& c : s->physics->drainContacts()) {
+        float pan = clampf(c.x * 1.2f, -0.8f, 0.8f);
+        switch (c.kind) {
+            case Contact::BallPin:
+                if (!s->firstPinHit) {
+                    s->firstPinHit = true;
+                    bool heavy = c.intensity > 0.45f;
+                    s->sound(heavy ? BOWLING_SND_CRASH_HEAVY : BOWLING_SND_PIN_CRASH, 0.75f + 0.25f * c.intensity, pan);
+                    if (s->game->isLocalTurn()) s->haptic(heavy ? 95 : 70, heavy ? 180 : 110, (int)mb::HapticPattern::PinImpactHeavy);
+                    s->lastPinSound = s->clock;
+                }
+                break;
+            case Contact::PinPin:
+            case Contact::Wall:
+                if (s->crashSounds < 10 && s->clock - s->lastPinSound > 0.05) {
+                    s->crashSounds++;
+                    s->lastPinSound = s->clock;
+                    s->sound(BOWLING_SND_CRASH_LIGHT, 0.35f + 0.5f * c.intensity, pan, 0.9f + 0.2f * c.intensity);
+                    if (s->game->isLocalTurn() && c.intensity > 0.25f) s->haptic((int)(30 + 50 * c.intensity), 25);
+                }
+                break;
+            case Contact::PinDeck:
+                if (s->clock - s->lastPinSound > 0.08 && c.intensity > 0.12f) {
+                    s->lastPinSound = s->clock;
+                    s->sound(BOWLING_SND_PIN_SETTLE, 0.25f + 0.4f * c.intensity, pan);
+                }
+                break;
+            case Contact::Gutter:
+                break;
+        }
+    }
+}
+
+}  // namespace
+
+extern "C" {
+
+BowlingSession* bowling_create(const BowlingConfig* c) {
+    if (!c || !c->sceneGlb) return nullptr;
+    auto s = std::make_unique<BowlingSession>();
+    s->names = splitCsv(c->playerNames);
+    if (s->names.empty() || s->names.size() > 4) return nullptr;
+    std::vector<int> bots(s->names.size(), -1);
+    auto botCsv = splitCsv(c->botSkills);
+    for (size_t i = 0; i < bots.size() && i < botCsv.size(); i++) bots[i] = std::atoi(botCsv[i].c_str());
+
+    backend::Backend be = backend::Backend::DEFAULT;
+    if (c->backend == BOWLING_BACKEND_OPENGL) be = backend::Backend::OPENGL;
+    else if (c->backend == BOWLING_BACKEND_VULKAN) be = backend::Backend::VULKAN;
+    else if (c->backend == BOWLING_BACKEND_METAL) be = backend::Backend::METAL;
+    s->engine = Engine::create(be);
+    if (!s->engine) return nullptr;
+    s->hall = std::make_unique<HallRenderer>(s->engine, std::clamp(c->quality, 0, 2),
+                                             presetFor(c->themeId ? c->themeId : "dark"));
+    if (!s->hall->loadScene(c->sceneGlb)) { s->hall.reset(); Engine::destroy(&s->engine); return nullptr; }
+
+    auto physics = std::make_unique<JoltPhysics>();
+    s->physics = physics.get();
+    mb::GameOptions opt;
+    opt.mode = s->names.size() == 1 ? mb::GameMode::Practice : mb::GameMode::Multiplayer;
+    opt.localPlayerIndex = std::clamp(c->localPlayer, 0, (int)s->names.size() - 1);
+    opt.passAndPlay = c->passAndPlay != 0;
+    mb::Language lang = mb::Language::Arabic;
+    if (c->language) mb::languageFromCode(c->language, lang);
+    opt.language = lang;
+    try {
+        s->game = std::make_unique<mb::Game>(s->names, std::move(physics), opt);
+    } catch (...) {
+        s->hall.reset();
+        Engine::destroy(&s->engine);
+        return nullptr;
+    }
+    for (size_t i = 0; i < bots.size(); i++)
+        if (bots[i] >= 0) s->game->setPlayerBot((int)i, (mb::BotSkill)std::clamp(bots[i], 0, 3));
+    s->game->setRenderer(s->hall.get());
+    s->accessible = c->accessibleThrow != 0;
+    s->game->startGame();
+    return s.release();
+}
+
+void bowling_destroy(BowlingSession* s) {
+    if (!s) return;
+    s->game.reset();
+    s->hall.reset();
+    if (s->engine) Engine::destroy(&s->engine);
+    delete s;
+}
+
+int bowling_set_surface(BowlingSession* s, void* win, int w, int h) {
+    if (!s) return 0;
+#ifdef BOWLING_DESKTOP
+    if (!win) return s->hall->setHeadless(w, h) ? 1 : 0;
+#endif
+    return s->hall->setSurface(win, w, h) ? 1 : 0;
+}
+
+void bowling_resize(BowlingSession* s, int w, int h) { if (s) s->hall->resize(w, h); }
+
+static void advance(BowlingSession* s, double dtIn) {
+    float dt = (float)std::clamp(dtIn, 0.0, 0.1);
+    s->clock += dt;
+    mb::Game& g = *s->game;
+    mb::GameState before = g.state();
+    g.update(dt);
+    mb::GameState st = g.state();
+    if (st != s->lastState || before != st) {
+        if (st != s->lastState) {
+            s->blendFromPos = s->camPos;
+            s->blendFromLook = s->camLook;
+            // the follow camera eases itself; cuts elsewhere blend 0.7 s
+            s->blendT = (st == mb::GameState::Rolling || st == mb::GameState::PinSettle) ? 1.0f : 0.0f;
+            s->stateTime = 0.0f;
+            if (st == mb::GameState::Replay) s->replayRot = quatf{1, 0, 0, 0};
+        }
+        s->lastState = st;
+    } else {
+        s->stateTime += dt;
+    }
+    emitContacts(s);
+    emitCoreEvents(s);
+
+    // Ball + pins for the renderer: live physics, or the replay sample.
+    float3 ball = toF3(g.ballPosition());
+    HallRenderer& hall = *s->hall;
+    hall.setBallTint(g.currentPlayer());
+    if (st == mb::GameState::Rolling || st == mb::GameState::PinSettle || st == mb::GameState::Scoring) {
+        float q[4];
+        s->physics->ballRotation(q);
+        hall.setBall(ball, quatf(q[3], q[0], q[1], q[2]));
+        hall.setPins(s->physics->pinStates());
+    } else if (st == mb::GameState::Replay) {
+        // The core pushes replay ball/pins through syncBall/syncPinStates;
+        // spin the ball from its travel so it still rolls in slow motion.
+        float3 rb = hall.syncedBall();
+        float3 d = rb - s->lastReplayBall;
+        float dist = length(d);
+        if (dist > 1e-4f && dist < 1.0f) {
+            float3 axis = normalize(cross(float3{0, 1, 0}, d));
+            s->replayRot = quatf::fromAxisAngle(axis, dist / 0.108f) * s->replayRot;
+        }
+        s->lastReplayBall = rb;
+        hall.setBall(rb, s->replayRot);
+    } else {
+        hall.setBall({g.aimOffset(), 0.108f, 1.2f}, quatf{1, 0, 0, 0});
+        hall.setPins(s->physics->pinStates());
+    }
+
+    float3 pos, look;
+    cameraFor(s, dt, pos, look);
+    if (s->blendT < 1.0f) {
+        s->blendT = std::min(1.0f, s->blendT + dt / 0.7f);
+        float u = smoothstep(s->blendT);
+        pos = lerp3(s->blendFromPos, pos, u);
+        look = lerp3(s->blendFromLook, look, u);
+    }
+    if (s->camForced) { pos = s->forcedPos; look = s->forcedLook; }
+    s->camPos = pos;
+    s->camLook = look;
+    hall.setCamera(pos, look);
+}
+
+int bowling_frame(BowlingSession* s, double dt) {
+    if (!s) return -1;
+    advance(s, dt);
+    s->hall->draw();
+    return (int)s->game->state();
+}
+
+void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
+    if (!s) return;
+    mb::Game& g = *s->game;
+    if (action == BOWLING_TOUCH_DOWN) {
+        if (g.state() == mb::GameState::Replay) { g.skipReplay(); return; }
+        if (g.state() == mb::GameState::CameraMoveToLane || g.state() == mb::GameState::SeatedPov) {
+            g.skipCameraMove();
+            return;
+        }
+    }
+    if (s->accessible) {
+        if (action == BOWLING_TOUCH_DOWN) g.accessibleTapDown(x, y, t);
+        else if (action == BOWLING_TOUCH_MOVE) g.accessibleTouchMove(x, y, t);
+        else if (action == BOWLING_TOUCH_UP) g.accessibleTapUp(x, y, t);
+        return;
+    }
+    if (g.state() != mb::GameState::Aiming || !g.isLocalTurn() || g.isBotPlayer(g.currentPlayer())) {
+        s->touch.clear();
+        s->touchActive = false;
+        return;
+    }
+    switch (action) {
+        case BOWLING_TOUCH_DOWN:
+            s->touch.clear();
+            s->touch.push_back({x, y, t});
+            s->touchActive = true;
+            s->dragAim = false;
+            s->aimAtDown = g.aimOffset();
+            break;
+        case BOWLING_TOUCH_MOVE: {
+            if (!s->touchActive) break;
+            s->touch.push_back({x, y, t});
+            const auto& a = s->touch.front();
+            float dx = x - a.x, dy = y - a.y;
+            // Sideways drag before any upward flick slides the ball along the
+            // approach (aim); an upward flick throws.
+            if (!s->dragAim && std::fabs(dx) > 0.03f && std::fabs(dx) > std::fabs(dy) * 1.4f) s->dragAim = true;
+            if (s->dragAim) g.setAimOffset(clampf(s->aimAtDown + dx * 1.4f, -cfg::kMaxAimOffsetM, cfg::kMaxAimOffsetM));
+            break;
+        }
+        case BOWLING_TOUCH_UP: {
+            if (!s->touchActive) break;
+            s->touch.push_back({x, y, t});
+            s->touchActive = false;
+            if (s->dragAim) {
+                // a drag that ends with a fast upward flick still throws
+                const auto& b = s->touch.back();
+                size_t k = s->touch.size() - 1;
+                while (k > 0 && b.t - s->touch[k - 1].t < 0.09) k--;
+                float vy = (b.y - s->touch[k].y) / (float)std::max(1e-3, b.t - s->touch[k].t);
+                if (vy > -0.9f) break;
+            }
+            // Velocity over the last ~90 ms of the gesture.
+            const auto& b = s->touch.back();
+            size_t k = s->touch.size() - 1;
+            while (k > 0 && b.t - s->touch[k - 1].t < 0.09) k--;
+            const auto& a = s->touch[k == s->touch.size() - 1 && k > 0 ? k - 1 : k];
+            float dtt = (float)std::max(1e-3, b.t - a.t);
+            float vx = (b.x - a.x) / dtt, vy = (b.y - a.y) / dtt;
+            const auto& first = s->touch.front();
+            float travel = first.y - b.y;
+            if (vy > -0.6f || travel < 0.08f) break;  // not a throw
+            // curve: lateral bow of the path relative to its chord
+            float curve = 0.0f;
+            if (s->touch.size() > 4) {
+                const auto& mid = s->touch[s->touch.size() / 2];
+                float chordX = first.x + (b.x - first.x) * ((mid.y - first.y) / std::min(-1e-3f, b.y - first.y));
+                curve = clampf((mid.x - chordX) * -8.0f, -1, 1);
+            }
+            mb::Flick f;
+            f.startX = 0.5f + g.aimOffset() / (2.0f * cfg::kMaxAimOffsetM);
+            f.velocityX = vx;
+            f.velocityY = vy;
+            f.curve = curve;
+            g.throwFromFlick(f);
+            break;
+        }
+        default:
+            s->touch.clear();
+            s->touchActive = false;
+            break;
+    }
+}
+
+void bowling_tilt(BowlingSession* s, float roll, float pitch, float dt) {
+    if (!s) return;
+    mb::TiltSample t;
+    t.rollRad = roll;
+    t.pitchRad = pitch;
+    t.timestampSeconds = s->clock;
+    s->game->onTiltSample(t, dt);
+}
+
+void bowling_calibrate(BowlingSession* s, float roll, float pitch) {
+    if (!s) return;
+    mb::TiltSample t;
+    t.rollRad = roll;
+    t.pitchRad = pitch;
+    s->game->calibrateMotion(t);
+}
+
+void bowling_nudge_aim(BowlingSession* s, float d) { if (s) s->game->adjustAimOffset(d); }
+
+void bowling_skip(BowlingSession* s) {
+    if (!s) return;
+    if (s->game->state() == mb::GameState::Replay) s->game->skipReplay();
+    else s->game->skipCameraMove();
+}
+
+void bowling_set_accessible_throw(BowlingSession* s, int on) { if (s) s->accessible = on != 0; }
+
+int bowling_poll_event(BowlingSession* s, BowlingEvent* out) {
+    if (!s || !out || s->events.empty()) return 0;
+    *out = s->events.front();
+    s->events.pop_front();
+    return 1;
+}
+
+void bowling_hud(BowlingSession* s, BowlingHud* h) {
+    if (!s || !h) return;
+    std::memset(h, 0, sizeof *h);
+    mb::Game& g = *s->game;
+    h->state = (int)g.state();
+    h->currentPlayer = g.currentPlayer();
+    h->playerCount = g.playerCount();
+    const mb::ScoreCard& cur = g.scoreCard(g.currentPlayer());
+    h->frame = cur.currentFrame();
+    {
+        // ball number within the current frame
+        const auto& r = cur.rolls();
+        int f = 1, ballInFrame = 1;
+        size_t i = 0;
+        while (i < r.size() && f < 10) {
+            if (r[i] == 10) { i++; f++; continue; }
+            if (i + 1 < r.size()) { i += 2; f++; } else { ballInFrame = 2; i++; }
+        }
+        if (f == 10) ballInFrame = (int)(r.size() - i) + 1;
+        h->ball = ballInFrame;
+    }
+    h->localTurn = g.isLocalTurn() && !g.isBotPlayer(g.currentPlayer());
+    h->isBot = g.isBotPlayer(g.currentPlayer());
+    h->armed = g.throwArmed();
+    h->standing = g.standingPins();
+    h->replay = g.state() == mb::GameState::Replay;
+    h->aim = g.aimOffset();
+    for (int p = 0; p < g.playerCount() && p < 4; p++) {
+        const mb::ScoreCard& c = g.scoreCard(p);
+        h->totals[p] = c.runningTotal();
+        auto fs = c.frameScores();
+        for (int f = 0; f < 10; f++) h->frameScores[p][f] = f < (int)fs.size() && fs[f] ? *fs[f] : -1;
+        std::snprintf(h->marks[p], sizeof h->marks[p], "%s", marksFor(c).c_str());
+    }
+    if (g.state() == mb::GameState::Rolling) {
+        mb::Vec3 b = g.ballPosition(), v = s->physics->ballVelocity();
+        float speed = std::sqrt(v.x * v.x + v.z * v.z);
+        bool onLane = b.y < 0.2f && b.z > -22.9f;
+        h->rollGain = onLane ? clampf(speed / 7.0f, 0, 1) * (s->physics->ballInGutter() ? 0.6f : 0.9f) : 0.0f;
+        h->rollPan = clampf(b.x / 0.6f, -1, 1);
+        h->rollRate = s->physics->ballInGutter() ? 0.8f : 0.85f + clampf(speed / 30.0f, 0, 0.35f);
+    }
+    h->tilt = clampf(g.motionSteering().steeringAcceleration() / cfg::kMaxSteeringAccelMps2, -1, 1);
+}
+
+#ifdef BOWLING_DESKTOP
+void bowling_debug_step(BowlingSession* s, double dt) { advance(s, dt); }
+void bowling_debug_camera(BowlingSession* s, const float* pos, const float* look) {
+    s->camForced = true;
+    s->forcedPos = {pos[0], pos[1], pos[2]};
+    s->forcedLook = {look[0], look[1], look[2]};
+}
+int bowling_debug_capture(BowlingSession* s, double dt, unsigned char* rgba) {
+    advance(s, dt);
+    std::vector<uint8_t> px;
+    if (!s->hall->drawAndRead(px)) return 0;
+    std::memcpy(rgba, px.data(), px.size());
+    return 1;
+}
+#endif
+
+const char* bowling_player_name(BowlingSession* s, int p) {
+    if (!s || p < 0 || p >= (int)s->names.size()) return "";
+    return s->names[p].c_str();
+}
+
+}  // extern "C"

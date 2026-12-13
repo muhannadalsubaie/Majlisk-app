@@ -155,6 +155,8 @@ void Game::startGame() {
 }
 
 void Game::beginTurn() {
+    if (options_.passAndPlay && !players_[currentPlayer_].isBot)
+        options_.localPlayerIndex = currentPlayer_;
     const ScoreCard& card = players_[currentPlayer_].card;
     standing_ = card.needsFreshRack() ? kFullRackMask : standing_;
     physics_->resetRack(standing_);

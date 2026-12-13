@@ -57,6 +57,9 @@ struct PinState {
     float tiltDeg = 0.0f;
     float fallDirectionDeg = 0.0f;  // yaw of the fall, 0 = toward -Z (pins)
     bool standing = true;
+    // Full body rotation quaternion (x, y, z, w) from rigid-body physics;
+    // identity when the backend only reports tilt (SimplePhysics).
+    float rotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 };
 
 enum class EventType : int {

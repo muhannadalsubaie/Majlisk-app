@@ -57,6 +57,12 @@ jobs:
           if [ -z "$PASS" ]; then echo "signed=false" >> $GITHUB_OUTPUT; echo "no ANDROID_KEYSTORE_PASSWORD — debug build"; exit 0; fi
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in android/keystore/upload.jks.enc -out /tmp/upload.jks -pass env:PASS
           echo "signed=true" >> $GITHUB_OUTPUT
+      # البولينج (فرع التجربة): مكتبات المحرك (Filament + Jolt) وملفات القاعة والأصوات
+      - name: Bowling native deps and assets
+        if: hashFiles('bowling/tools/fetch_deps.sh') != ''
+        run: |
+          bowling/tools/fetch_deps.sh android
+          bowling/tools/prepare_assets.sh
       - name: Build
         working-directory: android
         env:
@@ -88,8 +94,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.test
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-test
-          name: مجلسك — نسخة تجريبية (للمطور بس)
+          tag_name: ${{ github.ref == 'refs/heads/main' && 'android-test' || 'android-bowling' }}
+          name: ${{ github.ref == 'refs/heads/main' && 'مجلسك — نسخة تجريبية (للمطور بس)' || 'مجلسك — البولينج (تجريبي، للمطور بس)' }}
           body: "نسخة تجريبية من (${{ github.sha }}) قبل نزولها للناس."
           prerelease: true
           files: majlisk.apk

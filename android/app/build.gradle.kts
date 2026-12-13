@@ -12,6 +12,8 @@ val keystoreFile: String? = System.getenv("ANDROID_KEYSTORE_FILE")
 android {
     namespace = "com.majlisk.app"
     compileSdk = 36
+    // نفس نسخة NDK اللي انبنت فيها مكتبات Filament v1.81.2 (البولينج)
+    ndkVersion = "30.0.16248370"
 
     defaultConfig {
         applicationId = "com.majlisk.app"
@@ -22,7 +24,23 @@ android {
         manifestPlaceholders["admobAppId"] = "ca-app-pub-4779146366215281~8891548077"
         buildConfigField("String", "API_URL", "\"https://majlisk-api.majlisk.workers.dev/api\"")
         buildConfigField("String", "ADMOB_REWARDED", "\"ca-app-pub-4779146366215281/9350713079\"")
+        // البولينج (فرع التجربة): محرك C++ (Filament + Jolt)، لمعالجات الجوالات 64 و32 بت
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release")
+                cppFlags += listOf("-fexceptions", "-frtti")
+            }
+        }
     }
+    externalNativeBuild {
+        cmake {
+            path = file("../../bowling/android/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+    // ملفات البولينج (القاعة والأصوات) تنحط في bowling/build/app-assets بخطوة البناء (bowling/tools/prepare_assets.sh)
+    sourceSets["main"].assets.srcDir(rootProject.file("../bowling/build/app-assets"))
 
     signingConfigs {
         create("release") {
@@ -49,7 +67,7 @@ android {
         buildConfig = true
     }
     androidResources {
-        noCompress += "mp3"
+        noCompress += listOf("mp3", "glb", "wav")
     }
     // صور شاشات الطاولات (تُرسم في اختبار على الكمبيوتر بدون جوال): ./gradlew testDebugUnitTest
     testOptions {

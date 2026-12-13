@@ -35,6 +35,9 @@ struct GameOptions {
     Language language = Language::Arabic;  // app language: ar / en / fr
     AudioLevels audioLevels;               // from the app's own settings
     std::uint32_t matchSeed = 0x4D414A4Cu;  // server seed for bot throws
+    // Pass-and-play on one device: every human seat is "local" on its own
+    // turn (seat-to-lane intro, input, haptics); bots stay spectated.
+    bool passAndPlay = false;
 };
 
 // The bowling game: state machine + rules + accessibility, independent of

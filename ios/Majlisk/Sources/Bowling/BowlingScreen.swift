@@ -1,0 +1,437 @@
+import SwiftUI
+import UIKit
+
+private let bGold = Color(red: 1.0, green: 0.78, blue: 0.40)
+private let bGoldDeep = Color(red: 0.79, green: 0.64, blue: 0.15)
+private let bInk = Color(red: 0.055, green: 0.043, blue: 0.035)
+private let bCard = Color(red: 0.082, green: 0.067, blue: 0.063).opacity(0.9)
+private let bCream = Color(red: 0.957, green: 0.937, blue: 0.886)
+private let bDim = Color(red: 0.725, green: 0.682, blue: 0.596)
+
+/// إعدادات المباراة اللي يختارها اللاعب قبل البدء
+struct BowlingSetup: Equatable {
+    var names: [String]
+    var bots: [Int]
+    var passAndPlay: Bool
+    var theme: String
+}
+
+/// يفتح البولينج فوق الشاشة الحالية (نسخة تجريبية على فرع البولينج بس)
+func presentBowling() {
+    guard let top = topViewController() else { return }
+    weak var host: UIViewController?
+    let root = BowlingRoot(close: { host?.dismiss(animated: true) })
+        .environment(\.layoutDirection, .rightToLeft)
+    let vc = UIHostingController(rootView: root)
+    vc.modalPresentationStyle = .fullScreen
+    vc.view.backgroundColor = UIColor(red: 0.055, green: 0.043, blue: 0.035, alpha: 1)
+    host = vc
+    top.present(vc, animated: true)
+}
+
+struct BowlingRoot: View {
+    let close: () -> Void
+    @State private var setup: BowlingSetup? = nil
+    @State private var runId = 0
+    var body: some View {
+        ZStack {
+            bInk.ignoresSafeArea()
+            if let s = setup {
+                BowlingGameScreen(setup: s, onExit: { setup = nil }, onAgain: { runId += 1 })
+                    .id(runId)
+            } else {
+                BowlingSetupScreen(onStart: { setup = $0 }, onClose: close)
+            }
+        }
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+    }
+}
+
+// ───────────── المشهد ─────────────
+
+private struct BowlingSurface: UIViewRepresentable {
+    let game: BowlingGame
+    func makeUIView(context: Context) -> BowlingMetalView {
+        let v = BowlingMetalView(frame: .zero)
+        v.game = game
+        DispatchQueue.main.async { game.attach(v) }
+        return v
+    }
+    func updateUIView(_ v: BowlingMetalView, context: Context) {}
+}
+
+struct BowlingGameScreen: View {
+    let setup: BowlingSetup
+    let onExit: () -> Void
+    let onAgain: () -> Void
+    @StateObject private var game: BowlingGame
+    @State private var confirmExit = false
+    @State private var bannerVisible = false
+
+    init(setup: BowlingSetup, onExit: @escaping () -> Void, onAgain: @escaping () -> Void) {
+        self.setup = setup
+        self.onExit = onExit
+        self.onAgain = onAgain
+        _game = StateObject(wrappedValue: BowlingGame(setup: setup))
+    }
+
+    var body: some View {
+        ZStack {
+            if game.error == nil { BowlingSurface(game: game).ignoresSafeArea() }
+            if let err = game.error {
+                VStack(spacing: 16) {
+                    Text(err).font(.system(size: 18)).foregroundColor(bCream).multilineTextAlignment(.center)
+                    BPill("رجوع", onExit)
+                }.padding(32)
+            } else {
+                hud
+            }
+        }
+        .onDisappear { game.stop() }
+        .accessibilityAction(.escape) { confirmExit = true }
+    }
+
+    private var hud: some View {
+        let h = game.hud
+        return ZStack {
+            VStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    BRound("✕", "خروج من اللعبة") { confirmExit = true }
+                    Text("الجولة \(min(h.frame, 10)) من 10").font(.system(size: 15, weight: .bold)).foregroundColor(bCream)
+                    Spacer()
+                    PinDiagram(standing: h.standing)
+                }
+                ScoreStrip(hud: h, game: game)
+                Spacer()
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+
+            if let b = game.banner, bannerVisible {
+                Text(b.text).font(.system(size: 34, weight: .heavy)).foregroundColor(bGold).multilineTextAlignment(.center)
+                    .padding(.horizontal, 26).padding(.vertical, 14)
+                    .background(Color.black.opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 22))
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+
+            VStack(spacing: 10) {
+                Spacer()
+                bottom(h)
+            }.padding(16)
+
+            if let w = game.winner { gameOver(h, winner: w) }
+            if confirmExit { confirm }
+        }
+        .onChange(of: game.banner?.id ?? 0) { id in
+            guard id > 0 else { return }
+            withAnimation(.easeOut(duration: 0.25)) { bannerVisible = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                if game.banner?.id == id { withAnimation(.easeIn(duration: 0.3)) { bannerVisible = false } }
+            }
+        }
+    }
+
+    @ViewBuilder private func bottom(_ h: BowlingHudState) -> some View {
+        if h.state == BowlingState.seated || h.state == BowlingState.moveToLane {
+            BPill("تخطي ⏭", label: "تخطي الحركة والذهاب للمسار") { game.skip() }
+        } else if h.state == BowlingState.replay {
+            BPill("تخطي الإعادة ⏭", label: "تخطي الإعادة البطيئة") { game.skip() }
+        } else if h.state == BowlingState.aiming && h.localTurn {
+            BHint("اسحب الكورة لفوق بقوة للرمي\nوحرّكها يمين ويسار تحدد مكانها")
+            if UIAccessibility.isVoiceOverRunning {
+                HStack(spacing: 10) {
+                    BPill("◀ يسار", label: "حرّك الكورة لليسار") { game.nudge(-0.06) }
+                    BPill("ارمِ 🎳", label: "ارمِ الكورة") { game.syntheticThrow() }
+                    BPill("يمين ▶", label: "حرّك الكورة لليمين") { game.nudge(0.06) }
+                }
+            }
+        } else if h.state == BowlingState.rolling && h.localTurn {
+            TiltBar(tilt: h.tilt)
+        } else if h.state == BowlingState.aiming && !h.localTurn {
+            BHint(h.isBot ? "البوت يجهز رميته…" : "دور \(game.name(h.current))")
+        }
+    }
+
+    private func gameOver(_ h: BowlingHudState, winner: Int) -> some View {
+        ZStack {
+            Color.black.opacity(0.6).ignoresSafeArea()
+            VStack(spacing: 12) {
+                Text(h.players == 1 ? "انتهت اللعبة" : "الفايز: \(game.name(winner)) 🏆")
+                    .font(.system(size: 24, weight: .heavy)).foregroundColor(bGold).accessibilityAddTraits(.isHeader)
+                let order = (0..<h.players).sorted { (h.totals.indices.contains($0) ? h.totals[$0] : 0) > (h.totals.indices.contains($1) ? h.totals[$1] : 0) }
+                ForEach(Array(order.enumerated()), id: \.offset) { i, p in
+                    HStack {
+                        Text("\(i + 1). \(game.name(p))").font(.system(size: 17)).foregroundColor(bCream)
+                        Spacer()
+                        Text("\(h.totals.indices.contains(p) ? h.totals[p] : 0)").font(.system(size: 17, weight: .bold)).foregroundColor(bGold)
+                    }.frame(width: 240)
+                }
+                BPill("العب مرة ثانية") { game.stop(); onAgain() }
+                BPill("خروج", label: "خروج من اللعبة") { game.stop(); onExit() }
+            }
+            .padding(22)
+            .background(LinearGradient(colors: [Color(red: 0.14, green: 0.10, blue: 0.055), Color(red: 0.07, green: 0.05, blue: 0.03)], startPoint: .top, endPoint: .bottom))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(bGold, lineWidth: 1.5))
+            .padding(24)
+        }
+    }
+
+    private var confirm: some View {
+        ZStack {
+            Color.black.opacity(0.6).ignoresSafeArea().onTapGesture { confirmExit = false }
+            VStack(spacing: 12) {
+                Text("تبي تطلع من اللعبة؟").font(.system(size: 19, weight: .bold)).foregroundColor(bCream)
+                HStack(spacing: 10) {
+                    BPill("أطلع", label: "أطلع من اللعبة") { confirmExit = false; game.stop(); onExit() }
+                    BPill("أكمّل", label: "أكمّل اللعب") { confirmExit = false }
+                }
+            }
+            .padding(20)
+            .background(Color(red: 0.10, green: 0.08, blue: 0.055))
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(bGoldDeep, lineWidth: 1))
+            .padding(24)
+        }
+    }
+}
+
+private struct ScoreStrip: View {
+    let hud: BowlingHudState
+    let game: BowlingGame
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<hud.players, id: \.self) { p in
+                let cur = p == hud.current
+                let total = hud.totals.indices.contains(p) ? hud.totals[p] : 0
+                let marks = (hud.marks.indices.contains(p) ? hud.marks[p] : "").split(separator: "|").suffix(4).joined(separator: "  ")
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(game.name(p)).font(.system(size: 13, weight: .bold)).foregroundColor(cur ? bGold : bCream).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text("\(total)").font(.system(size: 18, weight: .heavy)).foregroundColor(bCream)
+                    }
+                    Text(marks.isEmpty ? "—" : marks).font(.system(size: 11)).foregroundColor(bDim).lineLimit(1)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                .padding(.horizontal, 8).padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
+                .background(cur ? AnyView(LinearGradient(colors: [Color(red: 0.23, green: 0.16, blue: 0.06).opacity(0.9), Color(red: 0.125, green: 0.086, blue: 0.03).opacity(0.9)], startPoint: .top, endPoint: .bottom)) : AnyView(bCard))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(cur ? bGold : bGoldDeep.opacity(0.3), lineWidth: 1))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(game.name(p))، \(total) نقطة")
+            }
+        }
+    }
+}
+
+private struct PinDiagram: View {
+    let standing: Int
+    var body: some View {
+        // مثلث القوارير: 7 8 9 10 / 4 5 6 / 2 3 / 1
+        let rows = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]]
+        let count = (0..<10).filter { standing >> $0 & 1 == 1 }.count
+        VStack(spacing: 2) {
+            ForEach(0..<rows.count, id: \.self) { r in
+                HStack(spacing: 3) {
+                    ForEach(rows[r], id: \.self) { pin in
+                        Circle().fill(standing >> (pin - 1) & 1 == 1 ? bCream : Color.white.opacity(0.2)).frame(width: 8, height: 8)
+                    }
+                }
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .padding(6).background(bCard).clipShape(RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("باقي \(count) قوارير واقفة")
+    }
+}
+
+private struct TiltBar: View {
+    let tilt: Float
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("أمل الجوال يمين ويسار لتوجيه الكورة").font(.system(size: 14, weight: .bold)).foregroundColor(bCream)
+            // الاتجاه على الشاشة: يمين = يمين حتى في واجهة عربية
+            GeometryReader { g in
+                let x = (g.size.width - 18) * CGFloat((min(max(tilt, -1), 1) + 1) / 2)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.33))
+                    Capsule().fill(bGold).frame(width: 18).offset(x: x)
+                }
+            }
+            .frame(width: 220, height: 10)
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// ───────────── شاشة الاختيار ─────────────
+
+struct BowlingSetupScreen: View {
+    let onStart: (BowlingSetup) -> Void
+    let onClose: () -> Void
+    @State private var mode = 1        // 0 تدريب، 1 ضد البوت، 2 مع أخوياك
+    @State private var bots = 1
+    @State private var skill = 1
+    @State private var count = 2
+    @State private var friendNames = ["لاعب 1", "لاعب 2", "لاعب 3", "لاعب 4"]
+    @State private var theme = "dark"
+    private let themes = ["dark", "violet", "desert"]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 10) {
+                    BRound("✕", "إغلاق", onClose)
+                    Text("بولينج 🎳").font(.system(size: 28, weight: .heavy)).foregroundColor(bGold).accessibilityAddTraits(.isHeader)
+                    Text("تجريبي").font(.system(size: 11, weight: .bold)).foregroundColor(bInk)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(bGold).clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                section("طريقة اللعب")
+                choice("تدريب", "العب لحالك", 0)
+                choice("ضد البوت", "أنت ضد 1 إلى 3 بوتات", 1)
+                choice("مع أخوياك على نفس الجوال", "من 2 إلى 4 لاعبين بالدور", 2)
+                if mode == 1 {
+                    section("عدد البوتات")
+                    BSegments(items: ["1", "2", "3"], selected: bots - 1) { bots = $0 + 1 }
+                    section("مستوى البوت")
+                    BSegments(items: ["مبتدئ", "عادي", "محترف", "خارق"], selected: skill) { skill = $0 }
+                }
+                if mode == 2 {
+                    section("عدد اللاعبين")
+                    BSegments(items: ["2", "3", "4"], selected: count - 2) { count = $0 + 2 }
+                    ForEach(0..<count, id: \.self) { i in
+                        TextField("اسم اللاعب \(i + 1)", text: Binding(get: { friendNames[i] }, set: { friendNames[i] = String($0.prefix(14)) }))
+                            .font(.system(size: 16)).foregroundColor(bCream)
+                            .padding(12).background(bCard).clipShape(RoundedRectangle(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(bGoldDeep.opacity(0.5), lineWidth: 1))
+                            .accessibilityLabel("اسم اللاعب \(i + 1)")
+                    }
+                }
+                section("شكل القاعة")
+                BSegments(items: ["ذهبي داكن", "بنفسجي", "صحراوي"], selected: themes.firstIndex(of: theme) ?? 0) { theme = themes[$0] }
+                BPill("ابدأ اللعب") { start() }.frame(maxWidth: .infinity).padding(.top, 6)
+                Text("اسحب الكورة لفوق للرمي، وأمل الجوال وهي تتدحرج عشان توجهها.").font(.system(size: 13)).foregroundColor(bDim)
+            }
+            .padding(20)
+        }
+        .background(LinearGradient(colors: [Color(red: 0.106, green: 0.078, blue: 0.047), bInk], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+    }
+
+    private func start() {
+        let s: BowlingSetup
+        switch mode {
+        case 0: s = BowlingSetup(names: ["أنت"], bots: [-1], passAndPlay: false, theme: theme)
+        case 1: s = BowlingSetup(names: ["أنت"] + (1...bots).map { bots == 1 ? "البوت" : "بوت \($0)" },
+                                 bots: [-1] + Array(repeating: skill, count: bots), passAndPlay: false, theme: theme)
+        default:
+            let n = (0..<count).map { i -> String in
+                let t = friendNames[i].trimmingCharacters(in: .whitespaces)
+                return t.isEmpty ? "لاعب \(i + 1)" : t
+            }
+            s = BowlingSetup(names: n, bots: Array(repeating: -1, count: count), passAndPlay: true, theme: theme)
+        }
+        onStart(s)
+    }
+
+    private func section(_ t: String) -> some View {
+        Text(t).font(.system(size: 16, weight: .bold)).foregroundColor(bCream).accessibilityAddTraits(.isHeader)
+    }
+
+    private func choice(_ title: String, _ sub: String, _ value: Int) -> some View {
+        let sel = mode == value
+        return Button { mode = value } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().stroke(sel ? bGold : bDim, lineWidth: 2).frame(width: 20, height: 20)
+                    if sel { Circle().fill(bGold).frame(width: 10, height: 10) }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(bCream)
+                    Text(sub).font(.system(size: 13)).foregroundColor(bDim)
+                }
+                Spacer()
+            }
+            .padding(14)
+            .background(sel ? Color(red: 0.18, green: 0.13, blue: 0.063) : bCard)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(sel ? bGold : bGoldDeep.opacity(0.25), lineWidth: sel ? 1.5 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title)، \(sub)")
+        .accessibilityAddTraits(sel ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+// ───────────── عناصر صغيرة ─────────────
+
+private struct BSegments: View {
+    let items: [String]
+    let selected: Int
+    let onPick: (Int) -> Void
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(items.enumerated()), id: \.offset) { i, t in
+                Button { onPick(i) } label: {
+                    Text(t).font(.system(size: 14, weight: .bold)).foregroundColor(i == selected ? bInk : bCream)
+                        .frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .background(i == selected ? bGold : Color.clear).clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(i == selected ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(4).background(bCard).clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+private struct BPill: View {
+    let text: String
+    let label: String
+    let action: () -> Void
+    init(_ text: String, label: String? = nil, _ action: @escaping () -> Void) {
+        self.text = text; self.label = label ?? text; self.action = action
+    }
+    var body: some View {
+        Button(action: action) {
+            Text(text).font(.system(size: 17, weight: .heavy)).foregroundColor(bInk)
+                .padding(.horizontal, 22).padding(.vertical, 12)
+                .frame(minWidth: 0)
+                .background(LinearGradient(colors: [Color(red: 1, green: 0.886, blue: 0.627), bGold, bGoldDeep], startPoint: .top, endPoint: .bottom))
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct BRound: View {
+    let text: String
+    let label: String
+    let action: () -> Void
+    init(_ text: String, _ label: String, _ action: @escaping () -> Void) { self.text = text; self.label = label; self.action = action }
+    var body: some View {
+        Button(action: action) {
+            Text(text).font(.system(size: 18)).foregroundColor(bCream)
+                .frame(width: 44, height: 44).background(bCard).clipShape(Circle())
+                .overlay(Circle().stroke(bGoldDeep.opacity(0.5), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct BHint: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(.system(size: 15, weight: .bold)).foregroundColor(bCream).multilineTextAlignment(.center)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(Color.black.opacity(0.6)).clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
