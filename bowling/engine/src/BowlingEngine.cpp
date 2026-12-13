@@ -298,6 +298,7 @@ public:
 
     void setBallTint(int player) {
         if (ballMat_) ballMat_->setParameter("baseColorFactor", kBallTints[std::clamp(player, 0, 3)]);
+        curBall_.clear();  // the next skin must re-apply its white factor
     }
     // Karim's ball skins (customization): base colour + metallic-roughness +
     // normal KTX2 from ballsDir, swapped on the hall's gameplay ball.
@@ -1294,7 +1295,17 @@ void bowling_net_apply(BowlingSession* s, const char* json) {
         g.netThrow((int)p, mb::dequantizeThrow(q));
         return;
     }
-    if (self && !s->acceptSelf) return;
+    if (self && !s->acceptSelf) {
+        // The room settled our throw while it was still rolling here (we were
+        // gone too long): take its result so every device keeps the same score.
+        if (t == "result" && s->netLocal) {
+            long long m = 0x3FF;
+            jsonInt(j, "m", m);
+            g.netLocalResult((mb::PinMask)(m & 0x3FF));
+            s->netLocal = false;
+        }
+        return;
+    }
     if (t == "steer") {
         long long k = 0;
         jsonInt(j, "k", k);

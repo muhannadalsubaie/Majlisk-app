@@ -24,12 +24,13 @@ android {
         manifestPlaceholders["admobAppId"] = "ca-app-pub-4779146366215281~8891548077"
         buildConfigField("String", "API_URL", "\"https://majlisk-api.majlisk.workers.dev/api\"")
         buildConfigField("String", "ADMOB_REWARDED", "\"ca-app-pub-4779146366215281/9350713079\"")
-        // البولينج (فرع التجربة): محرك C++ (Filament + Jolt)، لمعالجات الجوالات 64 و32 بت
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        // فحص المحاكي في GitHub (معالج x86_64): -PemulatorAbi=1
-        if (project.hasProperty("emulatorAbi")) ndk { abiFilters += "x86_64" }
         externalNativeBuild {
             cmake {
+                // محرك البولينج (Filament + Jolt) يُبنى لمعالجات الجوالات 64 و32 بت بس؛
+                // باقي مكتبات التطبيق (WebRTC وغيرها) تبقى بكل معالجاتها مثل الأساسي.
+                // فحص المحاكي في GitHub (معالج x86_64): -PemulatorAbi=1
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+                if (project.hasProperty("emulatorAbi")) abiFilters += "x86_64"
                 arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release")
                 cppFlags += listOf("-fexceptions", "-frtti")
             }

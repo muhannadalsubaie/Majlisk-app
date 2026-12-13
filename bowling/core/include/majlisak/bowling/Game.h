@@ -199,6 +199,9 @@ public:
     void netDone(int player, std::uint32_t totalTicks);
     void netResult(int player, PinMask standingAfter);
     // True while a remote throw waits for its official result.
+    // The room's official result for THIS device's throw still rolling here
+    // (the server finished it while we were away): used instead of physics.
+    void netLocalResult(PinMask standingAfter);
     bool waitingForResult() const { return waitingResult_; }
 
 private:
@@ -280,6 +283,8 @@ private:
     bool activeRemote_ = false;
     bool waitingResult_ = false;
     float resultWait_ = 0.0f;
+    bool hasLocalOverride_ = false;
+    PinMask localOverride_ = 0;
     void serviceRemoteQueue();
     std::vector<Event> events_;
     std::size_t eventCursor_ = 0;

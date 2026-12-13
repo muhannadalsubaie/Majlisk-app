@@ -58,15 +58,19 @@ class BowlingOnline(val code: String, private val ball: String) {
         scope.launch {
             val token = runCatching { Api.token() }.getOrNull()
             if (token == null) { main.post { error.value = "سجّل دخولك أول" }; return@launch }
+            if (closed) return@launch  // طلع من الغرفة وإحنا ننتظر التوكن
             val base = Server.stagingAPI.replaceFirst("https://", "wss://")
             val url = "$base/bowling/ws?code=${enc(code)}&token=${enc(token)}"
             val req = Request.Builder().url(url).build()
-            ws = Api.http.newWebSocket(req, listener)
+            val socket = Api.http.newWebSocket(req, listener)
+            ws = socket
+            if (closed) socket.close(1000, null)
         }
     }
 
     private val listener = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
+            if (closed) { webSocket.close(1000, null); return }
             retries = 0
             webSocket.send(JSONObject().put("t", "hello").put("ball", ball).put("since", lastSeq).toString())
             while (true) { val m = outbox.poll() ?: break; webSocket.send(m) }
@@ -74,6 +78,7 @@ class BowlingOnline(val code: String, private val ball: String) {
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
+            if (closed) return
             val o = runCatching { JSONObject(text) }.getOrNull() ?: return
             when (o.optString("t")) {
                 "lobby" -> {
@@ -98,6 +103,10 @@ class BowlingOnline(val code: String, private val ball: String) {
                 }
                 "error" -> main.post { error.value = errorText(o.optString("e")) }
                 "conn" -> {
+                    // مرقّمة مثل رسائل الرمية: لا نعيد الإشعار بعد إعادة الاتصال
+                    val q = o.optLong("q", 0)
+                    if (q != 0L && q <= lastSeq) return
+                    if (q > lastSeq) lastSeq = q
                     val on = o.optInt("on") == 1
                     val name = o.optString("name")
                     main.post { notice.value = (if (on) "$name رجع" else "$name انقطع اتصاله") to System.nanoTime() }

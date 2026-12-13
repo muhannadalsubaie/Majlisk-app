@@ -5,6 +5,12 @@
 name: Android
 
 on:
+  # البناء التلقائي على الأساسي بس (فرع البولينج يدوي)
+  push:
+    branches: [main]
+    paths:
+      - android/**
+      - .github/workflows/android.yml
   workflow_dispatch:
     inputs:
       publish:

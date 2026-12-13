@@ -235,6 +235,7 @@ bool Game::launchThrow(const ThrowParams& rawParams, bool remote) {
     rollSettled_ = false;
     waitingResult_ = false;
     resultWait_ = 0.0f;
+    hasLocalOverride_ = false;
     gutterWarned_ = false;
     gutterAnnounced_ = false;
     physics_->launchBall(params);
@@ -453,8 +454,10 @@ void Game::update(float dt) {
                                    physics_->ballInGutter());
             if (renderer_) renderer_->syncPinStates(physics_->pinStates());
             if (stateTime_ >= cfg::kPinSettleSeconds) {
-                // Remote throw: wait (up to 8 s) for the thrower's official result.
-                if (activeRemote_ && !remoteQ_.front().hasResult && resultWait_ < 8.0f) {
+                // Remote throw: wait for the thrower's official result. Online the
+                // room always sends one (the thrower's, or the server's own when the
+                // thrower is gone), so there is no local fallback that could drift.
+                if (activeRemote_ && !remoteQ_.front().hasResult && (options_.online || resultWait_ < 8.0f)) {
                     waitingResult_ = true;
                     resultWait_ += dt;
                     break;
@@ -508,6 +511,10 @@ void Game::finishRoll() {
         if (rt.hasResult) standing_ = rt.result & standingBeforeThrow_;
         remoteQ_.erase(remoteQ_.begin());
         activeRemote_ = false;
+    } else if (hasLocalOverride_) {
+        // The room settled our own throw (we were away when it finished).
+        standing_ = localOverride_ & standingBeforeThrow_;
+        hasLocalOverride_ = false;
     }
     int pinsHit = countPins(standingBeforeThrow_) - countPins(standing_);
     pinsHit = std::max(pinsHit, 0);
@@ -731,6 +738,13 @@ void Game::netDone(int player, std::uint32_t totalTicks) {
         if (rt.steer.size() > totalTicks) rt.steer.resize(totalTicks);
         return;
     }
+}
+
+void Game::netLocalResult(PinMask standingAfter) {
+    if (!options_.online || activeRemote_) return;
+    if (state_ != GameState::Rolling && state_ != GameState::PinSettle) return;
+    localOverride_ = standingAfter;
+    hasLocalOverride_ = true;
 }
 
 void Game::netResult(int player, PinMask standingAfter) {

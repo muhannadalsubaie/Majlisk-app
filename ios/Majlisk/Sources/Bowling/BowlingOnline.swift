@@ -33,6 +33,7 @@ final class BowlingOnline: ObservableObject {
         guard !closed else { return }
         Task { @MainActor in
             guard let token = try? await Api.token() else { self.error = "سجّل دخولك أول"; return }
+            guard !self.closed else { return }  // طلع من الغرفة وإحنا ننتظر التوكن
             let t = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token
             let base = Server.stagingAPI.replacingOccurrences(of: "https://", with: "wss://")
             guard let url = URL(string: "\(base)/bowling/ws?code=\(self.code)&token=\(t)") else { return }
@@ -53,7 +54,7 @@ final class BowlingOnline: ObservableObject {
     private func receive(_ ws: URLSessionWebSocketTask) {
         ws.receive { [weak self] r in
             DispatchQueue.main.async {
-                guard let self, ws === self.task else { return }
+                guard let self, ws === self.task, !self.closed else { return }
                 switch r {
                 case .success(let m):
                     if !self.connected {
@@ -83,6 +84,10 @@ final class BowlingOnline: ObservableObject {
         case "error":
             error = Self.errorText(o.str("e"))
         case "conn":
+            // مرقّمة مثل رسائل الرمية: لا نعيد الإشعار بعد إعادة الاتصال
+            let q = o.int("q")
+            if q != 0 && q <= lastSeq { return }
+            if q > lastSeq { lastSeq = q }
             noticeCount += 1
             let name = o.str("name")
             notice = (o.int("on") == 1 ? "\(name) رجع" : "\(name) انقطع اتصاله", noticeCount)
