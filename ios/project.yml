@@ -121,7 +121,7 @@ targets:
       path: Majlisk/Info.plist
       properties:
         CFBundleDisplayName: مجلسك
-        CFBundleShortVersionString: "2.0.6"
+        CFBundleShortVersionString: "2.0.7"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: ar
         CFBundleLocalizations: [ar, en, fr]
@@ -154,7 +154,7 @@ targets:
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CURRENT_PROJECT_VERSION: "1"
-        MARKETING_VERSION: "2.0.6"
+        MARKETING_VERSION: "2.0.7"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         OTHER_LDFLAGS: [-ObjC, -lc++]
         SWIFT_OBJC_BRIDGING_HEADER: Majlisk/Sources/Bowling/Bowling-Bridging-Header.h
