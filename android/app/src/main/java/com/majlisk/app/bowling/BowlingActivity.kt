@@ -181,7 +181,7 @@ class BowlingActivity : ComponentActivity() {
         }.getOrNull()
     }
 
-    /** كور اللاعبين (bowling/balls/*.ktx2): تنسخ مرة وحدة لمجلد الملفات عشان المحرك يقراها */
+    /** كور اللاعبين (ملفات ktx2 في bowling/balls): تنسخ مرة وحدة لمجلد الملفات عشان المحرك يقراها */
     private fun ballsDir(): File? = runCatching {
         val dir = File(filesDir, "bowling/balls")
         val files = assets.list("bowling/balls").orEmpty()
