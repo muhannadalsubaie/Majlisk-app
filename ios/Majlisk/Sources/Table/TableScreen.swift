@@ -141,7 +141,10 @@ struct TableScreen: View {
                     .font(.system(size: fsT(13))).lineLimit(1).minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
-            if !v.hasGame {
+            if v.kind == "bowling" {
+                // البولينج: لوحته بنفس شكله (المقاعد والدعوات والمباراة)، بدون دردشة كتابية
+                BowlingTablePanel(v: v, uid: uid, conn: conn)
+            } else if !v.hasGame {
                 SeatsLobby(v: v, uid: uid, conn: conn)
             } else if let d = v.domino {
                 DominoBoard(v: v, d: d, conn: conn, isOwner: v.ownerUid == uid) { dominoLogOpen = true }
@@ -159,7 +162,7 @@ struct TableScreen: View {
             } else if let g = v.game {
                 BalootBoard(v: v, g: g, uid: uid, conn: conn)
             }
-            if v.cards == nil { Spacer(minLength: 0) }
+            if v.cards == nil && v.kind != "bowling" { Spacer(minLength: 0) }
             // الدومينو: قطعك تحت فوق الميكروفون
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
             // اللودو مع VoiceOver: اختيار الحجر في مكان ثابت فوق الميكروفون
@@ -172,15 +175,20 @@ struct TableScreen: View {
             HStack(spacing: 10) {
                 Spacer()
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
-                else { ChatButton(conn: conn) {}.hidden().accessibilityHidden(true) }
-                VoiceButton(tableId: v.id, uid: uid)
+                if v.kind == "bowling" {
+                    // البولينج: علامة ميكروفون صغيرة بس في الزاوية تحت يسار
+                    VoiceButton(tableId: v.id, uid: uid, iconOnly: true)
+                } else {
+                    if chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
+                    else { ChatButton(conn: conn) {}.hidden().accessibilityHidden(true) }
+                    VoiceButton(tableId: v.id, uid: uid)
+                }
             }
             .padding(.horizontal, 16).padding(.bottom, 8)
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
         .overlay(alignment: .bottomLeading) {
-            if !chatOpen { ChatToast(conn: conn) }
+            if !chatOpen && v.kind != "bowling" { ChatToast(conn: conn) }
         }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }

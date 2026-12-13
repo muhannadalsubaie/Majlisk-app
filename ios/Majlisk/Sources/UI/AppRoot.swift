@@ -73,9 +73,7 @@ struct AppRoot: View {
                 if let invite = pendingInvite {
                     Sheet(title: "دعوة لطاولة") {
                         // نوع اللعبة: «فلان دعاك لطاولة بلوت»
-                        BodyText(invite.bowlingRoom != nil
-                                 ? (invite.watch ? "\(invite.fromName) يدعوك تتفرج على مباراة بولينج" : "\(invite.fromName) يدعوك تلعب معه بولينج")
-                                 : invite.game.isEmpty ? "\(invite.fromName) يدعوك للعب معه في طاولته." : "\(invite.fromName) دعاك لطاولة \(invite.game)")
+                        BodyText(invite.game.isEmpty ? "\(invite.fromName) يدعوك للعب معه في طاولته." : "\(invite.fromName) دعاك لطاولة \(invite.game)")
                         MButton("قبول", .primary, enabled: !busyInvite) { answer(invite, accept: true) }
                         MButton("رفض", enabled: !busyInvite) { answer(invite, accept: false) }
                     }
@@ -189,10 +187,7 @@ struct AppRoot: View {
             do {
                 try await Social.respondInvite(invite.tableId, accept: accept)
                 hub.dropInvite(invite.tableId)
-                if accept, let room = invite.bowlingRoom {
-                    // البولينج: تنفتح غرفته (مقعدك محجوز فيها، أو تتفرج). الورقة تتسكر أول
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { presentBowling(room: room, watch: invite.watch) }
-                } else if accept { open(invite.tableId) }
+                if accept { open(invite.tableId) }
             } catch {
                 hub.dropInvite(invite.tableId)
                 Announcer.announce(Social.error(error))

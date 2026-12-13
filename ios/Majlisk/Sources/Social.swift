@@ -12,8 +12,6 @@ struct TableInvite: Equatable {
     let tableId: String; let code: String; let fromUid: String; let fromName: String; var game = ""
     /// دعوة تفرج (البولينج)
     var watch = false
-    /// دعوة غرفة بولينج (bowling-<الكود>): تنفتح شاشة البولينج بدل الطاولة
-    var bowlingRoom: String? { tableId.hasPrefix("bowling-") ? String(tableId.dropFirst(8)) : nil }
 }
 struct HubState: Equatable { var friends: [Friend] = []; var requests: [Friend] = []; var invites: [TableInvite] = [] }
 

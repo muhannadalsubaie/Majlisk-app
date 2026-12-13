@@ -78,6 +78,27 @@ jobs:
           xcodebuild -project Majlisk.xcodeproj -scheme Majlisk -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee $RUNNER_TEMP/build.log | grep -E "error:|BUILD" | head -n 80
+      # البولينج: يشغّل التدريب على محاكي آيفون ويصوّر الشاشة (نشوف الرسم بدون جوال)
+      - name: Bowling screenshot on simulator
+        if: env.UPLOAD != 'true' && hashFiles('bowling/tools/build_ios.sh') != ''
+        working-directory: ios
+        continue-on-error: true
+        run: |
+          APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/Majlisk-*/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if 'iPhone' in x['name']))")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl launch --console-pty "$DEV" "$BID" -demo bowling > $RUNNER_TEMP/bowling-console.txt 2>&1 &
+          mkdir -p $RUNNER_TEMP/shots
+          for t in 8 16 30; do sleep 8; xcrun simctl io "$DEV" screenshot $RUNNER_TEMP/shots/bowling_$t.png; done
+          sleep 2; tail -n 80 $RUNNER_TEMP/bowling-console.txt; cp $RUNNER_TEMP/bowling-console.txt $RUNNER_TEMP/shots/
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD != 'true' && hashFiles('bowling/tools/build_ios.sh') != ''
+        continue-on-error: true
+        with:
+          name: bowling-ios-shots
+          path: ${{ runner.temp }}/shots
       - name: Archive and upload to TestFlight
         if: env.HAS_KEYS == 'true' && env.UPLOAD == 'true'
         working-directory: ios

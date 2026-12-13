@@ -206,6 +206,8 @@ struct DemoRoot: View {
         case "free": MainMenuScreen(profile: session.profile) { _ in }
         case "pro": ProScreen(profile: session.profile, onBack: {}, onGift: {})
         case "look": GoldTabs(current: .look, navigate: { _ in }) { LookScreen {} }
+        // فحص رسم البولينج على المحاكي (تدريب لوحدك بدون خادم)
+        case "bowling": Color.black.onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { presentBowling(table: "", room: nil, uid: "") } }
         default: TableScreen(tableId: "demo:\(screen)", uid: "u1") {}
         }
     }
