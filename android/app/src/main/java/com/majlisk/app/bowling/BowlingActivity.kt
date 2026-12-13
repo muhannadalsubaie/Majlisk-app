@@ -453,8 +453,8 @@ class BowlingActivity : ComponentActivity() {
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Pill("العب مرة ثانية", "العب مرة ثانية", onAgain)
-                Pill("خروج", "خروج من اللعبة", onExit)
+                Pill("العب مرة ثانية", "العب مرة ثانية", onClick = onAgain)
+                Pill("خروج", "خروج من اللعبة", onClick = onExit)
             }
         }
     }
@@ -466,8 +466,8 @@ class BowlingActivity : ComponentActivity() {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("تبي تطلع من اللعبة؟", color = Cream, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Pill("أطلع", "أطلع من اللعبة", onYes)
-                    Pill("أكمّل", "أكمّل اللعب", onNo)
+                    Pill("أطلع", "أطلع من اللعبة", onClick = onYes)
+                    Pill("أكمّل", "أكمّل اللعب", onClick = onNo)
                 }
             }
         }
@@ -478,7 +478,7 @@ class BowlingActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text, color = Cream, fontSize = 18.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
-            Pill("رجوع", "رجوع", onExit)
+            Pill("رجوع", "رجوع", onClick = onExit)
         }
     }
 
