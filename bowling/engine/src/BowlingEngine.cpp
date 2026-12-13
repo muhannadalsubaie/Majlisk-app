@@ -812,6 +812,11 @@ void emitCoreEvents(BowlingSession* s) {
                     if (it->type == BOWLING_EV_RESULT) { it->pattern = 2; break; }
                 s->sound(BOWLING_SND_SPARE, 0.85f);
                 break;
+            case mb::EventType::BallInGutter:
+                // Felt as well as heard (the gutter sound pans to its side).
+                if (g.isLocalTurn() && !g.isBotPlayer(g.currentPlayer()))
+                    s->haptic(70, 300, (int)mb::HapticPattern::GutterWarning);
+                break;
             case mb::EventType::GameComplete: {
                 BowlingEvent b{};
                 b.type = BOWLING_EV_GAME_OVER;
@@ -1123,7 +1128,19 @@ void bowling_calibrate(BowlingSession* s, float roll, float pitch) {
     s->game->calibrateMotion(t);
 }
 
-void bowling_nudge_aim(BowlingSession* s, float d) { if (s) s->game->adjustAimOffset(d); }
+void bowling_nudge_aim(BowlingSession* s, float d) {
+    if (!s || !s->game->adjustAimOffset(d)) return;
+    // Hear and feel where the ball now stands (blind players): a tick from
+    // the ball's side, and a distinct tone + double pulse right at the centre.
+    const float aim = s->game->aimOffset();
+    if (std::fabs(aim) < 0.005f) {
+        s->sound(BOWLING_SND_CENTRE, 0.7f, 0.0f);
+        s->haptic(60, 60);
+    } else {
+        s->sound(BOWLING_SND_UI_TAP, 0.6f, clampf(aim / 0.45f, -0.9f, 0.9f));
+        s->haptic(25, 15);
+    }
+}
 
 void bowling_skip(BowlingSession* s) {
     if (!s) return;

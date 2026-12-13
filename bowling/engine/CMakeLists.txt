@@ -84,6 +84,9 @@ if(BOWLING_DESKTOP)
   add_executable(bowling_desktop desktop/main.cpp)
   target_link_libraries(bowling_desktop PRIVATE bowling_engine
     -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)
+  add_executable(bowling_audit desktop/audit.cpp)
+  target_link_libraries(bowling_audit PRIVATE bowling_engine
+    -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)
   add_executable(bowling_net_test desktop/net_test.cpp)
   target_link_libraries(bowling_net_test PRIVATE bowling_engine
     -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)

@@ -114,7 +114,8 @@ class BowlingActivity : ComponentActivity() {
     private var lastPitch = 0f
     private var lastSensorNs = 0L
     private var calibrateNext = true
-    private val talkBack by lazy { getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
+    // يتحدث كل مرة (لو شغّل قارئ الشاشة وهو في اللعبة)
+    private val talkBack get() = getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
