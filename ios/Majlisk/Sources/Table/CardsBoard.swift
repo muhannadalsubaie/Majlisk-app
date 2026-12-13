@@ -199,7 +199,8 @@ private struct CardsSeatTag: View {
             // التريكس فرق: أوراق رقم ٢ اللي معه مكشوفة جنب بعض طول التركس (قارئ الشاشة يقراها مع اسمه)
             if let cards = reveal.shown[s.seat], !cards.isEmpty {
                 // على قد عرض اسم اللاعب: ورقتين بحجم واضح، وأكثر تصغر شوي
-                let w: CGFloat = cards.count <= 2 ? (small ? 28 : 32) : cards.count == 3 ? (small ? 21 : 23) : (small ? 15 : 17)
+                // (صف التركس الصغير: أصغر عشان ما ياخذ من مكان صفوف الطاولة)
+                let w: CGFloat = cards.count <= 2 ? (small ? 22 : 32) : cards.count == 3 ? (small ? 18 : 23) : (small ? 14 : 17)
                 HStack(spacing: 2) { ForEach(cards, id: \.id) { CardsFace(c: $0, w: w, h: w * 1.45) } }
                     .accessibilityHidden(true)
             }
@@ -375,7 +376,9 @@ struct CardsBoard: View {
             } else if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
             CardsTableArea(v: v, c: c, top: top, topRow: topRow, side1: side1, side2: side2, stack: stack, hasRows: hasRows, watcher: watcher,
                            shownCenter: c.centerDone && doneHidden ? [] : c.center, press: press)
-            // المجموعات: تنزيلات الكنكان، صفوف التركس (تنضغط في الكنكان للصق المحدد عليها)
+            // المجموعات: تنزيلات الكنكان (تنضغط للصق المحدد عليها). مكانها محجوز في الكنكان بس (وأي لعبة فيها مجموعات):
+            // الألعاب الثانية ما تحجز مكان فاضي ياخذ من الطاولة
+            if hasRows {
             ScrollView {
                 VStack(spacing: 4) {
                     let shownPiles = c.piles.filter { $0.id != "stack" }
@@ -404,8 +407,9 @@ struct CardsBoard: View {
                 }
             }
             // التنزيلات تتمرر داخل مكانها (ما تكبر وتدفع الطاولة): ارتفاع ثابت في الكنكان
-            .frame(minHeight: hasRows ? 120 : 0, idealHeight: hasRows ? 150 : 0, maxHeight: c.game == "konkan" ? 170 : .infinity)
+            .frame(minHeight: 120, idealHeight: 150, maxHeight: c.game == "konkan" ? 170 : .infinity)
             .layoutPriority(-1)
+            }
             // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
             // مكانه محجوز طول اللعب (يطلع ويختفي حسب حالتك) فما يدف الأزرار واليد
             if c.game == "konkan" && !watcher && !c.over {
@@ -426,7 +430,8 @@ struct CardsBoard: View {
             .frame(maxWidth: .infinity)
             .frame(height: watcher && !(c.over && isOwner) ? 0 : 44)
             .zIndex(1)
-            if !watcher { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
+            // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
+            if !watcher && ["konkan", "shayeb"].contains(c.game) { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
             // اليد: الأوراق جنب بعض بدون تراكب (كل ورقة تنضغط بسهولة)، وكل مجموعة (نوع، أو رقم في الشايب) مع بعض.
             // لو ما كفّى السطر تنزل لسطر تحته. المكان ثابت طول اللعبة فالشاشة ما تطلع وتنزل
@@ -515,10 +520,12 @@ private struct CardsTableArea: View {
                 HStack(spacing: 0) {
                     ForEach(trixSeats, id: \.seat) { s in CardsSeatTag(v: v, s: s, small: true).frame(maxWidth: .infinity) }
                 }
+                // الصفوف الأربعة كاملة دايماً: ما تنضغط (كانت تنقص من تحت لما تضيق الشاشة)
                 TrixRows(rows: rows)
                     .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 22).fill(felt))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(rim, lineWidth: 3))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(Look.trixShape(oval: false).fill(felt))
+                    .overlay(Look.trixShape(oval: false).stroke(rim, lineWidth: 3))
             } else {
                 if c.game == "konkan" {
                     // الكنكان: اللاعبين في المربعات فوق، والسحب والأرض بعرض الشاشة تحتها على طول
@@ -565,10 +572,15 @@ private struct CardsTableArea: View {
         let b = c.board
         let heaps = b?.stock != nil || b?.discard != nil
         let marks = b?.marks ?? []
-        let h: CGFloat = !marks.isEmpty ? 200 : hasRows ? 112 : 160
+        // التركس: مكان الأوراق الخطرة والعداد محجوز في كل العقود (فيه عقود فيها أوراق خطرة وعقود لا)،
+        // فالطاولة بنفس الحجم والأكلة بنفس المكان طول اللعبة، ما تكبر وتصغر مع تغيّر العقد
+        let trix = c.game == "trix"
+        let h: CGFloat = !marks.isEmpty || trix ? 200 : hasRows ? 112 : 160
+        // التركس: شكل الطاولة من «تخصيص الشكل» (الزوايا بس، والمقاس نفسه)
+        let ovalShape = trix ? Look.trixShape(oval: true) : AnyShape(RoundedRectangle(cornerRadius: 70))
         let oval = ZStack {
-            RoundedRectangle(cornerRadius: 70).fill(felt)
-            RoundedRectangle(cornerRadius: 70).stroke(rim, lineWidth: 3)
+            ovalShape.fill(felt)
+            ovalShape.stroke(rim, lineWidth: 3)
             if let stack {
                 ForEach(Array(stack.cards.enumerated()), id: \.offset) { i, f in
                     CardsFace(c: f, w: 40, h: 58)
@@ -591,14 +603,15 @@ private struct CardsTableArea: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place.0)
                     }
                 }
-                .padding(.top, marks.isEmpty ? 8 : 62).padding(.bottom, counter.isEmpty ? 8 : 20).padding(.horizontal, 18)
+                .padding(.top, marks.isEmpty && !trix ? 8 : 62).padding(.bottom, counter.isEmpty && !trix ? 8 : 20).padding(.horizontal, 18)
                 if !counter.isEmpty {
                     Text(trSpoken(counter)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(boardTone(b?.tone ?? "")).lineLimit(1)
                         .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: hasRows ? h : 90, idealHeight: h, maxHeight: h)
+        // أقل حجم يسع الأكلة مع مكان الأوراق الخطرة والعداد (كانت تنضغط لين تنقص الأوراق تحت)
+        .frame(maxWidth: .infinity, minHeight: hasRows ? h : (trix || !marks.isEmpty ? 150 : 90), idealHeight: h, maxHeight: h)
         if heaps {
             oval
         } else {

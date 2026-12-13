@@ -1504,10 +1504,10 @@ class OtherGameSounds {
         val first = sig == null
         val changed = sig != newSig
         sig = newSig
-        // الدومينو: أحد أعلن قفلة (عادي أو دبل) — اللي ضغطها سمع صوته وقت الاختيار
+        // الدومينو: أحد أعلن قفلة (عادي أو دبل) — الباقين يسمعون «قفلة» ثم نوعها، واللي ضغطها سمع صوته وقت الاختيار
         if (d != null) {
             val ls = if (d.lockCallSeat >= 0) "${d.lockCallSeat}|${d.lockCallDouble}" else null
-            if (ls != null && ls != lockSig && !first && !Sounds.consumeLocal("lock")) Sounds.dominoLockKind(d.lockCallDouble)
+            if (ls != null && ls != lockSig && !first && !Sounds.consumeLocal("lock")) Sounds.dominoLockCall(d.lockCallDouble)
             lockSig = ls
         }
         if (changed) {

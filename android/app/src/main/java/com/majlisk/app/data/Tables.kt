@@ -153,15 +153,40 @@ object Tables {
         // Firestore يعطي أول شي نسخة قديمة محفوظة في الجهاز (طاولات انتهت من زمان)، ثم الحقيقية من الخادم:
         // ما نعرض القائمة إلا بعد ما توصل النسخة الحقيقية، عشان ما تطلع طاولات وهمية وتختفي
         var fresh = false
+        // آخر طاولات الخادم الأساسي (من Firestore): نرجعها على طول لما ترجع من التجريبي
+        var mainRows: List<TableRow>? = null
         val emit = { if (fresh) onRows(fire.filterNot { it.locked } + hidden) }
         val job = Session.scope.launch {
+            var last = Prefs.staging
+            var nextVisible = 0L
             while (true) {
-                runCatching {
-                    val a = Api.post("/tables/visible").optJSONArray("tables") ?: org.json.JSONArray()
-                    hidden = (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> rowOf(o.optString("id")) { k -> if (o.has(k)) o.get(k) else null } } }
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { emit() }
+                val stg = Prefs.staging
+                // تغيّر الخادم: نفضي القائمة لين توصل طاولات الخادم الثاني
+                if (stg != last) {
+                    last = stg; nextVisible = 0L
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        hidden = emptyList()
+                        val back = if (stg) null else mainRows
+                        fire = back ?: emptyList(); fresh = back != null
+                        if (fresh) emit() else onRows(emptyList())
+                    }
                 }
-                kotlinx.coroutines.delay(20_000)
+                if (stg) {
+                    // التجريبي: طاولاته منفصلة (ما تنقرى من Firestore)، نجيبها من الخادم كل ٣ ثواني (الأحدث أول)
+                    runCatching {
+                        val a = Api.get("/tables/list").optJSONArray("tables") ?: org.json.JSONArray()
+                        val rows = (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> rowOf(o.optString("id")) { k -> if (o.has(k)) o.get(k) else null } } }
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { fire = rows; hidden = emptyList(); fresh = true; emit() }
+                    }
+                } else if (System.currentTimeMillis() >= nextVisible) {
+                    nextVisible = System.currentTimeMillis() + 20_000
+                    runCatching {
+                        val a = Api.post("/tables/visible").optJSONArray("tables") ?: org.json.JSONArray()
+                        hidden = (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> rowOf(o.optString("id")) { k -> if (o.has(k)) o.get(k) else null } } }
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { emit() }
+                    }
+                }
+                kotlinx.coroutines.delay(3_000)
             }
         }
         val reg = FirebaseFirestore.getInstance().collection("tables")
@@ -169,8 +194,12 @@ object Tables {
             // MetadataChanges.INCLUDE: لو النسخة المحفوظة نفس اللي في الخادم، Firestore ما يرسل تحديث ثاني إلا بهالخيار
             .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snap, err ->
                 if (err == null && snap != null && snap.metadata.isFromCache) return@addSnapshotListener
+                val rows = if (err != null || snap == null) emptyList() else snap.documents.map { d -> rowOf(d.id) { k -> d.get(k) } }
+                mainRows = rows
+                // في التجريبي القائمة من الخادم التجريبي بس (ونحفظ هذي لما ترجع)
+                if (Prefs.staging) return@addSnapshotListener
                 fresh = true
-                fire = if (err != null || snap == null) emptyList() else snap.documents.map { d -> rowOf(d.id) { k -> d.get(k) } }
+                fire = rows
                 emit()
             }
         return ListenerRegistration { reg.remove(); job.cancel() }
@@ -574,10 +603,20 @@ object Announce {
 
 object Features {
     val betaGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+    /** هالحساب مسموح له بالخادم التجريبي (يطلع له زر التحويل في الإعدادات) */
+    val staging = kotlinx.coroutines.flow.MutableStateFlow(false)
     suspend fun refresh() {
-        runCatching { com.majlisk.app.net.Api.get("/me/features") }.onSuccess { o ->
+        val r = runCatching { com.majlisk.app.net.Api.get("/me/features") }
+        r.onSuccess { o ->
             val a = o.optJSONArray("betaGames")
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
+            staging.value = o.has("staging")
+        }
+        // انشال من القائمة (أو التجريبي رفضه): نرجعه للأساسي
+        val denied = (r.exceptionOrNull() as? com.majlisk.app.net.ApiError)?.code == "staging"
+        if (denied) staging.value = false
+        if (Prefs.staging && (denied || (r.isSuccess && !staging.value))) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { Server.use(false) }
         }
     }
 }

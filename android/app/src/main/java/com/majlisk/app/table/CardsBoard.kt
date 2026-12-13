@@ -89,6 +89,9 @@ fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modif
 }
 
 /** كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعبى ٥ ثواني ويتفضى */
+/** الألعاب اللي فيها تحديد أوراق (لها سطر «محدد» محجوز) */
+private val SELECT_GAMES = setOf("konkan", "shayeb")
+
 private object SeatReveal {
     val shown = androidx.compose.runtime.mutableStateMapOf<Int, List<com.majlisk.app.model.CardFace>>()
     val text = androidx.compose.runtime.mutableStateMapOf<Int, String>()
@@ -119,7 +122,8 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat, small
         SeatReveal.shown[s.seat]?.takeIf { it.isNotEmpty() }?.let { cards ->
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.clearAndSetSemantics { }) {
                 // على قد عرض اسم اللاعب: ورقتين بحجم واضح، وأكثر تصغر شوي
-                val w = when (cards.size) { 1, 2 -> if (small) 28 else 32; 3 -> if (small) 21 else 23; else -> if (small) 15 else 17 }
+                // (صف التركس الصغير: أصغر عشان ما ياخذ من مكان صفوف الطاولة)
+                val w = when (cards.size) { 1, 2 -> if (small) 22 else 32; 3 -> if (small) 18 else 23; else -> if (small) 14 else 17 }
                 cards.forEach { CardsFace(it, w, (w * 1.45f).toInt()) }
             }
         }
@@ -303,8 +307,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 }
                 Box(
                     Modifier.fillMaxWidth()
-                        .background(com.majlisk.app.data.Look.cardsFelt(c.game), RoundedCornerShape(22.dp))
-                        .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), RoundedCornerShape(22.dp)),
+                        .background(com.majlisk.app.data.Look.cardsFelt(c.game), com.majlisk.app.data.Look.trixShapeOf(oval = false))
+                        .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), com.majlisk.app.data.Look.trixShapeOf(oval = false)),
                 ) { TrixRows(trixRows) }
             } else {
                 if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -316,10 +320,16 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     // وسط الطاولة: الأكلة الحالية (وفوقها الأوراق الخطرة وعداد العقد)، أو السحب والأرض (الكنكان)، أو كومة الأزواج (الشايب)
                     val heaps = board?.stock != null || board?.discard != null
                     val marks = board?.marks.orEmpty()
+                    // التركس: مكان الأوراق الخطرة والعداد محجوز في كل العقود (فيه عقود فيها أوراق خطرة وعقود لا)،
+                    // فالطاولة بنفس الحجم والأكلة بنفس المكان طول اللعبة، ما تكبر وتصغر مع تغيّر العقد
+                    val trix = c.game == "trix"
+                    // التركس: شكل الطاولة من «تخصيص الشكل» (الزوايا بس، والمقاس نفسه)
+                    val ovalShape = if (trix) com.majlisk.app.data.Look.trixShapeOf(oval = true) else RoundedCornerShape(70.dp)
                     Box(
-                        Modifier.weight(1f).then(if (hasRows) Modifier.height(112.dp) else Modifier.heightIn(min = 90.dp).height(if (marks.isNotEmpty()) 200.dp else 160.dp))
-                            .background(com.majlisk.app.data.Look.cardsFelt(c.game), RoundedCornerShape(70.dp))
-                            .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), RoundedCornerShape(70.dp))
+                        // أقل حجم يسع الأكلة مع مكان الأوراق الخطرة والعداد (كانت تنضغط لين تنقص الأوراق تحت)
+                        Modifier.weight(1f).then(if (hasRows) Modifier.height(112.dp) else Modifier.heightIn(min = if (marks.isNotEmpty() || trix) 150.dp else 90.dp).height(if (marks.isNotEmpty() || trix) 200.dp else 160.dp))
+                            .background(com.majlisk.app.data.Look.cardsFelt(c.game), ovalShape)
+                            .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), ovalShape)
                             .then(if (heaps) Modifier else Modifier.semantics(mergeDescendants = true) {
                                 contentDescription = tr(stack?.let { "${it.title}: ${it.text}" }
                                     ?: listOfNotNull(c.readLeft, board?.read?.takeIf { it.isNotEmpty() }).joinToString(". "))
@@ -342,7 +352,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                             // الأكلة مثل البلوت: ورقة كل لاعب جهته (أنت تحت، اللي قدامك فوق، والجنبين على الجنبين)
                             val bottomSeat = if (myIdx >= 0) v.mySeat else c.seats.firstOrNull()?.seat
                             val counter = board?.counter?.takeIf { it.isNotEmpty() }
-                            Box(Modifier.fillMaxSize().padding(top = if (marks.isNotEmpty()) 62.dp else 8.dp, bottom = if (counter != null) 20.dp else 8.dp, start = 18.dp, end = 18.dp)) {
+                            Box(Modifier.fillMaxSize().padding(top = if (marks.isNotEmpty() || trix) 62.dp else 8.dp, bottom = if (counter != null || trix) 20.dp else 8.dp, start = 18.dp, end = 18.dp)) {
                                 centerShown.forEach { (seat, face) ->
                                     val (align, tilt) = when (seat) {
                                         bottomSeat -> Alignment.BottomCenter to -2f
@@ -370,7 +380,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
         // المجموعات (تنزيلات الكنكان، صفوف التركس): تنضغط في الكنكان للصق المحدد عليها
         // التنزيلات تتمرر داخل مكانها الثابت (ما تكبر وتدفع الطاولة)
-        Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = if (hasRows) 120.dp else 0.dp).clipToBounds().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // مكانها محجوز في الكنكان بس (وأي لعبة فيها مجموعات): الألعاب الثانية ما تحجز مكان فاضي ياخذ من الطاولة
+        if (hasRows) Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).clipToBounds().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             var lastGroup = ""
             c.piles.filter { it.id != "stack" }.forEach { p ->
                 // الكنكان: تنزيلات كل لاعب تحت اسمه
@@ -416,7 +427,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             }
         }
         // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
-        if (!watcher) Text(if (c.select && selected.isNotEmpty()) "محدد ${selected.size}" else " ", color = Palette.goldSoft, fontSize = 12.sp,
+        // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
+        if (!watcher && c.game in SELECT_GAMES) Text(if (c.select && selected.isNotEmpty()) "محدد ${selected.size}" else " ", color = Palette.goldSoft, fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }, textAlign = TextAlign.Center)
         val handActions = buildList {
             board?.draw?.let { d -> for (k in 1..d.count) add(com.majlisk.app.i18n.A11yAction("اسحب كرت $k") { press("draw:${k - 1}", false); true }) }

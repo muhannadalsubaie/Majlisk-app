@@ -48,7 +48,7 @@ fun AppRoot() {
     val signedIn = user != null && !profile?.username.isNullOrEmpty()
     // مركز اللاعب (الأصدقاء والدعوات)، واستكمال أي شراء دُفع ولم تُسلَّم عملاته
     LaunchedEffect(signedIn) {
-        if (signedIn) { Hub.start(); Billing.recover() } else { Hub.stop(); Hub.clearLock() }
+        if (signedIn) { Hub.start(); Billing.recover(); com.majlisk.app.data.Features.refresh() } else { Hub.stop(); Hub.clearLock() }
     }
 
     // زر الرجوع في الجهاز: يرجع للصفحة السابقة، ومن الرئيسية يسأل قبل الخروج

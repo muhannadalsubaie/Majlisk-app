@@ -11,12 +11,11 @@ enum Announcer {
 
     /**
      * طابورنا (مثل الأندرويد): VoiceOver يقطع الإعلان اللي يقرؤه لما يجيه إعلان جديد،
-     * فنرسل كل إعلان بعد ما يخلص اللي قبله (VoiceOver يبلغنا لما يخلص)، ولو انقطع نعيده.
+     * فنرسل كل إعلان بعد ما يخلص اللي قبله (VoiceOver يبلغنا لما يخلص).
+     * لو انقطع (تنقلت بين العناصر) ما نعيده: حركتك أهم، واللي فاتك تسمعه بالإيماءات.
      */
     private static var queue: [String] = []
     private static var current: String?
-    private static var currentUrgent = false
-    private static var retries = 0
     private static var busyUntil = Date.distantPast
     private static var observers: [NSObjectProtocol] = []
     private static var paused = false
@@ -28,14 +27,8 @@ enum Announcer {
         let c = NotificationCenter.default
         observers.append(c.addObserver(forName: UIAccessibility.announcementDidFinishNotification, object: nil, queue: .main) { n in
             let text = n.userInfo?[UIAccessibility.announcementStringValueUserInfoKey] as? String
-            let ok = n.userInfo?[UIAccessibility.announcementWasSuccessfulUserInfoKey] as? Bool ?? true
             guard let cur = current, text == cur else { return }
-            // انقطع (VoiceOver قرأ شي ثاني فوقه، مثل انتقال المؤشر): نعيده (لين مرتين)
-            if !ok && retries < 2 {
-                retries += 1
-                post(cur, queued: false, urgent: currentUrgent)
-                return
-            }
+            // خلص أو انقطع (VoiceOver قرأ شي ثاني فوقه، مثل انتقالك بين أوراقك): ما نعيده، ونكمل اللي بعده
             current = nil
             busyUntil = .distantPast
             pump()
@@ -49,14 +42,13 @@ enum Announcer {
         })
     }
 
-    /// urgent: رد إيماءة أو زر، أو حركة اللاعب اللي بعدك بعد ما لعبت (تقطع قراءة المؤشر)
+    /// urgent: رد إيماءة سويتها أو زر ضغطته، وورقة اللي بعدك لو وصلت بعد لعبك على طول (ما يقطعه شي)
     private static func post(_ text: String, queued: Bool, urgent: Bool = false) {
         current = text
-        currentUrgent = urgent
         busyUntil = Date().addingTimeInterval(readTime(text))
         var attrs: [NSAttributedString.Key: Any] = [.accessibilitySpeechQueueAnnouncement: queued]
-        // iOS 17 وأحدث: أولوية آبل الرسمية فوق طابورنا. العاجل ما يقطعه شي (ولا انتقال المؤشر)،
-        // والعادي يمشي بالترتيب (والقديمة قبل 17 يكفيها طابورنا وإعادة المقطوع)
+        // iOS 17 وأحدث: أولوية آبل الرسمية فوق طابورنا. العاجل (رد شي ضغطته أو إيماءة سويتها) ما يقطعه شي،
+        // وإعلانات اللعب عادية: تنقطع أول ما تتنقل بين العناصر
         if #available(iOS 17.0, *) {
             attrs[.accessibilitySpeechAnnouncementPriority] = urgent ? UIAccessibilityPriority.high : UIAccessibilityPriority.default
         }
@@ -73,7 +65,6 @@ enum Announcer {
     private static func pump() {
         listen()
         guard current == nil, Date() >= busyUntil, !queue.isEmpty else { return }
-        retries = 0
         // بدون علامة طابور VoiceOver: طابورنا ينتظر اللي قبله يخلص أصلاً، وعلامة VoiceOver كانت تحبس الإعلان
         // لين يجي اللي بعده (مثل أوراق الأكلة الأخيرة التلقائية: ما تنقرأ إلا مع بداية الجولة الجاية)
         post(queue.removeFirst(), queued: false)
@@ -95,7 +86,11 @@ enum Announcer {
 
     /// بعد ما تلعب وينتقل المؤشر لـ«أوراقك»: أول إعلان يجي بعدها (ورقة اللاعب اللي بعدك) يقطع القراءة على طول،
     /// حتى لو تأخر اللاعب (كانت المهلة ٣ ثواني بس فيروح الإعلان بالطابور ورا قراءة المؤشر)
-    static func interruptNextEvents() { interruptUntil = Date().addingTimeInterval(30) }
+    static func interruptNextEvents() { interruptUntil = Date().addingTimeInterval(30); playedAt = Date() }
+    /// وقت ما لعبت: ورقة اللي بعدك لو وصلت خلال ثانيتين تكون عاجلة (المؤشر ينتقل لحاله بهالوقت فما يقطعها)،
+    /// وبعدها عادية (لو تنقلت أنت بين أوراقك تنقطع وما ترجع)
+    private static var playedAt = Date.distantPast
+    private static var cutUrgent: Bool { Date().timeIntervalSince(playedAt) < 2 }
 
     /// قائمة الطاولة مفتوحة (الإعدادات، الأصدقاء…): إعلانات اللعب تسكت لين ترجع لصفحة اللعبة،
     /// وأول ما تنفتح يروح اللي كان ينتظر منها في الطابور
@@ -110,13 +105,13 @@ enum Announcer {
     static func announceEvent(_ text: String, urgent: Bool = false) {
         DispatchQueue.main.async {
             guard !gameMuted else { return }
-            if Date() < interruptUntil { interruptUntil = .distantPast; announceNow(text) } else { announce(text) }
+            if Date() < interruptUntil { interruptUntil = .distantPast; cutIn(tr(text)) } else { announce(text) }
         }
     }
 
     /**
      * أحداث حركة وحدة. القصيرة تنقرأ جملة وحدة (بدون فواصل بينها)، والطويلة (مثل «سوا» وأوراق الكل)
-     * كل حدث لحاله بالطابور: لو انقطعت القراءة (المؤشر انتقل مثلاً) ينعاد الحدث الحالي بس، مو كل شي من البداية
+     * كل حدث لحاله بالطابور: لو انقطعت القراءة (تنقلت بين العناصر) ما ينعاد، ويكمل اللي بعده
      */
     static func announceEvents(_ events0: [String]) {
         let events = events0.filter { !$0.isEmpty }
@@ -129,8 +124,8 @@ enum Announcer {
             if Date() < interruptUntil {
                 interruptUntil = .distantPast
                 queue = Array(parts.dropFirst())
-                retries = 1
-                post(parts[0], queued: false, urgent: true)
+                // يقطع قراءة المؤشر: عاجل لو وصل بعد لعبك على طول، وإلا عادي (تنقلك بين أوراقك يقطعه وما يرجع)
+                post(parts[0], queued: false, urgent: cutUrgent)
             } else {
                 queue.append(contentsOf: parts)
                 pump()
@@ -146,9 +141,16 @@ enum Announcer {
             guard !paused else { return }
             listen()
             queue.removeAll()
-            retries = 2 // ما نعيده لو انقطع: الجديد أهم
             post(text, queued: false, urgent: true)
         }
+    }
+
+    /// حدث لعب يقطع اللي ينقرأ الحين (بعد حركتك): عاجل لو وصل بعد لعبك على طول، وإلا عادي
+    private static func cutIn(_ text: String) {
+        guard !paused else { return }
+        listen()
+        queue.removeAll()
+        post(text, queued: false, urgent: cutUrgent)
     }
 
     /// القراءة بالسحب: نفس «يُقرأ الآن»

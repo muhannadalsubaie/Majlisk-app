@@ -37,7 +37,9 @@ struct AppRoot: View {
         // المشترك: كل صفحات التطبيق بالشكل الذهبي (تتلون من جديد لما يتغير اشتراكه)
         content.id(session.profile?.isPro == true)
             .onChange(of: session.uid) { uid in if uid == nil && route != .splash { route = .auth } }
-            .onChange(of: signedIn) { on in if on { hub.start(); Store.recover(); Push.shared.register(); openPushTable() } else { hub.stop(); hub.clearLock() } }
+            .onChange(of: signedIn) { on in if on { hub.start(); Store.recover(); Push.shared.register(); Features.shared.refresh(); openPushTable() } else { hub.stop(); hub.clearLock() } }
+            // الخادم التجريبي: شريط صغير فوق طول ما أنت فيه
+            .overlay(alignment: .top) { StagingBadge() }
             // فتحت التطبيق أو رجعت له: هالجهاز ياخذ الحساب والجهاز الثاني يتقفل
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 UIApplication.shared.isIdleTimerDisabled = true
@@ -46,7 +48,7 @@ struct AppRoot: View {
             .onAppear {
                 // الشاشة ما تنطفي أبداً طول ما التطبيق مفتوح قدامك
                 UIApplication.shared.isIdleTimerDisabled = true
-                if signedIn { hub.start(); Store.recover(); Push.shared.register() }
+                if signedIn { hub.start(); Store.recover(); Push.shared.register(); Features.shared.refresh() }
             }
             // ضغطت على إشعار دعوة: نقبلها وندخلك الطاولة مباشرة
             .onChange(of: push.pendingTable) { _ in openPushTable() }

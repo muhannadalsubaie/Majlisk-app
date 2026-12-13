@@ -40,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -236,13 +237,19 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                     v.domino != null -> com.majlisk.app.ui.BackButton({ dominoLogOpen = true }, "السجل")
                     else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.BackButton({}, "السجل") }
                 }
+                // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
+                // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
+                val headText = "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
+                // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة.
+                // يبدأ بـ13 ويصغر لين يكفي (ما يرسم إلا بعد ما يكفي، فما يرمش)
+                var headSize by remember(headText) { mutableStateOf(13f) }
+                var headReady by remember(headText) { mutableStateOf(false) }
                 Text(
-                    // اسم المالك جنب اسم الطاولة، ويتحدث أول ما يتغير المالك
-                    "${if (v.title.isNotEmpty()) "${v.title} · " else ""}طاولة ${gameTitle(v.kind, v.variant)}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}",
+                    headText,
                     color = Palette.textDim,
-                    // سطرين بالكثير (كان ينكسر أسطر كثيرة جنب الأزرار ويدف الطاولة والأوراق لتحت)
-                    fontSize = 13.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    fontSize = headSize.sp, maxLines = 1, softWrap = false,
+                    onTextLayout = { r -> if (r.hasVisualOverflow && headSize > 6f) headSize -= 0.5f else headReady = true },
+                    modifier = Modifier.weight(1f).semantics { heading() }.drawWithContent { if (headReady) drawContent() },
                     textAlign = TextAlign.End,
                 )
             }
@@ -394,10 +401,13 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // الشريك بعرض الشاشة: اسمه في النص، ومشروعه على جنبه في مكان فاضي (ما يحرك الاسم)
-            PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), note = seatNote(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.fillMaxWidth(), wide = true, conn = conn, me = uid)
+            PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), note = seatNote(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid)
+            // نفس مقاسات الآيفون: الطاولة مربع ٣٫١ من (عرض الشاشة ÷ ٤٫٥) وأقصاها ٣٦٠، والأسماء على الجنب تاخذ الباقي
+            val boardW = minOf(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 32, 520)
+            val tableS = minOf(boardW / 4.5f * 3.1f, 360f).dp
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PlayerTag(v, g, seatOf(1), faces = g.sawaHands?.getOrNull(seatOf(1)) ?: text.faces(seatOf(1)), note = seatNote(g, seatOf(1)), modifier = Modifier.width(SIDE_TAG), conn = conn, me = uid)
-                Box(Modifier.weight(1f).zIndex(1f), contentAlignment = Alignment.Center) {
+                PlayerTag(v, g, seatOf(1), faces = g.sawaHands?.getOrNull(seatOf(1)) ?: text.faces(seatOf(1)), note = seatNote(g, seatOf(1)), modifier = Modifier.weight(1f), conn = conn, me = uid)
+                Box(Modifier.width(tableS).zIndex(1f), contentAlignment = Alignment.Center) {
                     TrickArea(v, g, shownTrick, me, text, reads)
                     val bottomSeat = mySeat ?: seatOf(0)
                     // بعد «سوا»: أوراق اللي تحت واللي فوق قدامه على حافة الطاولة من جهته (فوق الطاولة: ما تحرك شي)
@@ -412,25 +422,22 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                             }
                         }
                     }
-                    // المشاريع اللي تحت وفوق (أنت أو اللي تحت عند المشاهد، والشريك): على طرف الطاولة من جهة صاحبها،
-                    // في الزاوية بعيد عن الورق الملعوب. فوق الطاولة نفسها: ما تاخذ مكان ولا تحرك الأسماء والأزرار والأوراق
-                    if (g.sawaHands == null) text.faces(bottomSeat).takeIf { it.isNotEmpty() }?.let { f ->
-                        val title = if (mySeat != null) "مشروعك" else "مشروع ${v.seats.getOrNull(bottomSeat)?.username ?: ""}"
-                        Column(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
-                        }
-                    }
-                    if (g.sawaHands == null) text.faces(seatOf(2)).takeIf { it.isNotEmpty() }?.let { f ->
-                        val title = "مشروع ${v.seats.getOrNull(seatOf(2))?.username ?: ""}"
-                        Column(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot(title, f) })
-                            Text(title, color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
-                    }
                     ProjectSpotlight(v, g, text)
+                    // نهاية المباراة: النتيجة وزر المباراة الجديدة في نافذة فوق الطاولة (ما تغيّر طول الشاشة ولا تحرك شي)
+                    if (g.phase == "matchOver" && g.outcomeStatus == "won") Column(
+                        Modifier.align(Alignment.Center).wrapContentSize(unbounded = true).widthIn(max = 300.dp)
+                            .background(Color(0xEE0B1A14), RoundedCornerShape(18.dp))
+                            .border(1.5.dp, Palette.gold, RoundedCornerShape(18.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
+                        Text(if (mySeat == null) "فاز فريق ${teamName(g.outcomeWinner ?: 0)}" else if (g.outcomeWinner == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر", color = Palette.goldSoft,
+                            style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                        if (isOwner) NewMatchButton("مباراة جديدة", v, conn)
+                    }
                 }
-                PlayerTag(v, g, seatOf(3), faces = g.sawaHands?.getOrNull(seatOf(3)) ?: text.faces(seatOf(3)), note = seatNote(g, seatOf(3)), modifier = Modifier.width(SIDE_TAG), conn = conn, me = uid)
+                PlayerTag(v, g, seatOf(3), faces = g.sawaHands?.getOrNull(seatOf(3)) ?: text.faces(seatOf(3)), note = seatNote(g, seatOf(3)), modifier = Modifier.weight(1f), conn = conn, me = uid)
             }
         }
 
@@ -506,19 +513,12 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // خانة ثابتة لكل الأزرار (الشراء، الدبل، التسجيلة، المشاريع، ورق، نتيجة المباراة):
         // مكانها محجوز دائماً، تطلع فيها الأزرار وتختفي والشاشة ما تتحرك
-        // ارتفاع ثابت (إلا نهاية المباراة) مثل الآيفون: لو طلع أكثر من صف ما يدف الأوراق لتحت
-        Column(Modifier.fillMaxWidth().heightIn(min = BALOOT_ACTIONS_SLOT, max = if (g.phase == "matchOver") androidx.compose.ui.unit.Dp.Infinity else BALOOT_ACTIONS_SLOT), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-            if (g.phase == "matchOver" && g.outcomeStatus == "won") {
-                // المشاهد: اسم الفريق الفائز بس (بلا «فريقك»)
-                Text(if (mySeat == null) "فاز فريق ${teamName(g.outcomeWinner ?: 0)}" else if (g.outcomeWinner == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر", color = Palette.goldSoft,
-                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            }
-            // (القيد: بعد آخر أكلة فيه مهلة للتسجيلة، والنتيجة وزر المباراة الجديدة بعدها)
-            if (g.phase == "matchOver" && g.outcomeStatus == "won" && isOwner) NewMatchButton("مباراة جديدة", v, conn)
+        // كل الأزرار (الشراء، الدبل، التسجيلة، المشاريع، ورق): w تعطي كل مجموعة نصيبها من العرض
+        val buttons: @Composable (w: (Float) -> Modifier) -> Unit = { w ->
         // أزرار المزايدة
             if (g.actions.bids.isNotEmpty()) {
                 // صف واحد جنب بعض (ما ينزل لسطر ثاني فالطاولة والأوراق ما تتحرك)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(w(g.actions.bids.size.toFloat()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     g.actions.bids.forEach { b ->
                         // اللفة الثانية: "ولا" بدل "بس"
                         val primary = b.type != "pass"
@@ -534,7 +534,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             }
             // الدبل: الضغطة تعلن الدبل فوراً للجميع، ثم يختار صاحبه مقفل أو مفتوح
             if (g.actions.doubleLabel != null || g.actions.canPassDouble) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(w(2f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // «بس» يمين و«دبل» يسار
                     if (g.actions.canPassDouble) SecondaryButton("بس", { toHand(); act(jsonOf("type" to "doublePass")) }, modifier = Modifier.weight(1f), fill = true)
                     g.actions.doubleLabel?.let { label ->
@@ -549,28 +549,41 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             // القيد والقطع: تسجيلة، وإعلان مشروع، وسوا (بعد الشراء، مكان أزرار الصن والحكم)
             // (نهاية المباراة: زر التسجيلة يبقى عشر ثواني بعد آخر أكلة)
             if ((v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && g.actions.qaidTargets.isNotEmpty())) && (g.actions.qaidTargets.isNotEmpty() || g.actions.declareKinds.isNotEmpty() || g.actions.canSawa || g.actions.canShowProject)) {
-                QaidButtons(v, g, act)
-            } else if (g.actions.canSawa) PrimaryButton("سوا", { act(jsonOf("type" to "sawa")) })
+                QaidButtons(v, g, act, w(2f))
+            } else if (g.actions.canSawa) PrimaryButton("سوا", { act(jsonOf("type" to "sawa")) }, modifier = w(1f))
             // إعلان المشاريع يدوي (خيار الباقة الاحترافية): أعلن مشروعك قبل ما تلعب ورقتك، وإلا يروح عليك
-            if (g.actions.canProject && v.manualProjects) PrimaryButton("أعلن مشروعك", { act(jsonOf("type" to "declareProject")) })
+            if (g.actions.canProject && v.manualProjects) PrimaryButton("أعلن مشروعك", { act(jsonOf("type" to "declareProject")) }, modifier = w(1.5f))
             // «ورق»: أوراقك الخمس الأولى كلها ٧ و٨ و٩ بس — يعاد التوزيع. بعد الشراء يجيك دورك: بس أو ورق
             if (g.actions.waraqDecision) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(w(2f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SecondaryButton("بس", { toHand(); act(jsonOf("type" to "waraq", "call" to false)) }, modifier = Modifier.weight(1f), fill = true)
                     PrimaryButton("ورق", { toHand(); act(jsonOf("type" to "waraq", "call" to true)) }, modifier = Modifier.weight(1f))
                 }
-            } else if (g.actions.canWaraq) PrimaryButton("ورق", { toHand(); act(jsonOf("type" to "waraq", "call" to true)) })
+            } else if (g.actions.canWaraq) PrimaryButton("ورق", { toHand(); act(jsonOf("type" to "waraq", "call" to true)) }, modifier = w(1f))
             if (g.actions.chooseLock) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(w(2f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PrimaryButton("مقفل", { toHand(); act(jsonOf("type" to "doubleLock", "locked" to true)) }, modifier = Modifier.weight(1f))
                     PrimaryButton("مفتوح", { toHand(); act(jsonOf("type" to "doubleLock", "locked" to false)) }, modifier = Modifier.weight(1f))
                 }
             }
         }
+        // كل الأزرار في صف واحد بارتفاع ثابت (مثلاً الشراء و«ورق» جنب بعض). صفين كانوا يطلعون برا الخانة
+        // ويدخلون تحت الطاولة، فالأزرار مكانها وحجمها ثابت والطاولة ثابتة
+        // (نتيجة المباراة وزر المباراة الجديدة: نافذة فوق الطاولة، مثل الدومينو، فالخانة ما تكبر)
+        Row(Modifier.fillMaxWidth().height(BALOOT_ACTIONS_SLOT), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+            buttons { Modifier.weight(it) }
+        }
         // يد اللاعب
         if (mySeat != null) {
             // سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
-            Text(seatNote(g, mySeat)?.let { "أنت: $it" } ?: " ", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1)
+            Box(Modifier.fillMaxWidth()) {
+                Text(seatNote(g, mySeat)?.let { "أنت: $it" } ?: " ", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1)
+                // الكروت جنب بعض: مشروعك فوق سطرك على الطرف (ما ياخذ مكان)
+                if (com.majlisk.app.data.Prefs.handStyle.value == "row") MyProject(text, g, mySeat, Modifier.align(Alignment.BottomEnd).layout { m, c ->
+                    val p = m.measure(c.copy(minWidth = 0, minHeight = 0))
+                    layout(p.width, 0) { p.placeRelative(0, -p.height) }
+                })
+            }
             // أوراقك مروحة على قوس كأنها في يدك: كل ورقة فوق التي على يسارها، فيبقى رمزها (في زاويتها اليسرى) ظاهراً
             // ترتيب الأوراق لقارئ الشاشة داخل اليد فقط (لا يختلط بباقي عناصر الشاشة)
             // شكل الورق من الإعدادات: كروت جنب بعض مفصولة (سطرين لو ما كفّت)
@@ -605,6 +618,8 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                     }
                 }
             } else Box(Modifier.fillMaxWidth().height(152.dp).padding(top = 4.dp).semantics { isTraversalGroup = true }) {
+                // مشروعك: عندك أنت (على طرف أوراقك)، مو فوق الطاولة
+                MyProject(text, g, mySeat, Modifier.align(Alignment.TopEnd))
                 hand.forEachIndexed { i, c ->
                     // مربوط بالمكان (i) مو بالورقة
                     androidx.compose.runtime.key(i) {
@@ -629,8 +644,19 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             }
         }
         // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
-        if (mySeat == null) PlayerTag(v, g, seatOf(0), faces = g.sawaHands?.getOrNull(seatOf(0)) ?: text.faces(seatOf(0)), note = seatNote(g, seatOf(0)), modifier = Modifier.fillMaxWidth(), wide = true, conn = conn, me = uid)
+        if (mySeat == null) PlayerTag(v, g, seatOf(0), faces = g.sawaHands?.getOrNull(seatOf(0)) ?: text.faces(seatOf(0)), note = seatNote(g, seatOf(0)), modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid, projectAbove = true)
         }
+    }
+}
+
+/** مشروعك (اللفة الثانية): صغير بعنوان «مشروعك» على طرف أوراقك */
+@Composable
+private fun MyProject(text: BalootText, g: GameView, mySeat: Int?, modifier: Modifier) {
+    val f = if (mySeat != null && g.sawaHands == null) text.faces(mySeat) else emptyList()
+    if (f.isEmpty()) return
+    Column(modifier.padding(horizontal = 2.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("مشروعك", color = Palette.goldSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        ProjectFaces(f, 76f, onTap = { projectSpot.value = Spot("مشروعك", f) })
     }
 }
 
@@ -681,7 +707,7 @@ private fun seatNote(g: GameView, seat: Int): String? {
 }
 
 @Composable
-private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, note: String? = null, modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "") {
+private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, note: String? = null, modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "", projectAbove: Boolean = false) {
     val s = v.seats.getOrNull(seat)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val target = v.seatUids.getOrNull(seat)
@@ -734,8 +760,28 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         }
     }
     val onTap = { projectSpot.value = Spot("أوراق ${s?.username ?: "اللاعب"}", faces) }
-    // فوق وتحت: الاسم بس (مشروعه على طرف الطاولة من جهته)، فما يتحرك الاسم ولا الطاولة
-    if (wide) Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { who() }
+    // فوق وتحت: الاسم في النص، ومشروعه عند اسمه (اللي فوق: تحته، واللي تحت: فوق صورته). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
+    if (wide) {
+        val fan = faces.isNotEmpty() && g.sawaHands == null
+        androidx.compose.ui.layout.Layout(
+            content = {
+                who()
+                if (fan) ProjectFaces(faces, 120f, onTap = { projectSpot.value = Spot("مشروع ${s?.username ?: ""}", faces) })
+            },
+            modifier = box,
+        ) { ms, c ->
+            val loose = c.copy(minWidth = 0, minHeight = 0)
+            val w = ms[0].measure(loose)
+            val f = ms.getOrNull(1)?.measure(loose)
+            val width = if (c.hasBoundedWidth) c.maxWidth else w.width
+            layout(width, w.height) {
+                val x = (width - w.width) / 2
+                w.placeRelative(x, 0)
+                // اللي فوق: تحت اسمه. اللي تحت (عند المشاهد): فوق صورته، بينها وبين الطاولة
+                f?.placeRelative((width - f.width) / 2, if (projectAbove) -f.height + 4.dp.roundToPx() else w.height - 4.dp.roundToPx())
+            }
+        }
+    }
     else Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         who()
         // على الجنب: المروحة تحت الاسم، ومكانها محجوز دايماً (لما تطلع ما يطلع الاسم لفوق)
@@ -760,8 +806,6 @@ private object ProjectsShown {
 private val BALOOT_ACTIONS_SLOT = 52.dp
 
 
-/** عرض اللاعب اللي على الجنب: ثابت (الصورة دائرة بحجمها الطبيعي والاسم كامل)، والطاولة تاخذ الباقي */
-private val SIDE_TAG = 70.dp
 
 /** أوراق المشروع مكشوفة قدام صاحبه طوال اللفة الثانية (للعرض فقط — قارئ الشاشة يسمعها من الإعلان) */
 @OptIn(ExperimentalLayoutApi::class)
@@ -891,16 +935,16 @@ private fun TrickArea(v: TableView, g: GameView, shownTrick: List<PlayedCard>, m
     }
     Box(
         Modifier
-            // الطاولة مائلة فشكلها أقصر من مربعها، لكن طرفها القريب يكبر مع الميلان: نحجز لها ٨٤٪ من الطول (مثل الآيفون)
-            // مكان ثابت: ما يتغير مع اللعب، فالطاولة والأسماء ما تتحرك
+            // مكان ثابت: ما يتغير مع اللعب، فالطاولة والأسماء ما تتحرك (مثل الآيفون)
+            // شكلها المائل ~٧٨٪ من مربعها وطرفها القريب ينزل لتحت: نرفعها شوي ونحجز ٨٠٪ (كلها داخل مكانها، ما تغطي الأزرار)
             .layout { m, c ->
                 val p = m.measure(c)
-                val h = (p.height * 0.84f).toInt()
-                layout(p.width, h) { p.place(0, (h - p.height) / 2) }
+                val h = (p.height * 0.80f).toInt()
+                layout(p.width, h) { p.place(0, (h - p.height) / 2 - (p.height * 0.056f).toInt()) }
             }
             .widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f)
-            // نفس عمق الآيفون: الكاميرا أقرب، فطرفها القريب يكبر والبعيد يصغر (كأنك جالس عليها)
-            .graphicsLayer { rotationX = 40f; cameraDistance = 4.5f * density }
+            // نفس عمق الآيفون: بُعد الكاميرا على قد الطاولة نفسها (كأنك جالس عليها، بأي مقاس شاشة)
+            .graphicsLayer { rotationX = 40f; cameraDistance = 0.0145f * size.width }
             .shadow(14.dp, tableShape)
             .background(Brush.radialGradient(look.rim), tableShape)
             .padding(10.dp)
@@ -1094,12 +1138,12 @@ private val QAID_OPTIONS = listOf(
 /** القيد والقطع: أزرار تسجيلة، وإعلان مشروع، وسوا */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) -> Unit) {
+private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
     var qaidOpen by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf<Int?>(null) }
     var projectOpen by remember { mutableStateOf(false) }
     // أزرار صغيرة (عشان الطاولة ما تطول وتتحرك فوق وتحت)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         if (g.actions.qaidTargets.isNotEmpty()) com.majlisk.app.ui.SmallButton("تسجيلة", { target = null; qaidOpen = true }, primary = true)
         if (g.actions.declareKinds.isNotEmpty()) com.majlisk.app.ui.SmallButton("إعلان مشروع", { projectOpen = true }, primary = true)
         // فرش المشروع: زر صغير فوق مكان «إعلان مشروع» (يفتح اختيار الأوراق تحت)

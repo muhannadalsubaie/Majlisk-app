@@ -1584,10 +1584,10 @@ final class OtherGameSounds {
         let changed = sig != newSig
         sig = newSig
         let s = Sounds.shared
-        // الدومينو: أحد أعلن قفلة (عادي أو دبل) — اللي ضغطها سمع صوته وقت الاختيار
+        // الدومينو: أحد أعلن قفلة (عادي أو دبل) — الباقين يسمعون «قفلة» ثم نوعها، واللي ضغطها سمع صوته وقت الاختيار
         if let d {
             let ls: String? = d.lockCallSeat >= 0 ? "\(d.lockCallSeat)|\(d.lockCallDouble)" : nil
-            if let ls, ls != lockSig, !first, !s.consumeLocal("lock") { s.dominoLockKind(d.lockCallDouble) }
+            if let ls, ls != lockSig, !first, !s.consumeLocal("lock") { s.dominoLockCall(d.lockCallDouble) }
             lockSig = ls
         }
         if changed {

@@ -208,7 +208,7 @@ fun AuthScreen(done: () -> Unit) {
             "سياسة الخصوصية", color = Palette.textDim, fontSize = 12.sp, textAlign = TextAlign.Center,
             textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
             modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                AuthService.openUrl(context, "${Api.BASE.removeSuffix("/api")}/privacy.html")
+                AuthService.openUrl(context, "${Api.SITE}/privacy.html")
             },
         )
     }
@@ -293,7 +293,7 @@ fun TermsScreen(onAccepted: () -> Unit) {
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val site = Api.BASE.removeSuffix("/api")
+    val site = Api.SITE
     Screen {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Logo(100) }
         Title("الشروط والأحكام وسياسة الخصوصية")

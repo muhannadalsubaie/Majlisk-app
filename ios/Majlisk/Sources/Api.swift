@@ -7,8 +7,10 @@ struct ApiError: Error { let code: String }
 typealias JSON = [String: Any]
 
 enum Api {
-    static let base = "https://majlisk-api.majlisk.workers.dev/api"
-    static var site: String { base.replacingOccurrences(of: "/api", with: "") }
+    /// الخادم الأساسي أو التجريبي السري (Server.swift)
+    static var base: String { Server.staging ? Server.stagingAPI : Server.mainAPI }
+    /// صفحات الموقع (الدليل، الشروط…) دايماً من الأساسي
+    static var site: String { Server.mainAPI.replacingOccurrences(of: "/api", with: "") }
 
     static func token() async throws -> String {
         guard let user = Auth.auth().currentUser else { throw ApiError(code: "unauthenticated") }

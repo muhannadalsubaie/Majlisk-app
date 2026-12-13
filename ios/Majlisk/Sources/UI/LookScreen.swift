@@ -154,6 +154,19 @@ struct LookScreen: View {
                         }
                     }
                 }
+                // التريكس: شكل الطاولة (الزوايا بس، والمقاس نفسه)
+                if g == "trix" {
+                    LookRow(title: "شكل الطاولة") {
+                        ForEach(Look.trixShapes.indices, id: \.self) { i in
+                            let sh: AnyShape = i == 1 ? AnyShape(RoundedRectangle(cornerRadius: 7)) : i == 2 ? AnyShape(CutCornerShape(cut: 7)) : i == 3 ? AnyShape(RoundedRectangle(cornerRadius: 2)) : AnyShape(RoundedRectangle(cornerRadius: 14))
+                            Choice(name: Look.trixShapes[i], selected: look.trixShape == i, pick: { look.trixShape = i }) {
+                                sh.fill(Look.felts[min(look.gameFelt[g] ?? 0, Look.felts.count - 1)].colors[1])
+                                    .overlay(sh.stroke(Look.rims[min(look.gameRim[g] ?? 0, Look.rims.count - 1)].colors[1], lineWidth: 2))
+                                    .frame(width: 52, height: 36)
+                            }
+                        }
+                    }
+                }
                 // وجه الورق وإطاره: لهالعبة بس
                 cardLooks(g)
             case "jackaroo":
@@ -247,6 +260,26 @@ struct LookScreen: View {
                 .padding(5)
                 .background(RoundedRectangle(cornerRadius: 18).fill(LinearGradient(colors: Look.rims[look.dominoRim].colors, startPoint: .top, endPoint: .bottom)))
                 .frame(width: 230, height: 130)
+        case "trix":
+            // التريكس: لوحة صفوف التركس مصغّرة بالشكل واللون المختار
+            let g = "trix"
+            let felt = Look.felts[Look.felts.indices.contains(look.gameFelt[g] ?? 0) ? (look.gameFelt[g] ?? 0) : 0].colors[1]
+            let rim = Look.rims[Look.rims.indices.contains(look.gameRim[g] ?? 0) ? (look.gameRim[g] ?? 0) : 0].colors[1]
+            let shape = Look.trixShape(oval: false, any: true)
+            VStack(spacing: 6) {
+                ForEach([5, 3, 7, 1], id: \.self) { n in
+                    HStack(spacing: 2) {
+                        ForEach(0..<n, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 3).fill(.white).overlay(RoundedRectangle(cornerRadius: 3).stroke(Look.cardEdges[look.edgeOf(g)].colors[0], lineWidth: 1)).frame(width: 14, height: 20)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .frame(width: 230, height: 130)
+            .background(shape.fill(felt))
+            .overlay(shape.stroke(rim, lineWidth: 3))
         case let g where Look.cardGames.contains(g):
             let felt = Look.felts[Look.felts.indices.contains(look.gameFelt[g] ?? 0) ? (look.gameFelt[g] ?? 0) : 0].colors[1]
             let rim = Look.rims[Look.rims.indices.contains(look.gameRim[g] ?? 0) ? (look.gameRim[g] ?? 0) : 0].colors[1]

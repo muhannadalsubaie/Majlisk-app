@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                     screenWidthDp = (cfg.screenWidthDp / zoom).toInt(); screenHeightDp = (cfg.screenHeightDp / zoom).toInt()
                 },
             ) {
-                MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { if (demo != null) com.majlisk.app.ui.DemoRoot(demo) else AppRoot() } }
+                MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { if (demo != null) com.majlisk.app.ui.DemoRoot(demo) else androidx.compose.foundation.layout.Box { AppRoot(); com.majlisk.app.ui.StagingBadge() } } }
             }
         }
     }

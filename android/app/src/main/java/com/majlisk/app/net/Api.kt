@@ -23,7 +23,10 @@ import kotlin.coroutines.resumeWithException
 class ApiError(val code: String) : Exception(code)
 
 object Api {
-    val BASE: String = BuildConfig.API_URL
+    /** الخادم الحالي: الأساسي أو التجريبي السري (يتغير من الإعدادات) */
+    val BASE: String get() = if (com.majlisk.app.data.Prefs.staging) com.majlisk.app.data.Server.stagingAPI else BuildConfig.API_URL
+    /** الموقع (الخصوصية، الدليل…) دايماً من الخادم الأساسي */
+    val SITE: String get() = BuildConfig.API_URL.removeSuffix("/api")
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
