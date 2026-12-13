@@ -35,28 +35,16 @@ jobs:
           PW: ${{ secrets.BOWLING_ASSETS_PASSWORD }}
         run: |
           if [ -z "$PW" ]; then echo "::error::BOWLING_ASSETS_PASSWORD is not set"; exit 1; fi
+          # exact settings from the person who encrypted it: AES-256-CBC, salt, PBKDF2 200000 iterations
+          PW2=$(printf '%s' "$PW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'); export PW2
           ok=""
-          # the file does not say which settings were used: try the common ones (cipher, key derivation,
-          # iteration count, digest), and the password with/without surrounding spaces or a trailing newline
-          PW2=$(printf '%s' "$PW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-          try() {
-            rm -f out.bin
-            openssl enc -d $1 -pass "env:$2" -in all.enc -out out.bin 2>/dev/null || return 1
-            t=$(file -b out.bin)
-            # only accept real archives: random bytes from a wrong key can look like anything to `file`
-            case "$t" in *"Zip archive"*|*"gzip compressed"*|*"XZ compressed"*|*"Zstandard compressed"*|*"POSIX tar"*|*"7-zip archive"*|*"RAR archive"*|*"bzip2 compressed"*) ;; *) return 1;; esac
-            echo "decrypted with: $1 ($2) -> $t"; return 0
-          }
           for v in PW PW2; do
-            export PW2
-            for c in -aes-256-cbc -aes-128-cbc -aes-192-cbc -aes-256-ctr -chacha20 -camellia-256-cbc -des3; do
-              for k in "-pbkdf2" "-pbkdf2 -iter 100000" "-pbkdf2 -iter 200000" "-pbkdf2 -iter 600000" "-pbkdf2 -iter 1000000" \
-                       "-pbkdf2 -md sha512" "-pbkdf2 -iter 100000 -md sha512" "-md sha256" "-md md5" "-md sha1"; do
-                if try "$c $k" $v; then ok=1; break 3; fi
-              done
-            done
+            if openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "env:$v" -in all.enc -out out.bin 2>err.txt; then
+              echo "decrypted ($v) -> $(file -b out.bin)"; ok=1; break
+            fi
+            echo "$v failed: $(head -c 200 err.txt)"
           done
-          [ -n "$ok" ] || { echo "::error::could not decrypt (wrong password or unknown settings)"; exit 1; }
+          [ -n "$ok" ] || { echo "::error::wrong password: the secret does not match the one used to encrypt"; exit 1; }
           mkdir assets
           case "$(file -b out.bin)" in
             *Zip*) unzip -q out.bin -d assets ;;
