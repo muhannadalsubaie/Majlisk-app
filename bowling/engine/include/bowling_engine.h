@@ -25,6 +25,9 @@ typedef struct BowlingConfig {
     int quality;              // 0 low, 1 medium, 2 high
     int backend;              // BowlingBackend
     int accessibleThrow;      // 1 = screen reader on: double-tap to arm, then swipe
+    int online;               // 1 = online room: other seats are remote humans (see bowling_net_*)
+    const char* ballSkins;    // comma separated ball id per seat (Karim's 16 balls), NULL = defaults
+    const char* ballsDir;     // folder with <id>.ktx2 ball textures, NULL = keep the hall's ball
 } BowlingConfig;
 
 BowlingSession* bowling_create(const BowlingConfig* config);
@@ -101,6 +104,26 @@ typedef struct BowlingHud {
 void bowling_hud(BowlingSession* s, BowlingHud* out);
 // Player name for a seat (UTF-8, valid until the session is destroyed).
 const char* bowling_player_name(BowlingSession* s, int player);
+
+// ---- Online (config.online = 1) ----
+// Messages are small JSON objects relayed by the server, in order:
+//   {"t":"throw","p":seat,"a":aimMm,"g":angleMdeg,"w":powerPermille,"s":spinPermille[,"auto":1]}
+//   {"t":"steer","p":seat,"k":startTick,"v":[mm/s^2 per 1/120 s tick...]}
+//   {"t":"done","p":seat,"n":totalTicks}
+//   {"t":"result","p":seat,"m":standingMaskAfter}
+// Outgoing (this device's own throws): take until NULL every frame and send.
+// The returned string is valid until the next call.
+const char* bowling_net_take(BowlingSession* s);
+// Incoming (every relayed message; this device's own echoes are ignored).
+void bowling_net_apply(BowlingSession* s, const char* json);
+// 1 while a remote throw waits for the thrower's official result.
+int bowling_net_waiting(BowlingSession* s);
+
+// Ball ids (Karim's 16) for the customization screen: count, id, Arabic name, colour.
+int bowling_ball_count(void);
+const char* bowling_ball_id(int index);
+const char* bowling_ball_name(int index, const char* language);
+void bowling_ball_colour(int index, float rgb[3]);
 
 #ifdef __cplusplus
 }

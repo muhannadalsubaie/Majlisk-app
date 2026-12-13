@@ -28,6 +28,10 @@ on:
         description: نسخة تجريبية لك بس على رابط منفصل (android-test) — ما تنرفع لقوقل بلاي ولا لرابط الناس
         type: boolean
         default: false
+      emulator:
+        description: فحص البولينج على محاكي أندرويد (يفتح اللعبة ويصوّر الشاشة ويسجّل أي طرد)
+        type: boolean
+        default: false
 
 concurrency: android-build
 
@@ -71,13 +75,20 @@ jobs:
         run: |
           chmod +x gradlew
           if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
-            ./gradlew assembleRelease bundleRelease -PVERSION_CODE=$((10000 + ${{ github.run_number }})) --no-daemon --stacktrace
+            ./gradlew assembleRelease bundleRelease -PVERSION_CODE=$((10000 + ${{ github.run_number }})) ${{ inputs.emulator && '-PemulatorAbi=1' || '' }} --no-daemon --stacktrace
             cp app/build/outputs/apk/release/app-release.apk ../majlisk.apk
             cp app/build/outputs/bundle/release/app-release.aab ../majlisk.aab
           else
-            ./gradlew assembleDebug --no-daemon --stacktrace
+            ./gradlew assembleDebug ${{ inputs.emulator && '-PemulatorAbi=1' || '' }} --no-daemon --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk ../majlisk.apk
           fi
+      - name: Keep APK for the emulator check
+        if: github.event_name == 'workflow_dispatch' && inputs.emulator
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: majlisk.apk
+          retention-days: 2
       - name: Publish android-latest
         if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || (inputs.publish && inputs.apk))
         uses: softprops/action-gh-release@v2
@@ -132,3 +143,38 @@ jobs:
         env:
           SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: node .github/scripts/bump-version.mjs android $((10000 + ${{ github.run_number }}))
+
+  # فحص البولينج على محاكي: يثبت النسخة، يفتح اللعبة ويبدأ مباراة، ويصوّر الشاشة ويطبع أي طرد (crash)
+  emulator:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Play bowling on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash bowling/tools/emulator_check.sh majlisk.apk shots
+      - name: Shots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la shots || true
+          gh release delete bowling-ci-shots -y --cleanup-tag 2>/dev/null || true
+          gh release create bowling-ci-shots --prerelease --target "${{ github.sha }}" --title "bowling emulator check (CI only)" --notes "screenshots from the emulator check" shots/* || true

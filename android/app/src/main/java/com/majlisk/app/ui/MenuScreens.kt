@@ -234,7 +234,8 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
             // البولينج (نسخة تجريبية على فرع البولينج): يفتح شاشته الخاصة
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            GameTile("بولينج", com.majlisk.app.R.drawable.bowling_table) {
+            val bowlingAllowed by com.majlisk.app.data.Features.staging.collectAsState()
+            if (bowlingAllowed) GameTile("بولينج", com.majlisk.app.R.drawable.bowling_table) {
                 ctx.startActivity(android.content.Intent(ctx, com.majlisk.app.bowling.BowlingActivity::class.java))
             }
         }

@@ -5,6 +5,22 @@
 #include <string>
 #include "bowling_engine.h"
 
+// Filament's Android backend (EGL platform, external streams) reaches the Java
+// VM through VirtualMachineEnv. Filament's own Java library registers it in its
+// JNI_OnLoad; we link Filament statically, so we must do it here or the engine
+// aborts the moment it is created.
+namespace filament {
+class VirtualMachineEnv {
+public:
+    static jint JNI_OnLoad(JavaVM* vm) noexcept;
+};
+}  // namespace filament
+
+extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
+    filament::VirtualMachineEnv::JNI_OnLoad(vm);
+    return JNI_VERSION_1_6;
+}
+
 namespace {
 struct Handle {
     BowlingSession* s = nullptr;
@@ -40,9 +56,9 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL FN(create)(JNIEnv* env, jclass, jstring scene, jstring theme, jstring names, jstring bots,
                                    jint local, jboolean passAndPlay, jstring lang, jint quality, jint backend,
-                                   jboolean accessible) {
+                                   jboolean accessible, jboolean online, jstring skins, jstring ballsDir) {
     std::string sScene = str(env, scene), sTheme = str(env, theme), sNames = str(env, names), sBots = str(env, bots),
-                sLang = str(env, lang);
+                sLang = str(env, lang), sSkins = str(env, skins), sBallsDir = str(env, ballsDir);
     BowlingConfig c{};
     c.sceneGlb = sScene.c_str();
     c.themeId = sTheme.c_str();
@@ -54,6 +70,9 @@ JNIEXPORT jlong JNICALL FN(create)(JNIEnv* env, jclass, jstring scene, jstring t
     c.quality = quality;
     c.backend = backend;
     c.accessibleThrow = accessible;
+    c.online = online;
+    c.ballSkins = sSkins.empty() ? nullptr : sSkins.c_str();
+    c.ballsDir = sBallsDir.empty() ? nullptr : sBallsDir.c_str();
     BowlingSession* s = bowling_create(&c);
     if (!s) return 0;
     auto* h = new Handle;
@@ -125,6 +144,32 @@ JNIEXPORT jstring JNICALL FN(marks)(JNIEnv* env, jclass, jlong h, jint p) {
     BowlingHud d;
     bowling_hud(H(h)->s, &d);
     return jstr(env, p >= 0 && p < 4 ? d.marks[p] : "");
+}
+
+// ---- online ----
+JNIEXPORT jstring JNICALL FN(netTake)(JNIEnv* env, jclass, jlong h) {
+    if (!h) return nullptr;
+    const char* m = bowling_net_take(H(h)->s);
+    return m ? jstr(env, m) : nullptr;
+}
+JNIEXPORT void JNICALL FN(netApply)(JNIEnv* env, jclass, jlong h, jstring json) {
+    if (!h) return;
+    std::string j = str(env, json);
+    bowling_net_apply(H(h)->s, j.c_str());
+}
+JNIEXPORT jboolean JNICALL FN(netWaiting)(JNIEnv*, jclass, jlong h) {
+    return h && bowling_net_waiting(H(h)->s) ? JNI_TRUE : JNI_FALSE;
+}
+
+// ---- balls (customization) ----
+JNIEXPORT jint JNICALL FN(ballCount)(JNIEnv*, jclass) { return bowling_ball_count(); }
+JNIEXPORT jstring JNICALL FN(ballId)(JNIEnv* env, jclass, jint i) { return jstr(env, bowling_ball_id(i)); }
+JNIEXPORT jstring JNICALL FN(ballName)(JNIEnv* env, jclass, jint i) { return jstr(env, bowling_ball_name(i, "ar")); }
+JNIEXPORT jint JNICALL FN(ballColour)(JNIEnv*, jclass, jint i) {
+    float c[3] = {0, 0, 0};
+    bowling_ball_colour(i, c);
+    auto b = [](float v) { int x = (int)(v * 255.0f + 0.5f); return x < 0 ? 0 : x > 255 ? 255 : x; };
+    return (jint)(0xFF000000u | (b(c[0]) << 16) | (b(c[1]) << 8) | b(c[2]));
 }
 
 }  // extern "C"

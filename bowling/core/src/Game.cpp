@@ -229,6 +229,12 @@ bool Game::launchThrow(const ThrowParams& rawParams, bool remote) {
     const ThrowParams params = dequantizeThrow(quantizeThrow(rawParams));
     standingBeforeThrow_ = standing_;
     steering_.reset();
+    steerLog_.clear();
+    steerTick_ = 0;
+    owedSteps_ = 0;
+    rollSettled_ = false;
+    waitingResult_ = false;
+    resultWait_ = 0.0f;
     gutterWarned_ = false;
     gutterAnnounced_ = false;
     physics_->launchBall(params);
@@ -333,6 +339,7 @@ void Game::update(float dt) {
             emitAnnounce(formatString(tr(options_.language, StringId::PlayerReconnected), name));
         }
     }
+    if (options_.online) serviceRemoteQueue();
     switch (state_) {
         case GameState::SeatedPov:
             break;
@@ -361,13 +368,37 @@ void Game::update(float dt) {
             rollTime_ += dt;
             // Fixed 1/120 s physics steps, independent of 60/120 fps
             // rendering: identical simulation on every device.
-            const int steps = physicsAccumulator_.advance(dt, 24);
-            for (int i = 0; i < steps; ++i) {
-                // Tilt steering only steers the LOCAL human player's ball.
-                physics_->applySteeringAcceleration(
-                    isLocalTurn() && !players_[currentPlayer_].isBot
-                        ? steering_.steeringAcceleration() : 0.0f);
+            owedSteps_ += physicsAccumulator_.advance(dt, 24);
+            // Catch up at most 48 ticks per frame (remote data may arrive late).
+            for (int done = 0; owedSteps_ > 0 && done < 48; ++done) {
+                float accel = 0.0f;
+                if (activeRemote_) {
+                    // Remote throw: the thrower's exact per-tick steering.
+                    const RemoteThrow& rt = remoteQ_.front();
+                    if (steerTick_ < rt.steer.size()) accel = static_cast<float>(rt.steer[steerTick_]) / 1000.0f;
+                    else if (rt.doneTicks < 0) break;  // wait for more data
+                } else if (isLocalTurn() && !players_[currentPlayer_].isBot) {
+                    // Tilt steering only steers the LOCAL human player's ball.
+                    accel = steering_.steeringAcceleration();
+                    if (options_.online) {
+                        // Quantize so every device simulates the same input.
+                        const auto q = static_cast<std::int32_t>(std::lround(accel * 1000.0f));
+                        steerLog_.push_back(q);
+                        accel = static_cast<float>(q) / 1000.0f;
+                    }
+                }
+                physics_->applySteeringAcceleration(accel);
                 physics_->step(cfg::kPhysicsStepSeconds);
+                ++steerTick_;
+                --owedSteps_;
+                // Settle is decided per tick (not per frame) so every
+                // device stops at the identical simulation step.
+                if (physics_->isSettled() ||
+                    steerTick_ * cfg::kPhysicsStepSeconds > cfg::kRollTimeoutSeconds) {
+                    rollSettled_ = true;
+                    owedSteps_ = 0;
+                    break;
+                }
             }
             Vec3 ball = physics_->ballPosition();
             replayRecorder_.record(rollTime_, ball, physics_->ballVelocity(),
@@ -404,7 +435,8 @@ void Game::update(float dt) {
                 emit(EventType::BallInGutter);
                 emit(EventType::Sound, static_cast<int>(SoundId::Gutter));
             }
-            if (physics_->isSettled() || rollTime_ > cfg::kRollTimeoutSeconds) {
+            // Tick-based timeout: identical on every device.
+            if (rollSettled_) {
                 enterState(GameState::PinSettle);
                 setCameraMode(CameraMode::PinDeck);
                 if (renderer_) renderer_->syncPins(physics_->standingMask());
@@ -420,7 +452,16 @@ void Game::update(float dt) {
                                    physics_->standingMask(),
                                    physics_->ballInGutter());
             if (renderer_) renderer_->syncPinStates(physics_->pinStates());
-            if (stateTime_ >= cfg::kPinSettleSeconds) finishRoll();
+            if (stateTime_ >= cfg::kPinSettleSeconds) {
+                // Remote throw: wait (up to 8 s) for the thrower's official result.
+                if (activeRemote_ && !remoteQ_.front().hasResult && resultWait_ < 8.0f) {
+                    waitingResult_ = true;
+                    resultWait_ += dt;
+                    break;
+                }
+                waitingResult_ = false;
+                finishRoll();
+            }
             break;
         case GameState::Replay: {
             bool still = replayPlayer_.update(dt);
@@ -461,6 +502,13 @@ void Game::finishRoll() {
     enterState(GameState::Scoring);
     lastReplay_ = replayRecorder_.finish();
     standing_ = physics_->standingMask();
+    if (activeRemote_) {
+        const RemoteThrow& rt = remoteQ_.front();
+        // The thrower's result is official (any pins only ever fall).
+        if (rt.hasResult) standing_ = rt.result & standingBeforeThrow_;
+        remoteQ_.erase(remoteQ_.begin());
+        activeRemote_ = false;
+    }
     int pinsHit = countPins(standingBeforeThrow_) - countPins(standing_);
     pinsHit = std::max(pinsHit, 0);
     Player& player = players_[currentPlayer_];
@@ -652,4 +700,65 @@ bool Game::applySnapshot(const BallSnapshotMsg& snapshot) {
     return applied;
 }
 
+// ---------------------------------------------------------------------------
+// Online sync
+// ---------------------------------------------------------------------------
+void Game::netThrow(int player, const ThrowParams& params) {
+    if (player < 0 || player >= playerCount()) return;
+    RemoteThrow rt;
+    rt.player = player;
+    rt.params = params;
+    remoteQ_.push_back(rt);
+}
+
+void Game::netSteer(int player, std::uint32_t startTick, const std::int32_t* values, int count) {
+    for (auto& rt : remoteQ_) {
+        if (rt.player != player || rt.doneTicks >= 0) continue;
+        if (startTick > rt.steer.size()) rt.steer.resize(startTick, 0);
+        for (int i = 0; i < count; ++i) {
+            const std::size_t at = startTick + static_cast<std::size_t>(i);
+            if (at < rt.steer.size()) rt.steer[at] = values[i];
+            else rt.steer.push_back(values[i]);
+        }
+        return;
+    }
+}
+
+void Game::netDone(int player, std::uint32_t totalTicks) {
+    for (auto& rt : remoteQ_) {
+        if (rt.player != player || rt.doneTicks >= 0) continue;
+        rt.doneTicks = totalTicks;
+        if (rt.steer.size() > totalTicks) rt.steer.resize(totalTicks);
+        return;
+    }
+}
+
+void Game::netResult(int player, PinMask standingAfter) {
+    for (auto& rt : remoteQ_) {
+        if (rt.player != player || rt.hasResult) continue;
+        rt.hasResult = true;
+        rt.result = standingAfter;
+        if (rt.doneTicks < 0) rt.doneTicks = rt.steer.size();
+        return;
+    }
+}
+
+void Game::serviceRemoteQueue() {
+    if (remoteQ_.empty() || activeRemote_) return;
+    RemoteThrow& rt = remoteQ_.front();
+    if (rt.launched) return;
+    if (rt.player != currentPlayer_) return;  // previous throw still resolving
+    // Catch up: skip intro / replay so the remote throw plays live.
+    if (state_ == GameState::Replay) { skipReplay(); return; }
+    if (state_ == GameState::SeatedPov || state_ == GameState::CameraMoveToLane) {
+        beginAiming(!isLocalTurn());
+        return;
+    }
+    if (state_ != GameState::Aiming) return;
+    rt.launched = true;
+    activeRemote_ = true;
+    launchThrow(rt.params, true);
+}
+
 }  // namespace majlisak::bowling
+

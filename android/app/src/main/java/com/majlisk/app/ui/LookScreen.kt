@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.majlisk.app.i18n.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,12 +49,12 @@ import com.majlisk.app.data.Look
 
 /** خيار واحد: مربع يبين الشكل، واسمه تحته، ويُقرأ «الاسم، مختار» */
 @Composable
-private fun Choice(name: String, selected: Boolean, onPick: () -> Unit, swatch: @Composable () -> Unit) {
+private fun Choice(name: String, selected: Boolean, onPick: () -> Unit, desc: String? = null, swatch: @Composable () -> Unit) {
     Column(
         Modifier.width(86.dp).clip(RoundedCornerShape(16.dp)).background(Pro.deep)
             .border(if (selected) 2.dp else 1.dp, if (selected) Pro.gold else Pro.goldLight.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
             .clickable(role = Role.Button) { onPick(); Announcer.announce("اخترت $name") }
-            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(name); this.selected = selected }
+            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(name) + (desc?.let { "، $it" } ?: ""); this.selected = selected }
             .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -88,9 +89,15 @@ fun LookScreen(onBack: () -> Unit) {
     Screen {
         TopBar("المظهر", onBack = onBack)
         // خيار واحد: تختار منه (الواجهة أو اللعبة)، والصفحة تحته تتغير حسب اختيارك
+        // البولينج (تجريبي): للحسابات المسموح لها بالخادم التجريبي بس
+        val bowlingAllowed by com.majlisk.app.data.Features.staging.collectAsState()
         val items = listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
-            "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب")
-        val label = items.first { it.first == game }.second
+            "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب") +
+            (if (bowlingAllowed) listOf("bowling" to "بولينج") else emptyList())
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var bowlBall by remember { mutableStateOf(com.majlisk.app.bowling.BowlingLooks.ball(ctx)) }
+        var bowlHall by remember { mutableStateOf(com.majlisk.app.bowling.BowlingLooks.hall(ctx)) }
+        val label = (items.firstOrNull { it.first == game } ?: items[0]).second
         var open by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxWidth()) {
             SecondaryButton("تخصيص المظهر: $label ▾", { open = true }, fill = true, description = "تخصيص المظهر، $label، قائمة")
@@ -107,6 +114,16 @@ fun LookScreen(onBack: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF23303D), Pro.night))).clearAndSetSemantics { },
             contentAlignment = Alignment.Center) {
             when (game) {
+                // البولينج: القاعة المختارة وكورتك فوقها
+                "bowling" -> Box(Modifier.size(150.dp).clip(RoundedCornerShape(18.dp)).clearAndSetSemantics {
+                    contentDescription = "معاينة: قاعة " + com.majlisk.app.bowling.BowlingLooks.HALLS.first { it.id == bowlHall }.name + " وكورة " + (com.majlisk.app.bowling.BowlingLooks.BALLS.firstOrNull { it.id == bowlBall }?.name ?: "") }) {
+                    val hall = com.majlisk.app.bowling.BowlingLooks.HALLS.first { it.id == bowlHall }
+                    val ball = com.majlisk.app.bowling.BowlingLooks.BALLS.firstOrNull { it.id == bowlBall } ?: com.majlisk.app.bowling.BowlingLooks.BALLS[0]
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(hall.image), null, Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ball.image), null,
+                        Modifier.size(64.dp).align(Alignment.BottomCenter).padding(bottom = 6.dp))
+                }
                 // الواجهة: الرئيسية مصغّرة باللون والخلفية المختارة
                 "ui" -> Column(Modifier.size(150.dp, 150.dp).clip(RoundedCornerShape(18.dp)).goldBackdrop().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -166,6 +183,23 @@ fun LookScreen(onBack: () -> Unit) {
             }
         }
         when (game) {
+            "bowling" -> {
+                Section("قاعة البولينج") {
+                    com.majlisk.app.bowling.BowlingLooks.HALLS.forEach { h ->
+                        Choice(h.name, bowlHall == h.id, { bowlHall = h.id; com.majlisk.app.bowling.BowlingLooks.setHall(ctx, h.id) }, desc = h.desc) {
+                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(h.image), null,
+                                Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        }
+                    }
+                }
+                Section("كورتك") {
+                    com.majlisk.app.bowling.BowlingLooks.BALLS.forEach { b ->
+                        Choice(b.name, bowlBall == b.id, { bowlBall = b.id; com.majlisk.app.bowling.BowlingLooks.setBall(ctx, b.id) }, desc = b.desc) {
+                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(b.image), null, Modifier.size(44.dp))
+                        }
+                    }
+                }
+            }
             "ui" -> {
                 Section("لون الواجهة") {
                     UiTheme.COLORS.forEachIndexed { i, o -> Choice(o.name, UiTheme.color == i, { UiTheme.color = i; UiTheme.save() }) {

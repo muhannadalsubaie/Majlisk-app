@@ -25,6 +25,8 @@ int main(int argc, char** argv) {
     c.playerNames = std::getenv("PLAYERS") ? std::getenv("PLAYERS") : "أنت,بوت";
     c.botSkills = std::getenv("BOTS") ? std::getenv("BOTS") : "-1,2";
     c.language = "ar";
+    c.ballSkins = std::getenv("BALLS");
+    c.ballsDir = std::getenv("BALLS_DIR");
     c.backend = std::getenv("GL") ? BOWLING_BACKEND_OPENGL : BOWLING_BACKEND_VULKAN;
     BowlingSession* s = bowling_create(&c);
     if (!s) { std::fprintf(stderr, "create failed\n"); return 1; }

@@ -17,7 +17,8 @@ object BowlingNative {
     }
 
     @JvmStatic external fun create(scene: String, theme: String, names: String, bots: String, local: Int, passAndPlay: Boolean,
-                                   lang: String, quality: Int, backend: Int, accessible: Boolean): Long
+                                   lang: String, quality: Int, backend: Int, accessible: Boolean,
+                                   online: Boolean, skins: String, ballsDir: String): Long
     @JvmStatic external fun destroy(h: Long)
     @JvmStatic external fun setSurface(h: Long, surface: Surface?, w: Int, hh: Int): Boolean
     @JvmStatic external fun resize(h: Long, w: Int, hh: Int)
@@ -31,6 +32,15 @@ object BowlingNative {
     @JvmStatic external fun pollEvent(h: Long, ints: IntArray, floats: FloatArray): String?
     @JvmStatic external fun hud(h: Long, ints: IntArray, floats: FloatArray)
     @JvmStatic external fun marks(h: Long, player: Int): String
+    // الأونلاين: رسائل الرمية (JSON) من وإلى السيرفر
+    @JvmStatic external fun netTake(h: Long): String?
+    @JvmStatic external fun netApply(h: Long, json: String)
+    @JvmStatic external fun netWaiting(h: Long): Boolean
+    // الكور (التخصيص)
+    @JvmStatic external fun ballCount(): Int
+    @JvmStatic external fun ballId(i: Int): String
+    @JvmStatic external fun ballName(i: Int): String
+    @JvmStatic external fun ballColour(i: Int): Int
 
     // حالات اللعبة (GameState في الكود الأساسي)
     const val SEATED = 0; const val MOVE_TO_LANE = 1; const val AIMING = 2; const val ROLLING = 3

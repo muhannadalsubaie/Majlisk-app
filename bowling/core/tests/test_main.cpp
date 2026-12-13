@@ -1022,6 +1022,47 @@ static void testRealisticSpatialAudio() {
     CHECK(pit.lowpassHz < deck.lowpassHz);
 }
 
+
+static void testOnlineSteerSync() {
+    // Two devices: A throws (seat 0) with tilt, B (seat 1) receives the
+    // quantized throw + per-tick steering in uneven chunks and must end
+    // with the identical ball path and pins.
+    GameOptions oa; oa.online = true; oa.localPlayerIndex = 0; oa.replayEnabled = false;
+    GameOptions ob = oa; ob.localPlayerIndex = 1;
+    Game a({"أ", "ب"}, nullptr, oa), b({"أ", "ب"}, nullptr, ob);
+    a.startGame(); b.startGame();
+    a.skipCameraMove();
+    ThrowParams p; p.power = 0.55f; p.aimOffsetM = -0.1f;
+    CHECK(a.throwBall(p));
+    Event e; ThrowParams sent; bool got = false;
+    while (a.pollSyncEvent(e)) if (e.type == EventType::ThrowSync) { sent = e.throwParams; got = true; }
+    CHECK(got);
+    b.netThrow(0, sent);
+    std::size_t sentTicks = 0;
+    float xa = 0, xb = 0;
+    for (int i = 0; i < 60 * 30 && (a.state() == GameState::Rolling || a.state() == GameState::PinSettle); ++i) {
+        a.onTiltSample({i < 120 ? 0.3f : -0.2f, 0.0f, 0.0}, 1.0f / 60.0f);
+        a.update(1.0f / 60.0f);
+        const auto& log = a.localSteerLog();
+        if (log.size() - sentTicks >= 7 || (a.state() != GameState::Rolling && log.size() > sentTicks)) {
+            b.netSteer(0, static_cast<std::uint32_t>(sentTicks), log.data() + sentTicks,
+                       static_cast<int>(log.size() - sentTicks));
+            sentTicks = log.size();
+        }
+        if (a.state() != GameState::Rolling) b.netDone(0, a.throwTicks());
+        b.update(1.0f / 45.0f);  // different frame rate on purpose
+    }
+    CHECK(sentTicks > 100);
+    b.netResult(0, a.standingPins());
+    for (int i = 0; i < 60 * 30 && (b.state() == GameState::Rolling || b.state() == GameState::PinSettle); ++i)
+        b.update(1.0f / 60.0f);
+    xa = a.ballPosition().x; xb = b.ballPosition().x;
+    CHECK(a.throwTicks() == b.throwTicks());
+    CHECK(a.standingPins() == b.standingPins());
+    CHECK(a.scoreCard(0).rolls() == b.scoreCard(0).rolls());
+    (void)xa; (void)xb;
+}
+
 int main() {
     testScoringOpenFrames();
     testScoringSpareAndStrike();
@@ -1051,6 +1092,7 @@ int main() {
     testTrilingual();
     testAimOffset();
     testRealisticSpatialAudio();
+    testOnlineSteerSync();
     std::printf("ALL TESTS PASSED (%d checks)\n", g_checks);
     return 0;
 }

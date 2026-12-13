@@ -38,6 +38,10 @@ struct GameOptions {
     // Pass-and-play on one device: every human seat is "local" on its own
     // turn (seat-to-lane intro, input, haptics); bots stay spectated.
     bool passAndPlay = false;
+    // Online (one seat per device): other seats are remote humans whose
+    // throws arrive over the network as quantized params plus the per-tick
+    // steering stream; the thrower's result is authoritative.
+    bool online = false;
 };
 
 // The bowling game: state machine + rules + accessibility, independent of
@@ -181,6 +185,22 @@ public:
     // networking layer; independent cursor, does not drain pollEvent().
     bool pollSyncEvent(Event& out);
 
+    // ---- Online (options.online) ----
+    // Steering is quantized to mm/s^2 per 1/120 s physics tick so every
+    // device feeds Jolt the identical input stream.
+    // Local throw: the logged stream so far (send it as it grows).
+    const std::vector<std::int32_t>& localSteerLog() const { return steerLog_; }
+    std::uint32_t throwTicks() const { return steerTick_; }
+    bool activeRemoteThrow() const { return activeRemote_; }
+    // Incoming, in arrival order. A throw opens a new entry; steer/done/
+    // result fill the oldest entry still missing them for that player.
+    void netThrow(int player, const ThrowParams& params);
+    void netSteer(int player, std::uint32_t startTick, const std::int32_t* values, int count);
+    void netDone(int player, std::uint32_t totalTicks);
+    void netResult(int player, PinMask standingAfter);
+    // True while a remote throw waits for its official result.
+    bool waitingForResult() const { return waitingResult_; }
+
 private:
     struct Player {
         std::string name;
@@ -243,6 +263,24 @@ private:
     int lastThrowPins_ = 0;
     bool lastThrowStrike_ = false;
     bool lastThrowSpare_ = false;
+    struct RemoteThrow {
+        int player = -1;
+        ThrowParams params;
+        bool launched = false;
+        std::vector<std::int32_t> steer;
+        long long doneTicks = -1;   // -1 = still streaming
+        bool hasResult = false;
+        PinMask result = kFullRackMask;
+    };
+    std::vector<RemoteThrow> remoteQ_;
+    std::vector<std::int32_t> steerLog_;
+    std::uint32_t steerTick_ = 0;
+    int owedSteps_ = 0;
+    bool rollSettled_ = false;
+    bool activeRemote_ = false;
+    bool waitingResult_ = false;
+    float resultWait_ = 0.0f;
+    void serviceRemoteQueue();
     std::vector<Event> events_;
     std::size_t eventCursor_ = 0;
     std::vector<Event> syncEvents_;

@@ -26,6 +26,8 @@ android {
         buildConfigField("String", "ADMOB_REWARDED", "\"ca-app-pub-4779146366215281/9350713079\"")
         // البولينج (فرع التجربة): محرك C++ (Filament + Jolt)، لمعالجات الجوالات 64 و32 بت
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        // فحص المحاكي في GitHub (معالج x86_64): -PemulatorAbi=1
+        if (project.hasProperty("emulatorAbi")) ndk { abiFilters += "x86_64" }
         externalNativeBuild {
             cmake {
                 arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release")

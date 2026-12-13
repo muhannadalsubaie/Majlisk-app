@@ -30,6 +30,8 @@
 #include <gltfio/ResourceLoader.h>
 #include <gltfio/TextureProvider.h>
 #include <gltfio/materials/uberarchive.h>
+#include <ktxreader/Ktx2Reader.h>
+#include <filament/TextureSampler.h>
 #include <math/mat4.h>
 #include <math/quat.h>
 #include <math/vec3.h>
@@ -46,6 +48,8 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <array>
+#include <unordered_map>
 
 using namespace filament;
 using namespace filament::math;
@@ -175,6 +179,7 @@ public:
             scene_->removeEntities(asset_->getEntities(), asset_->getEntityCount());
             loader_->destroyAsset(asset_);
         }
+        for (auto& kv : balls_) for (Texture* t : kv.second) if (t) engine_->destroy(t);
         if (resources_) { resources_->evictResourceData(); delete resources_; }
         delete stb_;
         delete ktx2_;
@@ -280,6 +285,50 @@ public:
 
     void setBallTint(int player) {
         if (ballMat_) ballMat_->setParameter("baseColorFactor", kBallTints[std::clamp(player, 0, 3)]);
+    }
+    // Karim's ball skins (customization): base colour + metallic-roughness +
+    // normal KTX2 from ballsDir, swapped on the hall's gameplay ball.
+    void setBallsDir(std::string dir) { ballsDir_ = std::move(dir); }
+    bool setBallSkin(const std::string& id) {
+        if (!ballMat_ || ballsDir_.empty() || id.empty()) return false;
+        if (id == curBall_) return true;
+        auto it = balls_.find(id);
+        if (it == balls_.end()) {
+            std::array<Texture*, 3> t{loadKtx2(ballsDir_ + "/" + id + "_base.ktx2", true),
+                                      loadKtx2(ballsDir_ + "/" + id + "_mr.ktx2", false),
+                                      loadKtx2(ballsDir_ + "/" + id + "_normal.ktx2", false)};
+            it = balls_.emplace(id, t).first;
+        }
+        if (!it->second[0]) return false;
+        TextureSampler smp(TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, TextureSampler::MagFilter::LINEAR);
+        smp.setAnisotropy(quality_ > 0 ? 8.0f : 1.0f);
+        ballMat_->setParameter("baseColorFactor", float4{1, 1, 1, 1});
+        ballMat_->setParameter("baseColorMap", it->second[0], smp);
+        if (it->second[1]) ballMat_->setParameter("metallicRoughnessMap", it->second[1], smp);
+        if (it->second[2]) ballMat_->setParameter("normalMap", it->second[2], smp);
+        curBall_ = id;
+        return true;
+    }
+    Texture* loadKtx2(const std::string& path, bool srgb) {
+        std::ifstream f(path, std::ios::binary);
+        if (!f) { std::fprintf(stderr, "[bowling] missing %s\n", path.c_str()); return nullptr; }
+        std::vector<char> data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        ktxreader::Ktx2Reader reader(*engine_, true);
+        using F = Texture::InternalFormat;
+        if (srgb) {
+            reader.requestFormat(F::SRGB8_ALPHA8_ASTC_4x4);
+            reader.requestFormat(F::ETC2_EAC_SRGBA8);
+            reader.requestFormat(F::DXT5_SRGBA);
+            reader.requestFormat(F::SRGB8_A8);
+        } else {
+            reader.requestFormat(F::RGBA_ASTC_4x4);
+            reader.requestFormat(F::ETC2_EAC_RGBA8);
+            reader.requestFormat(F::DXT5_RGBA);
+            reader.requestFormat(F::RGBA8);
+        }
+        return reader.load(data.data(), data.size(),
+                           srgb ? ktxreader::Ktx2Reader::TransferFunction::sRGB
+                                : ktxreader::Ktx2Reader::TransferFunction::LINEAR);
     }
     void setBall(float3 pos, quatf rot) { ballPos_ = pos; ballRot_ = rot; }
     void setPins(const std::array<mb::PinState, 10>& pins) { pinStates_ = pins; havePins_ = true; }
@@ -519,6 +568,8 @@ private:
     utils::Entity ball_;
     utils::Entity pins_[10];
     MaterialInstance* ballMat_ = nullptr;
+    std::string ballsDir_, curBall_;
+    std::unordered_map<std::string, std::array<Texture*, 3>> balls_;
     std::array<mb::PinState, 10> pinStates_{};
     bool havePins_ = false;
     float3 ballPos_{0, 0.108f, 1.2f};
@@ -538,6 +589,16 @@ struct BowlingSession {
     std::vector<std::string> names;
     std::deque<BowlingEvent> events;
     bool accessible = false;
+    std::vector<std::string> skins;  // ball id per seat
+
+    // online
+    bool online = false;
+    std::deque<std::string> netOut;
+    std::string netCur;
+    bool netLocal = false;       // this device's throw is in flight
+    bool netDoneSent = false;
+    size_t steerSent = 0;
+    bool acceptSelf = false;     // server auto-threw for this seat
 
     // state tracking
     mb::GameState lastState = mb::GameState::GameOver;
@@ -664,6 +725,32 @@ void cameraFor(BowlingSession* s, float dt, float3& pos, float3& look) {
     s->followInit = false;
 }
 
+// Send this device's steering ticks (chunks of >= 12, or everything when the
+// roll has ended) and the end-of-roll tick count.
+void netFlush(BowlingSession* s, bool final) {
+    if (!s->netLocal) return;
+    mb::Game& g = *s->game;
+    const auto& log = g.localSteerLog();
+    const bool rolling = g.state() == mb::GameState::Rolling;
+    while (log.size() > s->steerSent && (final || !rolling || log.size() - s->steerSent >= 12)) {
+        size_t n = std::min<size_t>(log.size() - s->steerSent, 240);
+        std::string m = "{\"t\":\"steer\",\"p\":" + std::to_string(g.currentPlayer()) + ",\"k\":" +
+                        std::to_string(s->steerSent) + ",\"v\":[";
+        for (size_t i = 0; i < n; i++) {
+            if (i) m += ',';
+            m += std::to_string(log[s->steerSent + i]);
+        }
+        m += "]}";
+        s->netOut.push_back(std::move(m));
+        s->steerSent += n;
+    }
+    if ((final || !rolling) && !s->netDoneSent) {
+        s->netOut.push_back("{\"t\":\"done\",\"p\":" + std::to_string(g.currentPlayer()) + ",\"n\":" +
+                            std::to_string(g.throwTicks()) + "}");
+        s->netDoneSent = true;
+    }
+}
+
 void emitCoreEvents(BowlingSession* s) {
     mb::Event e;
     mb::Game& g = *s->game;
@@ -685,7 +772,27 @@ void emitCoreEvents(BowlingSession* s) {
                 s->crashSounds = 0;
                 s->firstPinHit = false;
                 break;
+            case mb::EventType::ThrowSync:
+                // This device threw: tell the room (quantized, as simulated).
+                if (s->online && !g.activeRemoteThrow() && g.isLocalTurn()) {
+                    mb::QuantizedThrow q = mb::quantizeThrow(e.throwParams);
+                    char buf[160];
+                    std::snprintf(buf, sizeof buf, "{\"t\":\"throw\",\"p\":%d,\"a\":%d,\"g\":%d,\"w\":%d,\"s\":%d}",
+                                  g.currentPlayer(), q.aimOffsetMm, q.launchAngleMdeg, q.powerPermille, q.spinPermille);
+                    s->netOut.emplace_back(buf);
+                    s->netLocal = true;
+                    s->netDoneSent = false;
+                    s->steerSent = 0;
+                }
+                break;
             case mb::EventType::PinsHit: {
+                if (s->netLocal) {
+                    netFlush(s, true);
+                    char buf[96];
+                    std::snprintf(buf, sizeof buf, "{\"t\":\"result\",\"p\":%d,\"m\":%d}", s->thrower, (int)g.standingPins());
+                    s->netOut.emplace_back(buf);
+                    s->netLocal = false;
+                }
                 BowlingEvent b{};
                 b.type = BOWLING_EV_RESULT;
                 b.player = s->thrower;
@@ -801,6 +908,8 @@ BowlingSession* bowling_create(const BowlingConfig* c) {
     opt.mode = s->names.size() == 1 ? mb::GameMode::Practice : mb::GameMode::Multiplayer;
     opt.localPlayerIndex = std::clamp(c->localPlayer, 0, (int)s->names.size() - 1);
     opt.passAndPlay = c->passAndPlay != 0;
+    opt.online = c->online != 0;
+    s->online = opt.online;
     mb::Language lang = mb::Language::Arabic;
     if (c->language) mb::languageFromCode(c->language, lang);
     opt.language = lang;
@@ -815,6 +924,8 @@ BowlingSession* bowling_create(const BowlingConfig* c) {
         if (bots[i] >= 0) s->game->setPlayerBot((int)i, (mb::BotSkill)std::clamp(bots[i], 0, 3));
     s->game->setRenderer(s->hall.get());
     s->accessible = c->accessibleThrow != 0;
+    s->skins = splitCsv(c->ballSkins);
+    if (c->ballsDir) s->hall->setBallsDir(c->ballsDir);
     s->game->startGame();
     return s.release();
 }
@@ -859,11 +970,15 @@ static void advance(BowlingSession* s, double dtIn) {
     }
     emitContacts(s);
     emitCoreEvents(s);
+    if (s->online) netFlush(s, false);
 
     // Ball + pins for the renderer: live physics, or the replay sample.
     float3 ball = toF3(g.ballPosition());
     HallRenderer& hall = *s->hall;
-    hall.setBallTint(g.currentPlayer());
+    {
+        const int cp = g.currentPlayer();
+        if (!(cp < (int)s->skins.size() && hall.setBallSkin(s->skins[cp]))) hall.setBallTint(cp);
+    }
     if (st == mb::GameState::Rolling || st == mb::GameState::PinSettle || st == mb::GameState::Scoring) {
         float q[4];
         s->physics->ballRotation(q);
@@ -1068,6 +1183,116 @@ void bowling_hud(BowlingSession* s, BowlingHud* h) {
         h->rollRate = s->physics->ballInGutter() ? 0.8f : 0.85f + clampf(speed / 30.0f, 0, 0.35f);
     }
     h->tilt = clampf(g.motionSteering().steeringAcceleration() / cfg::kMaxSteeringAccelMps2, -1, 1);
+}
+
+// ---- online ----
+namespace {
+// Minimal reader for the flat relay messages (see bowling_engine.h).
+bool jsonInt(const std::string& j, const char* key, long long& out) {
+    std::string k = std::string("\"") + key + "\":";
+    size_t at = j.find(k);
+    if (at == std::string::npos) return false;
+    at += k.size();
+    while (at < j.size() && j[at] == ' ') at++;
+    char* end = nullptr;
+    out = std::strtoll(j.c_str() + at, &end, 10);
+    return end != j.c_str() + at;
+}
+std::string jsonStr(const std::string& j, const char* key) {
+    std::string k = std::string("\"") + key + "\":\"";
+    size_t at = j.find(k);
+    if (at == std::string::npos) return {};
+    at += k.size();
+    size_t e = j.find('"', at);
+    return e == std::string::npos ? std::string() : j.substr(at, e - at);
+}
+std::vector<std::int32_t> jsonArr(const std::string& j, const char* key) {
+    std::vector<std::int32_t> v;
+    std::string k = std::string("\"") + key + "\":[";
+    size_t at = j.find(k);
+    if (at == std::string::npos) return v;
+    const char* p = j.c_str() + at + k.size();
+    while (*p && *p != ']') {
+        char* end = nullptr;
+        long x = std::strtol(p, &end, 10);
+        if (end == p) { p++; continue; }
+        v.push_back((std::int32_t)x);
+        p = end;
+        while (*p == ',' || *p == ' ') p++;
+    }
+    return v;
+}
+}  // namespace
+
+const char* bowling_net_take(BowlingSession* s) {
+    if (!s || s->netOut.empty()) return nullptr;
+    s->netCur = std::move(s->netOut.front());
+    s->netOut.pop_front();
+    return s->netCur.c_str();
+}
+
+void bowling_net_apply(BowlingSession* s, const char* json) {
+    if (!s || !json || !s->online) return;
+    mb::Game& g = *s->game;
+    const std::string j(json);
+    const std::string t = jsonStr(j, "t");
+    long long p = -1;
+    if (!jsonInt(j, "p", p) || p < 0 || p >= g.playerCount()) return;
+    const bool self = (int)p == g.localPlayer();
+    if (t == "throw") {
+        long long autoThrow = 0;
+        jsonInt(j, "auto", autoThrow);
+        if (self && !autoThrow) return;  // our own echo
+        if (self) {
+            // The server threw for us (time ran out). Ignore if we already threw.
+            if (s->netLocal || g.state() == mb::GameState::Rolling || g.state() == mb::GameState::PinSettle) return;
+            s->acceptSelf = true;
+        }
+        long long a = 0, ang = 0, w = 650, sp = 0;
+        jsonInt(j, "a", a); jsonInt(j, "g", ang); jsonInt(j, "w", w); jsonInt(j, "s", sp);
+        mb::QuantizedThrow q;
+        q.aimOffsetMm = (std::int32_t)a; q.launchAngleMdeg = (std::int32_t)ang;
+        q.powerPermille = (std::int32_t)w; q.spinPermille = (std::int32_t)sp;
+        if (!mb::isLegalThrow(q)) return;
+        g.netThrow((int)p, mb::dequantizeThrow(q));
+        return;
+    }
+    if (self && !s->acceptSelf) return;
+    if (t == "steer") {
+        long long k = 0;
+        jsonInt(j, "k", k);
+        auto v = jsonArr(j, "v");
+        if (k >= 0 && !v.empty()) g.netSteer((int)p, (std::uint32_t)k, v.data(), (int)v.size());
+    } else if (t == "done") {
+        long long n = 0;
+        jsonInt(j, "n", n);
+        g.netDone((int)p, (std::uint32_t)std::max(0LL, n));
+    } else if (t == "result") {
+        long long m = 0x3FF;
+        jsonInt(j, "m", m);
+        g.netResult((int)p, (mb::PinMask)(m & 0x3FF));
+        if (self) s->acceptSelf = false;
+    }
+}
+
+int bowling_net_waiting(BowlingSession* s) { return s && s->game->waitingForResult() ? 1 : 0; }
+
+int bowling_ball_count(void) { return (int)mb::allBallSkins().size(); }
+const char* bowling_ball_id(int i) {
+    const auto& b = mb::allBallSkins();
+    return i >= 0 && i < (int)b.size() ? b[i].id.c_str() : "";
+}
+const char* bowling_ball_name(int i, const char* language) {
+    const auto& b = mb::allBallSkins();
+    if (i < 0 || i >= (int)b.size()) return "";
+    mb::Language lang = mb::Language::Arabic;
+    if (language) mb::languageFromCode(language, lang);
+    return b[i].name(lang).c_str();
+}
+void bowling_ball_colour(int i, float rgb[3]) {
+    const auto& b = mb::allBallSkins();
+    if (!rgb || i < 0 || i >= (int)b.size()) return;
+    for (int k = 0; k < 3; k++) rgb[k] = b[i].colourRgb[k];
 }
 
 #ifdef BOWLING_DESKTOP

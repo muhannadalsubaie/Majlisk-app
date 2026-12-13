@@ -58,6 +58,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import java.io.File
 
 private val Gold = Color(0xFFFFC766)
@@ -68,7 +71,18 @@ private val Cream = Color(0xFFF4EFE2)
 private val Dim = Color(0xFFB9AE98)
 
 /** إعدادات المباراة اللي يختارها اللاعب قبل البدء */
-data class BowlingSetup(val names: List<String>, val bots: List<Int>, val passAndPlay: Boolean, val theme: String)
+data class BowlingSetup(
+    val names: List<String>,
+    val bots: List<Int>,
+    val passAndPlay: Boolean,
+    val theme: String,
+    /** كورة كل مقعد (معرّفات كريم) */
+    val balls: List<String> = emptyList(),
+    /** مقعد هذا الجوال (في الأونلاين) */
+    val local: Int = 0,
+    /** غرفة الأونلاين (null = على نفس الجوال) */
+    val online: BowlingOnline? = null,
+)
 
 /**
  * لعبة البولينج: شاشة اختيار (تدريب / ضد البوت / مع أخوياك على نفس الجوال + الثيم)،
@@ -90,6 +104,11 @@ class BowlingActivity : ComponentActivity() {
     private val gameOverState = mutableStateOf<Int?>(null)
     private val errorState = mutableStateOf<String?>(null)
     private var names: List<String> = emptyList()
+    private var online: BowlingOnline? = null
+    /** كورتك وقاعتك: تنختار من «المظهر» في التطبيق (مو من هنا) */
+    private val myBall get() = BowlingLooks.ball(this)
+    private val myTheme get() = BowlingLooks.hall(this)
+    private fun ballsFor(n: Int) = BowlingLooks.ballsFor(this, n)
     private var sensors: SensorManager? = null
     private var lastRoll = 0f
     private var lastPitch = 0f
@@ -108,11 +127,26 @@ class BowlingActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 var setup by remember { mutableStateOf<BowlingSetup?>(null) }
-                BackHandler { if (setup != null) { stopGame(); setup = null } else finish() }
+                var room by remember { mutableStateOf<BowlingOnline?>(null) }
+                BackHandler {
+                    when {
+                        setup != null -> { stopGame(); setup = null; room = null }
+                        room != null -> { room?.close(); room = null }
+                        else -> finish()
+                    }
+                }
+                val notice = room?.notice?.value
+                LaunchedEffect(notice) { notice?.let { banner(it.first) } }
                 Box(Modifier.fillMaxSize().background(Ink)) {
                     val s = setup
-                    if (s == null) SetupScreen(onStart = { setup = it; }, onClose = { finish() })
-                    else GameScreen(s, onExit = { stopGame(); setup = null })
+                    val r = room
+                    when {
+                        s != null -> GameScreen(s, onExit = { stopGame(); setup = null; room = null })
+                        r != null -> LobbyScreen(r, onLeave = { r.close(); room = null }, onStart = { st ->
+                            setup = BowlingSetup(st.names, List(st.names.size) { -1 }, false, st.theme, st.balls, st.you, r)
+                        })
+                        else -> SetupScreen(onStart = { setup = it }, onOnline = { room = it }, onClose = { finish() })
+                    }
                 }
             }
         }
@@ -147,6 +181,22 @@ class BowlingActivity : ComponentActivity() {
         }.getOrNull()
     }
 
+    /** كور اللاعبين (bowling/balls/*.ktx2): تنسخ مرة وحدة لمجلد الملفات عشان المحرك يقراها */
+    private fun ballsDir(): File? = runCatching {
+        val dir = File(filesDir, "bowling/balls")
+        val files = assets.list("bowling/balls").orEmpty()
+        if (files.isEmpty()) return null
+        dir.mkdirs()
+        for (f in files) {
+            val out = File(dir, f)
+            if (out.exists() && out.length() > 0) continue
+            val tmp = File(dir, "$f.tmp")
+            assets.open("bowling/balls/$f").use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+            tmp.renameTo(out)
+        }
+        dir
+    }.getOrNull()
+
     private fun startGame(s: BowlingSetup) {
         if (handle != 0L) return
         if (!BowlingNative.load()) { errorState.value = "ما قدرنا نشغّل اللعبة على هذا الجوال"; return }
@@ -154,9 +204,11 @@ class BowlingActivity : ComponentActivity() {
         val scene = sceneFile(s.theme, lite = tier == 0) ?: sceneFile(s.theme, lite = false)
         if (scene == null) { errorState.value = "ملفات اللعبة ناقصة"; return }
         names = s.names
+        online = s.online
         handle = BowlingNative.create(
             scene.absolutePath, s.theme, s.names.joinToString(",") { it.replace(",", " ") }, s.bots.joinToString(","),
-            0, s.passAndPlay, "ar", tier, 1, false,
+            s.local, s.passAndPlay, "ar", tier, 1, false,
+            s.online != null, s.balls.joinToString(","), ballsDir()?.absolutePath ?: "",
         )
         if (handle == 0L) { errorState.value = "ما قدرنا نشغّل اللعبة على هذا الجوال"; return }
         audio = BowlingAudio(this)
@@ -167,6 +219,7 @@ class BowlingActivity : ComponentActivity() {
     }
 
     private fun stopGame() {
+        online?.close(); online = null
         running = false
         stopSensors()
         audio?.release(); audio = null
@@ -181,7 +234,13 @@ class BowlingActivity : ComponentActivity() {
             if (!running || handle == 0L) return
             val dt = if (lastFrameNs == 0L) 1.0 / 60 else ((now - lastFrameNs) / 1e9).coerceIn(0.0, 0.1)
             lastFrameNs = now
+            online?.let { o ->
+                while (true) { val m = o.poll() ?: break; BowlingNative.netApply(handle, m) }
+            }
             BowlingNative.frame(handle, dt)
+            online?.let { o ->
+                while (true) { val m = BowlingNative.netTake(handle) ?: break; o.send(m) }
+            }
             drainEvents()
             val (hud, f) = BowlingHud.read(handle, ints, floats)
             audio?.roll(f[1], f[2], f[3])
@@ -359,7 +418,7 @@ class BowlingActivity : ComponentActivity() {
                     hud.state == BowlingNative.AIMING && !hud.localTurn -> Hint(if (hud.isBot) "البوت يجهز رميته…" else "دور ${names.getOrElse(hud.current) { "" }}")
                 }
             }
-            if (winner != null) GameOver(hud, winner!!, onAgain = { val s = lastSetup; stopGame(); s?.let { startGame(it) } }, onExit = onExit)
+            if (winner != null) GameOver(hud, winner!!, onAgain = if (online != null) null else ({ val s = lastSetup; stopGame(); s?.let { startGame(it) } }), onExit = onExit)
             if (confirmExit) ConfirmExit(onYes = { confirmExit = false; onExit() }, onNo = { confirmExit = false })
         }
     }
@@ -436,7 +495,7 @@ class BowlingActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun GameOver(hud: BowlingHud, winner: Int, onAgain: () -> Unit, onExit: () -> Unit) {
+    private fun GameOver(hud: BowlingHud, winner: Int, onAgain: (() -> Unit)?, onExit: () -> Unit) {
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.padding(24.dp).clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(Color(0xFF241A0E), Color(0xFF120D08))))
@@ -453,7 +512,7 @@ class BowlingActivity : ComponentActivity() {
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Pill("العب مرة ثانية", "العب مرة ثانية", onClick = onAgain)
+                if (onAgain != null) Pill("العب مرة ثانية", "العب مرة ثانية", onClick = onAgain)
                 Pill("خروج", "خروج من اللعبة", onClick = onExit)
             }
         }
@@ -483,13 +542,21 @@ class BowlingActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun SetupScreen(onStart: (BowlingSetup) -> Unit, onClose: () -> Unit) {
+    private fun SetupScreen(onStart: (BowlingSetup) -> Unit, onOnline: (BowlingOnline) -> Unit, onClose: () -> Unit) {
         var mode by remember { mutableStateOf(1) }  // 0 تدريب، 1 ضد البوت، 2 مع أخوياك
         var bots by remember { mutableStateOf(1) }
         var skill by remember { mutableStateOf(1) }
         var count by remember { mutableStateOf(2) }
         val friendNames = remember { mutableStateListOf("لاعب 1", "لاعب 2", "لاعب 3", "لاعب 4") }
-        var theme by remember { mutableStateOf("dark") }
+        var joinCode by remember { mutableStateOf("") }
+        var busy by remember { mutableStateOf(false) }
+        var onlineErr by remember { mutableStateOf<String?>(null) }
+        val scope = rememberCoroutineScope()
+        val theme = myTheme
+        fun enter(code: String) {
+            val r = BowlingOnline(code.uppercase(), myBall)
+            r.connect(); onOnline(r)
+        }
         Column(
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B140C), Ink))).safeDrawingPadding()
                 .verticalScroll(rememberScrollState()).padding(20.dp),
@@ -507,6 +574,7 @@ class BowlingActivity : ComponentActivity() {
             Choice("تدريب", "العب لحالك", mode == 0) { mode = 0 }
             Choice("ضد البوت", "أنت ضد 1 إلى 3 بوتات", mode == 1) { mode = 1 }
             Choice("مع أخوياك على نفس الجوال", "من 2 إلى 4 لاعبين بالدور", mode == 2) { mode = 2 }
+            Choice("أونلاين مع أخوياك (تجريبي)", "غرفة بكود، من 2 إلى 4 لاعبين كل واحد من جواله", mode == 3) { mode = 3 }
             if (mode == 1) {
                 Section("عدد البوتات")
                 Segments(listOf("1", "2", "3"), bots - 1) { bots = it + 1 }
@@ -523,21 +591,90 @@ class BowlingActivity : ComponentActivity() {
                         unfocusedBorderColor = GoldDeep.copy(alpha = 0.5f), focusedLabelColor = Gold, unfocusedLabelColor = Dim),
                 )
             }
-            Section("شكل القاعة")
-            Segments(listOf("ذهبي داكن", "بنفسجي", "صحراوي"), listOf("dark", "violet", "desert").indexOf(theme)) {
-                theme = listOf("dark", "violet", "desert")[it]
+            if (mode == 3) {
+                Pill(if (busy) "لحظة…" else "أنشئ غرفة جديدة", "أنشئ غرفة جديدة وشارك كودها مع أخوياك", Modifier.fillMaxWidth()) {
+                    if (busy) return@Pill
+                    busy = true; onlineErr = null
+                    scope.launch {
+                        val code = runCatching { BowlingOnline.create() }
+                        busy = false
+                        code.onSuccess { enter(it) }.onFailure { onlineErr = "ما قدرنا ننشئ الغرفة، تأكد من النت وجرب مرة ثانية" }
+                    }
+                }
+                Section("أو ادخل غرفة بكودها")
+                OutlinedTextField(
+                    value = joinCode, onValueChange = { joinCode = it.filter { c -> c.isLetterOrDigit() }.take(5).uppercase() }, singleLine = true,
+                    label = { Text("كود الغرفة (5 حروف)") }, modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Cream, unfocusedTextColor = Cream, focusedBorderColor = Gold,
+                        unfocusedBorderColor = GoldDeep.copy(alpha = 0.5f), focusedLabelColor = Gold, unfocusedLabelColor = Dim),
+                )
+                Pill("ادخل الغرفة", "ادخل الغرفة بالكود", Modifier.fillMaxWidth()) {
+                    if (joinCode.length == 5) enter(joinCode) else onlineErr = "اكتب كود الغرفة كامل (5 حروف)"
+                }
+                onlineErr?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 14.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             }
+            Text("القاعة والكورة تختارها من «المظهر» في إعدادات التطبيق.", color = Dim, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
-            Pill("ابدأ اللعب", "ابدأ اللعب", Modifier.fillMaxWidth()) {
+            if (mode != 3) Pill("ابدأ اللعب", "ابدأ اللعب", Modifier.fillMaxWidth()) {
                 val setup = when (mode) {
-                    0 -> BowlingSetup(listOf("أنت"), listOf(-1), false, theme)
-                    1 -> BowlingSetup(listOf("أنت") + (1..bots).map { if (bots == 1) "البوت" else "بوت $it" }, listOf(-1) + List(bots) { skill }, false, theme)
-                    else -> BowlingSetup((0 until count).map { friendNames[it].trim().ifBlank { "لاعب ${it + 1}" } }, List(count) { -1 }, true, theme)
+                    0 -> BowlingSetup(listOf("أنت"), listOf(-1), false, theme, ballsFor(1))
+                    1 -> BowlingSetup(listOf("أنت") + (1..bots).map { if (bots == 1) "البوت" else "بوت $it" }, listOf(-1) + List(bots) { skill }, false, theme, ballsFor(1 + bots))
+                    else -> BowlingSetup((0 until count).map { friendNames[it].trim().ifBlank { "لاعب ${it + 1}" } }, List(count) { -1 }, true, theme, ballsFor(count))
                 }
                 lastSetup = setup
                 onStart(setup)
             }
             Text("اسحب الكورة لفوق للرمي، وأمل الجوال وهي تتدحرج عشان توجهها.", color = Dim, fontSize = 13.sp)
+        }
+    }
+
+    @Composable
+    private fun LobbyScreen(room: BowlingOnline, onLeave: () -> Unit, onStart: (BowlingStart) -> Unit) {
+        DisposableEffect(room) {
+            room.onStart = { onStart(it) }
+            room.start?.let { onStart(it) }
+            onDispose { room.onStart = null }
+        }
+        val lobby = room.lobby.value
+        val err = room.error.value
+        val conn = room.connected.value
+        Column(
+            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B140C), Ink))).safeDrawingPadding()
+                .verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoundButton("✕", "اطلع من الغرفة", onLeave)
+                Spacer(Modifier.width(10.dp))
+                Text("غرفة البولينج", color = Gold, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
+            }
+            val codeSpoken = room.code.toList().joinToString(" ")
+            Text("الكود: ${room.code}", color = Cream, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(14.dp)
+                    .semantics { contentDescription = "كود الغرفة: $codeSpoken" })
+            Text("أرسل الكود لأخوياك عشان يدخلون من «أونلاين مع أخوياك».", color = Dim, fontSize = 14.sp)
+            if (err != null) Text(err, color = Color(0xFFFF8A80), fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            else if (!conn) Text("جاري الاتصال…", color = Dim, fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (lobby != null) {
+                Section("اللاعبين (${lobby.players.size} من 4)")
+                lobby.players.forEachIndexed { i, p ->
+                    val ballName = BowlingLooks.BALLS.firstOrNull { it.id == p.ball }
+                    val tags = listOfNotNull(if (i == lobby.host) "صاحب الغرفة" else null, if (i == lobby.you) "أنت" else null, if (!p.online) "منقطع" else null)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(12.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = "${p.name}${tags.joinToString("") { "، $it" }}، كورته ${ballName?.name ?: ""}" },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (ballName != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ballName.image), null, Modifier.size(36.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(p.name, color = if (p.online) Cream else Dim, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        if (tags.isNotEmpty()) Text(tags.joinToString(" · "), color = Gold, fontSize = 13.sp)
+                    }
+                }
+                if (lobby.you == lobby.host) {
+                    Text("القاعة: ${BowlingLooks.HALLS.firstOrNull { it.id == myTheme }?.name ?: ""} (من «المظهر»)", color = Dim, fontSize = 13.sp)
+                    if (lobby.players.size >= 2) Pill("ابدأ المباراة", "ابدأ المباراة", Modifier.fillMaxWidth()) { room.startGame(myTheme) }
+                    else Text("انتظر لين يدخل لاعب ثاني على الأقل.", color = Dim, fontSize = 14.sp)
+                } else Text("انتظر صاحب الغرفة يبدأ المباراة.", color = Dim, fontSize = 14.sp)
+            }
         }
     }
 
