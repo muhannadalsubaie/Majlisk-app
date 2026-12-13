@@ -5,10 +5,6 @@
 name: Android
 
 on:
-  push:
-    paths:
-      - android/**
-      - .github/workflows/android.yml
   workflow_dispatch:
     inputs:
       publish:
