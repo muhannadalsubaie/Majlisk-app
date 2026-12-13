@@ -271,6 +271,19 @@ public:
         return true;
     }
 
+    // The ball on screen (for the screen-reader "you are on the ball" spot):
+    // x, y in 0..1 of the view (top-left origin), r = radius in 0..1 of height.
+    bool ballOnScreen(float out[3]) const {
+        if (!camera_ || w_ <= 0 || h_ <= 0) return false;
+        const math::mat4 pv = camera_->getProjectionMatrix() * camera_->getViewMatrix();
+        const math::double4 c = pv * math::double4(ballPos_.x, ballPos_.y, ballPos_.z, 1.0);
+        if (c.w <= 1e-4) return false;
+        out[0] = (float)((c.x / c.w + 1.0) * 0.5);
+        out[1] = (float)((1.0 - c.y / c.w) * 0.5);
+        out[2] = (float)(cfg::kBallRadiusM * camera_->getProjectionMatrix()[1][1] / c.w * 0.5);
+        return out[0] > -0.1f && out[0] < 1.1f && out[1] > -0.1f && out[1] < 1.1f;
+    }
+
     // ---- IRenderer (core -> renderer) ----
     void playAnimation(const std::string&, bool) override {}
     void setCameraMode(mb::CameraMode) override {}
@@ -1126,6 +1139,13 @@ void bowling_calibrate(BowlingSession* s, float roll, float pitch) {
     t.rollRad = roll;
     t.pitchRad = pitch;
     s->game->calibrateMotion(t);
+}
+
+int bowling_ball_screen(BowlingSession* s, float out[3]) {
+    if (!s || !s->hall || !out) return 0;
+    mb::Game& g = *s->game;
+    if (g.state() != mb::GameState::Aiming || !g.isLocalTurn() || g.isBotPlayer(g.currentPlayer())) return 0;
+    return s->hall->ballOnScreen(out) ? 1 : 0;
 }
 
 void bowling_nudge_aim(BowlingSession* s, float d) {

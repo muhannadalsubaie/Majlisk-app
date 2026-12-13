@@ -215,25 +215,46 @@ int main(int argc, char** argv) {
         bowling_destroy(s);
     }
 
-    // ---- 4) screen-reader throw: double tap arms, swipe throws ----
+    // ---- 4) screen reader: the spot over the ball, then double-tap-and-hold
+    //         passes the finger through -> a normal swipe from the ball
+    //         (speed = power, direction = deviation), exactly like sighted.
     {
-        BowlingSession* s = practice(argv[1], 1);
-        Log log;
-        waitAiming(s, log);
-        Log a;
-        bowling_touch(s, 0, 0.5f, 0.6f, clk); bowling_touch(s, 2, 0.5f, 0.6f, clk + 0.05);
-        bowling_touch(s, 0, 0.5f, 0.6f, clk + 0.15); bowling_touch(s, 2, 0.5f, 0.6f, clk + 0.20);
-        clk += 0.25;
-        pump(s, a, 0.2);
-        BowlingHud h; bowling_hud(s, &h);
-        for (auto& e : a.ev) if (e.type == BOWLING_EV_ANNOUNCE) std::printf("      «%s»\n", e.text);
-        check(h.armed == 1, "screen reader: double tap arms the throw");
-        check(a.has(BOWLING_EV_ANNOUNCE), "screen reader: arming is announced");
-        Log r;
-        flick(s, 0.0f);
-        pump(s, r, 8.0);
-        check(r.has(BOWLING_EV_HAPTIC, 2), "screen reader: swipe throws the ball");
-        bowling_destroy(s);
+        struct R { int frames; float endPan; };
+        auto run = [&](float aim, float speed, float dirX, const char* tag) -> R {
+            BowlingSession* s = practice(argv[1], 0);
+            Log log;
+            waitAiming(s, log);
+            if (aim != 0) { bowling_nudge_aim(s, aim); pump(s, log, 0.3); }
+            still(s, out + "/spot_" + tag + ".ppm");
+            float b[3] = {0, 0, 0};
+            int ok = bowling_ball_screen(s, b);
+            std::printf("      [%s] ball on screen: %d  x=%.3f y=%.3f r=%.3f\n", tag, ok, b[0], b[1], b[2]);
+            check(ok == 1 && b[0] > 0 && b[0] < 1 && b[1] > 0.5f && b[1] < 1 && b[2] > 0.01f, (std::string("ball spot found on screen (") + tag + ")").c_str());
+            // finger goes down ON the ball and swipes up
+            double t0 = clk; clk += 0.4;
+            const float dur = 0.30f / speed;
+            bowling_touch(s, 0, b[0], b[1], t0);
+            for (int i = 1; i <= 8; i++)
+                bowling_touch(s, 1, b[0] + dirX * 0.04f * i, b[1] - 0.04f * i, t0 + dur * i / 8);
+            bowling_touch(s, 2, b[0] + dirX * 0.32f, b[1] - 0.32f, t0 + dur);
+            Log r;
+            pump(s, r, 12.0);
+            R res{(int)r.roll.size(), r.roll.empty() ? 0.f : r.roll[r.roll.size() * 3 / 4].second};
+            check(r.has(BOWLING_EV_HAPTIC, 2), (std::string("swipe from the ball throws (") + tag + ")").c_str());
+            bowling_destroy(s);
+            return res;
+        };
+        float sp[3];
+        run(0.30f, 1.0f, 0.0f, "right");
+        R slow = run(0.0f, 0.6f, 0.0f, "slow");
+        R fast = run(0.0f, 2.0f, 0.0f, "fast");
+        R toR = run(0.0f, 1.0f, 0.18f, "angled_right");
+        R toL = run(0.0f, 1.0f, -0.18f, "angled_left");
+        (void)sp;
+        std::printf("      slow swipe: ball rolled %d frames, fast swipe: %d frames\n", slow.frames, fast.frames);
+        check(fast.frames < slow.frames, "faster swipe = faster ball (reaches the pins sooner)");
+        std::printf("      angled right: late pan %+.2f, angled left: late pan %+.2f\n", toR.endPan, toL.endPan);
+        check(toR.endPan > toL.endPan + 0.1f, "swipe direction sets the deviation (right vs left)");
     }
 
     std::printf(fails ? "\n%d CHECK(S) FAILED\n" : "\nALL FEEDBACK CHECKS PASSED\n", fails);

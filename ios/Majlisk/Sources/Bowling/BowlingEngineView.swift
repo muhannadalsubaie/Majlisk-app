@@ -10,6 +10,8 @@ final class BowlingGame: NSObject, ObservableObject {
     @Published var banner: (text: String, id: Int)? = nil
     @Published var winner: Int? = nil
     @Published var error: String? = nil
+    /// قارئ الشاشة: مكان الكورة على الشاشة وقت دورك (x, y من 0 إلى 1، ونصف القطر من الارتفاع)
+    @Published var ballSpot: [Float]? = nil
 
     private(set) var session: OpaquePointer?
     let names: [String]
@@ -126,6 +128,13 @@ final class BowlingGame: NSObject, ObservableObject {
         audio?.roll(gain: h.rollGain, pan: h.rollPan, rate: h.rollRate)
         let next = BowlingHudState(h)
         if next != hud { hud = next }
+        if UIAccessibility.isVoiceOverRunning {
+            var b: [Float] = [0, 0, 0]
+            let ok = bowling_ball_screen(s, &b) != 0
+            if !ok { if ballSpot != nil { ballSpot = nil } }
+            else if let o = ballSpot, abs(o[0] - b[0]) < 0.004, abs(o[1] - b[1]) < 0.004, abs(o[2] - b[2]) < 0.003 {}
+            else { ballSpot = b }
+        }
         if next.state == BowlingState.aiming && next.localTurn && calibrateNext {
             bowling_calibrate(s, lastRoll, lastPitch); calibrateNext = false
         }
@@ -189,15 +198,6 @@ final class BowlingGame: NSObject, ObservableObject {
     // ───── أزرار قارئ الشاشة ─────
     func skip() { if let s = session { bowling_skip(s) } }
     func nudge(_ d: Float) { if let s = session { bowling_nudge_aim(s, d) } }
-    /// رمية مستقيمة قوية (لقارئ الشاشة): نفس معادلة السحب
-    func syntheticThrow() {
-        guard let s = session else { return }
-        let t0 = CACurrentMediaTime()
-        bowling_touch(s, 0, 0.5, 0.85, t0)
-        for i in 1...6 { bowling_touch(s, 1, 0.5, 0.85 - 0.045 * Float(i), t0 + 0.02 * Double(i)) }
-        bowling_touch(s, 2, 0.5, 0.85 - 0.3, t0 + 0.14)
-    }
-
     func touch(_ action: Int32, _ p: CGPoint, in size: CGSize, at t: TimeInterval) {
         guard let s = session, size.width > 0, size.height > 0 else { return }
         bowling_touch(s, action, Float(p.x / size.width), Float(p.y / size.height), t)

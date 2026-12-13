@@ -100,6 +100,8 @@ class BowlingActivity : ComponentActivity() {
     private val evFloats = FloatArray(3)
     private var surfaceView: SurfaceView? = null
     private val hudState = mutableStateOf(BowlingHud())
+    private val ballSpotState = mutableStateOf<FloatArray?>(null)
+    private val spotBuf = FloatArray(3)
     private val bannerState = mutableStateOf<Pair<String, Long>?>(null)
     private val gameOverState = mutableStateOf<Int?>(null)
     private val errorState = mutableStateOf<String?>(null)
@@ -248,6 +250,13 @@ class BowlingActivity : ComponentActivity() {
             val (hud, f) = BowlingHud.read(handle, ints, floats)
             audio?.roll(f[1], f[2], f[3])
             if (hud != hudState.value) hudState.value = hud
+            if (talkBack) {
+                val ok = BowlingNative.ballScreen(handle, spotBuf)
+                val old = ballSpotState.value
+                if (!ok) { if (old != null) ballSpotState.value = null }
+                else if (old == null || kotlin.math.abs(old[0] - spotBuf[0]) > 0.004f || kotlin.math.abs(old[1] - spotBuf[1]) > 0.004f ||
+                    kotlin.math.abs(old[2] - spotBuf[2]) > 0.003f) ballSpotState.value = spotBuf.copyOf()
+            }
             if (hud.state == BowlingNative.AIMING && hud.localTurn && calibrateNext) {
                 BowlingNative.calibrate(handle, lastRoll, lastPitch); calibrateNext = false
             }
@@ -388,6 +397,9 @@ class BowlingActivity : ComponentActivity() {
         var confirmExit by remember { mutableStateOf(false) }
         val banner by bannerState
         val winner by gameOverState
+        Box(Modifier.fillMaxSize()) {
+        // قارئ الشاشة: مكان الكورة الحقيقي على الشاشة (فوق المشهد بالضبط)
+        if (talkBack && hud.state == BowlingNative.AIMING && hud.localTurn) BallSpot()
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -427,6 +439,26 @@ class BowlingActivity : ComponentActivity() {
             if (winner != null) GameOver(hud, winner!!, onAgain = if (online != null) null else ({ val s = lastSetup; stopGame(); s?.let { startGame(it) } }), onExit = onExit)
             if (confirmExit) ConfirmExit(onYes = { confirmExit = false; onExit() }, onNo = { confirmExit = false })
         }
+        }
+    }
+
+    /**
+     * قارئ الشاشة: مربع فوق الكورة نفسها (يتبعها). تمرّر إصبعك على الشاشة ولما توصل الكورة يقول «أنت على الكورة».
+     * بعدها تنقر مرتين والثانية تمسكها، وتسحب لفوق: TalkBack يوصّل سحبتك للعبة من مكان الكورة،
+     * فسرعة السحب قوة الرمية واتجاهه انحرافها، مثل المبصر بالضبط. (ما فيه زر رمي)
+     */
+    @Composable
+    private fun BallSpot() {
+        val spot by ballSpotState
+        val b = spot ?: return
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val size = maxOf(64.dp, maxHeight * (b[2] * 2.6f))
+            val x = maxWidth * b[0] - size / 2
+            val y = maxHeight * b[1] - size / 2
+            Box(Modifier.offset(x, y).size(size).semantics {
+                contentDescription = "أنت على الكورة. انقر مرتين وامسك في الضغطة الثانية، واسحب لفوق للرمي: سرعة السحب قوة الرمية، واتجاهه يمين أو يسار انحراف الكورة"
+            })
+        }
     }
 
     private var lastSetup: BowlingSetup? = null
@@ -435,19 +467,11 @@ class BowlingActivity : ComponentActivity() {
     private fun AccessibleControls() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Pill("◀ يسار", "حرّك الكورة لليسار") { BowlingNative.nudgeAim(handle, -0.06f) }
-            Pill("ارمِ 🎳", "ارمِ الكورة") { syntheticThrow() }
             Pill("يمين ▶", "حرّك الكورة لليمين") { BowlingNative.nudgeAim(handle, 0.06f) }
         }
     }
 
     /** رمية مستقيمة قوية (لقارئ الشاشة): نفس معادلة السحب */
-    private fun syntheticThrow() {
-        if (handle == 0L) return
-        val t0 = android.os.SystemClock.uptimeMillis() / 1000.0
-        BowlingNative.touch(handle, 0, 0.5f, 0.85f, t0)
-        for (i in 1..6) BowlingNative.touch(handle, 1, 0.5f, 0.85f - 0.045f * i, t0 + 0.02 * i)
-        BowlingNative.touch(handle, 2, 0.5f, 0.85f - 0.3f, t0 + 0.14)
-    }
 
     @Composable
     private fun ScoreStrip(hud: BowlingHud) {

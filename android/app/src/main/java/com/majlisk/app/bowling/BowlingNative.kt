@@ -27,6 +27,8 @@ object BowlingNative {
     @JvmStatic external fun tilt(h: Long, roll: Float, pitch: Float, dt: Float)
     @JvmStatic external fun calibrate(h: Long, roll: Float, pitch: Float)
     @JvmStatic external fun nudgeAim(h: Long, d: Float)
+    /** مكان الكورة على الشاشة وقت دورك (x, y من 0 إلى 1، ونصف القطر من الارتفاع)، false لو مو دورك */
+    @JvmStatic external fun ballScreen(h: Long, out: FloatArray): Boolean
     @JvmStatic external fun skip(h: Long)
     @JvmStatic external fun setAccessible(h: Long, on: Boolean)
     @JvmStatic external fun pollEvent(h: Long, ints: IntArray, floats: FloatArray): String?

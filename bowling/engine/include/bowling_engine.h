@@ -52,6 +52,11 @@ void bowling_calibrate(BowlingSession* s, float rollRad, float pitchRad);
 void bowling_nudge_aim(BowlingSession* s, float deltaM);
 // Skip the seat-to-lane intro or the slow-motion replay.
 void bowling_skip(BowlingSession* s);
+// Where the ball is on screen while it is this device's turn to aim
+// (x, y: 0..1 of the view from the top-left; r: radius, 0..1 of the height).
+// Returns 0 when it is not our turn to throw. Used to place the screen
+// reader's "you are on the ball" spot over the real ball.
+int bowling_ball_screen(BowlingSession* s, float out[3]);
 void bowling_set_accessible_throw(BowlingSession* s, int enabled);
 
 enum BowlingEventType {

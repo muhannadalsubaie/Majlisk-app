@@ -97,6 +97,21 @@ struct BowlingGameScreen: View {
     var body: some View {
         ZStack {
             if game.error == nil { BowlingSurface(game: game).ignoresSafeArea() }
+            // قارئ الشاشة: مربع فوق الكورة نفسها (يتبعها). تمرّر إصبعك ولما توصلها يقول «أنت على الكورة»،
+            // بعدها تنقر مرتين والثانية تمسكها وتسحب لفوق: VoiceOver يوصّل السحبة للعبة مثل المبصر بالضبط.
+            if let b = game.ballSpot, game.hud.state == BowlingState.aiming, game.hud.localTurn {
+                GeometryReader { g in
+                    let size = max(64, g.size.height * CGFloat(b[2]) * 2.6)
+                    Color.clear
+                        .frame(width: size, height: size)
+                        .position(x: g.size.width * CGFloat(b[0]), y: g.size.height * CGFloat(b[1]))
+                        .accessibilityElement()
+                        .accessibilityLabel("أنت على الكورة")
+                        .accessibilityHint("انقر مرتين وامسك في الضغطة الثانية، واسحب لفوق للرمي: سرعة السحب قوة الرمية، واتجاهه يمين أو يسار انحراف الكورة")
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            }
             if let err = game.error {
                 VStack(spacing: 16) {
                     Text(err).font(.system(size: 18)).foregroundColor(bCream).multilineTextAlignment(.center)
@@ -163,7 +178,6 @@ struct BowlingGameScreen: View {
             if UIAccessibility.isVoiceOverRunning {
                 HStack(spacing: 10) {
                     BPill("◀ يسار", label: "حرّك الكورة لليسار") { game.nudge(-0.06) }
-                    BPill("ارمِ 🎳", label: "ارمِ الكورة") { game.syntheticThrow() }
                     BPill("يمين ▶", label: "حرّك الكورة لليمين") { game.nudge(0.06) }
                 }
             }

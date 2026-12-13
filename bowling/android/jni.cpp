@@ -106,6 +106,13 @@ JNIEXPORT void JNICALL FN(touch)(JNIEnv*, jclass, jlong h, jint a, jfloat x, jfl
 JNIEXPORT void JNICALL FN(tilt)(JNIEnv*, jclass, jlong h, jfloat r, jfloat p, jfloat dt) { if (h) bowling_tilt(H(h)->s, r, p, dt); }
 JNIEXPORT void JNICALL FN(calibrate)(JNIEnv*, jclass, jlong h, jfloat r, jfloat p) { if (h) bowling_calibrate(H(h)->s, r, p); }
 JNIEXPORT void JNICALL FN(nudgeAim)(JNIEnv*, jclass, jlong h, jfloat d) { if (h) bowling_nudge_aim(H(h)->s, d); }
+JNIEXPORT jboolean JNICALL FN(ballScreen)(JNIEnv* env, jclass, jlong h, jfloatArray out) {
+    if (!h || !out || env->GetArrayLength(out) < 3) return JNI_FALSE;
+    float b[3] = {0, 0, 0};
+    if (!bowling_ball_screen(H(h)->s, b)) return JNI_FALSE;
+    env->SetFloatArrayRegion(out, 0, 3, b);
+    return JNI_TRUE;
+}
 JNIEXPORT void JNICALL FN(skip)(JNIEnv*, jclass, jlong h) { if (h) bowling_skip(H(h)->s); }
 JNIEXPORT void JNICALL FN(setAccessible)(JNIEnv*, jclass, jlong h, jboolean on) { if (h) bowling_set_accessible_throw(H(h)->s, on); }
 
