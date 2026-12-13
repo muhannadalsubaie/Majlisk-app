@@ -126,7 +126,9 @@ class BowlingActivity : ComponentActivity() {
         }
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                var setup by remember { mutableStateOf<BowlingSetup?>(null) }
+                // فحص المحاكي في GitHub يفتح تدريب على طول (الشاشة مو مصدّرة: ما يقدر يفتحها إلا adb)
+                val ciPractice = intent?.getBooleanExtra("ci_practice", false) == true
+                var setup by remember { mutableStateOf(if (ciPractice) BowlingSetup(listOf("أنت"), listOf(-1), false, BowlingLooks.hall(this@BowlingActivity), ballsFor(1)) else null) }
                 var room by remember { mutableStateOf<BowlingOnline?>(null) }
                 BackHandler {
                     when {

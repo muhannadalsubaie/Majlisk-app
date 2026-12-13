@@ -177,4 +177,4 @@ jobs:
         run: |
           ls -la shots || true
           gh release delete bowling-ci-shots -y --cleanup-tag 2>/dev/null || true
-          gh release create bowling-ci-shots --prerelease --target "${{ github.sha }}" --title "bowling emulator check (CI only)" --notes "screenshots from the emulator check" shots/* || true
+          gh release create bowling-ci-shots --prerelease --target "${{ github.sha }}" --title "bowling emulator check (CI only)" --notes "screenshots from the emulator check" $(find shots -type f -size +0 -name "*.png" -o -type f -size +0 -name "*.txt") || true
