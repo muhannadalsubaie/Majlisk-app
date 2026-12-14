@@ -43,6 +43,7 @@ class BowlingOnline(val tableId: String, val room: String) {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inbox = ConcurrentLinkedQueue<String>()
+    @Volatile private var myUid = ""
     private val outbox = ConcurrentLinkedQueue<String>()
     @Volatile private var ws: WebSocket? = null
     @Volatile private var lastSeq = 0L
@@ -78,6 +79,8 @@ class BowlingOnline(val tableId: String, val room: String) {
             val o = runCatching { JSONObject(text) }.getOrNull() ?: return
             when (o.optString("t")) {
                 "start" -> {
+                    // حسابك (السيرفر يقوله): تعرف منه إن جوالك هو اللي يرمي عن الروبوتات حتى لو تتفرج
+                    o.optString("uid").takeIf { it.isNotEmpty() }?.let { myUid = it }
                     val n = o.optJSONArray("names"); val b = o.optJSONArray("balls"); val bt = o.optJSONArray("bots")
                     val s = BowlingStart(
                         (0 until (n?.length() ?: 0)).map { n!!.optString(it) },
@@ -109,7 +112,9 @@ class BowlingOnline(val tableId: String, val room: String) {
                     val q = o.optLong("q", 0)
                     if (q != 0L && q <= lastSeq) return
                     if (q > lastSeq) lastSeq = q
-                    inbox.add(text)
+                    // الجهاز اللي يرمي عن الروبوتات هو جوالك (لاعب أو متفرج والروبوتات لحالها)
+                    if (o.optString("t") == "driver" && myUid.isNotEmpty() && o.optString("u") == myUid) inbox.add("{\"me\":1," + text.drop(1))
+                    else inbox.add(text)
                 }
             }
         }

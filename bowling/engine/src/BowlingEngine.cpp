@@ -1343,9 +1343,11 @@ void bowling_net_apply(BowlingSession* s, const char* json) {
     if (!jsonInt(j, "p", p) || p < 0 || p >= g.playerCount()) return;
     if (t == "driver") {
         // The room picked the phone that throws for the bots.
-        long long d = -1;
+        // "me":1 = the app saw its own account in "u" (also a watcher, when only bots play)
+        long long d = -1, me = 0;
         jsonInt(j, "d", d);
-        g.setBotDriver(d >= 0 && (int)d == g.localPlayer());
+        jsonInt(j, "me", me);
+        g.setBotDriver(me == 1 || (d >= 0 && (int)d == g.localPlayer()));
         return;
     }
     if (t == "bot") {

@@ -19,6 +19,7 @@ final class BowlingOnline: ObservableObject {
 
     private var task: URLSessionWebSocketTask?
     private var inbox: [String] = []
+    private var myUid = ""
     private var outbox: [String] = []
     private var lastSeq = 0
     private var closed = false
@@ -83,6 +84,8 @@ final class BowlingOnline: ObservableObject {
         case "start":
             let q = o.int("q")
             if q > lastSeq { lastSeq = q }
+            // حسابك (السيرفر يقوله): تعرف منه إن جوالك هو اللي يرمي عن الروبوتات حتى لو تتفرج
+            if !o.str("uid").isEmpty { myUid = o.str("uid") }
             let names = o.strs("names")
             let bots = o.arr("bots").map { ($0 as? NSNumber)?.intValue == 1 }
             if start == nil {
@@ -104,6 +107,8 @@ final class BowlingOnline: ObservableObject {
         default:
             // رسائل الرمية (والجوال اللي يرمي عن الروبوت)
             guard fresh(o) else { return }
+            // الجهاز اللي يرمي عن الروبوتات هو جوالك (لاعب أو متفرج والروبوتات لحالها)
+            if o.str("t") == "driver", !myUid.isEmpty, o.str("u") == myUid { inbox.append("{\"me\":1," + text.dropFirst()); return }
             inbox.append(text)
         }
     }
