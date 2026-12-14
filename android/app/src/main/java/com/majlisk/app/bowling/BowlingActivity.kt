@@ -480,7 +480,6 @@ class BowlingActivity : ComponentActivity() {
                 SurfaceView(ctx).also { sv ->
                     surfaceView = sv
                     sv.contentDescription = "ملعب البولينج"
-                    }
                     sv.holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(h: SurfaceHolder) {}
                         override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) {
