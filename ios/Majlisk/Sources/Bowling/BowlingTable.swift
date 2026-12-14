@@ -8,6 +8,8 @@ private let tCream = Color(red: 0.957, green: 0.937, blue: 0.886)
 private let tDim = Color(red: 0.725, green: 0.682, blue: 0.596)
 
 private struct SeatPick: Identifiable { let seat: Int; var id: Int { seat } }
+private let ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع"]
+private func ordinal(_ i: Int) -> String { "اللاعب \(i < ORDINALS.count ? ORDINALS[i] : "\(i + 1)")" }
 
 /// طاولة البولينج (الخادم التجريبي): نفس نظام الطاولات (المقاعد، الدعوات، المشاهدين، الروبوت، الرقم السري، الصوت)
 /// بشكل البولينج الحالي. أول ما يبدأ المالك المباراة تنفتح لكل من في الطاولة.
@@ -15,7 +17,8 @@ struct BowlingTablePanel: View {
     let v: TableView
     let uid: String
     @ObservedObject var conn: TableConnection
-    @State private var seatMenu: SeatPick?
+    @State private var addFor: SeatPick?
+    @State private var changeFor: SeatPick?
     @State private var inviteFor: SeatPick?
 
     private var owner: Bool { v.ownerUid == uid }
@@ -44,11 +47,11 @@ struct BowlingTablePanel: View {
                         }.accessibilityElement(children: .combine)
                     }
                 }
-                section("المقاعد")
+                // نفس ترتيب مقاعد الألعاب الثانية (بدون فرق): اللاعب الأول للرابع، وأزرار المالك جنب كل لاعب
+                section("اللاعبون")
                 ForEach(0..<min(4, v.seats.count), id: \.self) { seat in seatRow(seat) }
                 Text("المتفرجين: " + (v.spectators.isEmpty ? "لا أحد" : v.spectators.map(\.username).joined(separator: "، ")))
                     .font(.system(size: 14)).foregroundColor(tDim)
-                if owner { pill("ادعُ صديق يتفرج") { inviteFor = SeatPick(seat: -1) } }
                 if !live { startArea }
             }
             .padding(16)
@@ -61,7 +64,8 @@ struct BowlingTablePanel: View {
         .onAppear { openIfLive() }
         .onChange(of: v.bowling?.room ?? "") { _ in openIfLive() }
         .onChange(of: live) { _ in openIfLive() }
-        .sheet(item: $seatMenu) { p in seatSheet(p.seat) }
+        .sheet(item: $addFor) { p in addSheet(p.seat) }
+        .sheet(item: $changeFor) { p in changeSheet(p.seat) }
         .sheet(item: $inviteFor) { p in BowlingInviteSheet(tableId: v.id, seat: p.seat) { inviteFor = nil } }
     }
 
@@ -83,50 +87,77 @@ struct BowlingTablePanel: View {
     }
 
     @ViewBuilder private func seatRow(_ seat: Int) -> some View {
-        let canEdit = owner && !live
-        if let p = v.seat(seat) {
-            let ball = BowlingLooks.balls.first { $0.id == (v.bowlingBalls.indices.contains(seat) ? v.bowlingBalls[seat] : "") }
-            let tags = [v.seatUid(seat) == v.ownerUid ? "صاحب الطاولة" : nil, v.mySeat == seat ? "أنت" : nil,
-                        p.isBot ? "روبوت" : nil, p.away ? "منقطع" : nil].compactMap { $0 }
-            row("المقعد \(seat + 1): \(p.username)\(tags.map { "، \($0)" }.joined())\(ball.map { "، كورته \($0.name)" } ?? "")",
-                action: canEdit ? { seatMenu = SeatPick(seat: seat) } : nil) {
+        let p = v.seat(seat)
+        let name = ordinal(seat)
+        let ball = p == nil ? nil : BowlingLooks.balls.first { $0.id == (v.bowlingBalls.indices.contains(seat) ? v.bowlingBalls[seat] : "") }
+        let tags = p.map { p in [v.seatUid(seat) == v.ownerUid ? "صاحب الطاولة" : nil, v.mySeat == seat ? "أنت" : nil,
+                                 p.isBot ? "روبوت" : nil, p.away ? "منقطع" : nil].compactMap { $0 } } ?? []
+        let spoken = p.map { "\(name): \($0.username)\(tags.map { "، \($0)" }.joined())\(ball.map { "، كورته \($0.name)" } ?? "")" } ?? "\(name): فارغ"
+        HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 if let b = ball, let img = mediaImage(b.image) { Image(uiImage: img).resizable().scaledToFit().frame(width: 36, height: 36) }
-                else { Text(p.isBot ? "🤖" : "🎳").font(.system(size: 26)) }
-                Text(p.username).font(.system(size: 17, weight: .bold)).foregroundColor(p.away ? tDim : tCream)
-                Spacer()
-                if !tags.isEmpty { Text(tags.joined(separator: " · ")).font(.system(size: 13)).foregroundColor(tGold) }
+                else if let p { Text(p.isBot ? "🤖" : "🎳").font(.system(size: 26)) }
+                else { Color.clear.frame(width: 36, height: 36) }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name).font(.system(size: 13, weight: .bold)).foregroundColor(tGold)
+                    Text(p?.username ?? "فارغ").font(.system(size: 17, weight: .bold)).foregroundColor(p == nil || p!.away ? tDim : tCream).lineLimit(1)
+                    if !tags.isEmpty { Text(tags.joined(separator: " · ")).font(.system(size: 12)).foregroundColor(tDim).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
             }
-        } else {
-            row(canEdit ? "المقعد \(seat + 1) فاضي، لدعوة صديق أو إضافة روبوت" : "المقعد \(seat + 1) فاضي",
-                action: canEdit ? { seatMenu = SeatPick(seat: seat) } : nil) {
-                Text("＋").font(.system(size: 24)).foregroundColor(tGold)
-                Text(canEdit ? "مقعد فاضي — ادعُ صديق أو روبوت" : "مقعد فاضي").font(.system(size: 16)).foregroundColor(tDim)
-                Spacer()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+            if owner && !live {
+                if p == nil {
+                    small("دعوة صديق", "دعوة صديق مكان \(name)") { inviteFor = SeatPick(seat: seat) }
+                    small("إضافة لاعب", "إضافة لاعب مكان \(name)") { addFor = SeatPick(seat: seat) }
+                } else {
+                    small("تغيير", "تغيير \(name)") { changeFor = SeatPick(seat: seat) }
+                }
             }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .background(tCard).clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(tGoldDeep.opacity(0.3), lineWidth: 1))
+    }
+
+    private func small(_ text: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(text).font(.system(size: 14, weight: .bold)).foregroundColor(tGold).lineLimit(1).fixedSize()
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .overlay(Capsule().stroke(tGold, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    /// كل الموجودين اللي ينحطون في مكان: الجالسين في أماكن ثانية والمتفرجين
+    private func candidates(_ seat: Int) -> [(uid: String, label: String)] {
+        let seated = (0..<min(4, v.seats.count)).filter { $0 != seat && v.seat($0)?.isBot == false }
+            .map { (uid: v.seatUid($0), label: "\(v.seat($0)!.username) — \(ordinal($0))") }
+        let watchers = v.spectators.map { (uid: $0.uid, label: "\($0.username)\($0.uid == uid ? " (أنت)" : "") — متفرج") }
+        return (seated + watchers).filter { !$0.uid.isEmpty }
+    }
+
+    private func addSheet(_ seat: Int) -> some View {
+        Sheet(title: "إضافة لاعب: \(ordinal(seat))", onBack: { addFor = nil }) {
+            let list = candidates(seat)
+            ForEach(list, id: \.uid) { c in MButton(c.label) { conn.send("replace", ["seat": seat, "uid": c.uid]); addFor = nil } }
+            if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
+            MButton("إضافة روبوت (1 🪙)", .primary, label: "إضافة روبوت، عملة واحدة") { conn.send("addBot", ["seat": seat]); addFor = nil }
         }
     }
 
-    private func row<C: View>(_ spoken: String, action: (() -> Void)?, @ViewBuilder content: () -> C) -> some View {
-        let r = HStack(spacing: 10) { content() }
-            .padding(12).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .background(tCard).clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(tGoldDeep.opacity(0.3), lineWidth: 1))
-            .contentShape(Rectangle())
-            .onTapGesture { action?() }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
-        return r.accessibilityAddTraits(action != nil ? .isButton : [])
-    }
-
-    private func seatSheet(_ seat: Int) -> some View {
-        Sheet(title: "المقعد \(seat + 1)", onBack: { seatMenu = nil }) {
-            if v.seat(seat) == nil {
-                MButton("ادعُ صديق", .primary) { seatMenu = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { inviteFor = SeatPick(seat: seat) } }
-                MButton("أضف روبوت") { seatMenu = nil; conn.send("addBot", ["seat": seat]) }
-            } else if v.seatUid(seat) != uid {
-                MButton(v.seat(seat)!.isBot ? "شيل الروبوت" : "خلّه يتفرج") { seatMenu = nil; conn.send("vacate", ["seat": seat]) }
-            } else {
-                BodyText("هذا مقعدك.")
+    private func changeSheet(_ seat: Int) -> some View {
+        let p = v.seat(seat)
+        return Sheet(title: "\(ordinal(seat)): \(p?.username ?? "فارغ")", onBack: { changeFor = nil }) {
+            let list = candidates(seat)
+            ForEach(list, id: \.uid) { c in MButton(c.label) { conn.send("replace", ["seat": seat, "uid": c.uid]); changeFor = nil } }
+            if p?.isBot != true {
+                MButton("روبوت مكانه (1 🪙)", .primary, label: "روبوت مكانه، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); changeFor = nil }
+            }
+            MButton(p?.isBot == true ? "إزالة الروبوت" : seat == v.mySeat ? "أخلِ مكاني وأصير متفرج" : "إخلاء المكان (يصير متفرج)", .danger) {
+                conn.send("vacate", ["seat": seat]); changeFor = nil
             }
         }
     }
@@ -146,7 +177,7 @@ struct BowlingTablePanel: View {
     }
 }
 
-/// أصدقاؤك (المتصلين أول): دعوة للطاولة في مقعد (يلعب) أو تتفرج (seat = -1)
+/// أصدقاؤك (المتصلين أول): دعوة للطاولة يلعب مكان لاعب
 private struct BowlingInviteSheet: View {
     let tableId: String
     let seat: Int
@@ -156,7 +187,7 @@ private struct BowlingInviteSheet: View {
     @State private var msg: String?
 
     var body: some View {
-        Sheet(title: seat < 0 ? "ادعُ صديق يتفرج" : "ادعُ صديق للمقعد \(seat + 1)", onBack: close) {
+        Sheet(title: "دعوة صديق: \(ordinal(seat))", onBack: close) {
             if friends == nil { BodyText("جاري التحميل…") }
             else if friends!.isEmpty { BodyText("ما عندك أصدقاء في الخادم التجريبي. أضفهم من شاشة الأصدقاء.") }
             if let msg { Text(msg).foregroundColor(Color(red: 1, green: 0.54, blue: 0.5)) }
@@ -164,7 +195,7 @@ private struct BowlingInviteSheet: View {
                 ItemRow {
                     Text("\(f.username)، \(f.online ? "متصل" : "غير متصل")").foregroundColor(Palette.text)
                     Spacer()
-                    SmallButton("دعوة", enabled: busy != f.uid, label: "دعوة \(f.username)" + (seat < 0 ? " يتفرج" : " يلعب في المقعد \(seat + 1)")) { invite(f) }
+                    SmallButton("دعوة", enabled: busy != f.uid, label: "دعوة \(f.username) يلعب مكان \(ordinal(seat))") { invite(f) }
                 }
             }
         }
@@ -180,7 +211,7 @@ private struct BowlingInviteSheet: View {
         busy = f.uid; msg = nil
         Task { @MainActor in
             do {
-                try await Social.inviteFriend(tableId: tableId, uid: f.uid, seat: seat < 0 ? nil : seat)
+                try await Social.inviteFriend(tableId: tableId, uid: f.uid, seat: seat)
                 Announcer.announce("انرسلت الدعوة لـ \(f.username)")
                 close()
             } catch { msg = Social.error(error) }

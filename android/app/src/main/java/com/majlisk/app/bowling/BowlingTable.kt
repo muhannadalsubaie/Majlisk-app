@@ -72,7 +72,8 @@ fun BowlingTablePanel(v: TableView, uid: String, conn: TableConnection, modifier
     LaunchedEffect(b?.room, live) {
         if (live && b!!.room !in opened) openBowlingMatch(ctx, v.id, b.room, uid)
     }
-    var seatMenu by remember { mutableStateOf<Int?>(null) }
+    var addFor by remember { mutableStateOf<Int?>(null) }
+    var changeFor by remember { mutableStateOf<Int?>(null) }
     var inviteFor by remember { mutableStateOf<Int?>(null) }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(listOf(Color(0xFF1B140C), Ink)))
@@ -99,39 +100,46 @@ fun BowlingTablePanel(v: TableView, uid: String, conn: TableConnection, modifier
                 }
             }
         }
-        BowlingSection("المقاعد")
+        // نفس ترتيب مقاعد الألعاب الثانية (بدون فرق): اللاعب الأول للرابع، وأزرار المالك جنب كل مقعد
+        BowlingSection("اللاعبون")
         for (seat in 0 until minOf(4, v.seats.size)) {
             val p = v.seats[seat]
-            if (p != null) {
-                val ball = BowlingLooks.BALLS.firstOrNull { it.id == v.bowlingBalls.getOrNull(seat) }
-                val tags = listOfNotNull(
-                    if (v.seatUids.getOrNull(seat) == v.ownerUid) "صاحب الطاولة" else null,
-                    if (v.mySeat == seat) "أنت" else null,
-                    if (p.isBot) "روبوت" else null,
-                    if (p.away) "منقطع" else null,
-                )
-                BowlingSeatRow("المقعد ${seat + 1}: ${p.username}${tags.joinToString("") { "، $it" }}${ball?.let { "، كورته ${it.name}" } ?: ""}" +
-                    if (owner && !live) "، انقر مرتين للخيارات" else "",
-                    if (owner && !live) ({ seatMenu = seat }) else null) {
-                    if (ball != null) Image(painterResource(ball.image), null, Modifier.size(36.dp))
-                    else Text(if (p.isBot) "🤖" else "🎳", fontSize = 26.sp, modifier = Modifier.clearAndSetSemantics { })
+            val ordinal = "اللاعب ${ORDINALS[seat]}"
+            val ball = if (p != null) BowlingLooks.BALLS.firstOrNull { it.id == v.bowlingBalls.getOrNull(seat) } else null
+            val tags = if (p == null) emptyList() else listOfNotNull(
+                if (v.seatUids.getOrNull(seat) == v.ownerUid) "صاحب الطاولة" else null,
+                if (v.mySeat == seat) "أنت" else null,
+                if (p.isBot) "روبوت" else null,
+                if (p.away) "منقطع" else null,
+            )
+            val label = if (p == null) "$ordinal: فارغ" else "$ordinal: ${p.username}${tags.joinToString("") { "، $it" }}${ball?.let { "، كورته ${it.name}" } ?: ""}"
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp)).background(CardBg)
+                    .border(1.dp, GoldDeep.copy(alpha = 0.3f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        ball != null -> Image(painterResource(ball.image), null, Modifier.size(36.dp))
+                        p != null -> Text(if (p.isBot) "🤖" else "🎳", fontSize = 26.sp)
+                        else -> Spacer(Modifier.size(36.dp))
+                    }
                     Spacer(Modifier.width(10.dp))
-                    Text(p.username, color = if (p.away) Dim else Cream, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    if (tags.isNotEmpty()) Text(tags.joinToString(" · "), color = Gold, fontSize = 13.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(ordinal, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(p?.username ?: "فارغ", color = if (p == null || p.away) Dim else Cream, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        if (tags.isNotEmpty()) Text(tags.joinToString(" · "), color = Dim, fontSize = 12.sp, maxLines = 1)
+                    }
                 }
-            } else {
-                BowlingSeatRow(
-                    if (owner && !live) "المقعد ${seat + 1} فاضي، انقر مرتين لدعوة صديق أو إضافة روبوت" else "المقعد ${seat + 1} فاضي",
-                    if (owner && !live) ({ seatMenu = seat }) else null,
-                ) {
-                    Text("＋", color = Gold, fontSize = 24.sp, modifier = Modifier.clearAndSetSemantics { })
-                    Spacer(Modifier.width(10.dp))
-                    Text(if (owner && !live) "مقعد فاضي — ادعُ صديق أو روبوت" else "مقعد فاضي", color = Dim, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                if (owner && !live) {
+                    if (p == null) {
+                        BowlingSmall("دعوة صديق", "دعوة صديق لمكان $ordinal") { inviteFor = seat }
+                        BowlingSmall("إضافة لاعب", "إضافة لاعب في مكان $ordinal") { addFor = seat }
+                    } else BowlingSmall("تغيير", "تغيير $ordinal") { changeFor = seat }
                 }
             }
         }
         Text("المتفرجين: " + (if (v.spectators.isEmpty()) "لا أحد" else v.spectators.joinToString("، ") { it.username }), color = Dim, fontSize = 14.sp)
-        if (owner) BowlingPill("ادعُ صديق يتفرج", Modifier.fillMaxWidth()) { inviteFor = -1 }
         if (!live) {
             val seated = v.seats.take(4).count { it != null }
             when {
@@ -146,23 +154,36 @@ fun BowlingTablePanel(v: TableView, uid: String, conn: TableConnection, modifier
             }
         }
     }
-    seatMenu?.let { seat ->
+    // كل الموجودين اللي ينحطون في مكان: الجالسين في أماكن ثانية والمتفرجين
+    fun candidates(seat: Int): List<Pair<String, String>> =
+        (0 until minOf(4, v.seats.size)).filter { it != seat && v.seats.getOrNull(it)?.isBot == false }
+            .map { (v.seatUids.getOrNull(it) ?: "") to "${v.seats[it]!!.username} — اللاعب ${ORDINALS[it]}" } +
+            v.spectators.map { it.uid to "${it.username}${if (it.uid == uid) " (أنت)" else ""} — متفرج" }
+    addFor?.let { seat ->
+        com.majlisk.app.ui.MajliskDialog("إضافة لاعب: اللاعب ${ORDINALS[seat]}", { addFor = null }, onBack = { addFor = null }) {
+            val list = candidates(seat).filter { it.first.isNotEmpty() }
+            list.forEach { (u, l) -> com.majlisk.app.ui.SecondaryButton(l, { conn.send(JSONObject().put("type", "replace").put("seat", seat).put("uid", u)); addFor = null }, fill = true) }
+            if (list.isEmpty()) com.majlisk.app.ui.Body("لا يوجد أحد آخر في الطاولة.")
+            com.majlisk.app.ui.PrimaryButton("إضافة روبوت (1 🪙)", { conn.send(JSONObject().put("type", "addBot").put("seat", seat)); addFor = null }, description = "إضافة روبوت، عملة واحدة")
+        }
+    }
+    changeFor?.let { seat ->
         val p = v.seats.getOrNull(seat)
-        com.majlisk.app.ui.MajliskDialog("المقعد ${seat + 1}", { seatMenu = null }, onBack = { seatMenu = null }) {
-            if (p == null) {
-                com.majlisk.app.ui.PrimaryButton("ادعُ صديق", { seatMenu = null; inviteFor = seat })
-                com.majlisk.app.ui.SecondaryButton("أضف روبوت", { seatMenu = null; conn.send(JSONObject().put("type", "addBot").put("seat", seat)) }, fill = true)
-            } else if (v.seatUids.getOrNull(seat) != uid) {
-                com.majlisk.app.ui.SecondaryButton(if (p.isBot) "شيل الروبوت" else "خلّه يتفرج", {
-                    seatMenu = null; conn.send(JSONObject().put("type", "vacate").put("seat", seat))
-                }, fill = true)
-            } else com.majlisk.app.ui.Body("هذا مقعدك.")
+        com.majlisk.app.ui.MajliskDialog("اللاعب ${ORDINALS[seat]}: ${p?.username ?: "فارغ"}", { changeFor = null }, onBack = { changeFor = null }) {
+            val list = candidates(seat).filter { it.first.isNotEmpty() }
+            list.forEach { (u, l) -> com.majlisk.app.ui.SecondaryButton(l, { conn.send(JSONObject().put("type", "replace").put("seat", seat).put("uid", u)); changeFor = null }, fill = true) }
+            if (p?.isBot != true)
+                com.majlisk.app.ui.PrimaryButton("روبوت مكانه (1 🪙)", { conn.send(JSONObject().put("type", "replace").put("seat", seat).put("uid", "bot")); changeFor = null }, description = "روبوت مكانه، عملة واحدة")
+            com.majlisk.app.ui.DangerButton(
+                when { p?.isBot == true -> "إزالة الروبوت"; seat == v.mySeat -> "أخلِ مكاني وأصير متفرج"; else -> "إخلاء المكان (يصير متفرج)" },
+                { conn.send(JSONObject().put("type", "vacate").put("seat", seat)); changeFor = null },
+            )
         }
     }
     inviteFor?.let { seat -> BowlingInviteDialog(v.id, seat) { inviteFor = null } }
 }
 
-/** أصدقاؤك (المتصلين أول): دعوة للطاولة في مقعد (يلعب) أو تتفرج (seat = -1)، بنفس شكل دعوات البولينج */
+/** أصدقاؤك (المتصلين أول): دعوة للطاولة يلعب في مكان لاعب، بنفس شكل البولينج */
 @Composable
 private fun BowlingInviteDialog(tableId: String, seat: Int, onClose: () -> Unit) {
     var friends by remember { mutableStateOf<List<com.majlisk.app.data.Friend>?>(null) }
@@ -175,7 +196,7 @@ private fun BowlingInviteDialog(tableId: String, seat: Int, onClose: () -> Unit)
             delay(10_000)
         }
     }
-    com.majlisk.app.ui.MajliskDialog(if (seat < 0) "ادعُ صديق يتفرج" else "ادعُ صديق للمقعد ${seat + 1}", onClose, onBack = onClose) {
+    com.majlisk.app.ui.MajliskDialog("دعوة صديق: اللاعب ${ORDINALS[seat]}", onClose, onBack = onClose) {
         val list = friends
         when {
             list == null -> com.majlisk.app.ui.Body("جاري التحميل…")
@@ -188,7 +209,7 @@ private fun BowlingInviteDialog(tableId: String, seat: Int, onClose: () -> Unit)
                 com.majlisk.app.ui.SmallButton("دعوة", {
                     busy = f.uid; msg = null
                     scope.launch {
-                        runCatching { Social.inviteFriend(tableId, f.uid, if (seat < 0) null else seat) }
+                        runCatching { Social.inviteFriend(tableId, f.uid, seat) }
                             .onSuccess {
                                 com.majlisk.app.a11y.Announcer.announce("انرسلت الدعوة لـ ${f.username}")
                                 onClose()
@@ -196,7 +217,7 @@ private fun BowlingInviteDialog(tableId: String, seat: Int, onClose: () -> Unit)
                             .onFailure { msg = Social.error(it) }
                         busy = ""
                     }
-                }, enabled = busy != f.uid, description = "دعوة ${f.username}" + if (seat < 0) " يتفرج" else " يلعب في المقعد ${seat + 1}")
+                }, enabled = busy != f.uid, description = "دعوة ${f.username} يلعب مكان اللاعب ${ORDINALS[seat]}")
             }
         }
     }
@@ -205,17 +226,15 @@ private fun BowlingInviteDialog(tableId: String, seat: Int, onClose: () -> Unit)
 @Composable
 private fun BowlingSection(t: String) = Text(t, color = Cream, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
 
-/** مقعد: سطر واحد يقراه قارئ الشاشة كامل، وينضغط لو له عمل */
+private val ORDINALS = listOf("الأول", "الثاني", "الثالث", "الرابع")
+
+/** زر صغير بإطار ذهبي (أزرار المالك جنب كل لاعب) */
 @Composable
-private fun BowlingSeatRow(spoken: String, onClick: (() -> Unit)?, content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp)).background(CardBg)
-            .border(1.dp, GoldDeep.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(12.dp)
-            .clearAndSetSemantics { contentDescription = spoken; if (onClick != null) role = Role.Button },
-        verticalAlignment = Alignment.CenterVertically, content = content,
-    )
+private fun BowlingSmall(text: String, description: String, onClick: () -> Unit) {
+    Text(text, color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Gold, RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics { contentDescription = description })
 }
 
 @Composable
