@@ -112,6 +112,9 @@ struct LightPreset {
     float3 warm, tint;
     float exposure, ibl;
     float3 envLow, envHigh, envNeon;
+    float neon = 1.0f;  // sign brightness relative to kSignNeonStrength (bright halls need more to read)
+    float3 sky = {0.012f, 0.016f, 0.035f};  // backdrop; it also shows through the gutter channels
+    float backWash = 1.0f;  // lamp right at the back wall; a pale wall needs less so the sign reads
 };
 LightPreset presetFor(const std::string& id) {
     if (id == "violet")
@@ -120,6 +123,15 @@ LightPreset presetFor(const std::string& id) {
     if (id == "desert")
         return {{1.0f, 0.85f, 0.62f}, {1.7f, 0.7f, 0.4f}, 0.72f, 17000.0f,
                 {0.09f, 0.05f, 0.03f}, {0.18f, 0.11f, 0.06f}, {1.0f, 0.62f, 0.32f}};
+    if (id == "royal")  // Royal Navy Gold: navy walls, warm 3200K key, gold neon
+        return {{1.0f, 0.82f, 0.56f}, {1.6f, 1.25f, 0.5f}, 0.64f, 13000.0f,
+                {0.02f, 0.03f, 0.06f}, {0.05f, 0.07f, 0.13f}, {1.0f, 0.78f, 0.40f}, 1.0f, {0.010f, 0.016f, 0.034f}};
+    if (id == "midnight")  // Midnight Black: very low ambient, spots carry the scene
+        return {{1.0f, 0.84f, 0.62f}, {1.5f, 1.35f, 1.1f}, 0.58f, 8000.0f,
+                {0.015f, 0.015f, 0.017f}, {0.04f, 0.04f, 0.045f}, {1.0f, 0.89f, 0.70f}, 1.0f, {0.020f, 0.020f, 0.022f}};
+    if (id == "ivory")  // Ivory Light: bright daylight interior
+        return {{1.0f, 0.94f, 0.84f}, {1.3f, 1.15f, 0.85f}, 0.64f, 8000.0f,
+                {0.32f, 0.27f, 0.20f}, {0.58f, 0.52f, 0.42f}, {1.0f, 0.82f, 0.55f}, 2.5f, {0.030f, 0.022f, 0.016f}, 0.15f};
     // "dark" (royal gold, default)
     return {{1.0f, 0.80f, 0.50f}, {1.6f, 1.3f, 0.5f}, 0.60f, 11000.0f,
             {0.04f, 0.03f, 0.02f}, {0.09f, 0.07f, 0.04f}, {1.0f, 0.72f, 0.36f}};
@@ -339,7 +351,7 @@ public:
                     // gltfio folds the file's emissive strength (4.2) into this factor
                     float3 e = mi->getParameter<float3>("emissiveFactor");
                     float3 tint = e / std::max(1e-3f, std::max(e.x, std::max(e.y, e.z)));
-                    mi->setParameter("emissiveFactor", tint * kSignNeonStrength);
+                    mi->setParameter("emissiveFactor", tint * (kSignNeonStrength * preset_.neon));
                     mi->setParameter("baseColorFactor", RgbaType::LINEAR, float4{tint * 0.3f, 1.0f});
                 }
             }
@@ -564,7 +576,7 @@ private:
     // neon band, ceiling strips and side panels in the theme colours, so the
     // glossy lane and ball get real streak reflections.
     void setupEnvironment() {
-        skybox_ = Skybox::Builder().color({0.012f, 0.016f, 0.035f, 1.0f}).build(*engine_);
+        skybox_ = Skybox::Builder().color({preset_.sky.x, preset_.sky.y, preset_.sky.z, 1.0f}).build(*engine_);
         scene_->setSkybox(skybox_);
         const LightPreset P = preset_;
         auto envColor = [P](float3 d) -> float3 {
@@ -659,7 +671,7 @@ private:
         add(T::FOCUSED_SPOT, {0, 4.9f, -4.7f}, {0, -1, -0.15f}, warm, 16500.0f, 16.0f, 0.55f, 0.95f, true);
         add(T::FOCUSED_SPOT, {0, 4.9f, -13.0f}, {0, -1, -0.1f}, warm, 16500.0f, 16.0f, 0.55f, 0.95f, false);
         add(T::FOCUSED_SPOT, {0, 4.6f, -20.4f}, {0, -1, -0.25f}, {0.96f, 0.90f, 1.0f}, 21000.0f, 12.0f, 0.45f, 0.8f, true);
-        add(T::POINT, {0, 3.4f, -22.9f}, {0, -1, 0}, gold, 3500.0f, 9.0f, 0, 0, false);
+        add(T::POINT, {0, 3.4f, -22.9f}, {0, -1, 0}, gold, 3500.0f * preset_.backWash, 9.0f, 0, 0, false);
         add(T::POINT, {-3.6f, 2.8f, -9.5f}, {0, -1, 0}, gold, 1400.0f, 10.0f, 0, 0, false);
         add(T::POINT, {3.6f, 2.8f, -9.5f}, {0, -1, 0}, gold, 1400.0f, 10.0f, 0, 0, false);
         add(T::POINT, {0, 3.0f, 7.2f}, {0, -1, 0}, warm, 2600.0f, 10.0f, 0, 0, false);
