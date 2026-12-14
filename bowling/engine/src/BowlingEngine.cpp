@@ -648,6 +648,8 @@ struct BowlingSession {
     bool dragAim = false;
     float aimAtDown = 0.0f;
     int aimStep = 0;  // last 6 cm step the dragged ball was heard at
+    int aimSay = 0;        // last spoken position (5 steps each side, 0 = centre)
+    bool aimSaid = false;  // spoken during this drag already
 
     // sounds per throw
     int crashSounds = 0;
@@ -1075,6 +1077,8 @@ int bowling_frame(BowlingSession* s, double dt) {
 
 static constexpr float kAimStepM = 0.06f;  // one heard/felt step of the ball's start position
 static void aimFeedback(BowlingSession* s);
+// The spoken position: 5 steps each side of the centre (matches the announcement).
+static int aimSayStep(float aim) { return (int)std::lround(aim / (cfg::kMaxAimOffsetM / 5.0f)); }
 
 void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
     if (!s) return;
@@ -1105,6 +1109,8 @@ void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
             s->dragAim = false;
             s->aimAtDown = g.aimOffset();
             s->aimStep = (int)std::lround(s->aimAtDown / kAimStepM);
+            s->aimSay = aimSayStep(s->aimAtDown);
+            s->aimSaid = false;
             break;
         case BOWLING_TOUCH_MOVE: {
             if (!s->touchActive) break;
@@ -1121,6 +1127,10 @@ void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
                 // dragging the ball hears and feels exactly where it stands.
                 const int step = (int)std::lround(g.aimOffset() / kAimStepM);
                 if (step != s->aimStep) { s->aimStep = step; aimFeedback(s); }
+                // The screen reader speaks the position with the tone, while dragging:
+                // «2 من 5 يمين»، «0» في النص
+                const int say = aimSayStep(g.aimOffset());
+                if (say != s->aimSay) { s->aimSay = say; s->aimSaid = true; g.adjustAimOffset(0.0f); }
             }
             break;
         }
@@ -1135,7 +1145,7 @@ void bowling_touch(BowlingSession* s, int action, float x, float y, double t) {
                 while (k > 0 && b.t - s->touch[k - 1].t < 0.09) k--;
                 float vy = (b.y - s->touch[k].y) / (float)std::max(1e-3, b.t - s->touch[k].t);
                 if (vy > -0.9f) {
-                    g.adjustAimOffset(0.0f);  // ball placed: the screen reader says where
+                    if (!s->aimSaid) g.adjustAimOffset(0.0f);  // ball placed: say where (unless the drag already said it)
                     break;
                 }
             }
