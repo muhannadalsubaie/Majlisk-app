@@ -268,6 +268,9 @@ final class BowlingMetalView: UIView {
         super.init(frame: frame)
         isMultipleTouchEnabled = false
         backgroundColor = .black
+        // الطبقة معتمة: بدونها الآيفون يدمج الصورة بشفافية فوق خلفية بيضاء (الشاشة البيضاء)
+        isOpaque = true
+        metalLayer.isOpaque = true
         metalLayer.pixelFormat = .bgra8Unorm
         metalLayer.framebufferOnly = true
         isAccessibilityElement = true

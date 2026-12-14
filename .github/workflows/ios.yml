@@ -36,6 +36,8 @@ concurrency: ios-${{ github.event_name }}-${{ inputs.runner || 'macos-26' }}
 
 jobs:
   build:
+    permissions:
+      contents: write
     # ماك Intel: أجهزة Apple Silicon عند GitHub مزدحمة (لم تُستلم المهمة)
     # أجهزة ماك macOS 26 (فيها Xcode 26 اللي تطلبه Apple): Intel وmacos-15 كانت البناءات تنتظرها لين تنلغي
     # يدوياً نقدر نختار Intel (macos-15-intel) لو أجهزة macos-26 مزدحمة
@@ -93,12 +95,15 @@ jobs:
           mkdir -p $RUNNER_TEMP/shots
           for t in 8 16 30; do sleep 8; xcrun simctl io "$DEV" screenshot $RUNNER_TEMP/shots/bowling_$t.png; done
           sleep 2; tail -n 80 $RUNNER_TEMP/bowling-console.txt; cp $RUNNER_TEMP/bowling-console.txt $RUNNER_TEMP/shots/
-      - uses: actions/upload-artifact@v4
+      # الصور على رابط ثابت (ios-bowling-shots) نقدر نفتحه
+      - name: Publish bowling screenshots
         if: env.UPLOAD != 'true' && hashFiles('bowling/tools/build_ios.sh') != ''
         continue-on-error: true
-        with:
-          name: bowling-ios-shots
-          path: ${{ runner.temp }}/shots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ios-bowling-shots >/dev/null 2>&1 || gh release create ios-bowling-shots --prerelease --target "$GITHUB_SHA" -t "iOS bowling screenshots (CI)" -n "Simulator screenshots of the bowling game"
+          gh release upload ios-bowling-shots $RUNNER_TEMP/shots/* --clobber
       - name: Archive and upload to TestFlight
         if: env.HAS_KEYS == 'true' && env.UPLOAD == 'true'
         working-directory: ios
