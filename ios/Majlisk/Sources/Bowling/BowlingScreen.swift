@@ -114,8 +114,9 @@ struct BowlingRoot: View {
                     ProgressView().tint(bGold).scaleEffect(1.3)
                     Text("جاري الاتصال بالمباراة…").font(.system(size: 17)).foregroundColor(bCream)
                         .accessibilityAddTraits(.updatesFrequently)
-                    BPill("مغادرة الطاولة") { BowlingMatchNav.shared.leave(); room.online?.close(); close() }
+                    BPill("القائمة") { BowlingMatchNav.shared.openMenu() }
                 }.padding(32)
+                .accessibilityAction(.escape) { BowlingMatchNav.shared.openMenu() }
             }
             // المحادثة الصوتية للطاولة: علامة ميكروفون صغيرة في الزاوية تحت يسار (بدون كتابة)
             if room.online != nil {
@@ -132,8 +133,15 @@ struct BowlingRoot: View {
         VStack(spacing: 16) {
             Text(t).font(.system(size: 18)).foregroundColor(bCream).multilineTextAlignment(.center)
             // المباراة وقفت أو ما اتصلت: تطلع من الطاولة (ما فيه رجوع للمباراة)
-            BPill(room.online != nil ? "مغادرة الطاولة" : "رجوع") { if room.online != nil { BowlingMatchNav.shared.leave() }; room.online?.close(); close() }
+            if room.online != nil {
+                // نفس باقي الألعاب: القائمة (فيها مغادرة الطاولة)، أو ترجع لصفحة الطاولة
+                BPill("القائمة") { BowlingMatchNav.shared.openMenu() }
+                BPill("رجوع للطاولة") { room.online?.close(); close() }
+            } else {
+                BPill("رجوع") { close() }
+            }
         }.padding(32)
+        .accessibilityAction(.escape) { if room.online != nil { BowlingMatchNav.shared.openMenu() } else { close() } }
     }
 }
 

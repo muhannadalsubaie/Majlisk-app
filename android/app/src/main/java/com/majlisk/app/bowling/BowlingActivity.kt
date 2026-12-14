@@ -172,8 +172,9 @@ class BowlingActivity : ComponentActivity() {
                     when {
                         exitAsk.value -> exitAsk.value = false
                         menuOpen.value -> menuOpen.value = false
-                        gameOverState.value != null -> finish()
+                        // أي أحد في الطاولة (لاعب أو متفرج، قبل المباراة أو بعدها): نفس قائمة الطاولة
                         tableConn != null -> menuOpen.value = true
+                        gameOverState.value != null -> finish()
                         errorState.value != null || setup == null -> leaveTable()
                         else -> exitAsk.value = true
                     }
@@ -544,7 +545,7 @@ class BowlingActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (online != null && BowlingNav.conn != null) RoundButton("☰", "القائمة") { menuOpen.value = true }
+                    if (BowlingNav.conn != null) RoundButton("☰", "القائمة") { menuOpen.value = true }
                     else RoundButton("✕", "خروج من اللعبة") { confirmExit = true }
                     Spacer(Modifier.width(8.dp))
                     Text("الجولة ${hud.frame.coerceAtMost(10)} من 10", color = Cream, fontSize = 15.sp, fontWeight = FontWeight.Bold,
