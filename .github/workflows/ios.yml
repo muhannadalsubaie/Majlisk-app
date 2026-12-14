@@ -109,6 +109,10 @@ jobs:
           mkdir -p $RUNNER_TEMP/shots
           for t in 8 16 30; do sleep 8; xcrun simctl io "$DEV" screenshot $RUNNER_TEMP/shots/bowling_$t.png; done
           sleep 2; tail -n 80 $RUNNER_TEMP/bowling-console.txt; cp $RUNNER_TEMP/bowling-console.txt $RUNNER_TEMP/shots/
+          # تقرير الانهيار (لو طاح) وسجل النظام للتطبيق
+          for f in ~/Library/Logs/DiagnosticReports/*Majlisk*; do [ -f "$f" ] && cp "$f" $RUNNER_TEMP/shots/crash-$(basename "$f").txt; done
+          xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Majlisk"' 2>/dev/null | grep -iv "sampler parameters\|clearCoat" | tail -n 300 > $RUNNER_TEMP/shots/syslog.txt || true
+          ls $RUNNER_TEMP/shots
       # الصور على رابط ثابت (ios-bowling-shots) نقدر نفتحه
       - name: Publish bowling screenshots
         if: env.UPLOAD != 'true' && hashFiles('bowling/tools/build_ios.sh') != ''
