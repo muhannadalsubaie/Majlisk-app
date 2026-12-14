@@ -6,9 +6,9 @@ enum BowlingLooks {
     struct Item: Identifiable { let id: String; let name: String; let desc: String; let image: String }
 
     static let halls: [Item] = [
-        .init(id: "dark", name: "ذهبي", desc: "قاعة داكنة بإضاءة ذهبية دافئة، مسارات خشب بني غامق بحواف كحلية، وشعار مجلسك يضوي ذهبي فوق الدبابيس", image: "bowling_hall_dark"),
+        .init(id: "dark", name: "ذهبي", desc: "قاعة داكنة بإضاءة ذهبية دافئة، مسارات خشب بني غامق بحواف سوداء، وشعار مجلسك يضوي ذهبي فوق الدبابيس", image: "bowling_hall_dark"),
         .init(id: "violet", name: "بنفسجي", desc: "قاعة بإضاءة نيون بنفسجية، مسارات خشب فاتح بحواف بنفسجية غامقة، وشعار مجلسك يضوي أبيض", image: "bowling_hall_violet"),
-        .init(id: "desert", name: "صحراوي", desc: "قاعة بألوان الرمل، مسارات صفراء ذهبية زاهية بحواف كحلية، وإضاءة ذهبية قوية", image: "bowling_hall_desert"),
+        .init(id: "desert", name: "صحراوي", desc: "قاعة بألوان الرمل، مسارات صفراء ذهبية زاهية بحواف بنية غامقة، وإضاءة ذهبية قوية", image: "bowling_hall_desert"),
         .init(id: "royal", name: "الذهبي الملكي", desc: "قاعة ملكية بجدران كحلية ونقوش ذهبية، مسارات خشب بني غامق لامع، وشعار مجلسك يضوي ذهبي", image: "bowling_hall_royal"),
         .init(id: "midnight", name: "الأسود الليلي", desc: "قاعة سوداء هادية بإضاءة مركزة على الدبابيس، مسارات سوداء لامعة بحواف فضية، وشعار مجلسك يضوي عاجي دافئ", image: "bowling_hall_midnight"),
         .init(id: "ivory", name: "العاجي الفاتح", desc: "قاعة فاتحة بجدران كريمية وإضاءة نهارية، مسارات خشب فاتح بحواف برونزية، وشعار مجلسك ذهبي", image: "bowling_hall_ivory"),

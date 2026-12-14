@@ -119,10 +119,10 @@ struct LightPreset {
 LightPreset presetFor(const std::string& id) {
     if (id == "violet")
         return {{0.92f, 0.80f, 1.0f}, {0.7f, 1.5f, 1.8f}, 1.0f, 26000.0f,
-                {0.05f, 0.03f, 0.10f}, {0.10f, 0.06f, 0.20f}, {0.80f, 0.51f, 1.0f}};
+                {0.05f, 0.03f, 0.10f}, {0.10f, 0.06f, 0.20f}, {0.80f, 0.51f, 1.0f}, 1.0f, {0.022f, 0.010f, 0.040f}};
     if (id == "desert")
         return {{1.0f, 0.85f, 0.62f}, {1.7f, 0.7f, 0.4f}, 0.72f, 17000.0f,
-                {0.09f, 0.05f, 0.03f}, {0.18f, 0.11f, 0.06f}, {1.0f, 0.62f, 0.32f}};
+                {0.09f, 0.05f, 0.03f}, {0.18f, 0.11f, 0.06f}, {1.0f, 0.62f, 0.32f}, 1.0f, {0.034f, 0.020f, 0.010f}};
     if (id == "royal")  // Royal Navy Gold: navy walls, warm 3200K key, gold neon
         return {{1.0f, 0.82f, 0.56f}, {1.6f, 1.25f, 0.5f}, 0.64f, 13000.0f,
                 {0.02f, 0.03f, 0.06f}, {0.05f, 0.07f, 0.13f}, {1.0f, 0.78f, 0.40f}, 1.0f, {0.010f, 0.016f, 0.034f}};
@@ -134,7 +134,7 @@ LightPreset presetFor(const std::string& id) {
                 {0.32f, 0.27f, 0.20f}, {0.58f, 0.52f, 0.42f}, {1.0f, 0.82f, 0.55f}, 2.5f, {0.030f, 0.022f, 0.016f}, 0.15f};
     // "dark" (royal gold, default)
     return {{1.0f, 0.80f, 0.50f}, {1.6f, 1.3f, 0.5f}, 0.60f, 11000.0f,
-            {0.04f, 0.03f, 0.02f}, {0.09f, 0.07f, 0.04f}, {1.0f, 0.72f, 0.36f}};
+            {0.04f, 0.03f, 0.02f}, {0.09f, 0.07f, 0.04f}, {1.0f, 0.72f, 0.36f}, 1.0f, {0.020f, 0.015f, 0.010f}};
 }
 
 // Per-player ball tints (Karim's preview players), multiplied on the GLB ball.
