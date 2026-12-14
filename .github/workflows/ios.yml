@@ -35,6 +35,20 @@ on:
 concurrency: ios-${{ github.event_name }}-${{ inputs.runner || 'macos-26' }}
 
 jobs:
+  # بلاغات الانهيار من TestFlight (قراءة فقط) مع فحص البناء
+  crashes:
+    if: github.event_name == 'workflow_dispatch' && !inputs.upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY
+          KEY=$KEY node .github/scripts/asc-crashes.mjs
   build:
     permissions:
       contents: write
