@@ -86,6 +86,8 @@ struct SeatsLobby: View {
     private var groups: [Team] {
         // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
         if v.seats.count == 2 { return [Team(id: "اللاعبون", seats: [0, 1])] }
+        // البولينج: كل واحد لنفسه (من 2 إلى 4)
+        if v.kind == "bowling" { return [Team(id: "اللاعبون", seats: Array(0..<min(4, v.seats.count)))] }
         if v.seats.count <= 4 { return [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])] }
         let last = (0..<v.seats.count).last { v.seat($0) != nil } ?? -1
         if v.kind == "konkan" && v.optTeams {
@@ -187,7 +189,12 @@ struct SeatsLobby: View {
             Text(trSpoken("المشاهدون: " + (v.spectators.isEmpty ? "لا أحد" : v.spectators.map { $0.uid == uid ? "\($0.username) (أنت)" : $0.username }.joined(separator: "، "))))
                 .font(.system(size: fsT(14))).foregroundColor(Palette.textDim).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
             // «بدء المباراة» يفتح نافذة إعدادات المباراة: فيها وقت كل دور (قائمة منسدلة) وأي إعدادات تنضاف بعدين، ثم «ابدأ»
-            if isOwner { MButton("بدء المباراة", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) { setup = true } }
+            if isOwner {
+                // البولينج: ما فيه وقت للدور، تبدأ على طول بالقاعة اللي اخترتها من «المظهر»
+                MButton("بدء المباراة", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {
+                    if v.kind == "bowling" { conn.send("start", ["theme": BowlingLooks.hall]) } else { setup = true }
+                }
+            }
             else { BodyText("بانتظار مالك الطاولة لبدء المباراة") }
         }
         // النافذة لها حالتها الخاصة: كانت تفتح على نسخة قديمة من الاختيار (الكل مطفي، والمفاتيح ما تتحرك)

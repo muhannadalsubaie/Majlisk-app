@@ -155,7 +155,7 @@ struct TableScreen: View {
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
             if v.kind == "bowling" {
-                // البولينج: لوحته بنفس شكله (المقاعد والدعوات والمباراة)، بدون دردشة كتابية
+                // البولينج: نفس صفحة المقاعد حقت باقي الألعاب، والمباراة تنفتح بشاشتها
                 BowlingTablePanel(v: v, uid: uid, conn: conn)
             } else if !v.hasGame {
                 SeatsLobby(v: v, uid: uid, conn: conn)
@@ -188,20 +188,15 @@ struct TableScreen: View {
             HStack(spacing: 10) {
                 Spacer()
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if v.kind == "bowling" {
-                    // البولينج: علامة ميكروفون صغيرة بس في الزاوية تحت يسار
-                    VoiceButton(tableId: v.id, uid: uid, iconOnly: true)
-                } else {
-                    if chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
-                    else { ChatButton(conn: conn) {}.hidden().accessibilityHidden(true) }
-                    VoiceButton(tableId: v.id, uid: uid)
-                }
+                if chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
+                else { ChatButton(conn: conn) {}.hidden().accessibilityHidden(true) }
+                VoiceButton(tableId: v.id, uid: uid)
             }
             .padding(.horizontal, 16).padding(.bottom, 8)
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
         .overlay(alignment: .bottomLeading) {
-            if !chatOpen && v.kind != "bowling" { ChatToast(conn: conn) }
+            if !chatOpen { ChatToast(conn: conn) }
         }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }

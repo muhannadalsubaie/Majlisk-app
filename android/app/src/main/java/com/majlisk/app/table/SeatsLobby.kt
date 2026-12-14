@@ -123,6 +123,8 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     val groups = when {
         // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
         v.seats.size == 2 -> listOf("اللاعبون" to listOf(0, 1))
+        // البولينج: كل واحد لنفسه (من 2 إلى 4)
+        v.kind == "bowling" -> listOf("اللاعبون" to (0 until minOf(4, v.seats.size)).toList())
         v.seats.size <= 4 -> listOf("الفريق الأول" to listOf(0, 2), "الفريق الثاني" to listOf(1, 3))
         konkanTeams -> buildList {
             add("الفريق الأول" to listOf(0, 2)); add("الفريق الثاني" to listOf(1, 3))
@@ -164,7 +166,10 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     // «بدء المباراة» يفتح نافذة إعدادات المباراة: فيها وقت كل دور (قائمة منسدلة) وأي إعدادات تنضاف بعدين، ثم «ابدأ»
     if (isOwner) {
         var setup by remember { mutableStateOf(false) }
-        PrimaryButton("بدء المباراة", { setup = true }, enabled = seated in v.startCounts)
+        // البولينج: ما فيه وقت للدور، تبدأ على طول بالقاعة اللي اخترتها من «المظهر»
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        if (v.kind == "bowling") PrimaryButton("بدء المباراة", { conn.send("start", "theme" to com.majlisk.app.bowling.BowlingLooks.hall(ctx)) }, enabled = seated in v.startCounts)
+        else PrimaryButton("بدء المباراة", { setup = true }, enabled = seated in v.startCounts)
         if (setup) StartMatchDialog(v, conn) { setup = false }
     } else Body("بانتظار مالك الطاولة لبدء المباراة")
 
