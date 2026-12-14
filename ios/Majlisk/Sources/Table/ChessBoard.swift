@@ -63,7 +63,7 @@ struct ChessBoardView: View {
         } else if ch.moves.contains(where: { $0.from == sq }) {
             selected = sq
             var seen = Set<Int>(); let to = ch.moves.filter { $0.from == sq && seen.insert($0.to).inserted }.map { chessSq($0.to) }
-            Announcer.announceNow("اخترت \(pieceName(p ?? "")) \(chessSq(sq))، يقدر يروح: \(to.joined(separator: "، "))")
+            Announcer.announceNow("اخترت \(pieceName(p ?? "")) \(chessSq(sq))، اسحب لفوق أو لتحت واختار المكان: \(to.joined(separator: "، "))")
         } else if sel != nil { selected = nil; Announcer.announceNow("لغيت الاختيار") }
         else if !c.myTurn { Announcer.announceNow("ليس دورك") }
         else if let p { Announcer.announceNow("\(pieceName(p))، ما يقدر يتحرك") }
@@ -75,9 +75,30 @@ struct ChessBoardView: View {
         VStack(spacing: 6) {
             let mine = ch.color ?? 0
             takenRow(ch.taken[mine], color: mine)
+            // رقعة مسطحة مربعة بنفس مقاس لوحة اللودو، بإطار خشب جوز ومربعات خشب (قيقب فاتح وجوز غامق)
             GeometryReader { geo in
                 let cell = geo.size.width / 8
                 ZStack(alignment: .topLeading) {
+                    // الخشب: لون كل مربع مع تدرج خفيف وعروق رفيعة
+                    Canvas { ctx, size in
+                        let cs = size.width / 8
+                        for row in 0..<8 { for col in 0..<8 {
+                            let sq = flip ? row * 8 + (7 - col) : (7 - row) * 8 + col
+                            let light = (sq / 8 + sq % 8) % 2 == 1
+                            let r = CGRect(x: CGFloat(col) * cs, y: CGFloat(row) * cs, width: cs, height: cs)
+                            let g = light ? [Color(red: 0.94, green: 0.86, blue: 0.72), Color(red: 0.89, green: 0.78, blue: 0.61)]
+                                          : [Color(red: 0.68, green: 0.48, blue: 0.31), Color(red: 0.56, green: 0.36, blue: 0.20)]
+                            ctx.fill(Path(r), with: .linearGradient(Gradient(colors: g), startPoint: r.origin, endPoint: CGPoint(x: r.maxX, y: r.maxY)))
+                            let grain = light ? Color(red: 0.54, green: 0.35, blue: 0.17).opacity(0.10) : Color(red: 0.19, green: 0.10, blue: 0.04).opacity(0.13)
+                            for k in 0..<5 {
+                                let seed = CGFloat((sq * 37 + k * 11) % 17)
+                                let y0 = r.minY + cs * (0.12 + CGFloat(k) * 0.19) + seed * 0.2
+                                var line = Path(); line.move(to: CGPoint(x: r.minX, y: y0)); line.addLine(to: CGPoint(x: r.maxX, y: y0 + cs * (seed - 8) / 160))
+                                ctx.stroke(line, with: .color(grain), lineWidth: 0.4 + CGFloat(Int(seed) % 3) * 0.2)
+                            }
+                        } }
+                    }
+                    .accessibilityHidden(true)
                     // المربعات (وهي اللي تنضغط ويقرأها VoiceOver)
                     VStack(spacing: 0) {
                         ForEach(0..<8, id: \.self) { row in
@@ -95,13 +116,14 @@ struct ChessBoardView: View {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: 10).fill(LinearGradient(colors: [Color(red: 0.35, green: 0.23, blue: 0.12), Color(red: 0.23, green: 0.14, blue: 0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .shadow(color: .black.opacity(0.5), radius: 14, y: 10)
+            .overlay(Rectangle().stroke(Color(red: 0.16, green: 0.09, blue: 0.04), lineWidth: 1.5))
+            .padding(9)
+            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(red: 0.42, green: 0.26, blue: 0.15), Color(red: 0.29, green: 0.17, blue: 0.09), Color(red: 0.36, green: 0.22, blue: 0.13)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 1, green: 0.89, blue: 0.72).opacity(0.33), lineWidth: 1))
+            .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
             .environment(\.layoutDirection, .leftToRight)
-            // المنظور المايل: الرقعة مايلة للخلف، والجهة البعيدة أصغر
-            .rotation3DEffect(.degrees(22), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.55)
-            .padding(.horizontal, 6)
+            .frame(maxWidth: ludoSide())
+            .frame(maxWidth: .infinity)
             let other = 1 - mine
             takenRow(ch.taken[other], color: other)
             HStack(spacing: 8) {
@@ -134,30 +156,41 @@ struct ChessBoardView: View {
         let light = (sq / 8 + sq % 8) % 2 == 1
         let p = ch.board[sq]
         let isLast = sq == ch.lastFrom || sq == ch.lastTo
-        let base = light ? Color(red: 0.94, green: 0.85, blue: 0.71) : Color(red: 0.70, green: 0.49, blue: 0.31)
-        let tint: Color = sq == sel ? Color(red: 0.91, green: 0.78, blue: 0.35)
-            : sq == ch.check ? Color(red: 0.85, green: 0.33, blue: 0.31)
-            : isLast ? (light ? Color(red: 0.95, green: 0.89, blue: 0.54) : Color(red: 0.80, green: 0.69, blue: 0.32)) : base
-        let state = [sq == sel ? "محدد" : nil,
+        let canMove = ch.moves.contains { $0.from == sq }
+        let state = [sq == sel ? "محدد، الأماكن في الإجراءات: اسحب لفوق أو لتحت" : nil,
                      targets.contains(sq) ? (p != nil ? "تقدر تاخذه" : "تقدر تنقل هنا") : nil,
+                     sq != sel && canMove ? "تقدر تحركه" : nil,
                      sq == ch.check ? "مكشوف" : nil,
                      isLast ? "آخر نقلة" : nil].compactMap { $0 }.joined(separator: "، ")
-        let coord = light ? Color(red: 0.54, green: 0.35, blue: 0.19) : Color(red: 0.95, green: 0.89, blue: 0.77)
+        // القطعة المحددة: كل مكان تقدر تروح له إجراء (VoiceOver: اسحب لفوق أو لتحت)
+        let actions = sq == sel ? ch.moves.filter { $0.from == sq } : []
+        let coord = light ? Color(red: 0.56, green: 0.36, blue: 0.20) : Color(red: 0.94, green: 0.86, blue: 0.72)
         Button { tap(sq) } label: {
             ZStack {
-                tint
+                if sq == sel { Color(red: 0.18, green: 0.49, blue: 0.20).opacity(0.48) }
+                else if isLast { (light ? Color(red: 0.79, green: 0.83, blue: 0.35).opacity(0.40) : Color(red: 0.69, green: 0.72, blue: 0.22).opacity(0.44)) }
+                else { Color.clear }
+                if sq == ch.check { RadialGradient(colors: [Color(red: 1, green: 0.16, blue: 0.10).opacity(0.9), Color(red: 0.83, green: 0.18, blue: 0.18).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: cell * 0.6) }
                 if targets.contains(sq) {
-                    if p == nil { Circle().fill(Color.black.opacity(0.4)).frame(width: cell * 0.28, height: cell * 0.28) }
-                    else { Circle().stroke(Color.black.opacity(0.6), lineWidth: 3).padding(2) }
+                    if p == nil { Circle().fill(Color(red: 0.08, green: 0.18, blue: 0.07).opacity(0.35)).frame(width: cell * 0.3, height: cell * 0.3) }
+                    else { Circle().stroke(Color(red: 0.08, green: 0.18, blue: 0.07).opacity(0.4), lineWidth: cell * 0.08).padding(cell * 0.04) }
                 }
-                if row == 7 { Text(verbatim: FILES[sq % 8]).font(.system(size: 8)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 2) }
-                if col == 0 { Text(verbatim: "\(sq / 8 + 1)").font(.system(size: 8)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 2) }
+                if row == 7 { Text(verbatim: FILES[sq % 8]).font(.system(size: 9, weight: .bold)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 2) }
+                if col == 0 { Text(verbatim: "\(sq / 8 + 1)").font(.system(size: 9, weight: .bold)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 2) }
             }
             .frame(width: cell, height: cell)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenText("\(chessSq(sq))، \(p.map(pieceName) ?? "فاضي")"))
         .accessibilityValue(spokenText(state))
+        .accessibilityActions {
+            ForEach(actions, id: \.id) { m in
+                let cap = ch.board[m.to].map { "، تاخذ \(PIECE[String($0.dropFirst())] ?? "")" } ?? ""
+                let pr = m.promo.map { "، يترقى \(PIECE[$0] ?? "")" } ?? ""
+                Button(spokenText("روح \(chessSq(m.to))\(cap)\(pr)")) { send(m) }
+            }
+        }
     }
 
     @ViewBuilder private func piece(_ p: String, sq: Int, cell: CGFloat) -> some View {
@@ -166,25 +199,46 @@ struct ChessBoardView: View {
         let from = ch.lastFrom.map(pos) ?? (cx, cy)
         // المتحركة: تبدأ من مكانها القديم مرفوعة وتنزل في مكانها الجديد
         let dx = moving ? CGFloat(from.0 - cx) * cell * (1 - anim) : 0
-        let dy = moving ? CGFloat(from.1 - cy) * cell * (1 - anim) - cell * 0.35 * (1 - anim) : 0
-        let white = p.hasPrefix("w")
-        Text(verbatim: "\(GLYPH[String(p.dropFirst())] ?? "")\u{FE0E}")
-            .font(.system(size: cell * 0.78, weight: .bold))
-            .foregroundColor(white ? Color(red: 0.98, green: 0.96, blue: 0.92) : Color(red: 0.12, green: 0.10, blue: 0.09))
-            .shadow(color: white ? Color(red: 0.16, green: 0.10, blue: 0.05).opacity(0.85) : Color.white.opacity(0.5), radius: 3 + (1 - anim) * 4, x: 0, y: white ? 3 : 2)
-            .scaleEffect(x: 1, y: 1.12)
-            .scaleEffect(moving ? 1 + 0.18 * (1 - anim) : 1)
+        let dy = moving ? CGFloat(from.1 - cy) * cell * (1 - anim) - cell * 0.3 * (1 - anim) : 0
+        ChessPieceView(p: p, size: cell, lift: moving ? 1 - anim : 0)
+            .scaleEffect(moving ? 1 + 0.15 * (1 - anim) : 1)
             .frame(width: cell, height: cell)
-            .offset(x: CGFloat(cx) * cell + dx, y: CGFloat(cy) * cell + dy - cell * 0.08)
+            .offset(x: CGFloat(cx) * cell + dx, y: CGFloat(cy) * cell + dy)
     }
 
     @ViewBuilder private func takenRow(_ pieces: [String], color: Int) -> some View {
-        Text(verbatim: pieces.isEmpty ? " " : pieces.map { "\(GLYPH[$0] ?? "")\u{FE0E}" }.joined())
-            .font(.system(size: 18))
-            .foregroundColor(color == 0 ? Color(red: 0.98, green: 0.96, blue: 0.92) : Color(red: 0.12, green: 0.10, blue: 0.09))
-            .shadow(color: color == 0 ? .black.opacity(0.6) : .white.opacity(0.5), radius: 2, y: 1)
-            .frame(maxWidth: .infinity)
-            .accessibilityLabel(spokenText(pieces.isEmpty ? "ما انأخذ شي من \(color == 0 ? "الأبيض" : "الأسود")"
-                : "مأخوذ من \(color == 0 ? "الأبيض" : "الأسود"): \(pieces.map { PIECE[$0] ?? "" }.joined(separator: "، "))"))
+        HStack(spacing: 0) {
+            ForEach(Array(pieces.enumerated()), id: \.offset) { _, t in ChessPieceView(p: (color == 0 ? "w" : "b") + t, size: 22, lift: 0).frame(width: 22, height: 22) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 26)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(pieces.isEmpty ? "ما انأخذ شي من \(color == 0 ? "الأبيض" : "الأسود")"
+            : "مأخوذ من \(color == 0 ? "الأبيض" : "الأسود"): \(pieces.map { PIECE[$0] ?? "" }.joined(separator: "، "))"))
+    }
+}
+
+/// قطعة شطرنج «حقيقية»: عاج للأبيض وأبنوس للأسود، بتدرج ضوء من فوق، وحد غامق، وظل تحتها
+struct ChessPieceView: View {
+    let p: String
+    let size: CGFloat
+    let lift: CGFloat
+    var body: some View {
+        let white = p.hasPrefix("w")
+        let glyph = Text(verbatim: "\(GLYPH[String(p.dropFirst())] ?? "")\u{FE0E}").font(.system(size: size * 0.82, weight: .bold))
+        let fill = LinearGradient(colors: white ? [Color(red: 1, green: 0.99, blue: 0.96), Color(red: 0.95, green: 0.91, blue: 0.81), Color(red: 0.85, green: 0.76, blue: 0.61)]
+                                                : [Color(red: 0.42, green: 0.38, blue: 0.35), Color(red: 0.17, green: 0.15, blue: 0.13), Color(red: 0.05, green: 0.04, blue: 0.04)],
+                                  startPoint: .top, endPoint: .bottom)
+        let edge = white ? Color(red: 0.29, green: 0.20, blue: 0.13) : Color.black
+        let w = max(0.8, size * 0.03)
+        ZStack {
+            // الحد: نفس الرمز بلون غامق مزاح شوي بكل الاتجاهات
+            ForEach(0..<8, id: \.self) { k in
+                let a = Double(k) * .pi / 4
+                glyph.foregroundColor(edge).offset(x: CGFloat(cos(a)) * w, y: CGFloat(sin(a)) * w)
+            }
+            glyph.foregroundStyle(fill)
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.55), radius: size * (0.05 + lift * 0.08), x: size * 0.02, y: size * (0.05 + lift * 0.12))
     }
 }

@@ -31,7 +31,7 @@ private func jkSide() -> CGFloat {
     min(440, max(220, logicalScreen.height - 490))
 }
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
-private func ludoSide() -> CGFloat {
+func ludoSide() -> CGFloat {
     min(440, max(200, logicalScreen.height - 440))
 }
 /// قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة

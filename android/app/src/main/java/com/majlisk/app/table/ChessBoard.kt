@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -39,7 +41,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -101,7 +105,7 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
             mineHere -> {
                 selected = sq
                 val to = ch.moves.filter { it.from == sq }.map { chessSq(it.to) }.distinct()
-                Announcer.announceNow("اخترت ${pieceName(p!!)} ${chessSq(sq)}، يقدر يروح: ${to.joinToString("، ")}")
+                Announcer.announceNow(if (Announcer.readerOn) "اخترت ${pieceName(p!!)} ${chessSq(sq)}، اسحب لفوق أو لتحت واختار المكان: ${to.joinToString("، ")}" else "اخترت ${pieceName(p!!)} ${chessSq(sq)}")
             }
             sel != null -> { selected = null; Announcer.announceNow("لغيت الاختيار") }
             !c.myTurn -> Announcer.announceNow("ليس دورك")
@@ -120,20 +124,44 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
         val myColor = ch.color ?: 0
         TakenRow(ch.taken.getOrElse(myColor) { emptyList() }, myColor)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+          // رقعة مسطحة مربعة بنفس مقاس لوحة اللودو، بإطار خشب جوز ومربعات خشب (قيقب فاتح وجوز غامق)
+          Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             BoxWithConstraints(
-                Modifier.fillMaxWidth().padding(horizontal = 6.dp)
-                    // المنظور المايل: الرقعة مايلة للخلف، والجهة البعيدة أصغر
-                    .graphicsLayer { rotationX = 24f; cameraDistance = 14f * density; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.75f) }
-                    .shadow(18.dp, RoundedCornerShape(10.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF5A3A1E), Color(0xFF3B2412))), RoundedCornerShape(10.dp))
-                    .padding(8.dp)
-                    .aspectRatio(1f),
+                Modifier.widthIn(max = ludoSide()).fillMaxWidth().aspectRatio(1f)
+                    .shadow(14.dp, RoundedCornerShape(8.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF6B4226), Color(0xFF4A2C17), Color(0xFF5C3920))), RoundedCornerShape(8.dp))
+                    .border(1.dp, Color(0x55FFE2B8), RoundedCornerShape(8.dp))
+                    .padding(9.dp)
+                    .border(1.5.dp, Color(0xFF2A170B)),
             ) {
                 val cell = maxWidth / 8
                 val cellPx = with(LocalDensity.current) { cell.toPx() }
                 // المربع في الشاشة: الأبيض تحت (أو الأسود لو أنت أسود)
                 fun pos(sq: Int): Pair<Int, Int> { val r = sq / 8; val f = sq % 8; return if (flip) (7 - f) to r else f to (7 - r) }
-                // المربعات (وهي العناصر اللي ينضغط عليها ويقرأها قارئ الشاشة)
+                // الخشب: لون كل مربع مع تدرج خفيف وعروق رفيعة (ثابتة لكل مربع)
+                Canvas(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+                    val cs = size.width / 8
+                    for (row in 0 until 8) for (col in 0 until 8) {
+                        val sq = if (flip) row * 8 + (7 - col) else (7 - row) * 8 + col
+                        val light = (sq / 8 + sq % 8) % 2 == 1
+                        val tl = Offset(col * cs, row * cs)
+                        val sz = androidx.compose.ui.geometry.Size(cs, cs)
+                        drawRect(
+                            Brush.linearGradient(
+                                if (light) listOf(Color(0xFFF0DCB8), Color(0xFFE3C79C)) else listOf(Color(0xFFAD7A4E), Color(0xFF8E5B34)),
+                                tl, Offset(tl.x + cs, tl.y + cs),
+                            ), tl, sz,
+                        )
+                        // عروق الخشب: خطوط رفيعة متموجة شوي
+                        val grain = if (light) Color(0x1A8A5A2B) else Color(0x22301A0A)
+                        for (k in 0 until 5) {
+                            val seed = (sq * 37 + k * 11) % 17
+                            val y0 = tl.y + cs * (0.12f + k * 0.19f) + seed * 0.4f
+                            drawLine(grain, Offset(tl.x, y0), Offset(tl.x + cs, y0 + cs * (seed - 8) / 160f), strokeWidth = 0.6f + (seed % 3) * 0.35f)
+                        }
+                    }
+                }
+                // المربعات: هي اللي تنضغط ويقرأها قارئ الشاشة
                 Column {
                     for (row in 0 until 8) Row {
                         for (col in 0 until 8) {
@@ -141,43 +169,52 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                             val light = (sq / 8 + sq % 8) % 2 == 1
                             val p = ch.board[sq]
                             val isLast = sq == ch.lastFrom || sq == ch.lastTo
-                            val base = if (light) Color(0xFFEFD9B4) else Color(0xFFB27C4E)
-                            val tint = when {
-                                sq == sel -> Color(0xFFE9C75A)
-                                sq == ch.check -> Color(0xFFD9534F)
-                                isLast -> if (light) Color(0xFFF2E38A) else Color(0xFFCBB052)
-                                else -> base
-                            }
+                            val canMove = ch.moves.any { it.from == sq }
                             val state = listOfNotNull(
-                                if (sq == sel) "محدد" else null,
+                                if (sq == sel) "محدد، الأماكن في الإجراءات: اسحب لفوق أو لتحت" else null,
                                 if (sq in targets) (if (p != null) "تقدر تاخذه" else "تقدر تنقل هنا") else null,
+                                if (sq != sel && canMove) "تقدر تحركه" else null,
                                 if (sq == ch.check) "مكشوف" else null,
                                 if (isLast) "آخر نقلة" else null,
                             ).joinToString("، ")
+                            // القطعة المحددة: كل مكان تقدر تروح له إجراء (قارئ الشاشة)
+                            val actions = if (sq != sel) emptyList() else ch.moves.filter { it.from == sq }.map { m ->
+                                val cap = ch.board[m.to]?.let { "، تاخذ ${PIECE[it.substring(1)]}" } ?: ""
+                                val pr = m.promo?.let { "، يترقى ${PIECE[it]}" } ?: ""
+                                CustomAccessibilityAction(tr("روح ${chessSq(m.to)}$cap$pr")) { send(m); true }
+                            }
                             Box(
-                                Modifier.size(cell).background(tint)
+                                Modifier.size(cell)
+                                    .then(when {
+                                        sq == sel -> Modifier.background(Color(0x7A2E7D32))
+                                        isLast -> Modifier.background(if (light) Color(0x66C9D45A) else Color(0x70AFB838))
+                                        else -> Modifier
+                                    })
+                                    .then(if (sq == ch.check) Modifier.background(Brush.radialGradient(listOf(Color(0xE6FF2A1A), Color(0x88D32F2F), Color(0x00D32F2F)))) else Modifier)
                                     .clickable(role = Role.Button) { tap(sq) }
                                     .semantics {
                                         contentDescription = tr("${chessSq(sq)}، ${p?.let { pieceName(it) } ?: "فاضي"}")
                                         if (state.isNotEmpty()) stateDescription = tr(state)
+                                        if (actions.isNotEmpty()) customActions = actions
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 // نقطة على المربع اللي تقدر تنقل له، وحلقة لو فيه قطعة تاخذها
                                 if (sq in targets) {
-                                    if (p == null) Box(Modifier.size(cell * 0.28f).background(Color(0x66000000), CircleShape))
-                                    else Box(Modifier.fillMaxSize().padding(2.dp).border(3.dp, Color(0x99000000), CircleShape))
+                                    if (p == null) Box(Modifier.size(cell * 0.3f).background(Color(0x59142E12), CircleShape))
+                                    else Box(Modifier.fillMaxSize().padding(1.dp).border(cell * 0.08f, Color(0x66142E12), CircleShape))
                                 }
                                 // إحداثيات صغيرة على الطرف (حرف العمود تحت، ورقم الصف على اليسار)
-                                if (row == 7) Text(FILES[sq % 8], color = if (light) Color(0xFF8A5A30) else Color(0xFFF3E2C4), fontSize = 8.sp,
+                                val coord = if (light) Color(0xFF8E5B34) else Color(0xFFF0DCB8)
+                                if (row == 7) Text(FILES[sq % 8], color = coord, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 2.dp).clearAndSetSemantics { })
-                                if (col == 0) Text("${sq / 8 + 1}", color = if (light) Color(0xFF8A5A30) else Color(0xFFF3E2C4), fontSize = 8.sp,
+                                if (col == 0) Text("${sq / 8 + 1}", color = coord, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp).clearAndSetSemantics { })
                             }
                         }
                     }
                 }
-                // القطع فوق المربعات (للعين بس): ظل ولمعة، والمتحركة تطير بقوس
+                // القطع فوق المربعات (للعين بس): عاج وأبنوس بتدرج وحد وظل، والمتحركة تطير بقوس
                 val t = anim.value
                 ch.board.forEachIndexed { sq, p ->
                     if (p == null) return@forEachIndexed
@@ -191,23 +228,15 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                         y = fy * cellPx + (y - fy * cellPx) * t
                         lift = sin(PI * t).toFloat()
                     }
-                    val white = p[0] == 'w'
                     Box(
-                        Modifier.offset { IntOffset(x.roundToInt(), (y - lift * cellPx * 0.45f).roundToInt()) }.size(cell)
-                            .graphicsLayer { scaleX = 1f + lift * 0.18f; scaleY = 1.12f + lift * 0.18f; translationY = -cellPx * 0.08f }
+                        Modifier.offset { IntOffset(x.roundToInt(), (y - lift * cellPx * 0.35f).roundToInt()) }.size(cell)
+                            .graphicsLayer { scaleX = 1f + lift * 0.15f; scaleY = 1f + lift * 0.15f }
                             .clearAndSetSemantics { },
                         contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "${GLYPH[p.substring(1)]}︎",
-                            fontSize = (cell.value * 0.78f).sp,
-                            color = if (white) Color(0xFFFBF6EA) else Color(0xFF1E1A17),
-                            style = TextStyle(shadow = Shadow(if (white) Color(0xCC2A1A0C) else Color(0x88FFFFFF), Offset(0f, if (white) 5f + lift * 10f else 3f + lift * 10f), 6f + lift * 8f)),
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    ) { ChessPiece(p, cell, lift) }
                 }
             }
+          }
         }
         val other = 1 - (ch.color ?: 0)
         TakenRow(ch.taken.getOrElse(other) { emptyList() }, other)
@@ -234,14 +263,35 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
 /** القطع المأخوذة من لون: صف صغير */
 @Composable
 private fun TakenRow(pieces: List<String>, color: Int) {
-    val txt = pieces.joinToString("") { "${GLYPH[it]}︎" }
-    Text(
-        txt.ifEmpty { " " }, fontSize = 18.sp, maxLines = 1,
-        color = if (color == 0) Color(0xFFFBF6EA) else Color(0xFF1E1A17),
-        style = TextStyle(shadow = Shadow(if (color == 0) Color(0xAA000000) else Color(0x88FFFFFF), Offset(0f, 2f), 3f)),
-        modifier = Modifier.fillMaxWidth().semantics {
+    Row(
+        Modifier.fillMaxWidth().height(26.dp).semantics {
             contentDescription = tr(if (pieces.isEmpty()) "ما انأخذ شي من ${if (color == 0) "الأبيض" else "الأسود"}"
             else "مأخوذ من ${if (color == 0) "الأبيض" else "الأسود"}: ${pieces.joinToString("، ") { PIECE[it].orEmpty() }}")
         },
-    )
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val side = if (color == 0) "w" else "b"
+        pieces.forEach { Box(Modifier.size(22.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { ChessPiece(side + it, 22.dp, 0f) } }
+    }
+}
+
+/**
+ * قطعة شطرنج «حقيقية»: عاج للأبيض وأبنوس للأسود، بتدرج ضوء من فوق، وحد غامق، وظل تحتها.
+ * نرسم الرمز مرتين: الحد (Stroke) تحت، والتعبئة بالتدرج فوقه.
+ */
+@Composable
+private fun ChessPiece(p: String, cell: androidx.compose.ui.unit.Dp, lift: Float) {
+    val white = p[0] == 'w'
+    val glyph = "${GLYPH[p.substring(1)]}︎"
+    val fs = (cell.value * 0.82f).sp
+    val strokePx = with(LocalDensity.current) { (cell * 0.045f).toPx() }
+    val fill = if (white) Brush.verticalGradient(listOf(Color(0xFFFFFDF6), Color(0xFFF3E7CF), Color(0xFFD8C29C)))
+    else Brush.verticalGradient(listOf(Color(0xFF6A615A), Color(0xFF2C2622), Color(0xFF0E0B09)))
+    val edge = if (white) Color(0xFF4A3420) else Color(0xFF000000)
+    Box(contentAlignment = Alignment.Center) {
+        Text(glyph, fontSize = fs, fontWeight = FontWeight.Bold,
+            style = TextStyle(color = edge, drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = strokePx, join = androidx.compose.ui.graphics.StrokeJoin.Round),
+                shadow = Shadow(Color(0x99000000), Offset(strokePx * 0.6f, strokePx * (1.6f + lift * 4f)), strokePx * (2.2f + lift * 4f))))
+        Text(glyph, fontSize = fs, fontWeight = FontWeight.Bold, style = TextStyle(brush = fill))
+    }
 }

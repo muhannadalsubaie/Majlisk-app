@@ -712,7 +712,7 @@ private fun boardSide(full: Int): androidx.compose.ui.unit.Dp {
 
 /** لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول */
 @Composable
-private fun ludoSide(): androidx.compose.ui.unit.Dp {
+internal fun ludoSide(): androidx.compose.ui.unit.Dp {
     val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
     return minOf(440, maxOf(200, h - 440)).dp
 }

@@ -84,6 +84,8 @@ struct SeatsLobby: View {
 
     /// المقاعد اللي تنعرض مقسّمة: البلوت وغيره والكنكان فرق فريقين، والفردي (الكنكان والشايب) أربعة وتزيد
     private var groups: [Team] {
+        // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
+        if v.seats.count == 2 { return [Team(id: "اللاعبون", seats: [0, 1])] }
         if v.seats.count <= 4 { return [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])] }
         let last = (0..<v.seats.count).last { v.seat($0) != nil } ?? -1
         if v.kind == "konkan" && v.optTeams {
@@ -162,13 +164,13 @@ struct SeatsLobby: View {
                     ItemRow {
                         // مكان الصورة محجوز (المقعد الفاضي مكانها فاضي) والاسم سطر واحد: لما يجلس أحد أو يقوم ما يتحرك شي
                         if let m = v.seat(i) { Avatar(uid: v.seatUid(i), name: m.username, size: 32) } else { Color.clear.frame(width: 32, height: 32).accessibilityHidden(true) }
-                        Text(trSpoken("المقعد \(i + 1): \(occupantLabel(v, i))")).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(trSpoken("\(seatName(v, i)): \(occupantLabel(v, i))")).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
                         if isOwner {
                             if v.seat(i) == nil {
                                 SmallButton("دعوة صديق", label: "دعوة صديق للمقعد \(i + 1)") { panel = .invite(i) }
-                                SmallButton("إضافة لاعب", label: "إضافة لاعب في المقعد \(i + 1)") { panel = .add(i) }
+                                SmallButton("إضافة لاعب", label: "إضافة لاعب: \(seatName(v, i))") { panel = .add(i) }
                             } else {
-                                SmallButton("تغيير", label: "تغيير المقعد \(i + 1)") { panel = .change(i) }
+                                SmallButton("تغيير", label: "تغيير \(seatName(v, i))") { panel = .change(i) }
                             }
                         }
                     }
@@ -459,4 +461,9 @@ struct NewMatchButton: View {
         }
         .sheet(isPresented: $setup) { StartMatchSheet(v: v, conn: conn) { setup = false } }
     }
+}
+
+/// اسم المقعد: في الشطرنج «اللاعب الأول (الأبيض)» و«اللاعب الثاني (الأسود)»، وفي الباقي «المقعد ٣»
+func seatName(_ v: TableView, _ i: Int) -> String {
+    v.kind == "chess" ? (i == 0 ? "اللاعب الأول (الأبيض)" : "اللاعب الثاني (الأسود)") : "المقعد \(i + 1)"
 }

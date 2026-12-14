@@ -121,6 +121,8 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     val konkanTeams = v.kind == "konkan" && v.optTeams
     val shownSingles = minOf(v.seats.size, maxOf(4 + extraSeats, lastSeated + 1))
     val groups = when {
+        // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
+        v.seats.size == 2 -> listOf("اللاعبون" to listOf(0, 1))
         v.seats.size <= 4 -> listOf("الفريق الأول" to listOf(0, 2), "الفريق الثاني" to listOf(1, 3))
         konkanTeams -> buildList {
             add("الفريق الأول" to listOf(0, 2)); add("الفريق الثاني" to listOf(1, 3))
@@ -136,13 +138,13 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             ItemRow {
                 // مكان الصورة محجوز (المقعد الفاضي مكانها فاضي) والاسم سطر واحد: لما يجلس أحد أو يقوم ما يتحرك شي
                 v.seats.getOrNull(i)?.let { com.majlisk.app.ui.Avatar(v.seatUids.getOrNull(i), it.username, 32.dp) } ?: Box(Modifier.size(32.dp))
-                Text("المقعد ${i + 1}: ${occupantLabel(v, i)}", color = Palette.text, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("${seatName(v, i)}: ${occupantLabel(v, i)}", color = Palette.text, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (isOwner) {
                     if (v.seats.getOrNull(i) == null) {
                         SmallButton("دعوة صديق", { panel = SeatPanel.Invite(i) }, description = "دعوة صديق للمقعد ${i + 1}")
-                        SmallButton("إضافة لاعب", { panel = SeatPanel.Add(i) }, description = "إضافة لاعب في المقعد ${i + 1}")
+                        SmallButton("إضافة لاعب", { panel = SeatPanel.Add(i) }, description = "إضافة لاعب: ${seatName(v, i)}")
                     } else {
-                        SmallButton("تغيير", { panel = SeatPanel.Change(i) }, description = "تغيير المقعد ${i + 1}")
+                        SmallButton("تغيير", { panel = SeatPanel.Change(i) }, description = "تغيير ${seatName(v, i)}")
                     }
                 }
             }
@@ -297,3 +299,7 @@ private fun drawNote(kind: String, teams: Boolean) = when {
     kind == "trix" && !teams -> "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على المقاعد."
     else -> "اختر اللاعبين (أربعة أو أكثر)، ويُختار منهم أربعة عشوائياً ويتوزّعون على الفريقين."
 }
+
+/** اسم المقعد: في الشطرنج «اللاعب الأول (الأبيض)» و«اللاعب الثاني (الأسود)»، وفي الباقي «المقعد ٣» */
+fun seatName(v: TableView, i: Int): String =
+    if (v.kind == "chess") (if (i == 0) "اللاعب الأول (الأبيض)" else "اللاعب الثاني (الأسود)") else "المقعد ${i + 1}"
