@@ -36,6 +36,10 @@ struct Log {
         for (auto& e : ev) if (e.type == BOWLING_EV_ANNOUNCE && std::strstr(e.text, needle)) return true;
         return false;
     }
+    bool saidExactly(const char* text) const {
+        for (auto& e : ev) if (e.type == BOWLING_EV_ANNOUNCE && std::strcmp(e.text, text) == 0) return true;
+        return false;
+    }
 };
 
 static void pump(BowlingSession* s, Log& log, double seconds) {
@@ -134,7 +138,7 @@ int main(int argc, char** argv) {
         Log c;
         bowling_nudge_aim(s, 0.30f);
         pump(s, c, 0.3);
-        check(c.said("المنتصف"), "back to centre is announced (في المنتصف)");
+        check(c.saidExactly("0"), "back to centre is announced (0)");
         {
             bool tone = false;
             for (auto& e : c.ev) if (e.type == BOWLING_EV_SOUND && e.value == 9 && std::fabs(e.pan) < 0.01f) tone = true;
@@ -172,7 +176,7 @@ int main(int argc, char** argv) {
             bool tone = false;
             for (auto& e : d2.ev) if (e.type == BOWLING_EV_SOUND && e.value == 9 && std::fabs(e.pan) < 0.01f) tone = true;
             check(tone, "drag back to the middle: the centre tone");
-            check(d2.said("المنتصف"), "drag back: announced in the middle (في المنتصف)");
+            check(d2.saidExactly("0"), "drag back: announced in the middle (0)");
         }
         bowling_destroy(s);
     }

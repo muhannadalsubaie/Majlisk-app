@@ -671,8 +671,12 @@ bool Game::adjustAimOffset(float deltaM) {
         where = cm == 0 ? "au centre" : std::to_string(std::abs(cm)) +
                 (cm > 0 ? " cm à droite du centre" : " cm à gauche du centre");
     else
-        where = cm == 0 ? "في المنتصف" : std::to_string(std::abs(cm)) +
-                (cm > 0 ? " سم يمين المنتصف" : " سم يسار المنتصف");
+    {
+        // بخطوات: 5 كل جهة، و0 النص («2 من 5 يمين»)
+        const int step = static_cast<int>(std::lround(aimOffsetM_ / (config::kMaxAimOffsetM / 5.0f)));
+        where = step == 0 ? "0" : std::to_string(std::abs(step)) + " من 5" +
+                (step > 0 ? " يمين" : " يسار");
+    }
     emitAnnounce(formatString(tr(options_.language, StringId::AimPosition),
                               "", -1, -1, -1, where));
     return true;

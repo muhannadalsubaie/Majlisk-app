@@ -160,6 +160,11 @@ struct BowlingGameScreen: View {
         _game = StateObject(wrappedValue: BowlingGame(setup: setup))
     }
 
+    private let aimSteps = 5
+    private let aimStepM: Float = 0.42 / 5
+    private func aimStep(_ aim: Float) -> Int { max(-aimSteps, min(aimSteps, Int((aim / aimStepM).rounded()))) }
+    private func aimLabel(_ step: Int) -> String { step == 0 ? "0" : "\(abs(step)) من \(aimSteps) \(step > 0 ? "يمين" : "يسار")" }
+
     var body: some View {
         ZStack {
             if game.error == nil { BowlingSurface(game: game).ignoresSafeArea() }
@@ -173,7 +178,14 @@ struct BowlingGameScreen: View {
                         .position(x: g.size.width * CGFloat(b[0]), y: g.size.height * CGFloat(b[1]))
                         .accessibilityElement()
                         .accessibilityLabel("أنت على الكورة")
-                        .accessibilityHint("انقر مرتين وامسك في الضغطة الثانية: اسحب يمين أو يسار تحرّك الكورة، أو اسحب لفوق للرمي، وسرعة السحب قوة الرمية واتجاهه انحرافها")
+                        // اسحب لفوق: الكورة حبة يمين، ولتحت: حبة يسار، 5 خطوات كل جهة («2 من 5 يمين»، والنص «0»)
+                        .accessibilityValue(aimLabel(aimStep(game.hud.aim)))
+                        .accessibilityAdjustableAction { dir in
+                            let aim = game.hud.aim
+                            let target = max(-aimSteps, min(aimSteps, aimStep(aim) + (dir == .increment ? 1 : -1)))
+                            game.nudge(Float(target) * aimStepM - aim)
+                        }
+                        .accessibilityHint("اسحب لفوق تتحرك يمين، ولتحت تتحرك يسار. وللرمي انقر مرتين وامسك في الضغطة الثانية واسحب لفوق، وسرعة السحب قوة الرمية واتجاهه انحرافها")
                 }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)

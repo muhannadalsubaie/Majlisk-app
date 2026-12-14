@@ -49,6 +49,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -92,6 +94,7 @@ data class BowlingSetup(
  */
 class BowlingActivity : ComponentActivity() {
     private var handle = 0L
+    private companion object { const val AIM_STEPS = 5; const val AIM_STEP_M = 0.42f / 5 }
     private var audio: BowlingAudio? = null
     private var running = false
     private var lastFrameNs = 0L
@@ -484,6 +487,19 @@ class BowlingActivity : ComponentActivity() {
      * بعدها تنقر مرتين والثانية تمسكها، وتسحب لفوق: TalkBack يوصّل سحبتك للعبة من مكان الكورة،
      * فسرعة السحب قوة الرمية واتجاهه انحرافها، مثل المبصر بالضبط. (ما فيه زر رمي)
      */
+    /** مكان الكورة بخطوات: من 5 يسار (-5) لين 5 يمين (+5)، و0 النص */
+    private fun aimStep(aim: Float) = kotlin.math.round(aim / AIM_STEP_M).toInt().coerceIn(-AIM_STEPS, AIM_STEPS)
+    private fun aimLabel(step: Int) = if (step == 0) "0" else "${kotlin.math.abs(step)} من $AIM_STEPS ${if (step > 0) "يمين" else "يسار"}"
+    private fun moveAimStep(dir: Int): Boolean {
+        if (handle == 0L) return false
+        val aim = hudState.value.aim
+        val target = (aimStep(aim) + dir).coerceIn(-AIM_STEPS, AIM_STEPS)
+        BowlingNative.nudgeAim(handle, target * AIM_STEP_M - aim)
+        hudState.value = hudState.value.copy(aim = target * AIM_STEP_M)
+        // اللعبة نفسها تقول المكان («2 من 5 يمين» أو «0»)
+        return true
+    }
+
     @Composable
     private fun BallSpot() {
         val spot by ballSpotState
@@ -492,8 +508,15 @@ class BowlingActivity : ComponentActivity() {
             val size = maxOf(64.dp, maxHeight * (b[2] * 2.6f))
             val x = maxWidth * b[0] - size / 2
             val y = maxHeight * b[1] - size / 2
+            val step = aimStep(hudState.value.aim)
             Box(Modifier.offset(x, y).size(size).semantics {
-                contentDescription = "أنت على الكورة. انقر مرتين وامسك في الضغطة الثانية: اسحب يمين أو يسار تحرّك الكورة، أو اسحب لفوق للرمي، وسرعة السحب قوة الرمية واتجاهه انحرافها"
+                contentDescription = "أنت على الكورة. اسحب لفوق تتحرك يمين، ولتحت تتحرك يسار. انقر مرتين وامسك في الضغطة الثانية واسحب لفوق للرمي، وسرعة السحب قوة الرمية واتجاهه انحرافها"
+                stateDescription = aimLabel(step)
+                // الإجراءات (TalkBack: اسحب لفوق أو لتحت): الكورة حبة يمين أو حبة يسار على نفس المسار، 5 خطوات كل جهة
+                customActions = listOf(
+                    androidx.compose.ui.semantics.CustomAccessibilityAction("يمين") { moveAimStep(+1) },
+                    androidx.compose.ui.semantics.CustomAccessibilityAction("يسار") { moveAimStep(-1) },
+                )
             })
         }
     }
