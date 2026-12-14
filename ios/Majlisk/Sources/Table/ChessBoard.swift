@@ -188,7 +188,7 @@ struct ChessBoardView: View {
             ForEach(actions, id: \.id) { m in
                 let cap = ch.board[m.to].map { "، تاخذ \(PIECE[String($0.dropFirst())] ?? "")" } ?? ""
                 let pr = m.promo.map { "، يترقى \(PIECE[$0] ?? "")" } ?? ""
-                Button(spokenText("روح \(chessSq(m.to))\(cap)\(pr)")) { send(m) }
+                Button { send(m) } label: { spokenText("روح \(chessSq(m.to))\(cap)\(pr)") }
             }
         }
     }
