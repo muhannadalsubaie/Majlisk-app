@@ -68,23 +68,9 @@ struct TableScreen: View {
                 }
             }
         }
-        // البولينج: المباراة مدمجة داخل شاشة الطاولة (بكامل جودتها)، والطاولة تحتها متصلة بنفس الاتصال والصوت
-        .accessibilityHidden(bowlingNav.online != nil)
-        .overlay {
-            // بدون مقارنة رقم الطاولة: أي اختلاف بسيط فيه كان يخفي المباراة وهي شغالة (شاشة الطاولة وحدة بس)
-            if let o = bowlingNav.online {
-                // طلعت من المباراة الشغالة = مغادرة الطاولة، وبعد ما تخلص ترجع للمقاعد والنتيجة
-                BowlingRoot(close: {
-                    let leaving = bowlingNav.leaving
-                    bowlingNav.leaving = false
-                    bowlingNav.close()
-                    if leaving { conn.send("leave"); exit() }
-                }, room: o, table: tableId, uid: uid)
-                    .id(o.room)
-                    .environment(\.layoutDirection, .rightToLeft)
-                    .ignoresSafeArea()
-            }
-        }
+        // البولينج: المباراة مدمجة فوق شاشة الطاولة. ما تنضاف أي طبقة إلا والمباراة مفتوحة،
+        // عشان ترتيب قارئ الشاشة في باقي الألعاب يبقى نفسه بالضبط (التغليف الدايم كان يخلي المؤشر ينط)
+        .modifier(BowlingLayer(nav: bowlingNav, tableId: tableId, uid: uid, leave: { conn.send("leave"); exit() }))
         .onAppear {
             // الشاشة لا تنطفئ ما دمت في الطاولة (انطفاؤها يقطع الاتصال والمحادثة الصوتية)
             UIApplication.shared.isIdleTimerDisabled = true
@@ -1272,6 +1258,34 @@ struct NoticeBanner: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Palette.danger.opacity(0.95)))
                 .padding(.horizontal, 24)
                 .accessibilityHidden(true)
+        }
+    }
+}
+
+/// مباراة البولينج فوق الطاولة: الطاولة تحتها مخفية عن قارئ الشاشة بس وقت المباراة.
+/// بدون مباراة: الشاشة ترجع كما هي بدون أي تغليف.
+private struct BowlingLayer: ViewModifier {
+    @ObservedObject var nav: BowlingMatchNav
+    let tableId: String, uid: String
+    let leave: () -> Void
+    @ViewBuilder func body(content: Content) -> some View {
+        if let o = nav.online {
+            content
+                .accessibilityHidden(true)
+                .overlay {
+                    // طلعت من المباراة الشغالة = مغادرة الطاولة، وبعد ما تخلص ترجع للمقاعد والنتيجة
+                    BowlingRoot(close: {
+                        let leaving = nav.leaving
+                        nav.leaving = false
+                        nav.close()
+                        if leaving { leave() }
+                    }, room: o, table: tableId, uid: uid)
+                        .id(o.room)
+                        .environment(\.layoutDirection, .rightToLeft)
+                        .ignoresSafeArea()
+                }
+        } else {
+            content
         }
     }
 }
