@@ -124,21 +124,21 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
         val myColor = ch.color ?: 0
         TakenRow(ch.taken.getOrElse(myColor) { emptyList() }, myColor)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-          // رقعة مسطحة مربعة بنفس مقاس لوحة اللودو، بإطار خشب جوز ومربعات خشب (قيقب فاتح وجوز غامق)
+          // رقعة مسطحة مربعة بنفس مقاس لوحة اللودو، بإطار أسود لامع ومربعات رخام أبيض وأسود
           Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             BoxWithConstraints(
                 Modifier.widthIn(max = ludoSide()).fillMaxWidth().aspectRatio(1f)
                     .shadow(14.dp, RoundedCornerShape(8.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF6B4226), Color(0xFF4A2C17), Color(0xFF5C3920))), RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0x55FFE2B8), RoundedCornerShape(8.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF2E2E30), Color(0xFF0F0F11), Color(0xFF222224))), RoundedCornerShape(8.dp))
+                    .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(8.dp))
                     .padding(9.dp)
-                    .border(1.5.dp, Color(0xFF2A170B)),
+                    .border(1.5.dp, Color(0xFF000000)),
             ) {
                 val cell = maxWidth / 8
                 val cellPx = with(LocalDensity.current) { cell.toPx() }
                 // المربع في الشاشة: الأبيض تحت (أو الأسود لو أنت أسود)
                 fun pos(sq: Int): Pair<Int, Int> { val r = sq / 8; val f = sq % 8; return if (flip) (7 - f) to r else f to (7 - r) }
-                // الخشب: لون كل مربع مع تدرج خفيف وعروق رفيعة (ثابتة لكل مربع)
+                // الرخام: لون كل مربع مع تدرج خفيف وعروق رفيعة (ثابتة لكل مربع)
                 Canvas(Modifier.fillMaxSize().clearAndSetSemantics { }) {
                     val cs = size.width / 8
                     for (row in 0 until 8) for (col in 0 until 8) {
@@ -148,12 +148,12 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                         val sz = androidx.compose.ui.geometry.Size(cs, cs)
                         drawRect(
                             Brush.linearGradient(
-                                if (light) listOf(Color(0xFFF0DCB8), Color(0xFFE3C79C)) else listOf(Color(0xFFAD7A4E), Color(0xFF8E5B34)),
+                                if (light) listOf(Color(0xFFF8F7F3), Color(0xFFE2E0DA)) else listOf(Color(0xFF414143), Color(0xFF1C1C1E)),
                                 tl, Offset(tl.x + cs, tl.y + cs),
                             ), tl, sz,
                         )
-                        // عروق الخشب: خطوط رفيعة متموجة شوي
-                        val grain = if (light) Color(0x1A8A5A2B) else Color(0x22301A0A)
+                        // عروق الرخام: خطوط رفيعة مايلة شوي
+                        val grain = if (light) Color(0x1F6E6E72) else Color(0x1CFFFFFF)
                         for (k in 0 until 5) {
                             val seed = (sq * 37 + k * 11) % 17
                             val y0 = tl.y + cs * (0.12f + k * 0.19f) + seed * 0.4f
@@ -201,11 +201,11 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                             ) {
                                 // نقطة على المربع اللي تقدر تنقل له، وحلقة لو فيه قطعة تاخذها
                                 if (sq in targets) {
-                                    if (p == null) Box(Modifier.size(cell * 0.3f).background(Color(0x59142E12), CircleShape))
-                                    else Box(Modifier.fillMaxSize().padding(1.dp).border(cell * 0.08f, Color(0x66142E12), CircleShape))
+                                    if (p == null) Box(Modifier.size(cell * 0.3f).background(if (light) Color(0x55000000) else Color(0x66FFFFFF), CircleShape))
+                                    else Box(Modifier.fillMaxSize().padding(1.dp).border(cell * 0.08f, if (light) Color(0x66000000) else Color(0x80FFFFFF), CircleShape))
                                 }
                                 // إحداثيات صغيرة على الطرف (حرف العمود تحت، ورقم الصف على اليسار)
-                                val coord = if (light) Color(0xFF8E5B34) else Color(0xFFF0DCB8)
+                                val coord = if (light) Color(0xFF3A3A3C) else Color(0xFFF2F1ED)
                                 if (row == 7) Text(FILES[sq % 8], color = coord, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 2.dp).clearAndSetSemantics { })
                                 if (col == 0) Text("${sq / 8 + 1}", color = coord, fontSize = 9.sp, fontWeight = FontWeight.Bold,
@@ -276,7 +276,7 @@ private fun TakenRow(pieces: List<String>, color: Int) {
 }
 
 /**
- * قطعة شطرنج «حقيقية»: عاج للأبيض وأبنوس للأسود، بتدرج ضوء من فوق، وحد غامق، وظل تحتها.
+ * قطعة شطرنج «حقيقية»: أبيض للأبيض وأسود لامع للأسود (بحد فاتح عشان يبان على المربع الأسود)، بتدرج ضوء من فوق، وحد غامق، وظل تحتها.
  * نرسم الرمز مرتين: الحد (Stroke) تحت، والتعبئة بالتدرج فوقه.
  */
 @Composable
@@ -285,9 +285,9 @@ private fun ChessPiece(p: String, cell: androidx.compose.ui.unit.Dp, lift: Float
     val glyph = "${GLYPH[p.substring(1)]}︎"
     val fs = (cell.value * 0.82f).sp
     val strokePx = with(LocalDensity.current) { (cell * 0.045f).toPx() }
-    val fill = if (white) Brush.verticalGradient(listOf(Color(0xFFFFFDF6), Color(0xFFF3E7CF), Color(0xFFD8C29C)))
-    else Brush.verticalGradient(listOf(Color(0xFF6A615A), Color(0xFF2C2622), Color(0xFF0E0B09)))
-    val edge = if (white) Color(0xFF4A3420) else Color(0xFF000000)
+    val fill = if (white) Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF1F0EC), Color(0xFFD4D2CC)))
+    else Brush.verticalGradient(listOf(Color(0xFF5C5C5E), Color(0xFF242426), Color(0xFF0A0A0B)))
+    val edge = if (white) Color(0xFF2A2A2A) else Color(0xFFB4B4B6)
     Box(contentAlignment = Alignment.Center) {
         Text(glyph, fontSize = fs, fontWeight = FontWeight.Bold,
             style = TextStyle(color = edge, drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = strokePx, join = androidx.compose.ui.graphics.StrokeJoin.Round),

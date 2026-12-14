@@ -75,21 +75,21 @@ struct ChessBoardView: View {
         VStack(spacing: 6) {
             let mine = ch.color ?? 0
             takenRow(ch.taken[mine], color: mine)
-            // رقعة مسطحة مربعة بنفس مقاس لوحة اللودو، بإطار خشب جوز ومربعات خشب (قيقب فاتح وجوز غامق)
+            // رقعة مسطحة مربعة بنفس مقاس لوحة اللودو، بإطار أسود لامع ومربعات رخام أبيض وأسود
             GeometryReader { geo in
                 let cell = geo.size.width / 8
                 ZStack(alignment: .topLeading) {
-                    // الخشب: لون كل مربع مع تدرج خفيف وعروق رفيعة
+                    // الرخام: لون كل مربع مع تدرج خفيف وعروق رفيعة
                     Canvas { ctx, size in
                         let cs = size.width / 8
                         for row in 0..<8 { for col in 0..<8 {
                             let sq = flip ? row * 8 + (7 - col) : (7 - row) * 8 + col
                             let light = (sq / 8 + sq % 8) % 2 == 1
                             let r = CGRect(x: CGFloat(col) * cs, y: CGFloat(row) * cs, width: cs, height: cs)
-                            let g = light ? [Color(red: 0.94, green: 0.86, blue: 0.72), Color(red: 0.89, green: 0.78, blue: 0.61)]
-                                          : [Color(red: 0.68, green: 0.48, blue: 0.31), Color(red: 0.56, green: 0.36, blue: 0.20)]
+                            let g = light ? [Color(red: 0.97, green: 0.97, blue: 0.95), Color(red: 0.89, green: 0.88, blue: 0.85)]
+                                          : [Color(red: 0.25, green: 0.25, blue: 0.26), Color(red: 0.11, green: 0.11, blue: 0.12)]
                             ctx.fill(Path(r), with: .linearGradient(Gradient(colors: g), startPoint: r.origin, endPoint: CGPoint(x: r.maxX, y: r.maxY)))
-                            let grain = light ? Color(red: 0.54, green: 0.35, blue: 0.17).opacity(0.10) : Color(red: 0.19, green: 0.10, blue: 0.04).opacity(0.13)
+                            let grain = light ? Color(red: 0.43, green: 0.43, blue: 0.45).opacity(0.12) : Color.white.opacity(0.11)
                             for k in 0..<5 {
                                 let seed = CGFloat((sq * 37 + k * 11) % 17)
                                 let y0 = r.minY + cs * (0.12 + CGFloat(k) * 0.19) + seed * 0.2
@@ -116,10 +116,10 @@ struct ChessBoardView: View {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .overlay(Rectangle().stroke(Color(red: 0.16, green: 0.09, blue: 0.04), lineWidth: 1.5))
+            .overlay(Rectangle().stroke(Color.black, lineWidth: 1.5))
             .padding(9)
-            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(red: 0.42, green: 0.26, blue: 0.15), Color(red: 0.29, green: 0.17, blue: 0.09), Color(red: 0.36, green: 0.22, blue: 0.13)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 1, green: 0.89, blue: 0.72).opacity(0.33), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(red: 0.18, green: 0.18, blue: 0.19), Color(red: 0.06, green: 0.06, blue: 0.07), Color(red: 0.13, green: 0.13, blue: 0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.25), lineWidth: 1))
             .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
             .environment(\.layoutDirection, .leftToRight)
             .frame(maxWidth: ludoSide())
@@ -164,7 +164,7 @@ struct ChessBoardView: View {
                      isLast ? "آخر نقلة" : nil].compactMap { $0 }.joined(separator: "، ")
         // القطعة المحددة: كل مكان تقدر تروح له إجراء (VoiceOver: اسحب لفوق أو لتحت)
         let actions = sq == sel ? ch.moves.filter { $0.from == sq } : []
-        let coord = light ? Color(red: 0.56, green: 0.36, blue: 0.20) : Color(red: 0.94, green: 0.86, blue: 0.72)
+        let coord = light ? Color(red: 0.23, green: 0.23, blue: 0.24) : Color(red: 0.95, green: 0.95, blue: 0.93)
         Button { tap(sq) } label: {
             ZStack {
                 if sq == sel { Color(red: 0.18, green: 0.49, blue: 0.20).opacity(0.48) }
@@ -172,8 +172,8 @@ struct ChessBoardView: View {
                 else { Color.clear }
                 if sq == ch.check { RadialGradient(colors: [Color(red: 1, green: 0.16, blue: 0.10).opacity(0.9), Color(red: 0.83, green: 0.18, blue: 0.18).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: cell * 0.6) }
                 if targets.contains(sq) {
-                    if p == nil { Circle().fill(Color(red: 0.08, green: 0.18, blue: 0.07).opacity(0.35)).frame(width: cell * 0.3, height: cell * 0.3) }
-                    else { Circle().stroke(Color(red: 0.08, green: 0.18, blue: 0.07).opacity(0.4), lineWidth: cell * 0.08).padding(cell * 0.04) }
+                    if p == nil { Circle().fill(light ? Color.black.opacity(0.33) : Color.white.opacity(0.4)).frame(width: cell * 0.3, height: cell * 0.3) }
+                    else { Circle().stroke(light ? Color.black.opacity(0.4) : Color.white.opacity(0.5), lineWidth: cell * 0.08).padding(cell * 0.04) }
                 }
                 if row == 7 { Text(verbatim: FILES[sq % 8]).font(.system(size: 9, weight: .bold)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 2) }
                 if col == 0 { Text(verbatim: "\(sq / 8 + 1)").font(.system(size: 9, weight: .bold)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 2) }
@@ -217,7 +217,7 @@ struct ChessBoardView: View {
     }
 }
 
-/// قطعة شطرنج «حقيقية»: عاج للأبيض وأبنوس للأسود، بتدرج ضوء من فوق، وحد غامق، وظل تحتها
+/// قطعة شطرنج «حقيقية»: أبيض للأبيض وأسود لامع للأسود (بحد فاتح عشان يبان على المربع الأسود)، بتدرج ضوء من فوق، وحد غامق، وظل تحتها
 struct ChessPieceView: View {
     let p: String
     let size: CGFloat
@@ -225,10 +225,10 @@ struct ChessPieceView: View {
     var body: some View {
         let white = p.hasPrefix("w")
         let glyph = Text(verbatim: "\(GLYPH[String(p.dropFirst())] ?? "")\u{FE0E}").font(.system(size: size * 0.82, weight: .bold))
-        let fill = LinearGradient(colors: white ? [Color(red: 1, green: 0.99, blue: 0.96), Color(red: 0.95, green: 0.91, blue: 0.81), Color(red: 0.85, green: 0.76, blue: 0.61)]
-                                                : [Color(red: 0.42, green: 0.38, blue: 0.35), Color(red: 0.17, green: 0.15, blue: 0.13), Color(red: 0.05, green: 0.04, blue: 0.04)],
+        let fill = LinearGradient(colors: white ? [Color.white, Color(red: 0.95, green: 0.94, blue: 0.93), Color(red: 0.83, green: 0.82, blue: 0.80)]
+                                                : [Color(red: 0.36, green: 0.36, blue: 0.37), Color(red: 0.14, green: 0.14, blue: 0.15), Color(red: 0.04, green: 0.04, blue: 0.04)],
                                   startPoint: .top, endPoint: .bottom)
-        let edge = white ? Color(red: 0.29, green: 0.20, blue: 0.13) : Color.black
+        let edge = white ? Color(red: 0.16, green: 0.16, blue: 0.16) : Color(red: 0.71, green: 0.71, blue: 0.72)
         let w = max(0.8, size * 0.03)
         ZStack {
             // الحد: نفس الرمز بلون غامق مزاح شوي بكل الاتجاهات
