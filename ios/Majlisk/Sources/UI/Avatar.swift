@@ -10,14 +10,15 @@ final class Avatars: ObservableObject {
 
     func bump(_ uid: String) { DispatchQueue.main.async { self.cache[uid] = nil; self.versions[uid, default: 0] += 1 } }
 
-    func load(_ uid: String) async -> UIImage? {
+    /// على الخيط الرئيسي: الذاكرة (cache) تنقرى وتنكتب من مكان واحد (كانت تنقرى من خيط ثاني فيطيح التطبيق)
+    @MainActor func load(_ uid: String) async -> UIImage? {
         if let hit = cache[uid] { return hit }
         guard let url = URL(string: "\(Api.base)/avatar/\(uid)?v=\(versions[uid] ?? 0)") else { return nil }
         var img: UIImage?
         if let (data, resp) = try? await URLSession.shared.data(from: url), (resp as? HTTPURLResponse)?.statusCode == 200 {
             img = UIImage(data: data)
         }
-        await MainActor.run { self.cache[uid] = .some(img) }
+        cache[uid] = .some(img)
         return img
     }
 

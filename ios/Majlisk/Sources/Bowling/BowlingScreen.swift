@@ -42,7 +42,9 @@ func presentBowling(table: String, room: String?, uid: String) {
     let root = BowlingRoot(close: { host?.dismiss(animated: true) }, room: online, table: table, uid: uid)
         .environment(\.layoutDirection, .rightToLeft)
     let vc = UIHostingController(rootView: root)
-    vc.modalPresentationStyle = .fullScreen
+    // فوق الطاولة بدون ما تختفي: fullScreen يشيل شاشة الطاولة فينقطع اتصالها والصوت (يطلع اللاعب من الطاولة)
+    vc.modalPresentationStyle = .overFullScreen
+    vc.modalPresentationCapturesStatusBarAppearance = true
     vc.view.backgroundColor = UIColor(red: 0.055, green: 0.043, blue: 0.035, alpha: 1)
     host = vc
     top.present(vc, animated: true)
