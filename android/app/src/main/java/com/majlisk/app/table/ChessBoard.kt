@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -165,8 +167,9 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                         }
                     }
                 }
-                // المربعات: هي اللي تنضغط ويقرأها قارئ الشاشة
-                Column {
+                // المربعات: هي اللي تنضغط ويقرأها قارئ الشاشة. مجموعة وحدة مرتبة: صف صف من فوق، ومربع مربع،
+                // فقارئ الشاشة ما يطلع منها لعنصر ثاني (الميكروفون...) ولا ينط بين الصفوف
+                Column(Modifier.semantics { isTraversalGroup = true }) {
                     for (row in 0 until 8) Row {
                         for (col in 0 until 8) {
                             val sq = if (flip) row * 8 + (7 - col) else (7 - row) * 8 + col
@@ -197,6 +200,7 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                                     .then(if (sq == ch.check) Modifier.background(Brush.radialGradient(listOf(Color(0xE6FF2A1A), Color(0x88D32F2F), Color(0x00D32F2F)))) else Modifier)
                                     .clickable(role = Role.Button) { tap(sq) }
                                     .semantics {
+                                        traversalIndex = (row * 8 + col).toFloat()
                                         contentDescription = tr("${chessSq(sq)}، ${p?.let { pieceName(it) } ?: "فاضي"}")
                                         if (state.isNotEmpty()) stateDescription = tr(state)
                                         if (actions.isNotEmpty()) customActions = actions

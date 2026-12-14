@@ -107,10 +107,14 @@ struct ChessBoardView: View {
                     VStack(spacing: 0) {
                         ForEach(0..<8, id: \.self) { row in
                             HStack(spacing: 0) {
-                                ForEach(0..<8, id: \.self) { col in square(row: row, col: col, cell: cell) }
+                                ForEach(0..<8, id: \.self) { col in
+                                    square(row: row, col: col, cell: cell).accessibilitySortPriority(Double(64 - (row * 8 + col)))
+                                }
                             }
                         }
                     }
+                    // مجموعة وحدة مرتبة: صف صف من فوق، ومربع مربع، فـ VoiceOver ما ينط بين الصفوف ولا يطلع للميكروفون
+                    .accessibilityElement(children: .contain)
                     // القطع فوق المربعات (للعين بس)
                     ForEach(0..<64, id: \.self) { sq in
                         if let p = ch.board[sq] { piece(p, sq: sq, cell: cell) }
