@@ -168,6 +168,16 @@ final class Gestures {
     func fire(_ dir: SwipeDir) -> Bool { handler?(dir) ?? false }
     func set(_ id: String, _ h: @escaping (SwipeDir) -> Bool) { owner = id; handler = h }
     func clear(_ id: String) { if owner == id { owner = nil; handler = nil } }
+    /// شاشة فوق الطاولة (البولينج): تاخذ الإيماءات، ولما تقفل ترجع إيماءات الطاولة اللي تحتها
+    private var saved: (String?, ((SwipeDir) -> Bool)?)?
+    func push(_ id: String, _ h: @escaping (SwipeDir) -> Bool) {
+        if owner != id { saved = (owner, handler) }
+        owner = id; handler = h
+    }
+    func pop(_ id: String) {
+        guard owner == id else { return }
+        owner = saved?.0; handler = saved?.1; saved = nil
+    }
 }
 
 /// إعدادات الجهاز (كتم الأصوات، نغمة الدور)

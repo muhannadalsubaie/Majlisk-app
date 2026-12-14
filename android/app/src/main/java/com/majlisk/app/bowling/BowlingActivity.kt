@@ -51,6 +51,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.customActions
+import com.majlisk.app.table.SwipeDir
+import com.majlisk.app.table.TableGestures
+import com.majlisk.app.table.tableGestureArea
+import com.majlisk.app.a11y.Announcer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -164,7 +168,8 @@ class BowlingActivity : ComponentActivity() {
                 val notice = room?.notice?.value
                 LaunchedEffect(notice) { notice?.let { banner(it.first) } }
                 if (room?.aborted?.value == true) LaunchedEffect(Unit) { errorState.value = "توقفت المباراة" }
-                Box(Modifier.fillMaxSize().background(Ink)) {
+                // السحب بإصبعين (أو بإصبع مع TalkBack): نفس قراءات باقي الألعاب
+                Box(Modifier.fillMaxSize().background(Ink).tableGestureArea()) {
                     val s = setup
                     when {
                         s != null -> GameScreen(s, onExit = { finish() })
@@ -340,6 +345,20 @@ class BowlingActivity : ComponentActivity() {
         speechBusyUntil = now + 700 + 75L * text.length
     }
 
+    private fun readSwipe(dir: SwipeDir) {
+        val h = hudState.value
+        val aimingMine = h.state == BowlingNative.AIMING && h.localTurn
+        // مع TalkBack الرمية (نقرتين وإمساك وسحب لفوق) توصلنا مثل السحب لفوق: وقت دورك ما نقرأ عليها
+        if (dir == SwipeDir.Up && aimingMine && Announcer.readerOn) return
+        val text = when (dir) {
+            SwipeDir.Up -> "${if (h.localTurn) "دورك" else "دور ${names.getOrElse(h.current) { "" }}"}، الجولة ${h.frame.coerceAtMost(10)} من 10، الرمية ${h.ball}"
+            SwipeDir.Down -> "النقاط: " + (0 until h.players).joinToString("، ") { "${names.getOrElse(it) { "" }} ${h.totals.getOrElse(it) { 0 }}" }
+            SwipeDir.Left -> (0 until 10).count { h.standing shr it and 1 == 1 }.let { if (it == 0) "طاحت كل القوارير" else "باقي $it قوارير واقفة" }
+            SwipeDir.Right -> if (aimingMine) "مكان الكورة: ${aimLabel(aimStep(h.aim))}" else if (h.isBot) "البوت يرمي" else "انتظر دورك"
+        }
+        surfaceView?.announceForAccessibility(text) ?: window.decorView.announceForAccessibility(text)
+    }
+
     private fun banner(text: String) { bannerState.value = text to System.nanoTime() }
 
     @Suppress("DEPRECATION")
@@ -441,6 +460,14 @@ class BowlingActivity : ComponentActivity() {
         var confirmExit by exitAsk
         val banner by bannerState
         val winner by gameOverState
+        // إيماءات القراءة: نفس باقي الألعاب (فوق الدور، تحت النقاط، يسار القوارير، يمين مكان الكورة).
+        // لما تقفل اللعبة ترجع إيماءات الطاولة اللي تحتها
+        DisposableEffect(Unit) {
+            val prev = TableGestures.handler
+            val h: (SwipeDir) -> Unit = { readSwipe(it) }
+            TableGestures.handler = h
+            onDispose { if (TableGestures.handler === h) TableGestures.handler = prev }
+        }
         Box(Modifier.fillMaxSize()) {
         // قارئ الشاشة: مكان الكورة الحقيقي على الشاشة (فوق المشهد بالضبط)
         if (talkBack && hud.state == BowlingNative.AIMING && hud.localTurn) BallSpot()
@@ -450,7 +477,7 @@ class BowlingActivity : ComponentActivity() {
                     RoundButton("✕", "خروج من اللعبة") { confirmExit = true }
                     Spacer(Modifier.width(8.dp))
                     Text("الجولة ${hud.frame.coerceAtMost(10)} من 10", color = Cream, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f))
+                        modifier = Modifier.weight(1f).semantics { heading() })
                     PinDiagram(hud.standing)
                 }
                 ScoreStrip(hud)

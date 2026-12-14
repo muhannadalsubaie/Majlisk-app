@@ -230,6 +230,27 @@ struct BowlingGameScreen: View {
             if let n { game.show(n.text) }
         }
         .accessibilityAction(.escape) { confirmExit = true }
+        // السحب بثلاث أصابع: نفس باقي الألعاب (فوق الدور، تحت النقاط، يسار القوارير، يمين مكان الكورة)
+        .onAppear { Gestures.shared.push("bowling") { read($0) } }
+        .onDisappear { Gestures.shared.pop("bowling") }
+    }
+
+    private func read(_ dir: SwipeDir) -> Bool {
+        let h = game.hud
+        let text: String
+        switch dir {
+        case .up:
+            text = "\(h.localTurn ? "دورك" : "دور \(game.name(h.current))")، الجولة \(min(h.frame, 10)) من 10، الرمية \(h.ball)"
+        case .down:
+            text = "النقاط: " + (0..<h.players).map { "\(game.name($0)) \(h.totals.indices.contains($0) ? h.totals[$0] : 0)" }.joined(separator: "، ")
+        case .left:
+            let n = (0..<10).filter { h.standing & (1 << $0) != 0 }.count
+            text = n == 0 ? "طاحت كل القوارير" : "باقي \(n) قوارير واقفة"
+        case .right:
+            text = h.state == BowlingState.aiming && h.localTurn ? "مكان الكورة: \(aimLabel(aimShown ?? aimStep(h.aim)))" : (h.isBot ? "البوت يرمي" : "انتظر دورك")
+        }
+        Announcer.announceNow(text)
+        return true
     }
 
     private var hud: some View {
@@ -238,7 +259,7 @@ struct BowlingGameScreen: View {
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
                     BRound("✕", "خروج من اللعبة") { confirmExit = true }
-                    Text("الجولة \(min(h.frame, 10)) من 10").font(.system(size: 15, weight: .bold)).foregroundColor(bCream)
+                    Text("الجولة \(min(h.frame, 10)) من 10").font(.system(size: 15, weight: .bold)).foregroundColor(bCream).accessibilityAddTraits(.isHeader)
                     Spacer()
                     PinDiagram(standing: h.standing)
                 }
