@@ -64,6 +64,9 @@ final class BowlingMatchNav: ObservableObject {
         online = o
     }
     func close() { online?.close(); online = nil }
+    /// الخروج من المباراة الشغالة = مغادرة الطاولة (نفس باقي الألعاب، ما فيه «ارجع للمباراة»)
+    var leaving = false
+    func leave() { leaving = true }
 }
 
 /// غرف المباريات اللي انفتحت من هالجهاز (ما تنفتح مرة ثانية لحالها لو رجعت منها للطاولة)
@@ -108,7 +111,7 @@ struct BowlingRoot: View {
                     ProgressView().tint(bGold).scaleEffect(1.3)
                     Text("جاري الاتصال بالمباراة…").font(.system(size: 17)).foregroundColor(bCream)
                         .accessibilityAddTraits(.updatesFrequently)
-                    BPill("رجوع للطاولة") { room.online?.close(); close() }
+                    BPill("مغادرة الطاولة") { BowlingMatchNav.shared.leave(); room.online?.close(); close() }
                 }.padding(32)
             }
             // المحادثة الصوتية للطاولة: علامة ميكروفون صغيرة في الزاوية تحت يسار (بدون كتابة)
@@ -125,7 +128,8 @@ struct BowlingRoot: View {
     private func message(_ t: String) -> some View {
         VStack(spacing: 16) {
             Text(t).font(.system(size: 18)).foregroundColor(bCream).multilineTextAlignment(.center)
-            BPill("رجوع للطاولة") { room.online?.close(); close() }
+            // المباراة وقفت أو ما اتصلت: تطلع من الطاولة (ما فيه رجوع للمباراة)
+            BPill(room.online != nil ? "مغادرة الطاولة" : "رجوع") { if room.online != nil { BowlingMatchNav.shared.leave() }; room.online?.close(); close() }
         }.padding(32)
     }
 }
@@ -285,9 +289,13 @@ struct BowlingGameScreen: View {
             if let w = game.winner { gameOver(h, winner: w) }
         }
         // نفس نافذة «مغادرة الطاولة» في الألعاب الثانية
-        .confirm("الخروج من اللعبة", isPresented: $confirmExit,
-                 message: setup.online != nil ? "المباراة شغالة مع أخوياك، ولو طلعت للطاولة يرمي السيرفر عنك لين ترجع. متأكد؟" : "متأكد إنك تبي تطلع؟ اللعبة ما تنحفظ.",
-                 confirm: "اطلع", destructive: true) { game.stop(); onExit() }
+        // أونلاين: نفس نافذة «مغادرة الطاولة» حقت باقي الألعاب (الخروج من المباراة يطلّعك من الطاولة)
+        .confirm(setup.online != nil ? "مغادرة الطاولة" : "الخروج من اللعبة", isPresented: $confirmExit,
+                 message: setup.online != nil ? (setup.local >= 0 ? "المباراة جارية — سيحل روبوت مكانك. هل تريد المغادرة؟" : "هل تريد مغادرة الطاولة؟") : "متأكد إنك تبي تطلع؟ اللعبة ما تنحفظ.",
+                 confirm: setup.online != nil ? "مغادرة" : "اطلع", destructive: true) {
+            if setup.online != nil { BowlingMatchNav.shared.leave() }
+            game.stop(); onExit()
+        }
         .onChange(of: game.banner?.id ?? 0) { id in
             guard id > 0 else { return }
             withAnimation(.easeOut(duration: 0.25)) { bannerVisible = true }

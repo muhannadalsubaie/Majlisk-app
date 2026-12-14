@@ -12,10 +12,8 @@ struct BowlingTablePanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                if live, let b = v.bowling {
-                    Text(trSpoken("المباراة شغالة")).foregroundColor(Palette.goldSoft)
-                    MButton(v.mySeat != nil ? "ارجع للمباراة" : "تفرّج على المباراة", .primary) { BowlingMatchNav.shared.open(table: v.id, room: b.room) }
-                }
+                // المباراة تنفتح لحالها لكل من في الطاولة (ما فيه زر رجوع للمباراة، نفس باقي الألعاب)
+                if live { Text(trSpoken("جاري فتح المباراة…")).foregroundColor(Palette.goldSoft) }
                 // النتيجة (المباراة الشغالة أو اللي خلصت)
                 if let b = v.bowling, !b.totals.isEmpty {
                     Text(trSpoken(b.over ? "نتيجة المباراة \(b.no)" : "النتيجة الحين")).foregroundColor(Palette.goldSoft).accessibilityAddTraits(.isHeader)
@@ -47,7 +45,7 @@ struct BowlingTablePanel: View {
     }
 
     private func openIfLive() {
-        guard live, let b = v.bowling, !bowlingOpened.contains(b.room) else { return }
+        guard live, let b = v.bowling, BowlingMatchNav.shared.online == nil else { return }
         BowlingMatchNav.shared.open(table: v.id, room: b.room)
     }
 }

@@ -73,7 +73,13 @@ struct TableScreen: View {
         .overlay {
             // بدون مقارنة رقم الطاولة: أي اختلاف بسيط فيه كان يخفي المباراة وهي شغالة (شاشة الطاولة وحدة بس)
             if let o = bowlingNav.online {
-                BowlingRoot(close: { bowlingNav.close() }, room: o, table: tableId, uid: uid)
+                // طلعت من المباراة الشغالة = مغادرة الطاولة، وبعد ما تخلص ترجع للمقاعد والنتيجة
+                BowlingRoot(close: {
+                    let leaving = bowlingNav.leaving
+                    bowlingNav.leaving = false
+                    bowlingNav.close()
+                    if leaving { conn.send("leave"); exit() }
+                }, room: o, table: tableId, uid: uid)
                     .id(o.room)
                     .environment(\.layoutDirection, .rightToLeft)
                     .ignoresSafeArea()

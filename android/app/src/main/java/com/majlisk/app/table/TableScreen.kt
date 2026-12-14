@@ -202,6 +202,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     // متابعة المنضمين للمحادثة الصوتية صارت في اتصال الطاولة نفسه (تشتغل والتطبيق في الخلفية)
 
     val leave = { conn.send("leave"); exit() }
+    // البولينج: طلعت من المباراة الشغالة = مغادرة الطاولة (نفس باقي الألعاب)
+    val bowlingLeave by com.majlisk.app.bowling.BowlingNav.leaveTable
+    LaunchedEffect(bowlingLeave) { if (bowlingLeave) { com.majlisk.app.bowling.BowlingNav.leaveTable.value = false; leave() } }
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة
     Box(Modifier.fillMaxSize().tableGestureArea()) {

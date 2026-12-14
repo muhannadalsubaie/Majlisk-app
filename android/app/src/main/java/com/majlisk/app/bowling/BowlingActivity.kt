@@ -161,7 +161,8 @@ class BowlingActivity : ComponentActivity() {
                 BackHandler {
                     when {
                         exitAsk.value -> exitAsk.value = false
-                        gameOverState.value != null || errorState.value != null || setup == null -> finish()
+                        gameOverState.value != null -> finish()
+                        errorState.value != null || setup == null -> leaveTable()
                         else -> exitAsk.value = true
                     }
                 }
@@ -173,7 +174,7 @@ class BowlingActivity : ComponentActivity() {
                     val s = setup
                     when {
                         s != null -> GameScreen(s, onExit = { finish() })
-                        room?.error?.value != null -> ErrorPanel(room.error.value!!) { finish() }
+                        room?.error?.value != null -> ErrorPanel(room.error.value!!) { leaveTable() }
                         else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("جاري الاتصال بالمباراة…", color = Cream, fontSize = 17.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
@@ -409,7 +410,11 @@ class BowlingActivity : ComponentActivity() {
         if (handle != 0L) { audio?.resume(); startSensors(); startLoop() }
     }
 
+    /** مقعدك في المباراة (-1 = تتفرج) */
+    private var localSeat = -1
+
     override fun onDestroy() {
+        if (!isChangingConfigurations) BowlingNav.open = false
         stopGame()
         super.onDestroy()
     }
@@ -420,6 +425,7 @@ class BowlingActivity : ComponentActivity() {
     private fun GameScreen(setup: BowlingSetup, onExit: () -> Unit) {
         val hud by hudState
         val error by errorState
+        localSeat = setup.local
         LaunchedEffect(setup) { errorState.value = null; startGame(setup) }
         Box(Modifier.fillMaxSize()) {
             AndroidView(factory = { ctx ->
@@ -450,7 +456,7 @@ class BowlingActivity : ComponentActivity() {
                     }
                 }
             }, modifier = Modifier.fillMaxSize())
-            if (error != null) ErrorPanel(error!!, onExit)
+            if (error != null) ErrorPanel(error!!) { if (online != null) leaveTable() else onExit() }
             else Hud(hud, onExit)
         }
     }
@@ -504,7 +510,7 @@ class BowlingActivity : ComponentActivity() {
                 }
             }
             if (winner != null) GameOver(hud, winner!!, onAgain = null, onExit = onExit)
-            if (confirmExit) ConfirmExit(online != null, onYes = { confirmExit = false; onExit() }, onNo = { confirmExit = false })
+            if (confirmExit) ConfirmExit(online != null, onYes = { confirmExit = false; if (online != null) leaveTable() else onExit() }, onNo = { confirmExit = false })
         }
         }
     }
@@ -627,11 +633,19 @@ class BowlingActivity : ComponentActivity() {
     /** نفس نافذة «مغادرة الطاولة» في الألعاب الثانية (قارئ الشاشة يقراها ويرجع للعبة بالرجوع) */
     @Composable
     private fun ConfirmExit(online: Boolean, onYes: () -> Unit, onNo: () -> Unit) {
+        // أونلاين: نفس نافذة «مغادرة الطاولة» حقت باقي الألعاب (الخروج من المباراة يطلّعك من الطاولة)
+        val playing = online && localSeat >= 0
         com.majlisk.app.ui.ConfirmDialog(
-            "الخروج من اللعبة",
-            if (online) "ترجع للطاولة والمباراة شغالة، ويرمي السيرفر عنك لين ترجع. متأكد؟" else "متأكد إنك تبي تطلع؟ اللعبة ما تنحفظ.",
-            "اطلع", danger = true, onConfirm = onYes, onCancel = onNo,
+            if (online) "مغادرة الطاولة" else "الخروج من اللعبة",
+            when { !online -> "متأكد إنك تبي تطلع؟ اللعبة ما تنحفظ."; playing -> "المباراة جارية — سيحل روبوت مكانك. هل تريد المغادرة؟"; else -> "هل تريد مغادرة الطاولة؟" },
+            if (online) "مغادرة" else "اطلع", danger = true, onConfirm = onYes, onCancel = onNo,
         )
+    }
+
+    /** الخروج من المباراة الشغالة = مغادرة الطاولة (شاشة الطاولة تحتها تطلع) */
+    private fun leaveTable() {
+        BowlingNav.leaveTable.value = true
+        finish()
     }
 
     @Composable

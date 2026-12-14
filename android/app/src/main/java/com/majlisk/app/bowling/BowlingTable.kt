@@ -23,15 +23,17 @@ import com.majlisk.app.model.TableView
 import com.majlisk.app.table.SeatsLobby
 import com.majlisk.app.ui.ItemRow
 import com.majlisk.app.ui.Palette
-import com.majlisk.app.ui.PrimaryButton
 import org.json.JSONObject
 
-/** غرف المباريات اللي انفتحت من هالجهاز (ما تنفتح مرة ثانية لحالها لو طلعت منها للطاولة) */
-private val opened = mutableSetOf<String>()
+/** شاشة المباراة: مفتوحة الحين؟ وطلب مغادرة الطاولة (الخروج من المباراة الشغالة = مغادرة الطاولة، نفس باقي الألعاب) */
+object BowlingNav {
+    @Volatile var open = false
+    val leaveTable = androidx.compose.runtime.mutableStateOf(false)
+}
 
 /** يفتح شاشة المباراة ثلاثية الأبعاد (الطاولة تبقى متصلة تحتها: نفس التطبيق) */
 fun openBowlingMatch(ctx: Context, tableId: String, room: String, uid: String) {
-    opened += room
+    BowlingNav.open = true
     ctx.startActivity(Intent(ctx, BowlingActivity::class.java).putExtra("table", tableId).putExtra("room", room).putExtra("uid", uid))
 }
 
@@ -48,15 +50,13 @@ fun BowlingTablePanel(v: TableView, uid: String, conn: TableConnection, modifier
     LaunchedEffect(v.id) {
         conn.send(JSONObject().put("type", "bowlingBall").put("ball", BowlingLooks.ball(ctx)))
     }
-    // بدأت المباراة: تنفتح على طول (مرة وحدة لكل مباراة)
+    // بدأت المباراة: تنفتح على طول لكل من في الطاولة
     LaunchedEffect(b?.room, live) {
-        if (live && b!!.room !in opened) openBowlingMatch(ctx, v.id, b.room, uid)
+        if (live && !BowlingNav.open) openBowlingMatch(ctx, v.id, b!!.room, uid)
     }
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (live) {
-            Text("المباراة شغالة", color = Palette.goldSoft, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            PrimaryButton(if (v.mySeat != null) "ارجع للمباراة" else "تفرّج على المباراة", { openBowlingMatch(ctx, v.id, b!!.room, uid) })
-        }
+        // المباراة تنفتح لحالها لكل من في الطاولة (ما فيه زر رجوع للمباراة، نفس باقي الألعاب)
+        if (live) Text("جاري فتح المباراة…", color = Palette.goldSoft, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         // النتيجة (المباراة الشغالة أو اللي خلصت)
         if (b != null && b.totals.isNotEmpty()) {
             Text(if (b.over) "نتيجة المباراة ${b.no}" else "النتيجة الحين", color = Palette.goldSoft)
