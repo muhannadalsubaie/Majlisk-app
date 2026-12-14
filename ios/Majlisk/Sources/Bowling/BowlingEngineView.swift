@@ -10,6 +10,8 @@ final class BowlingGame: NSObject, ObservableObject {
     @Published var banner: (text: String, id: Int)? = nil
     @Published var winner: Int? = nil
     @Published var error: String? = nil
+    /// القاعة لسا تتجهز (تنعرض شاشة «جاري تجهيز الصالة…» بدل ما تبين الطاولة معلقة)
+    @Published var loading = true
     /// قارئ الشاشة: مكان الكورة على الشاشة وقت دورك (x, y من 0 إلى 1، ونصف القطر من الارتفاع)
     @Published var ballSpot: [Float]? = nil
 
@@ -27,13 +29,24 @@ final class BowlingGame: NSObject, ObservableObject {
     private var bannerCount = 0
     weak var view: BowlingMetalView?
 
+    private let setup: BowlingSetup
+
+    /// خفيف: التجهيز الثقيل (القاعة والمحرك) في load() بعد ما تنرسم شاشة «جاري تجهيز الصالة…»
     init(setup: BowlingSetup) {
         names = setup.names
         online = setup.online
+        self.setup = setup
         super.init()
+        BowlingStage.mark("فتح المباراة")
+    }
+
+    /// تجهيز القاعة والمحرك (مرة وحدة). ينادى بعد أول رسمة للشاشة
+    func load() {
+        guard session == nil, error == nil else { return }
+        BowlingStage.mark("تجهيز القاعة")
         let tier = BowlingGame.deviceTier()
         guard let scene = BowlingGame.scenePath(setup.theme, lite: tier == 0) ?? BowlingGame.scenePath(setup.theme, lite: false) else {
-            error = "ملفات اللعبة ناقصة"; return
+            error = "ملفات اللعبة ناقصة"; loading = false; return
         }
         let joined = setup.names.map { $0.replacingOccurrences(of: ",", with: " ") }.joined(separator: ",")
         let bots = setup.bots.map(String.init).joined(separator: ",")
@@ -50,8 +63,11 @@ final class BowlingGame: NSObject, ObservableObject {
                 return bowling_create(&c)
             } }
         } } } } }
-        if session == nil { error = "ما قدرنا نشغّل اللعبة على هذا الجوال"; return }
+        if session == nil { error = "ما قدرنا نشغّل اللعبة على هذا الجوال"; loading = false; BowlingStage.mark("فشل تشغيل المحرك"); return }
+        BowlingStage.mark("تجهيز الأصوات")
         audio = BowlingSound()
+        loading = false
+        BowlingStage.mark("القاعة جاهزة")
         NotificationCenter.default.addObserver(self, selector: #selector(pause), name: UIApplication.willResignActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
@@ -72,20 +88,30 @@ final class BowlingGame: NSObject, ObservableObject {
 
     func attach(_ v: BowlingMetalView) {
         view = v
-        surfaceChanged()
-        start()
+        // نعطي الشاشة فرصة ترسم «جاري تجهيز الصالة…» قبل التجهيز الثقيل (يوقف الشاشة كم ثانية)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self, self.view != nil, !self.stopped else { return }
+            self.load()
+            self.surfaceChanged()
+            self.start()
+        }
     }
 
+    private var surfaceSet = false
     func surfaceChanged() {
         guard let s = session, let v = view else { return }
         let w = Int32(v.metalLayer.drawableSize.width), h = Int32(v.metalLayer.drawableSize.height)
         if w <= 0 || h <= 0 { return }
-        _ = bowling_set_surface(s, Unmanaged.passUnretained(v.metalLayer).toOpaque(), w, h)
+        // سطح الرسم ينسوى مرة وحدة؛ بعدها تغيير المقاس بس (إعادة إنشائه مع كل ترتيب للشاشة كانت ممكن تعلّق الرسم)
+        if surfaceSet { bowling_resize(s, w, h); return }
+        surfaceSet = bowling_set_surface(s, Unmanaged.passUnretained(v.metalLayer).toOpaque(), w, h) != 0
+        if surfaceSet { BowlingStage.mark("سطح الرسم جاهز") }
     }
 
     func start() {
         guard session != nil, link == nil else { return }
-        let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        // الهدف ضعيف: CADisplayLink يمسك هدفه بقوة، فكانت اللعبة ما تنمسح من الذاكرة بعد ما تطلع (المحرك والصوت يكملون)
+        let l = CADisplayLink(target: WeakTick(self), selector: #selector(WeakTick.fire(_:)))
         l.preferredFramesPerSecond = 60
         l.add(to: .main, forMode: .common)
         link = l
@@ -100,12 +126,14 @@ final class BowlingGame: NSObject, ObservableObject {
     }
 
     @objc func resume() {
-        guard session != nil else { return }
+        guard session != nil, !stopped else { return }
         audio?.resume()
         start()
     }
 
+    private var stopped = false
     func stop() {
+        stopped = true
         NotificationCenter.default.removeObserver(self)
         link?.invalidate(); link = nil
         motion.stopDeviceMotionUpdates()
@@ -114,8 +142,13 @@ final class BowlingGame: NSObject, ObservableObject {
         online?.close()
     }
 
-    @objc private func tick(_ l: CADisplayLink) {
+    private var frames = 0
+    @objc fileprivate func tick(_ l: CADisplayLink) {
         guard let s = session else { return }
+        frames += 1
+        if frames == 1 { BowlingStage.mark("أول رسمة") }
+        // الرسم ماشي (نص ثانية): ما فيه تعليق
+        if frames == 30 { BowlingStage.done() }
         let dt = lastStamp == 0 ? 1.0 / 60 : min(max(l.timestamp - lastStamp, 0), 0.1)
         lastStamp = l.timestamp
         // الأونلاين: رسائل الرمية من السيرفر قبل الإطار، واللي طلع منا بعده
@@ -360,4 +393,27 @@ final class BowlingSound {
     func pause() { loops.forEach { $0.pause() }; rollPlayer?.pause() }
     func resume() { loops.forEach { $0.play() } }
     func stopAll() { loops.forEach { $0.stop() }; rollPlayer?.stop(); voices.flatMap { $0 }.forEach { $0.stop() } }
+}
+
+/// يوصل نبضات الشاشة للعبة بدون ما يمسكها (عشان تنمسح لما تطلع)
+private final class WeakTick: NSObject {
+    weak var game: BowlingGame?
+    init(_ g: BowlingGame) { game = g }
+    @objc func fire(_ l: CADisplayLink) {
+        if let g = game { g.tick(l) } else { l.invalidate() }
+    }
+}
+
+/// آخر خطوة وصلت لها المباراة في هالجوال (تنحفظ): لو علقت، المرة الجاية تنعرض «المرة الماضية وقفت عند: …»
+enum BowlingStage {
+    private static let key = "bowlingStage"
+    /// الخطوة اللي وقفت عندها المرة الماضية قبل أول رسمة (تنقرى قبل أول mark)، أو nil لو اشتغلت عادي
+    private(set) static var lastStuck: String?
+    private static var read = false
+    static func mark(_ s: String) {
+        if !read { read = true; lastStuck = UserDefaults.standard.string(forKey: key) }
+        UserDefaults.standard.set(s, forKey: key)
+    }
+    /// وصلت أول رسمة (أو طلعت): ما فيه تعليق
+    static func done() { read = false; lastStuck = nil; UserDefaults.standard.removeObject(forKey: key) }
 }

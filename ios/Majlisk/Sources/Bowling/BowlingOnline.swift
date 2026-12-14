@@ -22,6 +22,8 @@ final class BowlingOnline: ObservableObject {
     private var outbox: [String] = []
     private var lastSeq = 0
     private var closed = false
+    /// انقفل الاتصال نهائياً (طلعت، أو المباراة انتهت/انوقفت، أو ما تقدر تدخلها): فتحها من جديد يسوي اتصال جديد
+    var finished: Bool { closed || aborted || error != nil }
     private var retries = 0
     private var noticeCount = 0
 

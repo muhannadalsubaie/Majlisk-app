@@ -69,9 +69,10 @@ struct TableScreen: View {
             }
         }
         // البولينج: المباراة مدمجة داخل شاشة الطاولة (بكامل جودتها)، والطاولة تحتها متصلة بنفس الاتصال والصوت
-        .accessibilityHidden(bowlingNav.online?.tableId == tableId)
+        .accessibilityHidden(bowlingNav.online != nil)
         .overlay {
-            if let o = bowlingNav.online, o.tableId == tableId {
+            // بدون مقارنة رقم الطاولة: أي اختلاف بسيط فيه كان يخفي المباراة وهي شغالة (شاشة الطاولة وحدة بس)
+            if let o = bowlingNav.online {
                 BowlingRoot(close: { bowlingNav.close() }, room: o, table: tableId, uid: uid)
                     .id(o.room)
                     .environment(\.layoutDirection, .rightToLeft)

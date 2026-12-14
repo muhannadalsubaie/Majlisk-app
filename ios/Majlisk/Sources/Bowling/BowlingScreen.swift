@@ -56,7 +56,8 @@ final class BowlingMatchNav: ObservableObject {
     @Published private(set) var online: BowlingOnline?
     func open(table: String, room: String) {
         bowlingOpened.insert(room)
-        if online?.room == room { return }
+        // نفس المباراة ولسا شغالة: ما نسوي شي. انقطعت أو انقفلت: نفتحها من جديد (كان يرجع بدون شي فيعلق الزر)
+        if let o = online, o.room == room, !o.finished { return }
         online?.close()
         let o = BowlingOnline(tableId: table, room: room)
         o.connect()
@@ -102,8 +103,13 @@ struct BowlingRoot: View {
             } else if let err = room.online?.error {
                 message(err)
             } else {
-                Text("جاري الاتصال بالمباراة…").font(.system(size: 17)).foregroundColor(bCream)
-                    .accessibilityAddTraits(.updatesFrequently)
+                // ينتظر بداية المباراة من السيرفر: زر رجوع دايم (كان ما فيه أي زر فيبين إنها معلقة)
+                VStack(spacing: 16) {
+                    ProgressView().tint(bGold).scaleEffect(1.3)
+                    Text("جاري الاتصال بالمباراة…").font(.system(size: 17)).foregroundColor(bCream)
+                        .accessibilityAddTraits(.updatesFrequently)
+                    BPill("رجوع للطاولة") { room.online?.close(); close() }
+                }.padding(32)
             }
             // المحادثة الصوتية للطاولة: علامة ميكروفون صغيرة في الزاوية تحت يسار (بدون كتابة)
             if room.online != nil {
@@ -200,11 +206,26 @@ struct BowlingGameScreen: View {
                     Text(err).font(.system(size: 18)).foregroundColor(bCream).multilineTextAlignment(.center)
                     BPill("رجوع", onExit)
                 }.padding(32)
+            } else if game.loading {
+                // القاعة تتجهز (كم ثانية): شاشة واضحة بدل ما تبين الطاولة معلقة
+                ZStack {
+                    bInk.ignoresSafeArea()
+                    VStack(spacing: 14) {
+                        ProgressView().tint(bGold).scaleEffect(1.4)
+                        Text("جاري تجهيز الصالة…").font(.system(size: 18, weight: .bold)).foregroundColor(bCream)
+                        // لو علقت المرة الماضية: وين وقفت (تساعدنا نعرف السبب)
+                        if let s = BowlingStage.lastStuck {
+                            Text("المرة الماضية وقفت عند: \(s)").font(.system(size: 14)).foregroundColor(bDim).multilineTextAlignment(.center)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             } else {
                 hud
             }
         }
-        .onDisappear { game.stop() }
+        // ما نوقف اللعبة مع onDisappear (SwiftUI ممكن يناديها وهي باقية فتتجمد الشاشة):
+        // تنوقف لما تطلع بنفسك، أو لما تنمسح الشاشة (deinit)
         .onReceive(setup.online?.$notice.eraseToAnyPublisher() ?? Empty<(text: String, id: Int)?, Never>().eraseToAnyPublisher()) { n in
             if let n { game.show(n.text) }
         }
