@@ -595,6 +595,10 @@ private:
 // ---------------------------------------------------------------------------
 // Session: owns the engine, the game, input and the camera director.
 // ---------------------------------------------------------------------------
+static constexpr float kLiftM = 0.17f;       // how high the held ball rises
+static constexpr float kRollInS = 0.85f;     // ball rolling in at the start of a turn
+static constexpr float kRollInFromM = 0.95f; // from the ball return on the right
+
 struct BowlingSession {
     Engine* engine = nullptr;
     std::unique_ptr<HallRenderer> hall;
@@ -628,6 +632,10 @@ struct BowlingSession {
     float blendT = 1.0f;
     float3 followPos, followLook;
     bool followInit = false;
+
+    // look only (physics and the synced throw are untouched):
+    // lift = 0..1 while the player holds the ball (picked up), rolled in when the turn starts
+    float lift = 0.0f;
 
     // ball visual rotation for replay (integrated from velocity)
     quatf replayRot{1, 0, 0, 0};
@@ -1004,10 +1012,18 @@ static void advance(BowlingSession* s, double dtIn) {
         const int cp = g.currentPlayer();
         if (!(cp < (int)s->skins.size() && hall.setBallSkin(s->skins[cp]))) hall.setBallTint(cp);
     }
+    // Picked up: while the player holds the ball it rises like it's in a real hand,
+    // and drops back (or onto the lane when thrown) when the finger lifts.
+    {
+        const float target = (st == mb::GameState::Aiming && s->touchActive) ? 1.0f : 0.0f;
+        const float rate = target > s->lift ? dt / 0.16f : dt / 0.12f;
+        s->lift = target > s->lift ? std::min(target, s->lift + rate) : std::max(target, s->lift - rate);
+    }
+    const float liftY = kLiftM * smoothstep(s->lift);
     if (st == mb::GameState::Rolling || st == mb::GameState::PinSettle || st == mb::GameState::Scoring) {
         float q[4];
         s->physics->ballRotation(q);
-        hall.setBall(ball, quatf(q[3], q[0], q[1], q[2]));
+        hall.setBall(ball + float3{0, liftY, 0}, quatf(q[3], q[0], q[1], q[2]));
         hall.setPins(s->physics->pinStates());
     } else if (st == mb::GameState::Replay) {
         // The core pushes replay ball/pins through syncBall/syncPinStates;
@@ -1022,7 +1038,17 @@ static void advance(BowlingSession* s, double dtIn) {
         s->lastReplayBall = rb;
         hall.setBall(rb, s->replayRot);
     } else {
-        hall.setBall({g.aimOffset(), 0.108f, 1.2f}, quatf{1, 0, 0, 0});
+        // Turn starts: the ball rolls in from the ball return (right side) and stops in the middle
+        float x = g.aimOffset();
+        quatf rot{1, 0, 0, 0};
+        if (st == mb::GameState::Aiming && s->stateTime < kRollInS) {
+            const float u = s->stateTime / kRollInS;
+            const float e = 1.0f - (1.0f - u) * (1.0f - u) * (1.0f - u);  // eases to a stop
+            const float off = kRollInFromM * (1.0f - e);
+            x += off;
+            rot = quatf::fromAxisAngle(float3{0, 0, 1}, off / 0.108f);
+        }
+        hall.setBall({x, 0.108f + liftY, 1.2f}, rot);
         hall.setPins(s->physics->pinStates());
     }
 
