@@ -69,8 +69,8 @@ import kotlin.math.sin
 import org.json.JSONObject
 
 private val FILES = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
-/** اسم المربع بحروف عربية: «ز1» */
-fun chessSq(i: Int) = "${FILES[i % 8]}${i / 8 + 1}"
+/** اسم المربع بحروف عربية: «ز-1» (الشرطة تفصل الحرف عن الرقم لقارئ الشاشة) */
+fun chessSq(i: Int) = "${FILES[i % 8]}-${i / 8 + 1}"
 private val PIECE = mapOf("K" to "ملك", "Q" to "وزير", "R" to "قلعة", "B" to "فيل", "N" to "حصان", "P" to "جندي")
 /** الرموز المصمتة لكل القطع، ونلونها أبيض أو أسود (والـ ︎ يمنع الجوال يرسمها إيموجي) */
 private val GLYPH = mapOf("K" to "♚", "Q" to "♛", "R" to "♜", "B" to "♝", "N" to "♞", "P" to "♟")
