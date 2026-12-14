@@ -180,6 +180,9 @@ std::string marksFor(const mb::ScoreCard& card) {
 // Renderer: the hall scene, lights, camera. Implements the core IRenderer so
 // the core can push ball/pin states (live and replay).
 // ---------------------------------------------------------------------------
+static constexpr float kSignNeonStrength = 1.9f;            // was 4.2 in the hall file
+static const float3 kSignNeonColour = {1.0f, 0.62f, 0.22f};  // amber neon
+
 class HallRenderer final : public mb::IRenderer {
 public:
     HallRenderer(Engine* engine, int quality, const LightPreset& preset)
@@ -293,6 +296,18 @@ public:
         }
         for (utils::Entity e : pins_) if (auto ri = rcm.getInstance(e)) rcm.setCastShadows(ri, quality_ > 0);
         if (auto ri = rcm.getInstance(ball_)) rcm.setCastShadows(ri, quality_ > 0);
+        // «مجلسك» sign: real neon tube, not a blown-out white blob. Deeper colour
+        // and less strength, so the letters stay readable with a soft halo.
+        for (size_t i = 0; i < asset_->getRenderableEntityCount(); i++) {
+            auto ri = rcm.getInstance(asset_->getRenderableEntities()[i]);
+            if (!ri) continue;
+            for (size_t k = 0; k < rcm.getPrimitiveCount(ri); k++) {
+                MaterialInstance* mi = rcm.getMaterialInstanceAt(ri, k);
+                if (!mi || std::strcmp(mi->getName(), "neon") != 0) continue;
+                if (mi->getMaterial()->hasParameter("emissiveStrength")) mi->setParameter("emissiveStrength", kSignNeonStrength);
+                if (mi->getMaterial()->hasParameter("emissiveFactor")) mi->setParameter("emissiveFactor", kSignNeonColour);
+            }
+        }
         return true;
     }
 
@@ -449,23 +464,30 @@ private:
     void setupView() {
         view_->setPostProcessingEnabled(true);
         view_->setAntiAliasing(View::AntiAliasing::FXAA);
+        if (quality_ >= 2) {
+            MultiSampleAntiAliasingOptions msaa;
+            msaa.enabled = true;
+            msaa.sampleCount = 4;
+            view_->setMultiSampleAntiAliasingOptions(msaa);
+        }
         BloomOptions bloom;
         bloom.enabled = true;
         bloom.strength = 0.24f;
-        bloom.resolution = quality_ >= 1 ? 384 : 256;
+        bloom.resolution = quality_ >= 2 ? 512 : (quality_ == 1 ? 384 : 256);
         bloom.levels = quality_ >= 1 ? 7 : 5;
         bloom.threshold = true;
-        bloom.quality = QualityLevel::MEDIUM;
+        bloom.quality = quality_ >= 2 ? QualityLevel::HIGH : QualityLevel::MEDIUM;
         view_->setBloomOptions(bloom);
         if (quality_ >= 1) {
             AmbientOcclusionOptions ao;
             ao.enabled = true;
-            ao.aoType = AmbientOcclusionOptions::AmbientOcclusionType::SAO;
+            ao.aoType = quality_ >= 2 ? AmbientOcclusionOptions::AmbientOcclusionType::GTAO
+                                      : AmbientOcclusionOptions::AmbientOcclusionType::SAO;
             ao.radius = 0.45f;
             ao.power = 1.15f;
             ao.bias = 0.0005f;
             ao.resolution = 0.5f;
-            ao.quality = quality_ >= 2 ? QualityLevel::MEDIUM : QualityLevel::LOW;
+            ao.quality = quality_ >= 2 ? QualityLevel::HIGH : QualityLevel::LOW;
             view_->setAmbientOcclusionOptions(ao);
         }
         VignetteOptions vig;
@@ -477,9 +499,8 @@ private:
         view_->setShadowType(View::ShadowType::PCF);
         view_->setShadowingEnabled(quality_ > 0);
         DynamicResolutionOptions dyn;
-        // On for every tier: a busy frame drops resolution a little instead of a frame.
-        dyn.enabled = true;
-        dyn.minScale = {quality_ == 0 ? 0.6f : (quality_ == 1 ? 0.75f : 0.8f)};
+        dyn.enabled = quality_ < 2;  // top tier always renders at full native resolution
+        dyn.minScale = {quality_ == 0 ? 0.6f : 0.75f};
         dyn.maxScale = {1.0f};
         dyn.quality = QualityLevel::MEDIUM;
         view_->setDynamicResolutionOptions(dyn);

@@ -103,8 +103,6 @@ class BowlingActivity : ComponentActivity() {
     private var audio: BowlingAudio? = null
     private var running = false
     private var lastFrameNs = 0L
-    private var fixedW = 0
-    private var fixedH = 0
     private val ints = IntArray(58)
     private val floats = FloatArray(6)
     private val evInts = IntArray(6)
@@ -467,15 +465,6 @@ class BowlingActivity : ComponentActivity() {
                 SurfaceView(ctx).also { sv ->
                     surfaceView = sv
                     sv.contentDescription = "ملعب البولينج"
-                    // دقة الرسم: الضلع القصير 1080 بالكثير (شاشات 1440 كانت ترسم ضعف البكسلات تقريباً)
-                    sv.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                        val w = v.width; val hh = v.height
-                        if (w <= 0 || hh <= 0) return@addOnLayoutChangeListener
-                        val k = 1080f / minOf(w, hh)
-                        if (k < 1f) {
-                            val fw = (w * k).toInt(); val fh = (hh * k).toInt()
-                            if (fixedW != fw || fixedH != fh) { fixedW = fw; fixedH = fh; sv.holder.setFixedSize(fw, fh) }
-                        }
                     }
                     sv.holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(h: SurfaceHolder) {}

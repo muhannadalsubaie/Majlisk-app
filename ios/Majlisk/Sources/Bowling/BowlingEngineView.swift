@@ -326,8 +326,8 @@ final class BowlingMetalView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // سقف 2x: 3x على جوالات Plus/Pro يعني ضعف البكسلات تقريباً بدون فرق يبين في اللعبة
-        let scale = min(window?.screen.nativeScale ?? UIScreen.main.nativeScale, 2.0)
+        // الدقة الكاملة للشاشة (أعلى جودة)
+        let scale = window?.screen.nativeScale ?? UIScreen.main.nativeScale
         contentScaleFactor = scale
         let px = CGSize(width: bounds.width * scale, height: bounds.height * scale)
         if px != lastSize, px.width > 0 {
