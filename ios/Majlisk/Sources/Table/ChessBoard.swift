@@ -27,10 +27,14 @@ struct ChessView {
 private let FILES = ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح"]
 /// اسم المربع بحروف عربية: «ز1»
 func chessSq(_ i: Int) -> String { "\(FILES[i % 8])\(i / 8 + 1)" }
-private let PIECE = ["K": "ملك", "Q": "وزير", "R": "طابية", "B": "فيل", "N": "حصان", "P": "جندي"]
+private let PIECE = ["K": "ملك", "Q": "وزير", "R": "قلعة", "B": "فيل", "N": "حصان", "P": "جندي"]
 /// الرموز المصمتة لكل القطع، ونلونها أبيض أو أسود (والـ \u{FE0E} يمنع الجوال يرسمها إيموجي)
 private let GLYPH = ["K": "♚", "Q": "♛", "R": "♜", "B": "♝", "N": "♞", "P": "♟"]
-private func pieceName(_ p: String) -> String { "\(PIECE[String(p.dropFirst())] ?? "") \(p.hasPrefix("w") ? "أبيض" : "أسود")" }
+/// «حصان أبيض»، و«قلعة بيضاء» (مؤنثة)
+private func pieceName(_ p: String) -> String {
+    let t = String(p.dropFirst()), fem = t == "R"
+    return "\(PIECE[t] ?? "") \(p.hasPrefix("w") ? (fem ? "بيضاء" : "أبيض") : (fem ? "سوداء" : "أسود"))"
+}
 
 /// الشطرنج: لوحة بمنظور مايل (ثلاثي)، والقطع لها ظل ولمعة، والقطعة تنرفع وتنزل وهي تتحرك.
 /// اللمس: اضغط قطعتك ثم المربع. VoiceOver: كل مربع زر (اسمه بحروف عربية ووش عليه)، تختار وتنقل بنفس الطريقة.

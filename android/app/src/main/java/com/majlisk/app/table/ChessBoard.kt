@@ -71,10 +71,14 @@ import org.json.JSONObject
 private val FILES = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
 /** اسم المربع بحروف عربية: «ز1» */
 fun chessSq(i: Int) = "${FILES[i % 8]}${i / 8 + 1}"
-private val PIECE = mapOf("K" to "ملك", "Q" to "وزير", "R" to "طابية", "B" to "فيل", "N" to "حصان", "P" to "جندي")
+private val PIECE = mapOf("K" to "ملك", "Q" to "وزير", "R" to "قلعة", "B" to "فيل", "N" to "حصان", "P" to "جندي")
 /** الرموز المصمتة لكل القطع، ونلونها أبيض أو أسود (والـ ︎ يمنع الجوال يرسمها إيموجي) */
 private val GLYPH = mapOf("K" to "♚", "Q" to "♛", "R" to "♜", "B" to "♝", "N" to "♞", "P" to "♟")
-private fun pieceName(p: String) = "${PIECE[p.substring(1)]} ${if (p[0] == 'w') "أبيض" else "أسود"}"
+/** «حصان أبيض»، و«قلعة بيضاء» (مؤنثة) */
+private fun pieceName(p: String): String {
+    val fem = p.substring(1) == "R"
+    return "${PIECE[p.substring(1)]} ${if (p[0] == 'w') (if (fem) "بيضاء" else "أبيض") else (if (fem) "سوداء" else "أسود")}"
+}
 
 /**
  * الشطرنج: لوحة بمنظور مايل (ثلاثي)، والقطع لها ظل ولمعة، والقطعة تنرفع وتنزل بقوس وهي تتحرك.
