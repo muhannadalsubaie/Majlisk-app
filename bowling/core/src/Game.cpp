@@ -499,8 +499,7 @@ void Game::update(float dt) {
 void Game::skipReplay() {
     if (state_ != GameState::Replay) return;
     replayPlayer_.skip();
-    emit(EventType::ReplayEnded, 1);
-    emitAnnounce(announceReplayEnd(options_.language, true));
+    emit(EventType::ReplayEnded, 1);  // skipped by a touch: silently, no announcement
     proceedAfterReplay();
 }
 

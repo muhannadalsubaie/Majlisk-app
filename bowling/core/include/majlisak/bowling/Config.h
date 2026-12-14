@@ -45,9 +45,9 @@ inline constexpr float kDryFriction       = 0.22f;
 inline constexpr float kOilEndZ           = -17.7f;    // scaled with 21.6 m lane
 
 // Device-motion steering sensitivity is AUTOMATIC (no manual setting):
-// fixed medium calibration (1.0) with deadzone + smoothing in MotionInput.
+// fixed HIGH calibration (1.6) with deadzone + smoothing in MotionInput.
 // Volume/effects levels come from the app settings (AudioLevels).
-inline constexpr float kDefaultSteeringSensitivity = 1.0f;  // medium
+inline constexpr float kDefaultSteeringSensitivity = 1.6f;  // high (= kSteeringSensitivityHigh)
 inline constexpr float kSteeringSensitivityLow     = 0.6f;
 inline constexpr float kSteeringSensitivityHigh    = 1.6f;
 inline constexpr float kMaxSteeringAccelMps2       = 0.45f;  // tuned in renderer v2

@@ -181,7 +181,7 @@ static void testTiltSteering() {
     // Shipped default sensitivity is MEDIUM (1.0).
     CHECK_NEAR(steering.settings().sensitivity,
                config::kDefaultSteeringSensitivity, 1e-6f);
-    CHECK_NEAR(config::kDefaultSteeringSensitivity, 1.0f, 1e-6f);
+    CHECK_NEAR(config::kDefaultSteeringSensitivity, config::kSteeringSensitivityHigh, 1e-6f);
 
     steering.calibrate({0.10f, 0.0f, 0.0});  // natural grip is not level
     // Inside deadzone around neutral: no steering.
@@ -547,12 +547,10 @@ static void testReplayRecorderPlayer() {
 static void testReplayStrongThrowsOnly() {
     // Threshold logic: strike/spare always; otherwise 8+ pins by default.
     CHECK(Game::shouldReplay(10, true, false, 8));
-    CHECK(Game::shouldReplay(2, false, true, 8));    // spare of 2 replays
-    CHECK(Game::shouldReplay(8, false, false, 8));
-    CHECK(Game::shouldReplay(9, false, false, 8));
-    CHECK(!Game::shouldReplay(7, false, false, 8));
+    // Strikes only: no replay for spares or other strong throws.
+    CHECK(!Game::shouldReplay(2, false, true, 8));
+    CHECK(!Game::shouldReplay(9, false, false, 8));
     CHECK(!Game::shouldReplay(0, false, false, 8));
-    CHECK(Game::shouldReplay(5, false, false, 5));   // configurable
 
     auto drainHasReplay = [](Game& g) {
         bool saw = false; Event e;
@@ -572,20 +570,17 @@ static void testReplayStrongThrowsOnly() {
         CHECK(game.state() == GameState::Aiming);       // no Replay state
         CHECK(game.currentPlayer() == 0);
         CHECK(!drainHasReplay(game));
-        // Second ball makes the spare (5 more): replay triggers even
-        // though 5 < 8, because it is a spare.
+        // Second ball makes the spare (5 more): spares do NOT replay.
         ThrowParams spare; spare.power = 0.5f; spare.launchAngleDeg = -1.0f;
         CHECK(game.throwBall(spare));
         settleRoll(game);
         CHECK(game.scoreCard(0).rolls()[1] == 5);
-        CHECK(game.state() == GameState::Replay);
-        CHECK(drainHasReplay(game));
-        game.skipReplay();
+        CHECK(!drainHasReplay(game));
         CHECK(game.currentPlayer() == 1);
         CHECK(game.state() == GameState::Aiming);       // spectator turn
     }
     // Strong throw (strike): replay at 0.35x, recorded samples exist,
-    // tap skips it and announces.
+    // tap skips it silently.
     {
         Game game({"خالد", "سارة"});
         game.startGame(); game.skipCameraMove();
@@ -608,18 +603,7 @@ static void testReplayStrongThrowsOnly() {
                 e.message.find("تخطي") != std::string::npos) sawAnnounce = true;
         }
         CHECK(sawEnd);
-        CHECK(sawAnnounce);
-    }
-    // Configurable threshold: minPins=5 makes the 5-pin throw replay.
-    {
-        Game game({"خالد", "سارة"});
-        game.setReplayMinPins(5);
-        CHECK(game.replayMinPins() == 5);
-        game.startGame(); game.skipCameraMove();
-        ThrowParams weak; weak.power = 0.2f; weak.launchAngleDeg = 1.0f;
-        CHECK(game.throwBall(weak));
-        settleRoll(game);
-        CHECK(game.state() == GameState::Replay);
+        CHECK(!sawAnnounce);
     }
     // Replay disabled entirely: even a strike moves straight on.
     {

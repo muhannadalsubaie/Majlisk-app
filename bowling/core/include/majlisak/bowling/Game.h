@@ -149,7 +149,8 @@ public:
     // Strong-throw test (unit-tested): strike/spare always replay.
     static bool shouldReplay(int pinsHit, bool strike, bool spare,
                              int minPins) {
-        return strike || spare || pinsHit >= minPins;
+        (void)pinsHit; (void)spare; (void)minPins;
+        return strike;  // slow-mo replay for strikes only
     }
     void skipReplay();                     // any input during Replay
     const ReplayRecording& lastReplay() const { return lastReplay_; }

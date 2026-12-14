@@ -23,7 +23,7 @@ class MotionSteering {
 public:
     struct Settings {
         float deadzoneRad = 0.035f;      // ~2 degrees of slack around neutral
-        // Automatic MEDIUM sensitivity (1.0); not a user setting.
+        // Automatic HIGH sensitivity (1.6); not a user setting.
         float sensitivity = config::kDefaultSteeringSensitivity;
         float maxAccelMps2 = config::kMaxSteeringAccelMps2;  // hard clamp
         float fullTiltRad = 0.45f;       // tilt that reaches max acceleration
