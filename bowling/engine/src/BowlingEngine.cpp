@@ -180,8 +180,7 @@ std::string marksFor(const mb::ScoreCard& card) {
 // Renderer: the hall scene, lights, camera. Implements the core IRenderer so
 // the core can push ball/pin states (live and replay).
 // ---------------------------------------------------------------------------
-static constexpr float kSignNeonStrength = 1.9f;            // was 4.2 in the hall file
-static const float3 kSignNeonColour = {1.0f, 0.62f, 0.22f};  // amber neon
+static constexpr float kSignNeonStrength = 0.6f;            // was 4.2 in the hall file: lit, below the bloom threshold (no halo)
 
 class HallRenderer final : public mb::IRenderer {
 public:
@@ -304,8 +303,15 @@ public:
             for (size_t k = 0; k < rcm.getPrimitiveCount(ri); k++) {
                 MaterialInstance* mi = rcm.getMaterialInstanceAt(ri, k);
                 if (!mi || std::strcmp(mi->getName(), "neon") != 0) continue;
-                if (mi->getMaterial()->hasParameter("emissiveStrength")) mi->setParameter("emissiveStrength", kSignNeonStrength);
-                if (mi->getMaterial()->hasParameter("emissiveFactor")) mi->setParameter("emissiveFactor", kSignNeonColour);
+                // The tube itself is dim tinted glass in the theme's neon colour, so the
+                // lamps nearby no longer wash it to white.
+                if (mi->getMaterial()->hasParameter("emissiveFactor") && mi->getMaterial()->hasParameter("baseColorFactor")) {
+                    // gltfio folds the file's emissive strength (4.2) into this factor
+                    float3 e = mi->getParameter<float3>("emissiveFactor");
+                    float3 tint = e / std::max(1e-3f, std::max(e.x, std::max(e.y, e.z)));
+                    mi->setParameter("emissiveFactor", tint * kSignNeonStrength);
+                    mi->setParameter("baseColorFactor", RgbaType::LINEAR, float4{tint * 0.3f, 1.0f});
+                }
             }
         }
         return true;
