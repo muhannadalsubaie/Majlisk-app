@@ -180,6 +180,9 @@ def main():
             colour, strength = th["emissive"][name]
             m["emissiveFactor"] = to_lin(hexrgb(colour)).tolist()
             m.setdefault("extensions", {})["KHR_materials_emissive_strength"] = {"emissiveStrength": strength}
+        if name in ("lane_wood", "approach_wood") and "normalTexture" in m:
+            # near-flat lacquer: the lane mirrors the sign and lights cleanly (wood grain stays in the colour)
+            m["normalTexture"]["scale"] = 0.12
         if name in th["clearcoat"]:
             cc, ccr = th["clearcoat"][name]
             m.setdefault("extensions", {})["KHR_materials_clearcoat"] = {"clearcoatFactor": cc, "clearcoatRoughnessFactor": ccr}

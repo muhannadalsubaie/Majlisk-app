@@ -104,7 +104,8 @@ struct BowlingRoot: View {
         ZStack {
             bInk.ignoresSafeArea()
             if let r = room.online, r.aborted {
-                message("توقفت المباراة")
+                // إيقاف المباراة (من المالك): نفس الطاولات العادية، الكل يرجع لصفحة المقاعد على طول
+                Color.clear.onAppear { close() }
             } else if let s = setup {
                 BowlingGameScreen(setup: s, onExit: { room.online?.close(); close() })
             } else if let err = room.online?.error {

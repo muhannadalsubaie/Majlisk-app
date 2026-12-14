@@ -115,6 +115,8 @@ struct LightPreset {
     float neon = 1.0f;  // sign brightness relative to kSignNeonStrength (bright halls need more to read)
     float3 sky = {0.012f, 0.016f, 0.035f};  // backdrop; it also shows through the gutter channels
     float backWash = 1.0f;  // lamp right at the back wall; a pale wall needs less so the sign reads
+    float refl = 1.0f;      // brightness of the lights seen mirrored in the glossy lanes
+    bool ssr = false;       // real screen-space mirror of pins, sign and lights in the lanes (top tier)
 };
 LightPreset presetFor(const std::string& id) {
     if (id == "violet")
@@ -125,13 +127,13 @@ LightPreset presetFor(const std::string& id) {
                 {0.09f, 0.05f, 0.03f}, {0.18f, 0.11f, 0.06f}, {1.0f, 0.62f, 0.32f}, 1.0f, {0.034f, 0.020f, 0.010f}};
     if (id == "royal")  // Royal Navy Gold: navy walls, warm 3200K key, gold neon
         return {{1.0f, 0.82f, 0.56f}, {1.6f, 1.25f, 0.5f}, 0.64f, 13000.0f,
-                {0.02f, 0.03f, 0.06f}, {0.05f, 0.07f, 0.13f}, {1.0f, 0.78f, 0.40f}, 1.0f, {0.010f, 0.016f, 0.034f}};
+                {0.02f, 0.03f, 0.06f}, {0.05f, 0.07f, 0.13f}, {1.0f, 0.78f, 0.40f}, 1.0f, {0.035f, 0.055f, 0.120f}, 1.0f, 1.6f, true};
     if (id == "midnight")  // Midnight Black: very low ambient, spots carry the scene
         return {{1.0f, 0.84f, 0.62f}, {1.5f, 1.35f, 1.1f}, 0.58f, 8000.0f,
-                {0.015f, 0.015f, 0.017f}, {0.04f, 0.04f, 0.045f}, {1.0f, 0.89f, 0.70f}, 1.0f, {0.020f, 0.020f, 0.022f}};
+                {0.015f, 0.015f, 0.017f}, {0.04f, 0.04f, 0.045f}, {1.0f, 0.89f, 0.70f}, 1.0f, {0.020f, 0.020f, 0.022f}, 1.0f, 2.6f, true};
     if (id == "ivory")  // Ivory Light: bright daylight interior
         return {{1.0f, 0.94f, 0.84f}, {1.3f, 1.15f, 0.85f}, 0.64f, 8000.0f,
-                {0.32f, 0.27f, 0.20f}, {0.58f, 0.52f, 0.42f}, {1.0f, 0.82f, 0.55f}, 2.5f, {0.030f, 0.022f, 0.016f}, 0.15f};
+                {0.32f, 0.27f, 0.20f}, {0.58f, 0.52f, 0.42f}, {1.0f, 0.82f, 0.55f}, 2.5f, {0.030f, 0.022f, 0.016f}, 0.15f, 1.2f, true};
     // "dark" (royal gold, default)
     return {{1.0f, 0.80f, 0.50f}, {1.6f, 1.3f, 0.5f}, 0.60f, 11000.0f,
             {0.04f, 0.03f, 0.02f}, {0.09f, 0.07f, 0.04f}, {1.0f, 0.72f, 0.36f}, 1.0f, {0.020f, 0.015f, 0.010f}};
@@ -547,6 +549,15 @@ private:
             ao.quality = quality_ >= 2 ? QualityLevel::HIGH : QualityLevel::LOW;
             view_->setAmbientOcclusionOptions(ao);
         }
+        if (preset_.ssr && quality_ >= 2) {
+            ScreenSpaceReflectionsOptions ssr;
+            ssr.enabled = true;
+            ssr.thickness = 0.4f;
+            ssr.bias = 0.01f;
+            ssr.maxDistance = 24.0f;  // the whole lane: pins and the sign show at the far end
+            ssr.stride = 1.0f;
+            view_->setScreenSpaceReflectionsOptions(ssr);
+        }
         VignetteOptions vig;
         vig.enabled = true;
         vig.midPoint = 0.55f;
@@ -582,11 +593,11 @@ private:
         auto envColor = [P](float3 d) -> float3 {
             float3 col = lerp3(P.envLow, P.envHigh, clampf(d.y * 0.5f + 0.5f, 0.0f, 1.0f));
             float neon = std::pow(clampf(-d.z, 0.0f, 1.0f), 6.0f) * std::exp(-std::pow((d.y - 0.18f) * 4.5f, 2.0f));
-            col += P.envNeon * neon * 14.0f;
+            col += P.envNeon * neon * 14.0f * P.refl;
             float strip = std::pow(clampf(d.y, 0.0f, 1.0f), 24.0f) * (0.55f + 0.45f * std::sin(d.x * 22.0f));
-            col += P.warm * strip * 9.0f;
+            col += P.warm * strip * 9.0f * P.refl;
             float side = std::pow(std::fabs(d.x), 8.0f) * std::exp(-std::pow(d.y * 3.0f, 2.0f));
-            col += P.envNeon * side * 3.0f;
+            col += P.envNeon * side * 3.0f * P.refl;
             float floorGlow = std::pow(clampf(-d.y, 0.0f, 1.0f), 3.0f);
             col += P.envHigh * floorGlow * 2.0f;
             return col;

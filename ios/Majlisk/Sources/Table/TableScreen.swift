@@ -93,6 +93,10 @@ struct TableScreen: View {
         // يهدم الشاشات فيستدعي onDisappear. نمسحها فقط عند الخروج من الطاولة بنفسك
         // الشاشة تبقى شغالة بعد ما تطلع من الطاولة (طول ما التطبيق مفتوح)
         .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil; BowlingMatchNav.shared.close() }
+        // البولينج انوقف من الطاولة (إيقاف اللعبة أو تغييرها): المباراة تقفل والكل يرجع للمقاعد
+        .onChange(of: conn.view.map { $0.kind == "bowling" && $0.bowling != nil } ?? true) { live in
+            if !live { bowlingNav.close() }
+        }
         // تغيّرت اللعبة داخل الطاولة (مو أول ما تدخل)
         .onChange(of: conn.view?.kind) { k in
             guard let k else { return }

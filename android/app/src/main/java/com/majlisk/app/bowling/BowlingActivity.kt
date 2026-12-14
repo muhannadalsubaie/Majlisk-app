@@ -182,7 +182,14 @@ class BowlingActivity : ComponentActivity() {
                 }
                 val notice = room?.notice?.value
                 LaunchedEffect(notice) { notice?.let { banner(it.first) } }
-                if (room?.aborted?.value == true) LaunchedEffect(Unit) { errorState.value = "توقفت المباراة" }
+                // إيقاف المباراة (من المالك): نفس الطاولات العادية، الكل يرجع لصفحة المقاعد على طول
+                if (room?.aborted?.value == true) LaunchedEffect(Unit) { finish() }
+                if (tableConn != null) {
+                    val tvNow by tableConn.view.collectAsState()
+                    // الطاولة نفسها انوقفت لعبتها (أو تغيرت اللعبة) قبل ما توصل رسالة المباراة
+                    val stopped = tvNow?.let { it.kind != "bowling" || it.bowling == null } ?: false
+                    if (stopped) LaunchedEffect(Unit) { finish() }
+                }
                 // السحب بإصبعين (أو بإصبع مع TalkBack): نفس قراءات باقي الألعاب
                 Box(Modifier.fillMaxSize().background(Ink).tableGestureArea()) {
                     val s = setup
