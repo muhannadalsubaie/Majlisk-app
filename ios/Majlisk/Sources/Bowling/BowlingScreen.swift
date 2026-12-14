@@ -241,8 +241,6 @@ struct BowlingGameScreen: View {
     @ViewBuilder private func bottom(_ h: BowlingHudState) -> some View {
         if h.state == BowlingState.seated || h.state == BowlingState.moveToLane {
             BPill("تخطي ⏭", label: "تخطي الحركة والذهاب للمسار") { game.skip() }
-        } else if h.state == BowlingState.replay {
-            BPill("تخطي الإعادة ⏭", label: "تخطي الإعادة البطيئة") { game.skip() }
         } else if h.state == BowlingState.rolling && h.localTurn {
             TiltBar(tilt: h.tilt)
         } else if h.state == BowlingState.aiming && !h.localTurn {

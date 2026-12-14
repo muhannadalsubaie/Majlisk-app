@@ -469,7 +469,6 @@ class BowlingActivity : ComponentActivity() {
                 when {
                     hud.state == BowlingNative.SEATED || hud.state == BowlingNative.MOVE_TO_LANE ->
                         Pill("تخطي ⏭", "تخطي الحركة والذهاب للمسار") { if (handle != 0L) BowlingNative.skip(handle) }
-                    hud.state == BowlingNative.REPLAY -> Pill("تخطي الإعادة ⏭", "تخطي الإعادة البطيئة") { if (handle != 0L) BowlingNative.skip(handle) }
                     hud.state == BowlingNative.ROLLING && hud.localTurn -> TiltBar(hud.tilt)
                     hud.state == BowlingNative.AIMING && !hud.localTurn -> Hint(if (hud.isBot) "البوت يجهز رميته…" else "دور ${names.getOrElse(hud.current) { "" }}")
                 }
