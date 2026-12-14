@@ -41,8 +41,14 @@ struct BowlingTablePanel: View {
         // بدأت المباراة: تنفتح على طول (مرة وحدة لكل مباراة)
         .onAppear { openIfLive() }
         .onChange(of: v.bowling?.room ?? "") { _ in openIfLive() }
-        .onChange(of: live) { _ in openIfLive() }
+        .onChange(of: live) { _ in openIfLive(); preload() }
+        // صالتك وكور اللاعبين تتجهز وتبقى جاهزة وأنت في الطاولة، فالمباراة تفتح على طول
+        .onAppear { preload() }
+        .onChange(of: v.bowlingBalls) { _ in preload() }
+        .onDisappear { BowlingPreload.shared.release() }
     }
+
+    private func preload() { if !live { BowlingPreload.shared.ensure(balls: v.bowlingBalls) } }
 
     private func openIfLive() {
         guard live, let b = v.bowling, BowlingMatchNav.shared.online == nil else { return }

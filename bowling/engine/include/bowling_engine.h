@@ -31,6 +31,18 @@ typedef struct BowlingConfig {
 } BowlingConfig;
 
 BowlingSession* bowling_create(const BowlingConfig* config);
+
+// Seats-page preload: opens the hall (engine, scene, shaders, the players'
+// balls) ahead of the match, spread over frames so the page stays smooth.
+// Call bowling_hall_step once per frame until it returns 1. Hand it to
+// bowling_create_with_hall when the match starts (it takes ownership; a hall
+// for another theme or quality is dropped and a fresh one is opened).
+typedef struct BowlingHall BowlingHall;
+BowlingHall* bowling_hall_preload(const char* sceneGlb, const char* themeId, int quality, int backend,
+                                  const char* ballsDir, const char* ballSkinsCsv);
+int bowling_hall_step(BowlingHall* h);
+void bowling_hall_destroy(BowlingHall* h);
+BowlingSession* bowling_create_with_hall(const BowlingConfig* config, BowlingHall* hall);
 void bowling_destroy(BowlingSession* s);
 
 // nativeWindow: ANativeWindow* (Android) or CAMetalLayer* (iOS). NULL detaches

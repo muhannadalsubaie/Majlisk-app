@@ -42,6 +42,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <chrono>
+#include <thread>
 #include <deque>
 #include <fstream>
 #include <memory>
@@ -246,6 +248,30 @@ public:
     }
 
     bool loadScene(const std::string& glbPath) override {
+        if (!openScene(glbPath)) return false;
+        if (!resources_->loadResources(asset_)) { std::fprintf(stderr, "[bowling] glb resources failed\n"); return false; }
+        finishScene();
+        return true;
+    }
+
+    // Lobby preload: the same load spread over frames (textures decode on the
+    // worker threads), so the seats page stays smooth while the hall gets ready.
+    bool beginScene(const std::string& glbPath) {
+        if (!openScene(glbPath)) return false;
+        return resources_->asyncBeginLoad(asset_);
+    }
+    // true once the hall is fully loaded and its shaders are built
+    bool stepScene() {
+        pump();
+        if (!sceneDone_) {
+            resources_->asyncUpdateLoad();
+            if (resources_->asyncGetLoadProgress() < 1.0f) return false;
+            finishScene();
+        }
+        return shadersReady();
+    }
+
+    bool openScene(const std::string& glbPath) {
         std::ifstream in(glbPath, std::ios::binary);
         if (!in) { std::fprintf(stderr, "[bowling] cannot open %s\n", glbPath.c_str()); return false; }
         std::vector<uint8_t> glb((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -264,7 +290,11 @@ public:
         resources_->addTextureProvider("image/png", stb_);
         resources_->addTextureProvider("image/jpeg", stb_);
         resources_->addTextureProvider("image/ktx2", ktx2_);
-        if (!resources_->loadResources(asset_)) { std::fprintf(stderr, "[bowling] glb resources failed\n"); return false; }
+        return true;
+    }
+
+    void finishScene() {
+        sceneDone_ = true;
         asset_->releaseSourceData();
         scene_->addEntities(asset_->getEntities(), asset_->getEntityCount());
         precompile();
@@ -314,7 +344,6 @@ public:
                 }
             }
         }
-        return true;
     }
 
     // The ball on screen (for the screen-reader "you are on the ball" spot):
@@ -369,19 +398,14 @@ public:
         }
     }
     bool shadersReady() const { return pendingCompiles_ == 0; }
+    bool sceneLoaded() const { return sceneDone_; }
     bool hasSurface() const { return swapChain_ != nullptr; }
     int pendingCompiles() const { return pendingCompiles_; }
     void pump() { engine_->flush(); engine_->pumpMessageQueues(); }
     bool setBallSkin(const std::string& id) {
         if (!ballMat_ || ballsDir_.empty() || id.empty()) return false;
         if (id == curBall_) return true;
-        auto it = balls_.find(id);
-        if (it == balls_.end()) {
-            std::array<Texture*, 3> t{loadKtx2(ballsDir_ + "/" + id + "_base.ktx2", true),
-                                      loadKtx2(ballsDir_ + "/" + id + "_mr.ktx2", false),
-                                      loadKtx2(ballsDir_ + "/" + id + "_normal.ktx2", false)};
-            it = balls_.emplace(id, t).first;
-        }
+        auto it = ballTextures(id);
         if (!it->second[0]) return false;
         TextureSampler smp(TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, TextureSampler::MagFilter::LINEAR);
         smp.setAnisotropy(quality_ > 0 ? 8.0f : 1.0f);
@@ -391,6 +415,21 @@ public:
         if (it->second[2]) ballMat_->setParameter("normalMap", it->second[2], smp);
         curBall_ = id;
         return true;
+    }
+    // Every player's ball is decoded up front (not on their first turn, which hitched mid-game).
+    void preloadBalls(const std::vector<std::string>& ids) {
+        if (ballsDir_.empty()) return;
+        for (const auto& id : ids) if (!id.empty()) ballTextures(id);
+    }
+    std::unordered_map<std::string, std::array<Texture*, 3>>::iterator ballTextures(const std::string& id) {
+        auto it = balls_.find(id);
+        if (it == balls_.end()) {
+            std::array<Texture*, 3> t{loadKtx2(ballsDir_ + "/" + id + "_base.ktx2", true),
+                                      loadKtx2(ballsDir_ + "/" + id + "_mr.ktx2", false),
+                                      loadKtx2(ballsDir_ + "/" + id + "_normal.ktx2", false)};
+            it = balls_.emplace(id, t).first;
+        }
+        return it;
     }
     Texture* loadKtx2(const std::string& path, bool srgb) {
         std::ifstream f(path, std::ios::binary);
@@ -644,6 +683,7 @@ private:
     std::unique_ptr<utils::NameComponentManager> names_;
     gltfio::MaterialProvider* materials_ = nullptr;
     int pendingCompiles_ = 0;
+    bool sceneDone_ = false;
     gltfio::AssetLoader* loader_ = nullptr;
     gltfio::FilamentAsset* asset_ = nullptr;
     gltfio::ResourceLoader* resources_ = nullptr;
@@ -1005,7 +1045,60 @@ void emitContacts(BowlingSession* s) {
 
 extern "C" {
 
-BowlingSession* bowling_create(const BowlingConfig* c) {
+}  // extern "C"
+
+// A hall loaded ahead of the match (seats page): engine + scene + shaders + balls.
+struct BowlingHall {
+    Engine* engine = nullptr;
+    std::unique_ptr<HallRenderer> hall;
+    std::string scene, theme;
+    int quality = 0;
+    bool ready = false;
+};
+
+static backend::Backend backendOf(int b) {
+    if (b == BOWLING_BACKEND_OPENGL) return backend::Backend::OPENGL;
+    if (b == BOWLING_BACKEND_VULKAN) return backend::Backend::VULKAN;
+    if (b == BOWLING_BACKEND_METAL) return backend::Backend::METAL;
+    return backend::Backend::DEFAULT;
+}
+
+extern "C" {
+
+BowlingHall* bowling_hall_preload(const char* sceneGlb, const char* themeId, int quality, int backend,
+                                  const char* ballsDir, const char* ballSkins) {
+    if (!sceneGlb) return nullptr;
+    auto h = std::make_unique<BowlingHall>();
+    h->scene = sceneGlb;
+    h->theme = themeId ? themeId : "dark";
+    h->quality = std::clamp(quality, 0, 2);
+    h->engine = Engine::create(backendOf(backend));
+    if (!h->engine) return nullptr;
+    h->hall = std::make_unique<HallRenderer>(h->engine, h->quality, presetFor(h->theme.c_str()));
+    if (ballsDir) h->hall->setBallsDir(ballsDir);
+    if (!h->hall->beginScene(sceneGlb)) { h->hall.reset(); Engine::destroy(&h->engine); return nullptr; }
+    h->hall->preloadBalls(splitCsv(ballSkins));
+    return h.release();
+}
+
+int bowling_hall_step(BowlingHall* h) {
+    if (!h) return 0;
+    if (!h->ready) h->ready = h->hall->stepScene();
+    return h->ready ? 1 : 0;
+}
+
+void bowling_hall_destroy(BowlingHall* h) {
+    if (!h) return;
+    h->hall.reset();
+    if (h->engine) Engine::destroy(&h->engine);
+    delete h;
+}
+
+BowlingSession* bowling_create(const BowlingConfig* c) { return bowling_create_with_hall(c, nullptr); }
+
+BowlingSession* bowling_create_with_hall(const BowlingConfig* c, BowlingHall* pre) {
+    // the preloaded hall is ours from here on: used if it is the same hall, else dropped
+    std::unique_ptr<BowlingHall, void (*)(BowlingHall*)> owned(pre, bowling_hall_destroy);
     if (!c || !c->sceneGlb) return nullptr;
     auto s = std::make_unique<BowlingSession>();
     s->names = splitCsv(c->playerNames);
@@ -1014,15 +1107,21 @@ BowlingSession* bowling_create(const BowlingConfig* c) {
     auto botCsv = splitCsv(c->botSkills);
     for (size_t i = 0; i < bots.size() && i < botCsv.size(); i++) bots[i] = std::atoi(botCsv[i].c_str());
 
-    backend::Backend be = backend::Backend::DEFAULT;
-    if (c->backend == BOWLING_BACKEND_OPENGL) be = backend::Backend::OPENGL;
-    else if (c->backend == BOWLING_BACKEND_VULKAN) be = backend::Backend::VULKAN;
-    else if (c->backend == BOWLING_BACKEND_METAL) be = backend::Backend::METAL;
-    s->engine = Engine::create(be);
-    if (!s->engine) return nullptr;
-    s->hall = std::make_unique<HallRenderer>(s->engine, std::clamp(c->quality, 0, 2),
-                                             presetFor(c->themeId ? c->themeId : "dark"));
-    if (!s->hall->loadScene(c->sceneGlb)) { s->hall.reset(); Engine::destroy(&s->engine); return nullptr; }
+    const std::string theme = c->themeId ? c->themeId : "dark";
+    if (owned && owned->scene == c->sceneGlb && owned->theme == theme && owned->quality == std::clamp(c->quality, 0, 2)) {
+        // finish whatever the seats page had not done yet, then adopt it
+        while (!owned->hall->sceneLoaded()) { owned->hall->stepScene(); std::this_thread::sleep_for(std::chrono::milliseconds(1)); }
+        s->engine = owned->engine; owned->engine = nullptr;
+        s->hall = std::move(owned->hall);
+        owned.reset();
+    } else {
+        owned.reset();
+        s->engine = Engine::create(backendOf(c->backend));
+        if (!s->engine) return nullptr;
+        s->hall = std::make_unique<HallRenderer>(s->engine, std::clamp(c->quality, 0, 2), presetFor(theme.c_str()));
+        if (c->ballsDir) s->hall->setBallsDir(c->ballsDir);
+        if (!s->hall->loadScene(c->sceneGlb)) { s->hall.reset(); Engine::destroy(&s->engine); return nullptr; }
+    }
 
     auto physics = std::make_unique<JoltPhysics>();
     s->physics = physics.get();
@@ -1050,6 +1149,7 @@ BowlingSession* bowling_create(const BowlingConfig* c) {
     s->accessible = c->accessibleThrow != 0;
     s->skins = splitCsv(c->ballSkins);
     if (c->ballsDir) s->hall->setBallsDir(c->ballsDir);
+    s->hall->preloadBalls(s->skins);
     s->game->startGame();
     return s.release();
 }

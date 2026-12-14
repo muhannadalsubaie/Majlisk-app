@@ -57,7 +57,15 @@ fun BowlingTablePanel(v: TableView, uid: String, conn: TableConnection, modifier
     // بدأت المباراة: تنفتح على طول لكل من في الطاولة
     DisposableEffect(conn) {
         BowlingNav.conn = conn; BowlingNav.uid = uid
-        onDispose { if (BowlingNav.conn === conn) BowlingNav.conn = null }
+        onDispose {
+            if (BowlingNav.conn === conn) BowlingNav.conn = null
+            // طلعت من طاولة البولينج: نرجّع ذاكرة الصالة الجاهزة
+            BowlingPreload.release()
+        }
+    }
+    // صالتك (ثيمك من الإعدادات) وكور اللاعبين تتجهز وتبقى جاهزة وأنت في الطاولة، فالمباراة تفتح على طول
+    LaunchedEffect(v.id, live, v.bowlingBalls) {
+        if (!live) BowlingPreload.ensure(ctx, v.bowlingBalls)
     }
     LaunchedEffect(b?.room, live) {
         if (live && !BowlingNav.open) openBowlingMatch(ctx, v.id, b!!.room, uid)

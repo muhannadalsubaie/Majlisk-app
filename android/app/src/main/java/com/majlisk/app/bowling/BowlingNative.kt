@@ -19,6 +19,12 @@ object BowlingNative {
     @JvmStatic external fun create(scene: String, theme: String, names: String, bots: String, local: Int, passAndPlay: Boolean,
                                    lang: String, quality: Int, backend: Int, accessible: Boolean,
                                    online: Boolean, skins: String, ballsDir: String): Long
+    @JvmStatic external fun createWithHall(scene: String, theme: String, names: String, bots: String, local: Int, passAndPlay: Boolean,
+                                   lang: String, quality: Int, backend: Int, accessible: Boolean,
+                                   online: Boolean, skins: String, ballsDir: String, hall: Long): Long
+    @JvmStatic external fun hallPreload(scene: String, theme: String, quality: Int, backend: Int, ballsDir: String, skins: String): Long
+    @JvmStatic external fun hallStep(h: Long): Boolean
+    @JvmStatic external fun hallDestroy(h: Long)
     @JvmStatic external fun destroy(h: Long)
     @JvmStatic external fun setSurface(h: Long, surface: Surface?, w: Int, hh: Int): Boolean
     @JvmStatic external fun resize(h: Long, w: Int, hh: Int)

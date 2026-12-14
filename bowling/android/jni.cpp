@@ -54,9 +54,9 @@ jstring jstr(JNIEnv* env, const char* utf8) {
 
 extern "C" {
 
-JNIEXPORT jlong JNICALL FN(create)(JNIEnv* env, jclass, jstring scene, jstring theme, jstring names, jstring bots,
-                                   jint local, jboolean passAndPlay, jstring lang, jint quality, jint backend,
-                                   jboolean accessible, jboolean online, jstring skins, jstring ballsDir) {
+static jlong createImpl(JNIEnv* env, jstring scene, jstring theme, jstring names, jstring bots,
+                        jint local, jboolean passAndPlay, jstring lang, jint quality, jint backend,
+                        jboolean accessible, jboolean online, jstring skins, jstring ballsDir, BowlingHall* hall) {
     std::string sScene = str(env, scene), sTheme = str(env, theme), sNames = str(env, names), sBots = str(env, bots),
                 sLang = str(env, lang), sSkins = str(env, skins), sBallsDir = str(env, ballsDir);
     BowlingConfig c{};
@@ -73,12 +73,37 @@ JNIEXPORT jlong JNICALL FN(create)(JNIEnv* env, jclass, jstring scene, jstring t
     c.online = online;
     c.ballSkins = sSkins.empty() ? nullptr : sSkins.c_str();
     c.ballsDir = sBallsDir.empty() ? nullptr : sBallsDir.c_str();
-    BowlingSession* s = bowling_create(&c);
+    BowlingSession* s = bowling_create_with_hall(&c, hall);
     if (!s) return 0;
     auto* h = new Handle;
     h->s = s;
     return reinterpret_cast<jlong>(h);
 }
+
+JNIEXPORT jlong JNICALL FN(create)(JNIEnv* env, jclass, jstring scene, jstring theme, jstring names, jstring bots,
+                                   jint local, jboolean passAndPlay, jstring lang, jint quality, jint backend,
+                                   jboolean accessible, jboolean online, jstring skins, jstring ballsDir) {
+    return createImpl(env, scene, theme, names, bots, local, passAndPlay, lang, quality, backend, accessible, online, skins, ballsDir, nullptr);
+}
+
+// The hall preloaded on the table page (0 = none); the session owns it from here.
+JNIEXPORT jlong JNICALL FN(createWithHall)(JNIEnv* env, jclass, jstring scene, jstring theme, jstring names, jstring bots,
+                                   jint local, jboolean passAndPlay, jstring lang, jint quality, jint backend,
+                                   jboolean accessible, jboolean online, jstring skins, jstring ballsDir, jlong hall) {
+    return createImpl(env, scene, theme, names, bots, local, passAndPlay, lang, quality, backend, accessible, online, skins, ballsDir,
+                      reinterpret_cast<BowlingHall*>(hall));
+}
+
+JNIEXPORT jlong JNICALL FN(hallPreload)(JNIEnv* env, jclass, jstring scene, jstring theme, jint quality, jint backend,
+                                        jstring ballsDir, jstring skins) {
+    std::string sScene = str(env, scene), sTheme = str(env, theme), sDir = str(env, ballsDir), sSkins = str(env, skins);
+    return reinterpret_cast<jlong>(bowling_hall_preload(sScene.c_str(), sTheme.c_str(), quality, backend,
+                                                        sDir.empty() ? nullptr : sDir.c_str(), sSkins.empty() ? nullptr : sSkins.c_str()));
+}
+JNIEXPORT jboolean JNICALL FN(hallStep)(JNIEnv*, jclass, jlong h) {
+    return h && bowling_hall_step(reinterpret_cast<BowlingHall*>(h)) ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT void JNICALL FN(hallDestroy)(JNIEnv*, jclass, jlong h) { if (h) bowling_hall_destroy(reinterpret_cast<BowlingHall*>(h)); }
 
 JNIEXPORT void JNICALL FN(destroy)(JNIEnv*, jclass, jlong h) {
     if (!h) return;

@@ -51,8 +51,9 @@ final class BowlingGame: NSObject, ObservableObject {
         let joined = setup.names.map { $0.replacingOccurrences(of: ",", with: " ") }.joined(separator: ",")
         let bots = setup.bots.map(String.init).joined(separator: ",")
         let skins = setup.balls.joined(separator: ",")
-        let ballsDir = Bundle.main.resourcePath.map { $0 + "/bowling/balls" }
-            .flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil } ?? ""
+        let ballsDir = BowlingPreload.ballsDir
+        // الصالة جاهزة من صفحة الطاولة (نفس ثيمك): تفتح على طول. غير كذا تنفتح من جديد
+        let pre = BowlingPreload.shared.take(theme: setup.theme, tier: tier)
         session = scene.withCString { sp in setup.theme.withCString { tp in joined.withCString { np in bots.withCString { bp in "ar".withCString { lp in
             skins.withCString { kp in ballsDir.withCString { dp in
                 var c = BowlingConfig(sceneGlb: sp, themeId: tp, playerNames: np, botSkills: bp, localPlayer: Int32(setup.local),
@@ -60,7 +61,7 @@ final class BowlingGame: NSObject, ObservableObject {
                                       backend: Int32(BOWLING_BACKEND_METAL.rawValue), accessibleThrow: 0,
                                       online: setup.online != nil ? 1 : 0,
                                       ballSkins: skins.isEmpty ? nil : kp, ballsDir: ballsDir.isEmpty ? nil : dp)
-                return bowling_create(&c)
+                return bowling_create_with_hall(&c, pre)
             } }
         } } } } }
         if session == nil { error = "ما قدرنا نشغّل اللعبة على هذا الجوال"; loading = false; BowlingStage.mark("فشل تشغيل المحرك"); return }

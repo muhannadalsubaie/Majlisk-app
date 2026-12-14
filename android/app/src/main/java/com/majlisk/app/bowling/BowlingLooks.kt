@@ -42,7 +42,11 @@ object BowlingLooks {
     fun ball(c: Context): String = sp(c).getString("ball", BALLS[0].id) ?: BALLS[0].id
     fun hall(c: Context): String = sp(c).getString("theme", HALLS[0].id) ?: HALLS[0].id
     fun setBall(c: Context, id: String) = sp(c).edit().putString("ball", id).apply()
-    fun setHall(c: Context, id: String) = sp(c).edit().putString("theme", id).apply()
+    fun setHall(c: Context, id: String) {
+        sp(c).edit().putString("theme", id).apply()
+        // وأنت في طاولة بولينج: صالتك الجديدة تتجهز على طول
+        if (BowlingNav.conn != null) BowlingPreload.ensure(c, emptyList())
+    }
 
     /** كور البوتات وأخوياك على نفس الجوال: مختلفة عن كورتك وعن بعض */
     fun ballsFor(c: Context, n: Int): List<String> {

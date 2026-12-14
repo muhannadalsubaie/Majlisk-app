@@ -96,7 +96,8 @@ struct BowlingRoot: View {
         guard let r = room.online, let st = r.start else { return nil }
         // you = -1: تتفرج. الروبوت: جوال واحد يرمي عنه (يختاره السيرفر)
         return BowlingSetup(names: st.names, bots: st.bots.map { $0 ? 1 : -1 }, passAndPlay: false,
-                            theme: st.theme, balls: st.balls, local: st.you, online: r)
+                            // الثيم: اللي أنت مختاره من الإعدادات (كل لاعب ومتفرج يشوف المباراة بصالته)
+                            theme: BowlingLooks.hall, balls: st.balls, local: st.you, online: r)
     }
 
     var body: some View {
