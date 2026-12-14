@@ -28,7 +28,7 @@ class BowlingAudio(private val ctx: Context, private val effects: Float = 1f, pr
             if (i == 11 || i == 12) return@forEachIndexed  // loops below
             runCatching { ctx.assets.openFd("bowling/audio/$f.wav").use { ids[i] = pool.load(it, 1) } }
         }
-        musicPlayer = loop("music_loop", music)
+        // بدون موسيقى بالخلفية (شلناها بطلب صاحب التطبيق)
     }
 
     private fun loop(name: String, vol: Float): MediaPlayer? = runCatching {
