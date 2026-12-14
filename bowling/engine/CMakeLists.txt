@@ -90,6 +90,12 @@ if(BOWLING_DESKTOP)
   add_executable(bowling_net_test desktop/net_test.cpp)
   target_link_libraries(bowling_net_test PRIVATE bowling_engine
     -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)
+  add_executable(bowling_film desktop/film.cpp)
+  target_link_libraries(bowling_film PRIVATE bowling_engine
+    -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)
+  add_executable(bowling_load_time desktop/load_time.cpp)
+  target_link_libraries(bowling_load_time PRIVATE bowling_engine
+    -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)
   add_executable(bowling_bots_test desktop/bots_test.cpp)
   target_link_libraries(bowling_bots_test PRIVATE bowling_engine
     -Wl,--start-group ${FIL_LIBS} -Wl,--end-group X11 pthread dl)

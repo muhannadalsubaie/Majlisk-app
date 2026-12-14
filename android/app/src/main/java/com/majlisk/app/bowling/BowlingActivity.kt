@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -102,6 +103,8 @@ class BowlingActivity : ComponentActivity() {
     private var audio: BowlingAudio? = null
     private var running = false
     private var lastFrameNs = 0L
+    private var fixedW = 0
+    private var fixedH = 0
     private val ints = IntArray(58)
     private val floats = FloatArray(6)
     private val evInts = IntArray(6)
@@ -113,6 +116,10 @@ class BowlingActivity : ComponentActivity() {
     private val bannerState = mutableStateOf<Pair<String, Long>?>(null)
     private val gameOverState = mutableStateOf<Int?>(null)
     private val errorState = mutableStateOf<String?>(null)
+    /** القاعة تجهز رسومياتها (الشيدرات وأول إطار مخفي) — تنعرض شاشة التحميل بدل صورة متقطعة */
+    private val loadingState = mutableStateOf(true)
+    /** الشاشة أسرع من 100 هرتز ولا قدرنا ننزلها لـ60: نرسم إطار ونترك إطار */
+    private var skipAlternate = false
     /** «تبي تطلع؟» (زر الخروج، أو الرجوع بالإيماءة/الزر مثل الطاولات) */
     private val exitAsk = mutableStateOf(false)
     private var names: List<String> = emptyList()
@@ -132,6 +139,7 @@ class BowlingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        preferSixtyHz()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -239,6 +247,7 @@ class BowlingActivity : ComponentActivity() {
 
     private fun startGame(s: BowlingSetup) {
         if (handle != 0L) return
+        loadingState.value = true
         if (!BowlingNative.load()) { errorState.value = "ما قدرنا نشغّل اللعبة على هذا الجوال"; return }
         val tier = deviceTier()
         val scene = sceneFile(s.theme, lite = tier == 0) ?: sceneFile(s.theme, lite = false)
@@ -272,8 +281,18 @@ class BowlingActivity : ComponentActivity() {
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(now: Long) {
             if (!running || handle == 0L) return
+            // 60 إطار ثابتة: على شاشة 120 نتجاوز الإطار اللي يجي قبل وقته
+            if (skipAlternate && lastFrameNs != 0L && now - lastFrameNs < 12_000_000L) {
+                Choreographer.getInstance().postFrameCallback(this); return
+            }
             val dt = if (lastFrameNs == 0L) 1.0 / 60 else ((now - lastFrameNs) / 1e9).coerceIn(0.0, 0.1)
             lastFrameNs = now
+            if (loadingState.value) {
+                // تجهيز الرسوميات تحت شاشة التحميل؛ رسائل الأونلاين تنتظر في طابورها لين نجهز
+                BowlingNative.frame(handle, dt)
+                if (BowlingNative.ready(handle)) loadingState.value = false
+                Choreographer.getInstance().postFrameCallback(this); return
+            }
             online?.let { o ->
                 while (true) { val m = o.poll() ?: break; BowlingNative.netApply(handle, m) }
             }
@@ -298,6 +317,22 @@ class BowlingActivity : ComponentActivity() {
             }
             if (hud.state != BowlingNative.AIMING) calibrateNext = true
             Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
+
+    /** نطلب من الشاشة 60 هرتز (نفس الدقة) إذا تدعمها؛ وإلا نتجاوز إطار من كل اثنين فوق 100 هرتز */
+    private fun preferSixtyHz() {
+        @Suppress("DEPRECATION")
+        val d = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay) ?: return
+        val cur = d.mode
+        val sixty = d.supportedModes.firstOrNull {
+            it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight && kotlin.math.abs(it.refreshRate - 60f) < 1f
+        }
+        if (sixty != null) {
+            window.attributes = window.attributes.also { it.preferredDisplayModeId = sixty.modeId }
+            skipAlternate = false
+        } else {
+            skipAlternate = cur.refreshRate > 100f
         }
     }
 
@@ -432,9 +467,22 @@ class BowlingActivity : ComponentActivity() {
                 SurfaceView(ctx).also { sv ->
                     surfaceView = sv
                     sv.contentDescription = "ملعب البولينج"
+                    // دقة الرسم: الضلع القصير 1080 بالكثير (شاشات 1440 كانت ترسم ضعف البكسلات تقريباً)
+                    sv.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                        val w = v.width; val hh = v.height
+                        if (w <= 0 || hh <= 0) return@addOnLayoutChangeListener
+                        val k = 1080f / minOf(w, hh)
+                        if (k < 1f) {
+                            val fw = (w * k).toInt(); val fh = (hh * k).toInt()
+                            if (fixedW != fw || fixedH != fh) { fixedW = fw; fixedH = fh; sv.holder.setFixedSize(fw, fh) }
+                        }
+                    }
                     sv.holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(h: SurfaceHolder) {}
                         override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) {
+                            if (Build.VERSION.SDK_INT >= 30) runCatching {
+                                h.surface.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+                            }
                             if (handle != 0L) BowlingNative.setSurface(handle, h.surface, w, hh)
                         }
                         override fun surfaceDestroyed(h: SurfaceHolder) { if (handle != 0L) BowlingNative.setSurface(handle, null, 0, 0) }
@@ -457,7 +505,20 @@ class BowlingActivity : ComponentActivity() {
                 }
             }, modifier = Modifier.fillMaxSize())
             if (error != null) ErrorPanel(error!!) { if (online != null) leaveTable() else onExit() }
+            else if (loadingState.value) LoadingPanel()
             else Hud(hud, onExit)
+        }
+    }
+
+    @Composable
+    private fun LoadingPanel() {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator(color = Color.White)
+                Spacer(Modifier.height(16.dp))
+                Text("جاري تجهيز الصالة…", color = Color.White, fontSize = 18.sp,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
         }
     }
 

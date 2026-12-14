@@ -23,6 +23,7 @@ object BowlingNative {
     @JvmStatic external fun setSurface(h: Long, surface: Surface?, w: Int, hh: Int): Boolean
     @JvmStatic external fun resize(h: Long, w: Int, hh: Int)
     @JvmStatic external fun frame(h: Long, dt: Double): Int
+    @JvmStatic external fun ready(h: Long): Boolean
     @JvmStatic external fun touch(h: Long, action: Int, x: Float, y: Float, t: Double)
     @JvmStatic external fun tilt(h: Long, roll: Float, pitch: Float, dt: Float)
     @JvmStatic external fun calibrate(h: Long, roll: Float, pitch: Float)

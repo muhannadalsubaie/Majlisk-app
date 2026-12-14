@@ -66,19 +66,43 @@ float3 lerp3(float3 a, float3 b, float t) { return a + (b - a) * t; }
 float3 toF3(const mb::Vec3& v) { return {v.x, v.y, v.z}; }
 float expSmooth(float dt, float tau) { return tau <= 0 ? 1.0f : 1.0f - std::exp(-dt / tau); }
 
+// Critically damped spring (a film dolly): moves toward the target with
+// continuous speed - no cuts, no jerks when the target jumps to a new shot.
+// smooth = roughly the time to get there.
+float3 smoothDamp(float3 cur, float3 target, float3& vel, float smooth, float dt) {
+    smooth = std::max(0.0001f, smooth);
+    const float omega = 2.0f / smooth;
+    const float x = omega * dt;
+    const float e = 1.0f / (1.0f + x + 0.48f * x * x + 0.235f * x * x * x);
+    const float3 change = cur - target;
+    const float3 temp = (vel + omega * change) * dt;
+    vel = (vel - omega * temp) * e;
+    return target + (change + temp) * e;
+}
+
 struct Key { float t; float3 pos; float3 look; };
+// Catmull-Rom through the keys (a smooth crane move that keeps its speed
+// through each key, instead of stopping at every one), eased at both ends.
+static float3 catmull(float3 p0, float3 p1, float3 p2, float3 p3, float u) {
+    const float u2 = u * u, u3 = u2 * u;
+    return 0.5f * ((2.0f * p1) + (p2 - p0) * u + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * u2 + (3.0f * p1 - p0 - 3.0f * p2 + p3) * u3);
+}
 void sampleKeys(const std::vector<Key>& ks, float t, float3& pos, float3& look) {
-    if (t <= ks.front().t) { pos = ks.front().pos; look = ks.front().look; return; }
-    for (size_t i = 1; i < ks.size(); i++) {
-        if (t <= ks[i].t) {
-            float u = smoothstep((t - ks[i - 1].t) / std::max(1e-5f, ks[i].t - ks[i - 1].t));
-            pos = lerp3(ks[i - 1].pos, ks[i].pos, u);
-            look = lerp3(ks[i - 1].look, ks[i].look, u);
-            return;
-        }
-    }
-    pos = ks.back().pos;
-    look = ks.back().look;
+    const float t0 = ks.front().t, t1 = ks.back().t;
+    if (t <= t0) { pos = ks.front().pos; look = ks.front().look; return; }
+    if (t >= t1) { pos = ks.back().pos; look = ks.back().look; return; }
+    // ease the whole path in and out, then walk the spline
+    const float span = std::max(1e-5f, t1 - t0);
+    t = t0 + span * smoothstep((t - t0) / span);
+    size_t i = 1;
+    while (i < ks.size() - 1 && t > ks[i].t) i++;
+    const float u = clampf((t - ks[i - 1].t) / std::max(1e-5f, ks[i].t - ks[i - 1].t), 0, 1);
+    const Key& a = ks[i > 1 ? i - 2 : 0];
+    const Key& b = ks[i - 1];
+    const Key& c = ks[i];
+    const Key& d = ks[std::min(i + 1, ks.size() - 1)];
+    pos = catmull(a.pos, b.pos, c.pos, d.pos, u);
+    look = catmull(a.look, b.look, c.look, d.look, u);
 }
 
 // Theme lighting presets (Karim's render_themes.sh values).
@@ -241,6 +265,7 @@ public:
         if (!resources_->loadResources(asset_)) { std::fprintf(stderr, "[bowling] glb resources failed\n"); return false; }
         asset_->releaseSourceData();
         scene_->addEntities(asset_->getEntities(), asset_->getEntityCount());
+        precompile();
 
         auto& rcm = engine_->getRenderableManager();
         auto find = [&](const char* name) {
@@ -303,6 +328,29 @@ public:
     // Karim's ball skins (customization): base colour + metallic-roughness +
     // normal KTX2 from ballsDir, swapped on the hall's gameplay ball.
     void setBallsDir(std::string dir) { ballsDir_ = std::move(dir); }
+
+    // Shader warm-up. Metal (iPhone) builds every shader from source the first
+    // time it is drawn, which used to stall the first frames for seconds on the
+    // main thread. We ask the backend to build the variants the hall needs
+    // up front (off the render path) and keep the loading screen until done.
+    void precompile() {
+        if (!materials_) return;
+        using F = UserVariantFilterBit;
+        auto mask = UserVariantFilterMask(F::DIRECTIONAL_LIGHTING) | UserVariantFilterMask(F::DYNAMIC_LIGHTING);
+        if (quality_ > 0) mask |= UserVariantFilterMask(F::SHADOW_RECEIVER);
+        const Material* const* mats = materials_->getMaterials();
+        size_t n = materials_->getMaterialsCount();
+        for (size_t i = 0; i < n; i++) {
+            if (!mats[i]) continue;
+            pendingCompiles_++;
+            const_cast<Material*>(mats[i])->compile(Material::CompilerPriorityQueue::HIGH, mask, nullptr,
+                                                    [this](Material*) { if (pendingCompiles_ > 0) pendingCompiles_--; });
+        }
+    }
+    bool shadersReady() const { return pendingCompiles_ == 0; }
+    bool hasSurface() const { return swapChain_ != nullptr; }
+    int pendingCompiles() const { return pendingCompiles_; }
+    void pump() { engine_->flush(); engine_->pumpMessageQueues(); }
     bool setBallSkin(const std::string& id) {
         if (!ballMat_ || ballsDir_.empty() || id.empty()) return false;
         if (id == curBall_) return true;
@@ -401,30 +449,23 @@ private:
     void setupView() {
         view_->setPostProcessingEnabled(true);
         view_->setAntiAliasing(View::AntiAliasing::FXAA);
-        if (quality_ >= 2) {
-            MultiSampleAntiAliasingOptions msaa;
-            msaa.enabled = true;
-            msaa.sampleCount = 4;
-            view_->setMultiSampleAntiAliasingOptions(msaa);
-        }
         BloomOptions bloom;
         bloom.enabled = true;
         bloom.strength = 0.24f;
-        bloom.resolution = quality_ >= 2 ? 512 : (quality_ == 1 ? 384 : 256);
+        bloom.resolution = quality_ >= 1 ? 384 : 256;
         bloom.levels = quality_ >= 1 ? 7 : 5;
         bloom.threshold = true;
-        bloom.quality = quality_ >= 2 ? QualityLevel::HIGH : QualityLevel::MEDIUM;
+        bloom.quality = QualityLevel::MEDIUM;
         view_->setBloomOptions(bloom);
         if (quality_ >= 1) {
             AmbientOcclusionOptions ao;
             ao.enabled = true;
-            ao.aoType = quality_ >= 2 ? AmbientOcclusionOptions::AmbientOcclusionType::GTAO
-                                      : AmbientOcclusionOptions::AmbientOcclusionType::SAO;
+            ao.aoType = AmbientOcclusionOptions::AmbientOcclusionType::SAO;
             ao.radius = 0.45f;
             ao.power = 1.15f;
             ao.bias = 0.0005f;
             ao.resolution = 0.5f;
-            ao.quality = quality_ >= 2 ? QualityLevel::HIGH : QualityLevel::LOW;
+            ao.quality = quality_ >= 2 ? QualityLevel::MEDIUM : QualityLevel::LOW;
             view_->setAmbientOcclusionOptions(ao);
         }
         VignetteOptions vig;
@@ -436,8 +477,9 @@ private:
         view_->setShadowType(View::ShadowType::PCF);
         view_->setShadowingEnabled(quality_ > 0);
         DynamicResolutionOptions dyn;
-        dyn.enabled = quality_ < 2;
-        dyn.minScale = {quality_ == 0 ? 0.6f : 0.75f};
+        // On for every tier: a busy frame drops resolution a little instead of a frame.
+        dyn.enabled = true;
+        dyn.minScale = {quality_ == 0 ? 0.6f : (quality_ == 1 ? 0.75f : 0.8f)};
         dyn.maxScale = {1.0f};
         dyn.quality = QualityLevel::MEDIUM;
         view_->setDynamicResolutionOptions(dyn);
@@ -574,6 +616,7 @@ private:
     std::vector<utils::Entity> lights_;
     std::unique_ptr<utils::NameComponentManager> names_;
     gltfio::MaterialProvider* materials_ = nullptr;
+    int pendingCompiles_ = 0;
     gltfio::AssetLoader* loader_ = nullptr;
     gltfio::FilamentAsset* asset_ = nullptr;
     gltfio::ResourceLoader* resources_ = nullptr;
@@ -596,8 +639,8 @@ private:
 // Session: owns the engine, the game, input and the camera director.
 // ---------------------------------------------------------------------------
 static constexpr float kLiftM = 0.17f;       // how high the held ball rises
-static constexpr float kRollInS = 0.85f;     // ball rolling in at the start of a turn
-static constexpr float kRollInFromM = 0.95f; // from the ball return on the right
+static constexpr float kRollInS = 1.5f;      // ball slides in from the side at the start of a turn (seen clearly)
+static constexpr float kRollInFromM = 1.15f; // from the ball return on the right, off screen
 
 struct BowlingSession {
     Engine* engine = nullptr;
@@ -623,15 +666,17 @@ struct BowlingSession {
     mb::GameState lastState = mb::GameState::GameOver;
     float stateTime = 0.0f;
     double clock = 0.0;
+    double warm = 0.0;     // seconds spent waiting for shaders
+    bool ready = false;
     int turnPlayer = -1;
     int thrower = 0;
 
     // camera
     float3 camPos{0, 1.18f, 7.05f}, camLook{0, 0.85f, -10.0f};
-    float3 blendFromPos, blendFromLook;
-    float blendT = 1.0f;
-    float3 followPos, followLook;
-    bool followInit = false;
+    // Cinematic camera: one continuous rig gliding between shots
+    float3 camVel{0, 0, 0}, lookVel{0, 0, 0};
+    float shotT = 10.0f;  // time since the shot changed (longer, softer glide right after a change)
+    bool camInit = false;
 
     // look only (physics and the synced throw are untouched):
     // lift = 0..1 while the player holds the ball (picked up), rolled in when the turn starts
@@ -728,11 +773,9 @@ void cameraFor(BowlingSession* s, float dt, float3& pos, float3& look) {
             if (bz < -18.5f || st != mb::GameState::Rolling) desired = {ball.x * 0.3f, 1.3f, -17.9f};
             float3 lookTarget = lerp3(ball, float3{0, 0.25f, -21.9f}, clampf((-bz - 8.0f) / 16.0f, 0.08f, 0.55f));
             if (st != mb::GameState::Rolling) lookTarget = {0, 0.18f, -22.0f};
-            if (!s->followInit) { s->followPos = s->camPos; s->followLook = s->camLook; s->followInit = true; }
-            s->followPos = lerp3(s->followPos, desired, expSmooth(dt, st == mb::GameState::Rolling ? 0.24f : 0.45f));
-            s->followLook = lerp3(s->followLook, lookTarget, expSmooth(dt, 0.17f));
-            pos = s->followPos;
-            look = s->followLook;
+            // the rig glides behind the ball (smoothing in advance())
+            pos = desired;
+            look = lookTarget;
             return;
         }
         case mb::GameState::Replay: {
@@ -748,7 +791,26 @@ void cameraFor(BowlingSession* s, float dt, float3& pos, float3& look) {
             break;
         }
     }
-    s->followInit = false;
+}
+
+// How softly the rig follows each shot (seconds); a shot change always glides slower.
+float shotSmooth(BowlingSession* s, bool lookAt) {
+    mb::Game& g = *s->game;
+    const bool local = g.isLocalTurn() && !g.isBotPlayer(g.currentPlayer());
+    float base;
+    switch (g.state()) {
+        case mb::GameState::Aiming: base = local ? 0.10f : 0.45f; break;   // aiming: right with your finger
+        case mb::GameState::Rolling: base = lookAt ? 0.16f : 0.26f; break;
+        case mb::GameState::PinSettle:
+        case mb::GameState::Scoring: base = 0.55f; break;
+        case mb::GameState::Replay: base = 0.30f; break;
+        case mb::GameState::GameOver: base = 0.6f; break;
+        default: base = 0.18f; break;                                       // keyed paths are smooth already
+    }
+    // right after the shot changes: a slow cinematic move that settles into the shot's own pace
+    const float glide = s->game->state() == mb::GameState::Rolling ? 0.45f : 0.9f;
+    const float u = smoothstep(std::min(1.0f, s->shotT / 1.6f));
+    return glide + (base - glide) * u;
 }
 
 // Send this device's steering ticks (chunks of >= 12, or everything when the
@@ -992,10 +1054,8 @@ static void advance(BowlingSession* s, double dtIn) {
     mb::GameState st = g.state();
     if (st != s->lastState || before != st) {
         if (st != s->lastState) {
-            s->blendFromPos = s->camPos;
-            s->blendFromLook = s->camLook;
-            // the follow camera eases itself; cuts elsewhere blend 0.7 s
-            s->blendT = (st == mb::GameState::Rolling || st == mb::GameState::PinSettle) ? 1.0f : 0.0f;
+            // every shot change glides (no cuts)
+            s->shotT = 0.0f;
             s->stateTime = 0.0f;
             if (st == mb::GameState::Replay) s->replayRot = quatf{1, 0, 0, 0};
         }
@@ -1056,11 +1116,11 @@ static void advance(BowlingSession* s, double dtIn) {
 
     float3 pos, look;
     cameraFor(s, dt, pos, look);
-    if (s->blendT < 1.0f) {
-        s->blendT = std::min(1.0f, s->blendT + dt / 0.7f);
-        float u = smoothstep(s->blendT);
-        pos = lerp3(s->blendFromPos, pos, u);
-        look = lerp3(s->blendFromLook, look, u);
+    s->shotT += dt;
+    if (!s->camInit) { s->camInit = true; s->camPos = pos; s->camLook = look; }
+    else if (dt > 0) {
+        pos = smoothDamp(s->camPos, pos, s->camVel, shotSmooth(s, false), dt);
+        look = smoothDamp(s->camLook, look, s->lookVel, shotSmooth(s, true), dt);
     }
     if (s->camForced) { pos = s->forcedPos; look = s->forcedLook; }
     s->camPos = pos;
@@ -1068,8 +1128,27 @@ static void advance(BowlingSession* s, double dtIn) {
     hall.setCamera(pos, look);
 }
 
+static bool warmUp(BowlingSession* s, double dt) {
+    if (s->ready) return true;
+    s->hall->pump();
+    s->warm += std::clamp(dt, 0.0, 0.1);
+    // 8 s cap: never trap a player on the loading screen if a driver never answers.
+    if ((s->hall->shadersReady() && s->hall->hasSurface()) || s->warm > 8.0) {
+        // One hidden frame under the loading screen builds the post-effects
+        // (bloom, AO, tone map) too, so the first visible frame is not a hitch.
+        advance(s, 0.0);
+        s->hall->draw();
+        s->ready = true;
+        return false;
+    }
+    return false;
+}
+
+int bowling_ready(BowlingSession* s) { return s && s->ready ? 1 : 0; }
+
 int bowling_frame(BowlingSession* s, double dt) {
     if (!s) return -1;
+    if (!warmUp(s, dt)) return (int)s->game->state();
     advance(s, dt);
     s->hall->draw();
     return (int)s->game->state();
@@ -1427,6 +1506,7 @@ void bowling_ball_colour(int i, float rgb[3]) {
 
 #ifdef BOWLING_DESKTOP
 void bowling_debug_step(BowlingSession* s, double dt) { advance(s, dt); }
+int bowling_debug_pending(BowlingSession* s) { return s->hall->pendingCompiles(); }
 void bowling_debug_ball(BowlingSession* s, float out[3]) {
     const auto p = s->game->ballPosition();
     out[0] = p.x; out[1] = p.y; out[2] = p.z;

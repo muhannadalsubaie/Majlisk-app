@@ -86,7 +86,8 @@ static bool waitAiming(BowlingSession* s, Log& log) {
     for (int i = 0; i < 600; i++) {
         BowlingHud h;
         bowling_hud(s, &h);
-        if (h.state == 2 && h.localTurn) return true;  // Aiming
+        // Aiming. The camera glides in (no cut after skipping the walk): let it settle
+        if (h.state == 2 && h.localTurn) { pump(s, log, 2.5); return true; }
         if (h.state == 0 || h.state == 1) bowling_skip(s);
         pump(s, log, DT);
     }

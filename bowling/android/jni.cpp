@@ -100,6 +100,7 @@ JNIEXPORT jboolean JNICALL FN(setSurface)(JNIEnv* env, jclass, jlong h, jobject 
 
 JNIEXPORT void JNICALL FN(resize)(JNIEnv*, jclass, jlong h, jint w, jint hh) { if (h) bowling_resize(H(h)->s, w, hh); }
 JNIEXPORT jint JNICALL FN(frame)(JNIEnv*, jclass, jlong h, jdouble dt) { return h ? bowling_frame(H(h)->s, dt) : -1; }
+JNIEXPORT jboolean JNICALL FN(ready)(JNIEnv*, jclass, jlong h) { return h && bowling_ready(H(h)->s) ? JNI_TRUE : JNI_FALSE; }
 JNIEXPORT void JNICALL FN(touch)(JNIEnv*, jclass, jlong h, jint a, jfloat x, jfloat y, jdouble t) {
     if (h) bowling_touch(H(h)->s, a, x, y, t);
 }

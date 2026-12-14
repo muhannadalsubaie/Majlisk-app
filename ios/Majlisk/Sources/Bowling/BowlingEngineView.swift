@@ -66,8 +66,8 @@ final class BowlingGame: NSObject, ObservableObject {
         if session == nil { error = "ما قدرنا نشغّل اللعبة على هذا الجوال"; loading = false; BowlingStage.mark("فشل تشغيل المحرك"); return }
         BowlingStage.mark("تجهيز الأصوات")
         audio = BowlingSound()
-        loading = false
-        BowlingStage.mark("القاعة جاهزة")
+        // loading يبقى لين المحرك يجهز الشيدرات ويرسم أول إطار مخفي (bowling_ready) — شوف tick
+        BowlingStage.mark("تجهيز الرسوميات")
         NotificationCenter.default.addObserver(self, selector: #selector(pause), name: UIApplication.willResignActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
@@ -112,7 +112,12 @@ final class BowlingGame: NSObject, ObservableObject {
         guard session != nil, link == nil else { return }
         // الهدف ضعيف: CADisplayLink يمسك هدفه بقوة، فكانت اللعبة ما تنمسح من الذاكرة بعد ما تطلع (المحرك والصوت يكملون)
         let l = CADisplayLink(target: WeakTick(self), selector: #selector(WeakTick.fire(_:)))
-        l.preferredFramesPerSecond = 60
+        // 60 إطار ثابتة (حتى على شاشات 120): أهدى على المعالج والحرارة وأثبت
+        if #available(iOS 15.0, *) {
+            l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+        } else {
+            l.preferredFramesPerSecond = 60
+        }
         l.add(to: .main, forMode: .common)
         link = l
         lastStamp = 0
@@ -145,12 +150,18 @@ final class BowlingGame: NSObject, ObservableObject {
     private var frames = 0
     @objc fileprivate func tick(_ l: CADisplayLink) {
         guard let s = session else { return }
+        let dt = lastStamp == 0 ? 1.0 / 60 : min(max(l.timestamp - lastStamp, 0), 0.1)
+        lastStamp = l.timestamp
+        if loading {
+            // تجهيز الرسوميات تحت شاشة التحميل: المحرك يبني الشيدرات بدون ما يوقف الخيط الرئيسي
+            _ = bowling_frame(s, dt)
+            if bowling_ready(s) != 0 { loading = false; BowlingStage.mark("القاعة جاهزة") }
+            return
+        }
         frames += 1
         if frames == 1 { BowlingStage.mark("أول رسمة") }
         // الرسم ماشي (نص ثانية): ما فيه تعليق
         if frames == 30 { BowlingStage.done() }
-        let dt = lastStamp == 0 ? 1.0 / 60 : min(max(l.timestamp - lastStamp, 0), 0.1)
-        lastStamp = l.timestamp
         // الأونلاين: رسائل الرمية من السيرفر قبل الإطار، واللي طلع منا بعده
         if let o = online { while let m = o.poll() { m.withCString { bowling_net_apply(s, $0) } } }
         _ = bowling_frame(s, dt)
@@ -315,7 +326,8 @@ final class BowlingMetalView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let scale = window?.screen.nativeScale ?? UIScreen.main.nativeScale
+        // سقف 2x: 3x على جوالات Plus/Pro يعني ضعف البكسلات تقريباً بدون فرق يبين في اللعبة
+        let scale = min(window?.screen.nativeScale ?? UIScreen.main.nativeScale, 2.0)
         contentScaleFactor = scale
         let px = CGSize(width: bounds.width * scale, height: bounds.height * scale)
         if px != lastSize, px.width > 0 {

@@ -41,6 +41,9 @@ void bowling_resize(BowlingSession* s, int widthPx, int heightPx);
 // Advance the game by dt seconds and draw one frame (if a surface is set).
 // Returns the core GameState as int.
 int bowling_frame(BowlingSession* s, double dtSeconds);
+// 1 once the shaders are built and the first frame is drawn. Until then
+// bowling_frame only pumps the engine; keep the loading screen up.
+int bowling_ready(BowlingSession* s);
 
 // Touch in normalised screen space (0,0 top-left .. 1,1 bottom-right).
 enum BowlingTouch { BOWLING_TOUCH_DOWN = 0, BOWLING_TOUCH_MOVE = 1, BOWLING_TOUCH_UP = 2, BOWLING_TOUCH_CANCEL = 3 };
