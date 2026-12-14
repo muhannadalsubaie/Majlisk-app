@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,9 @@ import org.json.JSONObject
 /** شاشة المباراة: مفتوحة الحين؟ وطلب مغادرة الطاولة (الخروج من المباراة الشغالة = مغادرة الطاولة، نفس باقي الألعاب) */
 object BowlingNav {
     @Volatile var open = false
+    /** اتصال الطاولة اللي تحت المباراة: قائمة الطاولة (الرجوع) تنفتح من داخل المباراة نفسها */
+    @Volatile var conn: TableConnection? = null
+    @Volatile var uid = ""
     val leaveTable = androidx.compose.runtime.mutableStateOf(false)
 }
 
@@ -51,6 +55,10 @@ fun BowlingTablePanel(v: TableView, uid: String, conn: TableConnection, modifier
         conn.send(JSONObject().put("type", "bowlingBall").put("ball", BowlingLooks.ball(ctx)))
     }
     // بدأت المباراة: تنفتح على طول لكل من في الطاولة
+    DisposableEffect(conn) {
+        BowlingNav.conn = conn; BowlingNav.uid = uid
+        onDispose { if (BowlingNav.conn === conn) BowlingNav.conn = null }
+    }
     LaunchedEffect(b?.room, live) {
         if (live && !BowlingNav.open) openBowlingMatch(ctx, v.id, b!!.room, uid)
     }

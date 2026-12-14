@@ -120,6 +120,8 @@ class BowlingActivity : ComponentActivity() {
     private var skipAlternate = false
     /** «تبي تطلع؟» (زر الخروج، أو الرجوع بالإيماءة/الزر مثل الطاولات) */
     private val exitAsk = mutableStateOf(false)
+    /** قائمة الطاولة (نفس باقي الألعاب): الرجوع يفتحها بدل سؤال الخروج */
+    private val menuOpen = mutableStateOf(false)
     private var names: List<String> = emptyList()
     private var online: BowlingOnline? = null
     /** كورتك وقاعتك: تنختار من «المظهر» في التطبيق (مو من هنا) */
@@ -164,10 +166,14 @@ class BowlingActivity : ComponentActivity() {
                     onDispose { room?.onStart = null }
                 }
                 // الرجوع (الزر أو الإيماءة) ما يطلّعك على طول: يسألك أول، مثل الطاولات
+                // الرجوع: نفس باقي الألعاب، تنفتح قائمة الطاولة (إيقاف اللعبة، الأصدقاء، الدعوات، الإعدادات، المغادرة)
+                val tableConn = BowlingNav.conn
                 BackHandler {
                     when {
                         exitAsk.value -> exitAsk.value = false
+                        menuOpen.value -> menuOpen.value = false
                         gameOverState.value != null -> finish()
+                        tableConn != null -> menuOpen.value = true
                         errorState.value != null || setup == null -> leaveTable()
                         else -> exitAsk.value = true
                     }
@@ -183,6 +189,14 @@ class BowlingActivity : ComponentActivity() {
                         room?.error?.value != null -> ErrorPanel(room.error.value!!) { leaveTable() }
                         else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("جاري الاتصال بالمباراة…", color = Cream, fontSize = 17.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
+                    }
+                    if (menuOpen.value && tableConn != null) {
+                        val tv by tableConn.view.collectAsState()
+                        tv?.let { v ->
+                            com.majlisk.app.table.TableMenu(v, BowlingNav.uid, tableConn,
+                                onLeave = { menuOpen.value = false; if (!loadingState.value && errorState.value == null) exitAsk.value = true else leaveTable() },
+                                onClose = { menuOpen.value = false })
                         }
                     }
                     // المحادثة الصوتية للطاولة: علامة ميكروفون صغيرة في الزاوية تحت يسار (بدون كتابة)
@@ -530,7 +544,8 @@ class BowlingActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RoundButton("✕", "خروج من اللعبة") { confirmExit = true }
+                    if (online != null && BowlingNav.conn != null) RoundButton("☰", "القائمة") { menuOpen.value = true }
+                    else RoundButton("✕", "خروج من اللعبة") { confirmExit = true }
                     Spacer(Modifier.width(8.dp))
                     Text("الجولة ${hud.frame.coerceAtMost(10)} من 10", color = Cream, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f).semantics { heading() })

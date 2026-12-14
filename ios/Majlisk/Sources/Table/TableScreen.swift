@@ -264,6 +264,8 @@ struct TableScreen: View {
             }
         }
         // الضغط على اسم لاعب: القائمة تنفتح على خياراته
+        // الرجوع داخل مباراة البولينج: نفس قائمة الطاولة
+        .onReceive(bowlingNav.$menuRequest.dropFirst()) { _ in menuSheet = .main }
         .onReceive(PlayerMenu.shared.$open) { u in if let u { menuSheet = .member(u); PlayerMenu.shared.open = nil } }
         .sheet(item: $menuSheet) { start in
             TableMenu(v: conn.view ?? v, uid: uid, conn: conn, onLeave: { menuSheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { confirmLeave = true } }, onClose: { menuSheet = nil }, start: start,
@@ -277,6 +279,7 @@ struct TableScreen: View {
         .confirm("مغادرة الطاولة", isPresented: $confirmLeave,
                  message: v.playing && v.mySeat != nil ? "المباراة جارية — سيحل روبوت مكانك. هل تريد المغادرة؟" : "هل تريد مغادرة الطاولة؟",
                  confirm: "مغادرة") {
+            bowlingNav.close()
             conn.send("leave")
             exit()
         }

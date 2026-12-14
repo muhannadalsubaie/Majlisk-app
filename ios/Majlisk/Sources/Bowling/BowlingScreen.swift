@@ -67,6 +67,9 @@ final class BowlingMatchNav: ObservableObject {
     /// الخروج من المباراة الشغالة = مغادرة الطاولة (نفس باقي الألعاب، ما فيه «ارجع للمباراة»)
     var leaving = false
     func leave() { leaving = true }
+    /// الرجوع داخل المباراة: تنفتح قائمة الطاولة نفسها (نفس باقي الألعاب)، والطاولة تحتها هي اللي تعرضها
+    @Published var menuRequest = 0
+    func openMenu() { menuRequest += 1 }
 }
 
 /// غرف المباريات اللي انفتحت من هالجهاز (ما تنفتح مرة ثانية لحالها لو رجعت منها للطاولة)
@@ -233,10 +236,15 @@ struct BowlingGameScreen: View {
         .onReceive(setup.online?.$notice.eraseToAnyPublisher() ?? Empty<(text: String, id: Int)?, Never>().eraseToAnyPublisher()) { n in
             if let n { game.show(n.text) }
         }
-        .accessibilityAction(.escape) { confirmExit = true }
+        .accessibilityAction(.escape) { askExit() }
         // السحب بثلاث أصابع: نفس باقي الألعاب (فوق الدور، تحت النقاط، يسار القوارير، يمين مكان الكورة)
         .onAppear { Gestures.shared.push("bowling") { read($0) } }
         .onDisappear { Gestures.shared.pop("bowling") }
+    }
+
+    /// أونلاين: قائمة الطاولة (إيقاف اللعبة، الأصدقاء، الدعوات، الإعدادات، المغادرة). تدريب: سؤال الخروج
+    private func askExit() {
+        if setup.online != nil { BowlingMatchNav.shared.openMenu() } else { confirmExit = true }
     }
 
     private func read(_ dir: SwipeDir) -> Bool {
@@ -262,7 +270,7 @@ struct BowlingGameScreen: View {
         return ZStack {
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
-                    BRound("✕", "خروج من اللعبة") { confirmExit = true }
+                    BRound("☰", setup.online != nil ? "القائمة" : "خروج من اللعبة") { askExit() }
                     Text("الجولة \(min(h.frame, 10)) من 10").font(.system(size: 15, weight: .bold)).foregroundColor(bCream).accessibilityAddTraits(.isHeader)
                     Spacer()
                     PinDiagram(standing: h.standing)
