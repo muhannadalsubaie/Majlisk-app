@@ -161,6 +161,8 @@ struct BowlingGameScreen: View {
     }
 
     private let aimSteps = 5
+    /// آخر مكان اختاره VoiceOver (قبل ما توصل حالة اللعبة الجديدة)
+    @State private var aimShown: Int?
     private let aimStepM: Float = 0.42 / 5
     private func aimStep(_ aim: Float) -> Int { max(-aimSteps, min(aimSteps, Int((aim / aimStepM).rounded()))) }
     private func aimLabel(_ step: Int) -> String { step == 0 ? "0" : "\(abs(step)) من \(aimSteps) \(step > 0 ? "يمين" : "يسار")" }
@@ -179,12 +181,15 @@ struct BowlingGameScreen: View {
                         .accessibilityElement()
                         .accessibilityLabel("أنت على الكورة")
                         // اسحب لفوق: الكورة حبة يمين، ولتحت: حبة يسار، 5 خطوات كل جهة («2 من 5 يمين»، والنص «0»)
-                        .accessibilityValue(aimLabel(aimStep(game.hud.aim)))
+                        // VoiceOver يقرأ القيمة بنفسه بعد كل سحبة، فاللعبة تسكت (بدون تكرار)، والقيمة تتحدث على طول
+                        .accessibilityValue(aimLabel(aimShown ?? aimStep(game.hud.aim)))
                         .accessibilityAdjustableAction { dir in
                             let aim = game.hud.aim
-                            let target = max(-aimSteps, min(aimSteps, aimStep(aim) + (dir == .increment ? 1 : -1)))
-                            game.nudge(Float(target) * aimStepM - aim)
+                            let target = max(-aimSteps, min(aimSteps, (aimShown ?? aimStep(aim)) + (dir == .increment ? 1 : -1)))
+                            aimShown = target
+                            game.nudgeQuiet(Float(target) * aimStepM - aim)
                         }
+                        .onChange(of: game.hud.state) { _ in aimShown = nil }
                         .accessibilityHint("اسحب لفوق تتحرك يمين، ولتحت تتحرك يسار. وللرمي انقر مرتين وامسك في الضغطة الثانية واسحب لفوق، وسرعة السحب قوة الرمية واتجاهه انحرافها")
                 }
                 .ignoresSafeArea()

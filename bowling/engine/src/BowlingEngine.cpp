@@ -1210,6 +1210,11 @@ void bowling_nudge_aim(BowlingSession* s, float d) {
     aimFeedback(s);
 }
 
+void bowling_nudge_aim_quiet(BowlingSession* s, float d) {
+    if (!s || !s->game->setAimOffset(s->game->aimOffset() + d)) return;
+    aimFeedback(s);  // the tone and the vibration stay
+}
+
 // Hear and feel where the ball now stands (blind players): a tick from the
 // ball's side, and a distinct tone + double pulse right at the centre.
 static void aimFeedback(BowlingSession* s) {

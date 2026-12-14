@@ -50,6 +50,8 @@ void bowling_tilt(BowlingSession* s, float rollRad, float pitchRad, float dtSeco
 void bowling_calibrate(BowlingSession* s, float rollRad, float pitchRad);
 // Move the ball left/right on the approach before throwing (metres, delta).
 void bowling_nudge_aim(BowlingSession* s, float deltaM);
+// Same, without the spoken position (the screen reader already reads its own value).
+void bowling_nudge_aim_quiet(BowlingSession* s, float deltaM);
 // Skip the seat-to-lane intro or the slow-motion replay.
 void bowling_skip(BowlingSession* s);
 // Where the ball is on screen while it is this device's turn to aim

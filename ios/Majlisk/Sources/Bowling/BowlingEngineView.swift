@@ -213,6 +213,8 @@ final class BowlingGame: NSObject, ObservableObject {
     // ───── أزرار قارئ الشاشة ─────
     func skip() { if let s = session { bowling_skip(s) } }
     func nudge(_ d: Float) { if let s = session { bowling_nudge_aim(s, d) } }
+    /// بدون ما تقول اللعبة المكان (VoiceOver يقرأ القيمة بنفسه)
+    func nudgeQuiet(_ d: Float) { if let s = session { bowling_nudge_aim_quiet(s, d) } }
     func touch(_ action: Int32, _ p: CGPoint, in size: CGSize, at t: TimeInterval) {
         guard let s = session, size.width > 0, size.height > 0 else { return }
         bowling_touch(s, action, Float(p.x / size.width), Float(p.y / size.height), t)
