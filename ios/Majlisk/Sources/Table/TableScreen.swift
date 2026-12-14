@@ -28,6 +28,8 @@ struct TableScreen: View {
     @State private var timerOpen = false
     @State private var dominoLogOpen = false
     @State private var confirmLeave = false
+    /// البولينج: المباراة ثلاثية الأبعاد داخل الطاولة
+    @ObservedObject private var bowlingNav = BowlingMatchNav.shared
 
     init(tableId: String, uid: String, exit: @escaping () -> Void) {
         self.tableId = tableId; self.uid = uid; self.exit = exit
@@ -66,6 +68,16 @@ struct TableScreen: View {
                 }
             }
         }
+        // البولينج: المباراة مدمجة داخل شاشة الطاولة (بكامل جودتها)، والطاولة تحتها متصلة بنفس الاتصال والصوت
+        .accessibilityHidden(bowlingNav.online?.tableId == tableId)
+        .overlay {
+            if let o = bowlingNav.online, o.tableId == tableId {
+                BowlingRoot(close: { bowlingNav.close() }, room: o, table: tableId, uid: uid)
+                    .id(o.room)
+                    .environment(\.layoutDirection, .rightToLeft)
+                    .ignoresSafeArea()
+            }
+        }
         .onAppear {
             // الشاشة لا تنطفئ ما دمت في الطاولة (انطفاؤها يقطع الاتصال والمحادثة الصوتية)
             UIApplication.shared.isIdleTimerDisabled = true
@@ -87,7 +99,7 @@ struct TableScreen: View {
         // لا نمسح آخر طاولة هنا: إغلاق التطبيق من مبدّل التطبيقات (والمحادثة الصوتية شغالة بالخلفية)
         // يهدم الشاشات فيستدعي onDisappear. نمسحها فقط عند الخروج من الطاولة بنفسك
         // الشاشة تبقى شغالة بعد ما تطلع من الطاولة (طول ما التطبيق مفتوح)
-        .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil }
+        .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil; BowlingMatchNav.shared.close() }
         // تغيّرت اللعبة داخل الطاولة (مو أول ما تدخل)
         .onChange(of: conn.view?.kind) { k in
             guard let k else { return }

@@ -31,7 +31,7 @@ struct BowlingTablePanel: View {
                 }
                 if live, let b = v.bowling {
                     Text("المباراة شغالة").font(.system(size: 16, weight: .bold)).foregroundColor(tCream)
-                    pill(v.mySeat != nil ? "ارجع للمباراة" : "تفرّج على المباراة") { presentBowling(table: v.id, room: b.room, uid: uid) }
+                    pill(v.mySeat != nil ? "ارجع للمباراة" : "تفرّج على المباراة") { BowlingMatchNav.shared.open(table: v.id, room: b.room) }
                 }
                 if let b = v.bowling, !b.totals.isEmpty {
                     section(b.over ? "نتيجة المباراة \(b.no)" : "النتيجة الحين")
@@ -67,7 +67,7 @@ struct BowlingTablePanel: View {
 
     private func openIfLive() {
         guard live, let b = v.bowling, !bowlingOpened.contains(b.room) else { return }
-        presentBowling(table: v.id, room: b.room, uid: uid)
+        BowlingMatchNav.shared.open(table: v.id, room: b.room)
     }
 
     @ViewBuilder private var startArea: some View {

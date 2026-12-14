@@ -50,19 +50,34 @@ func presentBowling(table: String, room: String?, uid: String) {
     top.present(vc, animated: true)
 }
 
+/// المباراة الشغالة داخل شاشة الطاولة نفسها (مدمجة، مو شاشة فوقها): الطاولة تبقى متصلة والصوت شغال
+final class BowlingMatchNav: ObservableObject {
+    static let shared = BowlingMatchNav()
+    @Published private(set) var online: BowlingOnline?
+    func open(table: String, room: String) {
+        bowlingOpened.insert(room)
+        if online?.room == room { return }
+        online?.close()
+        let o = BowlingOnline(tableId: table, room: room)
+        o.connect()
+        online = o
+    }
+    func close() { online?.close(); online = nil }
+}
+
 /// غرف المباريات اللي انفتحت من هالجهاز (ما تنفتح مرة ثانية لحالها لو رجعت منها للطاولة)
 var bowlingOpened = Set<String>()
 
 struct BowlingRoot: View {
     let close: () -> Void
-    @ObservedObject var room: BowlingOnlineBox
+    @StateObject private var room: BowlingOnlineBox
     let table: String
     let uid: String
     @State private var practice: BowlingSetup?
 
     init(close: @escaping () -> Void, room: BowlingOnline?, table: String, uid: String) {
         self.close = close
-        self.room = BowlingOnlineBox(room)
+        _room = StateObject(wrappedValue: BowlingOnlineBox(room))
         self.table = table
         self.uid = uid
         _practice = State(initialValue: room == nil
