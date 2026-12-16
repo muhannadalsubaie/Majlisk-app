@@ -46,11 +46,7 @@ struct LookScreen: View {
     let onBack: () -> Void
     @ObservedObject private var look = Look.shared
     @ObservedObject private var theme = UiTheme.shared
-    // البولينج (تجريبي): للحسابات المسموح لها بالخادم التجريبي بس
-    @ObservedObject private var features = Features.shared
-    @State private var bowlBall = BowlingLooks.ball
-    @State private var bowlHall = BowlingLooks.hall
-    private var items: [(String, String)] { LookScreen.items + (features.staging ? [("bowling", "بولينج")] : []) }
+    private var items: [(String, String)] { LookScreen.items }
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
     @State private var game = "ui"
     static let items = [("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو"),
@@ -79,21 +75,6 @@ struct LookScreen: View {
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .accessibilityHidden(true)
             switch game {
-            case "bowling":
-                LookRow(title: "قاعة البولينج") {
-                    ForEach(BowlingLooks.halls) { h in
-                        Choice(name: h.name, selected: bowlHall == h.id, pick: { bowlHall = h.id; BowlingLooks.hall = h.id }, desc: h.desc) {
-                            if let img = mediaImage(h.image) { Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 10)) }
-                        }
-                    }
-                }
-                LookRow(title: "كورتك") {
-                    ForEach(BowlingLooks.balls) { b in
-                        Choice(name: b.name, selected: bowlBall == b.id, pick: { bowlBall = b.id; BowlingLooks.ball = b.id }, desc: b.desc) {
-                            if let img = mediaImage(b.image) { Image(uiImage: img).resizable().scaledToFit().frame(width: 44, height: 44) }
-                        }
-                    }
-                }
             case "ui":
                 LookRow(title: "لون الواجهة") {
                     ForEach(UiTheme.colors.indices, id: \.self) { i in
@@ -243,13 +224,6 @@ struct LookScreen: View {
 
     @ViewBuilder private var preview: some View {
         switch game {
-        case "bowling":
-            // البولينج: القاعة المختارة وكورتك فوقها
-            ZStack(alignment: .bottom) {
-                if let img = mediaImage(BowlingLooks.halls.first { $0.id == bowlHall }?.image ?? "") { Image(uiImage: img).resizable().scaledToFill() }
-                if let img = mediaImage(BowlingLooks.balls.first { $0.id == bowlBall }?.image ?? "") { Image(uiImage: img).resizable().scaledToFit().frame(width: 64, height: 64).padding(.bottom, 6) }
-            }
-            .frame(width: 150, height: 150).clipShape(RoundedRectangle(cornerRadius: 18))
         case "ui":
             // الواجهة: الرئيسية مصغّرة باللون والخلفية المختارة
             VStack(alignment: .leading, spacing: 7) {

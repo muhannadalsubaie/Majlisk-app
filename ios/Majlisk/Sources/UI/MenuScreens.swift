@@ -247,7 +247,6 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
                 // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
                 if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" } }
-                if features.stagingGames.contains("bowling") { GameTile(name: "بولينج", image: "bowling_table") { picked = "bowling"; variant = "classic" } }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية

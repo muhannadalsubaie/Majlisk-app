@@ -339,7 +339,7 @@ final class Features: ObservableObject {
             }
             let list = o.strs("betaGames").filter { BETA_GAMES.contains($0) }
             let allowed = o["staging"] != nil
-            let stg = o.strs("stagingGames").filter { $0 == "bowling" || $0 == "chess" }
+            let stg = o.strs("stagingGames").filter { $0 == "chess" }
             await MainActor.run {
                 self.betaGames = list
                 self.stagingGames = Server.staging ? stg : []

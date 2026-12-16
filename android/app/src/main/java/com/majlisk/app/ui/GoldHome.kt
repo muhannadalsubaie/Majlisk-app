@@ -188,7 +188,6 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
             if (stagingGames.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                if ("bowling" in stagingGames) GameCard("بولينج", "🎳", false, Modifier.weight(1f), image = com.majlisk.app.R.drawable.bowling_table) { play("bowling") }
                 if ("chess" in stagingGames) GameCard("شطرنج", "♞", false, Modifier.weight(1f)) { play("chess") }
                 if (stagingGames.size < 2) Spacer(Modifier.weight(1f))
             }

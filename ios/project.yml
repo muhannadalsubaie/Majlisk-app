@@ -45,11 +45,6 @@ targets:
       # لغات التطبيق للنظام (عربي وإنجليزي وفرنسي): أزرار النظام ورسائل الأذونات تطلع بلغة الجوال
       - path: Majlisk/Localization
         buildPhase: resources
-      # البولينج (فرع البولينج بس): ملفات القاعات والأصوات (bowling/tools/prepare_assets.sh)
-      - path: ../bowling/build/app-assets/bowling
-        type: folder
-        buildPhase: resources
-        optional: true
     dependencies:
       - package: Firebase
         product: FirebaseAuth
@@ -63,57 +58,6 @@ targets:
         product: WebRTC
       - package: GoogleMobileAds
         product: GoogleMobileAds
-      # البولينج: محرك اللعبة (bowling/tools/build_ios.sh) ومكتبات Filament v1.81.2 (bowling/tools/fetch_deps.sh ios)
-      - framework: ../bowling/build/ios/BowlingEngine.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libgltfio_core.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libuberarchive.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libfilament.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libbackend.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libfilabridge.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libfilaflat.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libktxreader.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libbasis_transcoder.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libimage.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libdracodec.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libmeshoptimizer.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libmikktspace.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libgeometry.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libibl-lite.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libuberzlib.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libstb.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libutils.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libzstd.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libabseil.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libperfetto.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libsmol-v.xcframework
-        embed: false
-      - framework: ../bowling/third_party/filament-ios/filament/lib/libshaders.xcframework
-        embed: false
-      - sdk: Metal.framework
-      - sdk: QuartzCore.framework
-      - sdk: CoreVideo.framework
-      - sdk: CoreMotion.framework
     entitlements:
       path: Majlisk/Majlisk.entitlements
       properties:
@@ -159,6 +103,4 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         MARKETING_VERSION: "2.0.7"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
-        OTHER_LDFLAGS: [-ObjC, -lc++]
-        SWIFT_OBJC_BRIDGING_HEADER: Majlisk/Sources/Bowling/Bowling-Bridging-Header.h
-        HEADER_SEARCH_PATHS: ["$(SRCROOT)/../bowling/engine/include"]
+        OTHER_LDFLAGS: [-ObjC]

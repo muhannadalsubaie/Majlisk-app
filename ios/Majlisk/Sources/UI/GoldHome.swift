@@ -161,7 +161,6 @@ struct GoldMenuScreen: View {
                     }
                     // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
                     if !bowlingFeatures.stagingGames.isEmpty { HStack(spacing: 14) {
-                        if bowlingFeatures.stagingGames.contains("bowling") { GameCard(name: "بولينج", icon: "🎳", featured: false, image: "bowling_table") { play("bowling") } }
                         if bowlingFeatures.stagingGames.contains("chess") { GameCard(name: "شطرنج", icon: "♞", featured: false) { play("chess") } }
                         if bowlingFeatures.stagingGames.count < 2 { Color.clear.frame(maxWidth: .infinity, minHeight: 104).accessibilityHidden(true) }
                     } }

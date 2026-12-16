@@ -204,8 +204,6 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
 
     val leave = { conn.send("leave"); exit() }
     // البولينج: طلعت من المباراة الشغالة = مغادرة الطاولة (نفس باقي الألعاب)
-    val bowlingLeave by com.majlisk.app.bowling.BowlingNav.leaveTable
-    LaunchedEffect(bowlingLeave) { if (bowlingLeave) { com.majlisk.app.bowling.BowlingNav.leaveTable.value = false; leave() } }
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة
     Box(Modifier.fillMaxSize().tableGestureArea()) {
@@ -263,10 +261,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // (الجاكارو الطويلة تملأ المساحة كلها بنفسها)
             val jkTall = JK_TALL && v.jackaroo != null
             if (v.hasGame && v.domino == null && (v.jackaroo != null || v.ludo != null) && !jkTall) Spacer(Modifier.weight(1f))
-            val bowling = v.kind == "bowling"
             when {
-                // البولينج (الخادم التجريبي): نفس صفحة المقاعد حقت باقي الألعاب، والمباراة تنفتح بشاشتها
-                bowling -> com.majlisk.app.bowling.BowlingTablePanel(v, uid, conn, Modifier.weight(1f))
                 !v.hasGame -> SeatsLobby(v, uid, conn)
                 // الدومينو: الطاولة تملأ المساحة الباقية بالضبط (صفحة وحدة بدون تمرير)
                 v.domino != null -> DominoBoard(v, v.domino, conn, v.ownerUid == uid, Modifier.weight(1f)) { dominoLogOpen = true }
@@ -279,7 +274,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // زر الميكروفون أسفل يسار الشاشة، بعد الأوراق مباشرة في ترتيب قارئ الشاشة
             // (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
             // للمشاهد (بلا أوراق) يبقى الزر في أسفل الشاشة
-            if (v.domino == null && v.cards == null && !jkTall && !bowling) Spacer(Modifier.weight(1f))
+            if (v.domino == null && v.cards == null && !jkTall) Spacer(Modifier.weight(1f))
             // الدومينو: قطعك تحت فوق الميكروفون
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
             // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)

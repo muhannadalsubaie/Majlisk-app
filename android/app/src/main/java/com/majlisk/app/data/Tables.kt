@@ -614,7 +614,7 @@ object Features {
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
             staging.value = o.has("staging")
             val g = o.optJSONArray("stagingGames")
-            stagingGames.value = if (g == null || !Prefs.staging) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it == "bowling" || it == "chess" }
+            stagingGames.value = if (g == null || !Prefs.staging) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it == "chess" }
         }
         if (r.isFailure || !Prefs.staging) stagingGames.value = emptyList()
         // انشال من القائمة (أو التجريبي رفضه): نرجعه للأساسي

@@ -30,7 +30,6 @@ struct TableScreen: View {
     @State private var dominoLogOpen = false
     @State private var confirmLeave = false
     /// البولينج: المباراة ثلاثية الأبعاد داخل الطاولة
-    @ObservedObject private var bowlingNav = BowlingMatchNav.shared
 
     init(tableId: String, uid: String, exit: @escaping () -> Void) {
         self.tableId = tableId; self.uid = uid; self.exit = exit
@@ -69,9 +68,6 @@ struct TableScreen: View {
                 }
             }
         }
-        // البولينج: المباراة مدمجة فوق شاشة الطاولة. ما تنضاف أي طبقة إلا والمباراة مفتوحة،
-        // عشان ترتيب قارئ الشاشة في باقي الألعاب يبقى نفسه بالضبط (التغليف الدايم كان يخلي المؤشر ينط)
-        .modifier(BowlingLayer(nav: bowlingNav, tableId: tableId, uid: uid, leave: { conn.send("leave"); exit() }))
         .onAppear {
             // الشاشة لا تنطفئ ما دمت في الطاولة (انطفاؤها يقطع الاتصال والمحادثة الصوتية)
             UIApplication.shared.isIdleTimerDisabled = true
@@ -93,11 +89,7 @@ struct TableScreen: View {
         // لا نمسح آخر طاولة هنا: إغلاق التطبيق من مبدّل التطبيقات (والمحادثة الصوتية شغالة بالخلفية)
         // يهدم الشاشات فيستدعي onDisappear. نمسحها فقط عند الخروج من الطاولة بنفسك
         // الشاشة تبقى شغالة بعد ما تطلع من الطاولة (طول ما التطبيق مفتوح)
-        .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil; BowlingMatchNav.shared.close() }
-        // البولينج انوقف من الطاولة (إيقاف اللعبة أو تغييرها): المباراة تقفل والكل يرجع للمقاعد
-        .onChange(of: conn.view.map { $0.kind == "bowling" && $0.bowling != nil } ?? true) { live in
-            if !live { bowlingNav.close() }
-        }
+        .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil }
         // تغيّرت اللعبة داخل الطاولة (مو أول ما تدخل)
         .onChange(of: conn.view?.kind) { k in
             guard let k else { return }
@@ -152,10 +144,7 @@ struct TableScreen: View {
                     .font(.system(size: fsT(13))).lineLimit(1).minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
-            if v.kind == "bowling" {
-                // البولينج: نفس صفحة المقاعد حقت باقي الألعاب، والمباراة تنفتح بشاشتها
-                BowlingTablePanel(v: v, uid: uid, conn: conn)
-            } else if !v.hasGame {
+            if !v.hasGame {
                 SeatsLobby(v: v, uid: uid, conn: conn)
             } else if let d = v.domino {
                 DominoBoard(v: v, d: d, conn: conn, isOwner: v.ownerUid == uid) { dominoLogOpen = true }
@@ -254,8 +243,6 @@ struct TableScreen: View {
             }
         }
         // الضغط على اسم لاعب: القائمة تنفتح على خياراته
-        // الرجوع داخل مباراة البولينج: نفس قائمة الطاولة
-        .onReceive(bowlingNav.$menuRequest.dropFirst()) { _ in menuSheet = .main }
         // كيفية اللعب: تسكّر القائمة أول، بعدين تنفتح صفحة الشرح داخل التطبيق
         .onReceive(HowTo.shared.$open) { u in
             guard let u else { return }
@@ -282,7 +269,6 @@ struct TableScreen: View {
         .confirm("مغادرة الطاولة", isPresented: $confirmLeave,
                  message: v.playing && v.mySeat != nil ? "المباراة جارية — سيحل روبوت مكانك. هل تريد المغادرة؟" : "هل تريد مغادرة الطاولة؟",
                  confirm: "مغادرة") {
-            bowlingNav.close()
             conn.send("leave")
             exit()
         }
@@ -1318,30 +1304,3 @@ struct NoticeBanner: View {
     }
 }
 
-/// مباراة البولينج فوق الطاولة: الطاولة تحتها مخفية عن قارئ الشاشة بس وقت المباراة.
-/// بدون مباراة: الشاشة ترجع كما هي بدون أي تغليف.
-private struct BowlingLayer: ViewModifier {
-    @ObservedObject var nav: BowlingMatchNav
-    let tableId: String, uid: String
-    let leave: () -> Void
-    @ViewBuilder func body(content: Content) -> some View {
-        if let o = nav.online {
-            content
-                .accessibilityHidden(true)
-                .overlay {
-                    // طلعت من المباراة الشغالة = مغادرة الطاولة، وبعد ما تخلص ترجع للمقاعد والنتيجة
-                    BowlingRoot(close: {
-                        let leaving = nav.leaving
-                        nav.leaving = false
-                        nav.close()
-                        if leaving { leave() }
-                    }, room: o, table: tableId, uid: uid)
-                        .id(o.room)
-                        .environment(\.layoutDirection, .rightToLeft)
-                        .ignoresSafeArea()
-                }
-        } else {
-            content
-        }
-    }
-}

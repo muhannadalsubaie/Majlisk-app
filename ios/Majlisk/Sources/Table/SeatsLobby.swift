@@ -192,7 +192,7 @@ struct SeatsLobby: View {
             if isOwner {
                 // البولينج: ما فيه وقت للدور، تبدأ على طول بالقاعة اللي اخترتها من «المظهر»
                 MButton("بدء المباراة", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {
-                    if v.kind == "bowling" { conn.send("start", ["theme": BowlingLooks.hall]) } else { setup = true }
+                    setup = true
                 }
             }
             else { BodyText("بانتظار مالك الطاولة لبدء المباراة") }

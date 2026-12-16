@@ -166,10 +166,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     // «بدء المباراة» يفتح نافذة إعدادات المباراة: فيها وقت كل دور (قائمة منسدلة) وأي إعدادات تنضاف بعدين، ثم «ابدأ»
     if (isOwner) {
         var setup by remember { mutableStateOf(false) }
-        // البولينج: ما فيه وقت للدور، تبدأ على طول بالقاعة اللي اخترتها من «المظهر»
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        if (v.kind == "bowling") PrimaryButton("بدء المباراة", { conn.send("start", "theme" to com.majlisk.app.bowling.BowlingLooks.hall(ctx)) }, enabled = seated in v.startCounts)
-        else PrimaryButton("بدء المباراة", { setup = true }, enabled = seated in v.startCounts)
+        PrimaryButton("بدء المباراة", { setup = true }, enabled = seated in v.startCounts)
         if (setup) StartMatchDialog(v, conn) { setup = false }
     } else Body("بانتظار مالك الطاولة لبدء المباراة")
 
