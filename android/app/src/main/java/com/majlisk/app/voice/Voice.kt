@@ -460,10 +460,11 @@ object Voice {
             Sounds.callMode(false)
             return
         }
-        Sounds.callMode(true)
-        // وضع المكالمات طول المحادثة: إلغاء الصدى في الجوال يشتغل صح (في الوضع العادي كان يرجع صدى الأصوات)،
-        // وأصوات اللعبة على نفس القناة (انظر Sounds.callMode) فكلها بنفس المستوى ويتحكم فيها نفس زر الصوت
-        am.mode = AudioManager.MODE_IN_COMMUNICATION
+        // الميكروفون مفتوح: وضع المكالمات عشان إلغاء الصدى يشتغل صح، وأصوات اللعبة على نفس القناة (انظر Sounds.callMode).
+        // الميكروفون مقفول: الوضع العادي ومؤثرات اللعبة على قناة اللعبة بمستواها الكامل
+        // (في وضع المكالمات بدون تسجيل الميكروفون كان الجوال يخفض المؤثرات كثير، وترجع تعلى بس لما تفتح الميكروفون)
+        Sounds.callMode(talking)
+        am.mode = if (talking) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
         if (Build.VERSION.SDK_INT >= 31) {
             val devices = am.availableCommunicationDevices
             val order = listOf(
