@@ -71,7 +71,8 @@ fun Modifier.tableGestureArea(): Modifier {
                     val end = last
                     start = null
                     if (s != null && System.currentTimeMillis() - startTime < 1500) {
-                        if (TableGestures.openDialogs == 0) swipeDir(end.x - s.x, end.y - s.y, min)?.let { TableGestures.handler?.invoke(it) }
+                        // بدون قارئ الشاشة ما تشتغل الإيماءات أبداً (كان سحب إصبعين يفتح سجل الأحجار في اللودو)
+                        if (Announcer.readerOn && TableGestures.openDialogs == 0) swipeDir(end.x - s.x, end.y - s.y, min)?.let { TableGestures.handler?.invoke(it) }
                     }
                 }
                 prevCount = down.size
