@@ -44,7 +44,13 @@ object HowTo {
 @Composable
 fun HowToViewer() {
     val url = HowTo.url ?: return
-    val close = { HowTo.url = null }
+    PageViewer(url, "كيفية اللعب") { HowTo.url = null }
+}
+
+/** صفحة من الموقع داخل التطبيق (كيفية اللعب ودليل الاستخدام)، ولو ما وصلت تنفتح نسختها اللي داخل التطبيق */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun PageViewer(url: String, title: String, close: () -> Unit) {
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
     // نجرب نسخة الموقع (أحدث)، ولو ما وصلت أو مو صفحة شرح نفتح النسخة اللي داخل التطبيق
     val html by androidx.compose.runtime.produceState<String?>(null, url) {
@@ -65,7 +71,7 @@ fun HowToViewer() {
         Column(Modifier.fillMaxSize().background(Palette.green800).systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BackArrow(close)
-                Text("كيفية اللعب", color = Palette.gold, fontSize = 21.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text(title, color = Palette.gold, fontSize = 21.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).semantics { heading() })
                 Spacer(Modifier.size(44.dp))
             }
@@ -97,7 +103,7 @@ private fun howToHtml(ctx: android.content.Context, url: String): String? {
         c.connectTimeout = 4000; c.readTimeout = 4000
         if (c.responseCode == 200) {
             val t = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (t.contains("<h1>كيفية اللعب")) return t
+            if (t.contains("<h1>كيفية اللعب") || t.contains("<h1>دليل استخدام")) return t
         }
     } catch (_: Exception) {}
     val kind = url.substringAfterLast('/')

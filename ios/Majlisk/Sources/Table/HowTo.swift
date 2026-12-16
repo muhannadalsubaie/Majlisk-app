@@ -9,6 +9,7 @@ final class HowTo: ObservableObject {
 
 struct HowToView: View {
     let url: URL
+    var title = "كيفية اللعب"
     let onClose: () -> Void
     var body: some View {
         ZStack {
@@ -16,7 +17,7 @@ struct HowToView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     TopBarBack(tabRoot: false, action: onClose)
-                    Text(trSpoken("كيفية اللعب")).font(.system(size: fs(21), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+                    Text(trSpoken(title)).font(.system(size: fs(21), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
                         .multilineTextAlignment(.center).frame(maxWidth: .infinity, alignment: .center)
                     Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
                 }.padding(.horizontal, 16).padding(.vertical, 8)
@@ -42,7 +43,7 @@ private struct HowToWeb: UIViewRepresentable {
         var req = URLRequest(url: url); req.timeoutInterval = 4
         URLSession.shared.dataTask(with: req) { data, resp, _ in
             var html: String? = nil
-            if (resp as? HTTPURLResponse)?.statusCode == 200, let data, let t = String(data: data, encoding: .utf8), t.contains("<h1>كيفية اللعب") { html = t }
+            if (resp as? HTTPURLResponse)?.statusCode == 200, let data, let t = String(data: data, encoding: .utf8), t.contains("<h1>كيفية اللعب") || t.contains("<h1>دليل استخدام") { html = t }
             if html == nil, let f = Bundle.main.url(forResource: url.deletingPathExtension().lastPathComponent, withExtension: "html", subdirectory: "HowTo") {
                 html = try? String(contentsOf: f, encoding: .utf8)
             }

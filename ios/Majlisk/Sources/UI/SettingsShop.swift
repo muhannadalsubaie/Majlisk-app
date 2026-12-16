@@ -12,6 +12,7 @@ struct SettingsScreen: View {
     @State private var annMsg = ""
     @ObservedObject private var chatSettings = ChatSettings.shared
     @State private var support = false
+    @State private var guideOpen = false
     @State private var open: String?
     @State private var privacy = false
     @ObservedObject private var session = Session.shared
@@ -93,8 +94,9 @@ struct SettingsScreen: View {
                         .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            // دليل الاستخدام: صفحة في الموقع (نحدّثها بدون تحديث التطبيق)
-            LinkSection(icon: "📖", title: "دليل الاستخدام") { UIApplication.shared.open(URL(string: Api.site + "/guide.html")!) }
+            // دليل الاستخدام: داخل التطبيق، من الموقع (نحدّثه بدون تحديث التطبيق) أو نسخته اللي داخل التطبيق
+            LinkSection(icon: "📖", title: "دليل الاستخدام") { guideOpen = true }
+                .sheet(isPresented: $guideOpen) { HowToView(url: URL(string: Api.site + "/guide.html")!, title: "دليل الاستخدام") { guideOpen = false } }
             LinkSection(icon: "🛟", title: "المساعدة والدعم") { support = true }
             FoldSection(icon: "ℹ️", title: "عن التطبيق", open: open == "about", onToggle: { toggle("about") }) {
                 MButton("الشروط والأحكام") { UIApplication.shared.open(URL(string: Api.site + "/terms.html")!) }

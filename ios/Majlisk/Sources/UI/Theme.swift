@@ -205,7 +205,7 @@ struct TopBar<Actions: View>: View {
 }
 
 /// زر «رجوع» أعلى الصفحة: يختفي في صفحات التبويب داخل الواجهة الذهبية
-private struct TopBarBack: View {
+struct TopBarBack: View {
     let tabRoot: Bool
     let action: () -> Void
     @Environment(\.inGoldTabs) private var inGoldTabs
