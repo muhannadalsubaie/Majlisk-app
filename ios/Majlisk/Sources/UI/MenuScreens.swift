@@ -184,7 +184,10 @@ struct CreateTableScreen: View {
     // أولاً تختار اللعبة، ثم إعدادات الطاولة
     // من الواجهة الذهبية: اللعبة مختارة على طول
     @ObservedObject private var features = Features.shared
+    // جاي من الواجهة الذهبية (المشترك): الرجوع يرجعه لها، مو لقائمة «اختر اللعبة»
+    @State private var fromHome = PendingGame.game != nil
     @State private var picked: String? = { defer { PendingGame.game = nil }; return PendingGame.game }()
+    private func backFromSetup() { if fromHome { navigate(.menu) } else { picked = nil } }
     @State private var variant = "classic"
     @State private var isPrivate = false
     @State private var pinned = false
@@ -196,7 +199,7 @@ struct CreateTableScreen: View {
     var body: some View {
         if let game = picked {
             Screen {
-                TopBar("طاولة \(gameTitle(game, variant))", onBack: { picked = nil })
+                TopBar("طاولة \(gameTitle(game, variant))", onBack: { backFromSetup() })
                 // النسخة (عادي/كمبلكس، فردي/فرق) وهدف الدومينو تنختار من صفحة المقاعد داخل الطاولة، فما تطلع هنا
                 // اسم الطاولة: للمشترك (عامة أو خاصة أو بكلمة مرور)، يظهر للناس بدل اسمك
                 if profile?.isPro == true {
@@ -228,7 +231,7 @@ struct CreateTableScreen: View {
                 }
             }
             // إيماءة الرجوع (VoiceOver: حرف Z بإصبعين): من إعدادات اللعبة لقائمة الألعاب
-            .accessibilityAction(.escape) { picked = nil }
+            .accessibilityAction(.escape) { backFromSetup() }
         } else {
             Screen {
                 TopBar("اختر اللعبة", onBack: { navigate(.menu) })

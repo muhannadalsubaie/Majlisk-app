@@ -206,7 +206,10 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
 fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     // أولاً تختار اللعبة، ثم إعدادات الطاولة
     // من الواجهة الذهبية: اللعبة مختارة على طول
+    // جاي من الواجهة الذهبية (المشترك): الرجوع يرجعه لها، مو لقائمة «اختر اللعبة»
+    val fromHome = remember { PendingGame.game != null }
     var picked by remember { mutableStateOf<String?>(PendingGame.game.also { PendingGame.game = null }) }
+    val backFromSetup = { if (fromHome) navigate(Route.Menu) else picked = null }
     // الجاكارو: عادي أو كمبلكس — لودو: فردي أو فرق
     var variant by remember { mutableStateOf("classic") }
     var isPrivate by remember { mutableStateOf(false) }
@@ -218,7 +221,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
     val scope = rememberCoroutineScope()
 
     // الرجوع من إعدادات اللعبة يرجعك لقائمة الألعاب أولاً، والرجوع منها للقائمة الرئيسية
-    androidx.activity.compose.BackHandler(enabled = picked != null) { picked = null }
+    androidx.activity.compose.BackHandler(enabled = picked != null) { backFromSetup() }
     if (picked == null) {
         Screen {
             TopBar("اختر اللعبة", onBack = { navigate(Route.Menu) })
@@ -240,7 +243,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
         return
     }
     Screen {
-        TopBar("طاولة ${gameTitle(picked!!, variant)}", onBack = { picked = null })
+        TopBar("طاولة ${gameTitle(picked!!, variant)}", onBack = { backFromSetup() })
         // النسخة (عادي/كمبلكس، فردي/فرق) وهدف الدومينو تنختار من صفحة المقاعد داخل الطاولة، فما تطلع هنا
         val balance = if (profile?.unlimited == true) "لا محدود" else "${profile?.coins ?: "…"} عملة"
         // اسم الطاولة: للمشترك (عامة أو خاصة أو بكلمة مرور)، يظهر للناس بدل اسمك

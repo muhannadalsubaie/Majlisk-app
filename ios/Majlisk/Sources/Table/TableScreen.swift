@@ -162,6 +162,8 @@ struct TableScreen: View {
                 if !JK_TALL { Spacer(minLength: 0) }
                 JackarooBoard(v: v, j: j, conn: conn, isOwner: v.ownerUid == uid)
             } else if let l = v.ludo {
+                // اللودو مع VoiceOver: اختيار الحجر فوق تحت العنوان في مكان ثابت (نفس الأندرويد)
+                if v.mySeat != nil { LudoReaderChoices(l: l, conn: conn) }
                 // اللودو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
                 Spacer(minLength: 0)
                 LudoBoard(v: v, l: l, conn: conn, isOwner: v.ownerUid == uid)
@@ -174,8 +176,6 @@ struct TableScreen: View {
             if v.cards == nil && v.kind != "bowling" { Spacer(minLength: 0) }
             // الدومينو: قطعك تحت فوق الميكروفون
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
-            // اللودو مع VoiceOver: اختيار الحجر في مكان ثابت فوق الميكروفون
-            if let l = v.ludo, v.mySeat != nil { LudoReaderChoices(l: l, conn: conn) }
         }
         // زر الميكروفون أسفل يسار الشاشة، ثابت دائماً حتى لو طالت الطاولة،
         // وبعد الأوراق مباشرة في ترتيب VoiceOver (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
@@ -375,7 +375,7 @@ struct BalootBoard: View {
                     HStack(spacing: 6) {
                         // مشاريع اللاعبين على الجنب: تحت اسمه ومايلة لجهة الطاولة (ما تطلع برا الشاشة ولا تطوّلها)
                         PlayerTag(v: v, g: g, seat: (me + 1) % 4, faces: shownFaces((me + 1) % 4), note: seatNote(g, (me + 1) % 4), conn: conn, me: uid,
-                                  fanShift: I18n.shared.rtl ? -unit * 0.55 : unit * 0.55).frame(width: unit * 0.7).zIndex(2)
+                                  sideWidth: unit * 0.7).frame(width: unit * 0.7).zIndex(2)
                         // الطاولة مائلة: شكلها ~٧٨٪ من مربعها، وطرفها القريب يكبر فتنزل لتحت. نرفعها شوي ونحجز لها ٨٠٪:
                         // كل الطاولة داخل مكانها بالضبط، فما تغطي الأزرار تحتها ولا اسم الشريك فوقها
                         trickArea.frame(width: min(unit * 3.1, 360), height: min(unit * 3.1, 360))
@@ -400,7 +400,7 @@ struct BalootBoard: View {
                                 }
                             }
                         PlayerTag(v: v, g: g, seat: (me + 3) % 4, faces: shownFaces((me + 3) % 4), note: seatNote(g, (me + 3) % 4), conn: conn, me: uid,
-                                  fanShift: I18n.shared.rtl ? unit * 0.55 : -unit * 0.55).frame(width: unit * 0.7).zIndex(2)
+                                  sideWidth: unit * 0.7).frame(width: unit * 0.7).zIndex(2)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -869,8 +869,8 @@ private struct PlayerTag: View {
     var wide = false
     var conn: TableConnection? = nil
     var me = ""
-    /// اللاعب على الجنب: كم تنزاح مروحة مشروعه لجهة الطاولة
-    var fanShift: CGFloat = 0
+    /// اللاعب على الجنب: عرض عموده (مكان مشروعه تحت اسمه)
+    var sideWidth: CGFloat = 60
     /// اللي تحت (عند المشاهد): مشروعه فوق صورته، بين الطاولة وصورته
     var projectAbove = false
     var body: some View {
@@ -900,7 +900,6 @@ private struct PlayerTag: View {
             else { Announcer.announceNow("ما عنده أوراق مكشوفة") }
         }
         .modifier(PlayerPeopleActions(v: v, seat: seat, conn: conn, me: me))
-        let fan = ProjectFaces(sorted: faces, maxWidth: 62, onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
         Group {
             // فوق وتحت: مشروعه عند اسمه. اللي فوق: تحت اسمه مباشرة (مثل اللي على الجنب)، واللي تحت: فوق صورته (بينها وبين الطاولة).
             // ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
@@ -915,8 +914,16 @@ private struct PlayerTag: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            // على الجنب: المروحة فوق الطاولة تحت الاسم ومايلة لجهة الطاولة — ما تاخذ مكان (الشاشة ما تطول) وما تطلع برا الشاشة
-            else { who.overlay(alignment: .bottom) { if !faces.isEmpty { fan.fixedSize().offset(x: fanShift, y: 64) } } }
+            // على الجنب: مكان ثابت تحت الاسم بعرض عمود اللاعب ويتسع لمشروع كامل (لين ٦ أوراق في سطرين)،
+            // فما تطلع الأوراق برا الشاشة ولا تدخل تحت الطاولة. ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
+            else {
+                who.overlay(alignment: .bottom) {
+                    if !faces.isEmpty {
+                        SideProject(sorted: faces, width: sideWidth, onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
+                            .alignmentGuide(.bottom) { d in d[.top] - 4 }
+                    }
+                }
+            }
         }
             .padding(.horizontal, 4).padding(.vertical, 4)
             .frame(maxWidth: .infinity)
@@ -960,6 +967,38 @@ private struct PlayerPeopleActions: ViewModifier {
                 catch { Announcer.announceNow(Social.error(error)) }
             }
         }
+    }
+}
+
+/// مشروع اللاعب اللي على الجنب: داخل عموده بالضبط. لين ٣ أوراق سطر واحد، وأكثر سطرين.
+/// الأوراق متراكبة بالعرض على قد العمود، وزاوية الرقم والنوع تبقى ظاهرة في كل ورقة
+private struct SideProject: View {
+    let sorted: [Card]
+    let width: CGFloat
+    var onTap: (() -> Void)? = nil
+    var body: some View {
+        let faces = I18n.shared.rtl ? sorted : sorted.reversed()
+        let w: CGFloat = 30, h: CGFloat = w * 1.45, rowGap: CGFloat = 22
+        let perRow = faces.count <= 3 ? faces.count : (faces.count + 1) / 2
+        let step: CGFloat = perRow > 1 ? min(16, max(0, width - w) / CGFloat(perRow - 1)) : 0
+        let rows = stride(from: 0, to: faces.count, by: max(1, perRow)).map { Array(faces[$0..<min($0 + perRow, faces.count)]) }
+        ZStack(alignment: .top) {
+            ForEach(0..<rows.count, id: \.self) { r in
+                let row = rows[r]
+                ZStack(alignment: .topLeading) {
+                    ForEach(0..<row.count, id: \.self) { i in
+                        TableCard(card: row[i], width: w, height: h).offset(x: CGFloat(i) * step)
+                    }
+                }
+                .frame(width: w + step * CGFloat(row.count - 1), height: h, alignment: .topLeading)
+                .offset(y: CGFloat(r) * rowGap)
+            }
+        }
+        .frame(width: width, height: h + rowGap * CGFloat(max(0, rows.count - 1)), alignment: .top)
+        .environment(\.layoutDirection, .leftToRight)
+        .contentShape(Rectangle())
+        .onTapGesture { if Palette.goldMode { onTap?() } }
+        .accessibilityHidden(true)
     }
 }
 

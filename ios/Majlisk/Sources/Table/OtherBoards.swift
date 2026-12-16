@@ -31,8 +31,10 @@ private func jkSide() -> CGFloat {
     min(440, max(220, logicalScreen.height - 490))
 }
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
-func ludoSide() -> CGFloat {
-    min(440, max(200, logicalScreen.height - 440))
+func ludoSide(readerRoom: Bool = false) -> CGFloat {
+    // مع VoiceOver نخصم مكان أزرار الأحجار (128 + مسافة) عشان الصفحة كلها تدخل الشاشة
+    let h = logicalScreen.height - (readerRoom && UIAccessibility.isVoiceOverRunning ? 142 : 0)
+    return min(440, max(180, h - 440))
 }
 /// قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة
 private var dominoUnit: CGFloat { logicalScreen.height < 740 ? 15 : 18 }
@@ -1283,7 +1285,7 @@ struct LudoBoard: View {
                 let now = Date().timeIntervalSince1970
                 hops = hops.filter { $0.value.end > now }
             }
-            .aspectRatio(1, contentMode: .fit).frame(maxWidth: ludoSide())
+            .aspectRatio(1, contentMode: .fit).frame(maxWidth: ludoSide(readerRoom: v.mySeat != nil))
             // بدون قارئ الشاشة: تلمس الحجر اللي تبيه ويتحرك
             .overlay(GeometryReader { geo in
                 Color.clear.contentShape(Rectangle())

@@ -712,9 +712,10 @@ private fun boardSide(full: Int): androidx.compose.ui.unit.Dp {
 
 /** لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول */
 @Composable
-internal fun ludoSide(): androidx.compose.ui.unit.Dp {
-    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    return minOf(440, maxOf(200, h - 440)).dp
+internal fun ludoSide(readerRoom: Boolean = false): androidx.compose.ui.unit.Dp {
+    // مع قارئ الشاشة نخصم مكان أزرار الأحجار (128 + مسافة) عشان الصفحة كلها تدخل الشاشة بدون تمرير
+    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - (if (readerRoom && Announcer.readerOn) 142 else 0)
+    return minOf(440, maxOf(180, h - 440)).dp
 }
 
 /** قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة */
@@ -1182,7 +1183,7 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
             val movable = if (l.myTurn && l.phase == "move") l.options.map { l.movableOwner to it.token } else emptyList()
             // بدون قارئ الشاشة: تلمس الحجر اللي تبيه ويتحرك
             Canvas(
-                Modifier.widthIn(max = ludoSide()).fillMaxWidth().aspectRatio(1f)
+                Modifier.widthIn(max = ludoSide(mySeat != null)).fillMaxWidth().aspectRatio(1f)
                     // اللمس يستخدم آخر حالة دائماً (ما يعلق على حالة قديمة لو تغيّرت بدون ما تتغير البصمة)
                     .pointerInput(reader) { if (!reader) detectTapGestures { latestTap.value(it, size.width.toFloat()) } },
             ) {

@@ -260,6 +260,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // اللودو والجاكارو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
             // (الجاكارو الطويلة تملأ المساحة كلها بنفسها)
             val jkTall = JK_TALL && v.jackaroo != null
+            // اللودو مع قارئ الشاشة: اختيار الحجر فوق تحت العنوان في مكان ثابت
+            // (كان تحت فوق الميكروفون، والصفحة أطول من الشاشة فتتمرر لما يوصلها قارئ الشاشة)
+            if (v.ludo != null && v.mySeat != null && Announcer.readerOn) LudoReaderChoices(v.ludo, conn)
             if (v.hasGame && v.domino == null && (v.jackaroo != null || v.ludo != null) && !jkTall) Spacer(Modifier.weight(1f))
             val bowling = v.kind == "bowling"
             when {
@@ -280,8 +283,6 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             if (v.domino == null && v.cards == null && !jkTall && !bowling) Spacer(Modifier.weight(1f))
             // الدومينو: قطعك تحت فوق الميكروفون
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
-            // اللودو مع قارئ الشاشة: اختيار الحجر في مكان ثابت فوق الميكروفون
-            if (v.ludo != null && v.mySeat != null && Announcer.readerOn) LudoReaderChoices(v.ludo, conn)
             // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
@@ -790,10 +791,9 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
     }
     else Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         who()
-        // على الجنب: المروحة تحت الاسم، ومكانها محجوز دايماً (لما تطلع ما يطلع الاسم لفوق)
-        Box(Modifier.height((34f * 1.45f + 8f).dp), contentAlignment = Alignment.TopCenter) {
-            if (faces.isNotEmpty()) ProjectFaces(faces, 62f, onTap = onTap)
-        }
+        // على الجنب: مكان ثابت تحت الاسم بعرض عمود اللاعب ويتسع لمشروع كامل (لين ٦ أوراق في سطرين)،
+        // فما تطلع الأوراق برا الشاشة ولا تدخل تحت الطاولة. مكانه محجوز دايماً فما يتحرك الاسم
+        SideProject(faces, onTap)
     }
 }
 
@@ -852,6 +852,32 @@ private fun ProjectFaces(sorted: List<Card>, maxWidth: Float = 200f, onTap: (() 
     }
 }
 
+
+/** مشروع اللاعب اللي على الجنب: داخل عموده بالضبط. لين ٣ أوراق سطر واحد، وأكثر سطرين (فوق: النص الأول).
+ *  الأوراق متراكبة بالعرض على قد العمود، وزاوية الرقم والنوع تبقى ظاهرة في كل ورقة */
+@Composable
+private fun SideProject(sorted: List<Card>, onTap: () -> Unit) {
+    val w = 30f; val h = w * 1.45f; val rowGap = 22f
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxWidth().height((h + rowGap + 4f).dp).clearAndSetSemantics { },
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        if (sorted.isEmpty()) return@BoxWithConstraints
+        val faces = if (com.majlisk.app.i18n.I18n.rtl) sorted else sorted.reversed()
+        val avail = maxWidth.value.coerceAtLeast(w)
+        val perRow = if (faces.size <= 3) faces.size else (faces.size + 1) / 2
+        val step = if (perRow > 1) minOf(16f, (avail - w) / (perRow - 1)) else 0f
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Box(Modifier.fillMaxSize().pointerInput(faces) { detectTapGestures { if (Palette.goldMode) onTap() } }) {
+                faces.chunked(perRow).forEachIndexed { r, row ->
+                    Box(Modifier.align(Alignment.TopCenter).offset(y = (rowGap * r).dp).size((w + step * (row.size - 1)).dp, h.dp)) {
+                        row.forEachIndexed { i, c -> CardFaceBox(c, Modifier.absoluteOffset(x = (i * step).dp).size(w.dp, h.dp)) }
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** لوحة كشف المشروع: عنوانها وأوراقها */
 private data class Spot(val title: String, val cards: List<Card>)
