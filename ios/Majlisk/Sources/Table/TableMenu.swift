@@ -137,8 +137,8 @@ struct TableMenu: View {
                     SwitchRow(label: "طاولة خاصة", isOn: view.isPrivate, onChange: { conn.send("setPrivate", ["isPrivate": $0]) })
                 } else { Note(view.isPrivate ? "طاولة خاصة: الدخول بالدعوة فقط" : "طاولة عامة") }
                 MButton("اللاعبون") { go(.players) }
-                // كيفية اللعب: صفحة شرح اللعبة كاملة في الموقع (تتحدث من السيرفر بدون تحديث التطبيق)
-                if let url = howToURL(v.kind) { MButton("كيفية اللعب") { UIApplication.shared.open(url) } }
+                // كيفية اللعب: شرح اللعبة كامل داخل التطبيق (المحتوى من الموقع فيتحدث بدون تحديث التطبيق)
+                if let url = howToURL(v.kind) { MButton("كيفية اللعب") { HowTo.shared.open = url } }
                 if let onTimer { MButton("⏱ المؤقت") { onTimer() } }
                 if isOwner { MButton("دعوة صديق") { go(.invite) } }
                 if isOwner { MButton(view.tableName.isEmpty ? "اسم الطاولة" : "اسم الطاولة: \(view.tableName)") { newTitle = view.tableName; go(.rename) } }

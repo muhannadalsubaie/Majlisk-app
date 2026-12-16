@@ -1,0 +1,63 @@
+import SwiftUI
+import WebKit
+
+/// صفحة «كيفية اللعب» تنفتح داخل التطبيق (بدون متصفح)، ومحتواها من الموقع فيتحدث بدون تحديث التطبيق
+final class HowTo: ObservableObject {
+    static let shared = HowTo()
+    @Published var open: URL?
+}
+
+struct HowToView: View {
+    let url: URL
+    let onClose: () -> Void
+    var body: some View {
+        ZStack {
+            Palette.green800.ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    TopBarBack(tabRoot: false, action: onClose)
+                    Text(trSpoken("كيفية اللعب")).font(.system(size: fs(21), weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity, alignment: .center)
+                    Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                }.padding(.horizontal, 16).padding(.vertical, 8)
+                HowToWeb(url: url)
+            }
+        }
+        .environment(\.layoutDirection, I18n.direction)
+        .accessibilityAddTraits(.isModal)
+    }
+}
+
+private struct HowToWeb: UIViewRepresentable {
+    let url: URL
+    func makeCoordinator() -> Coordinator { Coordinator(host: url.host) }
+    func makeUIView(context: Context) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.defaultWebpagePreferences.allowsContentJavaScript = false
+        let w = WKWebView(frame: .zero, configuration: cfg)
+        w.isOpaque = false
+        w.backgroundColor = UIColor(red: 0x0a / 255.0, green: 0x22 / 255.0, blue: 0x19 / 255.0, alpha: 1)
+        w.navigationDelegate = context.coordinator
+        // نجرب نسخة الموقع (أحدث)، ولو ما وصلت أو مو صفحة شرح نفتح النسخة اللي داخل التطبيق
+        var req = URLRequest(url: url); req.timeoutInterval = 4
+        URLSession.shared.dataTask(with: req) { data, resp, _ in
+            var html: String? = nil
+            if (resp as? HTTPURLResponse)?.statusCode == 200, let data, let t = String(data: data, encoding: .utf8), t.contains("<h1>كيفية اللعب") { html = t }
+            if html == nil, let f = Bundle.main.url(forResource: url.deletingPathExtension().lastPathComponent, withExtension: "html", subdirectory: "HowTo") {
+                html = try? String(contentsOf: f, encoding: .utf8)
+            }
+            DispatchQueue.main.async { if let html { w.loadHTMLString(html, baseURL: url) } }
+        }.resume()
+        return w
+    }
+    func updateUIView(_ w: WKWebView, context: Context) {}
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        let host: String?
+        init(host: String?) { self.host = host }
+        // الروابط داخل الصفحة (المحتويات والرجوع للدليل) تفتح هنا، وأي موقع ثاني ما ينفتح
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            let u = action.request.url
+            decisionHandler(u?.host == host || u?.scheme == "about" ? .allow : .cancel)
+        }
+    }
+}

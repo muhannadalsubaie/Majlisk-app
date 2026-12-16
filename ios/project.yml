@@ -36,6 +36,9 @@ targets:
       # قاموس الترجمة (إنجليزي وفرنسي)
       - path: Majlisk/i18n.json
         buildPhase: resources
+      - path: Majlisk/HowTo
+        type: folder
+        buildPhase: resources
       # ملف الخصوصية اللي تطلبه آبل (البيانات اللي نجمعها، وسبب استخدام UserDefaults)
       - path: Majlisk/PrivacyInfo.xcprivacy
         buildPhase: resources

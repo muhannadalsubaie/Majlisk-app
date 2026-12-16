@@ -26,6 +26,7 @@ struct TableScreen: View {
     /// شكل الدردشة (من الإعدادات): inline على الشاشة مباشرة، bubble فقاعة
     @State private var historyOpen = false
     @State private var timerOpen = false
+    @State private var howTo: URL?
     @State private var dominoLogOpen = false
     @State private var confirmLeave = false
     /// البولينج: المباراة ثلاثية الأبعاد داخل الطاولة
@@ -122,7 +123,7 @@ struct TableScreen: View {
                     .accessibilityActions {
                         let owner = v.ownerUid == uid
                         Button(tr("اللاعبون")) { menuSheet = .players }
-                        if let url = howToURL(v.kind) { Button(tr("كيفية اللعب")) { UIApplication.shared.open(url) } }
+                        if let url = howToURL(v.kind) { Button(tr("كيفية اللعب")) { HowTo.shared.open = url } }
                         if owner && v.playing && v.allPro && Session.shared.profile?.isPro == true { Button(tr("المؤقت")) { timerOpen = true } }
                         if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
                         Button(tr("الأصدقاء")) { menuSheet = .friends }
@@ -257,6 +258,19 @@ struct TableScreen: View {
         // الضغط على اسم لاعب: القائمة تنفتح على خياراته
         // الرجوع داخل مباراة البولينج: نفس قائمة الطاولة
         .onReceive(bowlingNav.$menuRequest.dropFirst()) { _ in menuSheet = .main }
+        // كيفية اللعب: تسكّر القائمة أول، بعدين تنفتح صفحة الشرح داخل التطبيق
+        .onReceive(HowTo.shared.$open) { u in
+            guard let u else { return }
+            HowTo.shared.open = nil
+            if menuSheet != nil { menuSheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { howTo = u } } else { howTo = u }
+        }
+        .sheet(isPresented: Binding(get: { howTo != nil }, set: { if !$0 { howTo = nil } })) {
+            if let u = howTo {
+                HowToView(url: u) { howTo = nil }
+                    .onAppear { Announcer.gameMuted = true }
+                    .onDisappear { Announcer.gameMuted = false }
+            }
+        }
         .onReceive(PlayerMenu.shared.$open) { u in if let u { menuSheet = .member(u); PlayerMenu.shared.open = nil } }
         .sheet(item: $menuSheet) { start in
             TableMenu(v: conn.view ?? v, uid: uid, conn: conn, onLeave: { menuSheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { confirmLeave = true } }, onClose: { menuSheet = nil }, start: start,

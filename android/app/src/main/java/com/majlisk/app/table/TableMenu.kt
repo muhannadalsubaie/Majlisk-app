@@ -145,10 +145,9 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 SwitchRow("طاولة خاصة", v.isPrivate, { conn.send("setPrivate", "isPrivate" to it) })
             } else Note(if (v.isPrivate) "طاولة خاصة: الدخول بالدعوة فقط" else "طاولة عامة")
             SecondaryButton("اللاعبون", { go(Page.Players) }, fill = true)
-            // كيفية اللعب: صفحة شرح اللعبة كاملة في الموقع (تتحدث من السيرفر بدون تحديث التطبيق)
+            // كيفية اللعب: شرح اللعبة كامل داخل التطبيق (المحتوى من الموقع فيتحدث بدون تحديث التطبيق)
             howToUrl(v.kind)?.let { url ->
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                SecondaryButton("كيفية اللعب", { com.majlisk.app.data.AuthService.openUrl(ctx, url) }, fill = true)
+                SecondaryButton("كيفية اللعب", { onClose(); HowTo.url = url }, fill = true)
             }
             // إعداد المؤقت (المالك المشترك والمباراة شغالة)
             if (onTimer != null) SecondaryButton("⏱ المؤقت", onTimer, fill = true)
