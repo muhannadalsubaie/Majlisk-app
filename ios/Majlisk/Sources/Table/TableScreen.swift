@@ -164,8 +164,6 @@ struct TableScreen: View {
                 if !JK_TALL { Spacer(minLength: 0) }
                 JackarooBoard(v: v, j: j, conn: conn, isOwner: v.ownerUid == uid)
             } else if let l = v.ludo {
-                // اللودو مع VoiceOver: اختيار الحجر فوق تحت العنوان في مكان ثابت (نفس الأندرويد)
-                if v.mySeat != nil { LudoReaderChoices(l: l, conn: conn) }
                 // اللودو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
                 Spacer(minLength: 0)
                 LudoBoard(v: v, l: l, conn: conn, isOwner: v.ownerUid == uid)

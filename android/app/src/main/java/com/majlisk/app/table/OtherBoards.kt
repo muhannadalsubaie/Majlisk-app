@@ -1208,6 +1208,9 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
             }
         }
         cornerRow(false)
+        // قارئ الشاشة: اختيار الحجر تحت اسمك ونردك على طول (قبل الميكروفون)، في مكان ثابت.
+        // اللوحة تصغر بقده (ludoSide) فالصفحة ما تطول عن الشاشة وما تتحرك لما يوصلها قارئ الشاشة
+        if (reader && mySeat != null) LudoReaderChoices(l, conn)
     }
 }
 
@@ -1222,7 +1225,7 @@ fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
     Column(
         // ارتفاع ثابت يكفي السطر وصف الأرقام وصف الأحجار (كان أقل فيطول لما تطلع الأرقام)
         Modifier.fillMaxWidth().height(128.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Top),
     ) {
         if (l.phase == "over") return@Column
         // أزرار الأحجار الأربعة ثابتة طول اللعب (ما تطلع وتختفي مع الدور فيقفز مؤشر قارئ الشاشة):

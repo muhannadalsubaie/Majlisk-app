@@ -1296,6 +1296,8 @@ struct LudoBoard: View {
             // فوق اللوحة (نافذة منبثقة): الفوز، واختيارات قارئ الشاشة — ما تغيّر طول الشاشة ولا تحركها
             .overlay { ludoPopup(names: names, mySeat: mySeat) }
             cornerRow(top: false, names: names, mySeat: mySeat, partner: partner)
+            // VoiceOver: اختيار الحجر تحت اسمك ونردك على طول (قبل الميكروفون)، في مكان ثابت فالشاشة ما تتحرك
+            if mySeat != nil { LudoReaderChoices(l: l, conn: conn) }
         }
         .onAppear { Gestures.shared.set("ludo") { read($0) }; noteRoll() }
         .onDisappear { Gestures.shared.clear("ludo") }
@@ -1691,7 +1693,6 @@ struct LudoReaderChoices: View {
         // اللي يتحرك يقول وين بيروح، والباقي يقول ليش ما يتحرك
         let opts = l.myTurn && l.phase == "move" ? l.options.filter { $0.die == die } : []
         return VStack(spacing: 6) {
-            Spacer(minLength: 0)
             if l.phase != "over" {
                 if show { Text(trSpoken(l.prompt.isEmpty ? "اختر الحجر" : l.prompt)).bold().foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
                 // أكثر من رقم (مثل ستة وستة وأربعة): تختار الرقم اللي تلعبه أول، وبعدين الحجر
@@ -1716,7 +1717,7 @@ struct LudoReaderChoices: View {
             }
         }
         // ارتفاع ثابت يكفي السطر وصف الأرقام وصف الأحجار (كان أقل فيطول لما تطلع الأرقام)
-        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128)
+        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128, alignment: .top)
     }
 }
 

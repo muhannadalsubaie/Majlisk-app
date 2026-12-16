@@ -262,9 +262,6 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // اللودو والجاكارو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
             // (الجاكارو الطويلة تملأ المساحة كلها بنفسها)
             val jkTall = JK_TALL && v.jackaroo != null
-            // اللودو مع قارئ الشاشة: اختيار الحجر فوق تحت العنوان في مكان ثابت
-            // (كان تحت فوق الميكروفون، والصفحة أطول من الشاشة فتتمرر لما يوصلها قارئ الشاشة)
-            if (v.ludo != null && v.mySeat != null && Announcer.readerOn) LudoReaderChoices(v.ludo, conn)
             if (v.hasGame && v.domino == null && (v.jackaroo != null || v.ludo != null) && !jkTall) Spacer(Modifier.weight(1f))
             val bowling = v.kind == "bowling"
             when {
