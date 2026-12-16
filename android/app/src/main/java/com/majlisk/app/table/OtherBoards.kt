@@ -713,8 +713,8 @@ private fun boardSide(full: Int): androidx.compose.ui.unit.Dp {
 /** لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول */
 @Composable
 internal fun ludoSide(readerRoom: Boolean = false): androidx.compose.ui.unit.Dp {
-    // مع قارئ الشاشة نخصم مكان أزرار الأحجار (128 + مسافة) عشان الصفحة كلها تدخل الشاشة بدون تمرير
-    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - (if (readerRoom && Announcer.readerOn) 142 else 0)
+    // نفس المقاس دايماً (مع قارئ الشاشة وبدونه): أزرار الأحجار بين اللاعبين اللي تحت، ما تاخذ طول
+    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
     return minOf(440, maxOf(180, h - 440)).dp
 }
 
@@ -1168,6 +1168,8 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                 Row(Modifier.widthIn(max = 360.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     // في الواجهة العربية أول عنصر يصير يمين: نحط لاعب اليمين أولاً
                     Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) { here.firstOrNull { !corner(it).second }?.let { label(it) } }
+                    // قارئ الشاشة: اختيار الحجر في النص بين اللاعبين اللي تحت (جنب نردك)
+                    if (!top && reader && mySeat != null) LudoReaderChoices(l, conn)
                     Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterLeft) { here.firstOrNull { corner(it).second }?.let { label(it) } }
                 }
             }
@@ -1208,49 +1210,48 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
             }
         }
         cornerRow(false)
-        // قارئ الشاشة: اختيار الحجر تحت اسمك ونردك على طول (قبل الميكروفون)، في مكان ثابت.
-        // اللوحة تصغر بقده (ludoSide) فالصفحة ما تطول عن الشاشة وما تتحرك لما يوصلها قارئ الشاشة
-        if (reader && mySeat != null) LudoReaderChoices(l, conn)
     }
 }
 
 /**
- * قارئ الشاشة في اللودو: اختيار الحجر (والرقم) في مكان ثابت فوق الميكروفون، قريب منه بالتنقل.
- * المكان محجوز دائماً وقارئ الشاشة شغّال، فالشاشة ما تتحرك لما تطلع الأزرار أو تختفي.
+ * قارئ الشاشة في اللودو: اختيار الحجر (والرقم) في النص بين اللاعبين اللي تحت، جنب نردك.
+ * مقاسه ثابت ومحجوز دائماً وقارئ الشاشة شغّال: ما يطول الصفحة ولا يصغّر اللوحة، والشاشة ما تتحرك.
+ * فوق: الأرقام (لو جاك أكثر من رقم)، وتحتها الأحجار الأربعة مربعين في صفين.
  */
 @Composable
 fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
     var pickedDie by remember { mutableStateOf<Int?>(null) }
-    val show = l.myTurn && l.phase == "move" && l.options.size > 1
+    val playing = l.myTurn && l.phase == "move"
+    val dice = if (playing) l.options.map { it.die }.distinct() else emptyList()
+    val die = pickedDie?.takeIf { it in dice } ?: dice.firstOrNull()
+    val opts = if (playing) l.options.filter { it.die == die } else emptyList()
+    val cell: @Composable (@Composable () -> Unit) -> Unit = { c -> Box(Modifier.width(46.dp), contentAlignment = Alignment.Center) { c() } }
     Column(
-        // ارتفاع ثابت يكفي السطر وصف الأرقام وصف الأحجار (كان أقل فيطول لما تطلع الأرقام)
-        Modifier.fillMaxWidth().height(128.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Top),
+        Modifier.width(96.dp).height(116.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (l.phase == "over") return@Column
-        // أزرار الأحجار الأربعة ثابتة طول اللعب (ما تطلع وتختفي مع الدور فيقفز مؤشر قارئ الشاشة):
-        // اللي يتحرك يقول وين بيروح، والباقي يقول ليش ما يتحرك
-        if (show) Text(l.prompt.ifEmpty { "اختر الحجر" }, color = Palette.goldSoft, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
-        // أكثر من رقم (مثل ستة وستة وأربعة): تختار الرقم اللي تلعبه أول، وبعدين الحجر
-        val dice = l.options.map { it.die }.distinct()
-        val die = pickedDie?.takeIf { it in dice } ?: dice.firstOrNull()
-        if (dice.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            dice.forEach { d ->
-                com.majlisk.app.ui.SmallButton(if (die == d) "✓ $d" else "$d", { pickedDie = d }, primary = die == d, description = "بالـ$d${if (die == d) "، محدد" else ""}")
+        // أكثر من رقم (مثل ستة وستة وأربعة): تختار الرقم اللي تلعبه أول، وبعدين الحجر. مكانه محجوز دائماً
+        Row(Modifier.height(36.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (dice.size > 1) dice.forEach { d ->
+                cell { com.majlisk.app.ui.SmallButton(if (die == d) "✓$d" else "$d", { pickedDie = d }, primary = die == d, description = "بالـ$d${if (die == d) "، محدد" else ""}", compact = true) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val opts = if (l.myTurn && l.phase == "move") l.options.filter { it.die == die } else emptyList()
-            for (t in 0 until 4) {
+        // الأحجار الأربعة ثابتة طول اللعب (ما تطلع وتختفي مع الدور فيقفز مؤشر قارئ الشاشة):
+        // اللي يتحرك يقول وين بيروح، والباقي يقول ليش ما يتحرك
+        for (r in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (t in listOf(r * 2, r * 2 + 1)) {
                 val o = opts.firstOrNull { it.token == t }
-                com.majlisk.app.ui.SmallButton("حجر ${t + 1}", {
-                    when {
-                        o != null -> { pickedDie = null; Announcer.interruptNextEvents(); act(conn, "ludo", jsonOf("type" to "move", "token" to o.token, "die" to o.die)) }
-                        !l.myTurn -> Announcer.announceNow("ليس دورك")
-                        l.canRoll -> Announcer.announceNow("ارمِ النرد أولاً")
-                        else -> Announcer.announceNow("هالحجر ما يتحرك")
-                    }
-                }, primary = o != null, description = o?.text ?: "حجر ${t + 1}")
+                cell {
+                    com.majlisk.app.ui.SmallButton("${t + 1}", {
+                        when {
+                            o != null -> { pickedDie = null; Announcer.interruptNextEvents(); act(conn, "ludo", jsonOf("type" to "move", "token" to o.token, "die" to o.die)) }
+                            !l.myTurn -> Announcer.announceNow("ليس دورك")
+                            l.canRoll -> Announcer.announceNow("ارمِ النرد أولاً")
+                            else -> Announcer.announceNow("هالحجر ما يتحرك")
+                        }
+                    }, primary = o != null, description = o?.text ?: "حجر ${t + 1}", compact = true)
+                }
             }
         }
     }

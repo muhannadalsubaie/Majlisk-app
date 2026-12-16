@@ -32,8 +32,8 @@ private func jkSide() -> CGFloat {
 }
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
 func ludoSide(readerRoom: Bool = false) -> CGFloat {
-    // مع VoiceOver نخصم مكان أزرار الأحجار (128 + مسافة) عشان الصفحة كلها تدخل الشاشة
-    let h = logicalScreen.height - (readerRoom && UIAccessibility.isVoiceOverRunning ? 142 : 0)
+    // نفس المقاس دايماً (مع VoiceOver وبدونه): أزرار الأحجار بين اللاعبين اللي تحت، ما تاخذ طول
+    let h = logicalScreen.height
     return min(440, max(180, h - 440))
 }
 /// قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة
@@ -1231,6 +1231,8 @@ struct LudoBoard: View {
             HStack {
                 if let o = here.first(where: { corner($0, mySeat).left }) { label(o, names: names, mySeat: mySeat, partner: partner) }
                 Spacer(minLength: 4)
+                // VoiceOver: اختيار الحجر في النص بين اللاعبين اللي تحت (جنب نردك)
+                if !top && mySeat != nil && reader { LudoReaderChoices(l: l, conn: conn); Spacer(minLength: 4) }
                 if let o = here.first(where: { !corner($0, mySeat).left }) { label(o, names: names, mySeat: mySeat, partner: partner) }
             }
             .environment(\.layoutDirection, .leftToRight)
@@ -1296,8 +1298,6 @@ struct LudoBoard: View {
             // فوق اللوحة (نافذة منبثقة): الفوز، واختيارات قارئ الشاشة — ما تغيّر طول الشاشة ولا تحركها
             .overlay { ludoPopup(names: names, mySeat: mySeat) }
             cornerRow(top: false, names: names, mySeat: mySeat, partner: partner)
-            // VoiceOver: اختيار الحجر تحت اسمك ونردك على طول (قبل الميكروفون)، في مكان ثابت فالشاشة ما تتحرك
-            if mySeat != nil { LudoReaderChoices(l: l, conn: conn) }
         }
         .onAppear { Gestures.shared.set("ludo") { read($0) }; noteRoll() }
         .onDisappear { Gestures.shared.clear("ludo") }
@@ -1671,8 +1671,8 @@ final class OtherGameSounds {
     }
 }
 
-/// قارئ الشاشة في اللودو: اختيار الحجر (والرقم) في مكان ثابت فوق الميكروفون، قريب منه بالتنقل.
-/// المكان محجوز دائماً وVoiceOver شغّال، فالشاشة ما تتحرك لما تطلع الأزرار أو تختفي.
+/// قارئ الشاشة في اللودو: اختيار الحجر (والرقم) في النص بين اللاعبين اللي تحت، جنب نردك.
+/// مقاسه ثابت ومحجوز دائماً وVoiceOver شغّال: ما يطول الصفحة ولا يصغّر اللوحة، والشاشة ما تتحرك.
 struct LudoReaderChoices: View {
     let l: LudoView
     let conn: TableConnection
@@ -1686,38 +1686,42 @@ struct LudoReaderChoices: View {
     }
 
     private var choices: some View {
-        let show = l.myTurn && l.phase == "move" && l.options.count > 1
-        let dice = l.options.reduce(into: [Int]()) { if !$0.contains($1.die) { $0.append($1.die) } }
+        let playing = l.myTurn && l.phase == "move"
+        let dice = playing ? l.options.reduce(into: [Int]()) { if !$0.contains($1.die) { $0.append($1.die) } } : []
         let die = pickedDie.flatMap { dice.contains($0) ? $0 : nil } ?? dice.first
-        // أزرار الأحجار الأربعة ثابتة طول اللعب (ما تطلع وتختفي مع الدور فيقفز مؤشر VoiceOver):
+        // الأحجار الأربعة ثابتة طول اللعب (ما تطلع وتختفي مع الدور فيقفز مؤشر VoiceOver):
         // اللي يتحرك يقول وين بيروح، والباقي يقول ليش ما يتحرك
-        let opts = l.myTurn && l.phase == "move" ? l.options.filter { $0.die == die } : []
-        return VStack(spacing: 6) {
+        let opts = playing ? l.options.filter { $0.die == die } : []
+        return VStack(spacing: 4) {
             if l.phase != "over" {
-                if show { Text(trSpoken(l.prompt.isEmpty ? "اختر الحجر" : l.prompt)).bold().foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
-                // أكثر من رقم (مثل ستة وستة وأربعة): تختار الرقم اللي تلعبه أول، وبعدين الحجر
-                if show && dice.count > 1 {
-                    HStack(spacing: 6) {
+                // أكثر من رقم (مثل ستة وستة وأربعة): تختار الرقم اللي تلعبه أول، وبعدين الحجر. مكانه محجوز دائماً
+                HStack(spacing: 4) {
+                    if dice.count > 1 {
                         ForEach(dice, id: \.self) { d in
-                            SmallButton(die == d ? "✓ \(d)" : "\(d)", primary: die == d, label: "بالـ\(d)\(die == d ? "، محدد" : "")") { pickedDie = d }
+                            SmallButton(die == d ? "✓\(d)" : "\(d)", primary: die == d, label: "بالـ\(d)\(die == d ? "، محدد" : "")", compact: true) { pickedDie = d }
+                                .frame(width: 46)
                         }
                     }
-                }
-                HStack(spacing: 6) {
-                    ForEach(0..<4, id: \.self) { t in
-                        let o = opts.first { $0.token == t }
-                        SmallButton("حجر \(t + 1)", primary: o != nil, label: o?.text ?? "حجر \(t + 1)") {
-                            if let o { pickedDie = nil; Announcer.interruptNextEvents(); act(["type": "move", "token": o.token, "die": o.die]) }
-                            else if !l.myTurn { Announcer.announceNow("ليس دورك") }
-                            else if l.canRoll { Announcer.announceNow("ارمِ النرد أولاً") }
-                            else { Announcer.announceNow("هالحجر ما يتحرك") }
+                }.frame(height: 36)
+                ForEach(0..<2, id: \.self) { r in
+                    HStack(spacing: 4) {
+                        ForEach([r * 2, r * 2 + 1], id: \.self) { t in
+                            let o = opts.first { $0.token == t }
+                            SmallButton("\(t + 1)", primary: o != nil, label: o?.text ?? "حجر \(t + 1)", compact: true) {
+                                if let o { pickedDie = nil; Announcer.interruptNextEvents(); act(["type": "move", "token": o.token, "die": o.die]) }
+                                else if !l.myTurn { Announcer.announceNow("ليس دورك") }
+                                else if l.canRoll { Announcer.announceNow("ارمِ النرد أولاً") }
+                                else { Announcer.announceNow("هالحجر ما يتحرك") }
+                            }
+                            .frame(width: 46)
                         }
                     }
                 }
             }
         }
-        // ارتفاع ثابت يكفي السطر وصف الأرقام وصف الأحجار (كان أقل فيطول لما تطلع الأرقام)
-        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128, alignment: .top)
+        // مقاس ثابت في النص بين اللاعبين اللي تحت: ما يطول الصفحة ولا يصغّر اللوحة
+        .frame(width: 96, height: 116, alignment: .top)
+        .environment(\.layoutDirection, I18n.direction)
     }
 }
 
