@@ -145,6 +145,11 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 SwitchRow("طاولة خاصة", v.isPrivate, { conn.send("setPrivate", "isPrivate" to it) })
             } else Note(if (v.isPrivate) "طاولة خاصة: الدخول بالدعوة فقط" else "طاولة عامة")
             SecondaryButton("اللاعبون", { go(Page.Players) }, fill = true)
+            // كيفية اللعب: صفحة شرح اللعبة كاملة في الموقع (تتحدث من السيرفر بدون تحديث التطبيق)
+            howToUrl(v.kind)?.let { url ->
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                SecondaryButton("كيفية اللعب", { com.majlisk.app.data.AuthService.openUrl(ctx, url) }, fill = true)
+            }
             // إعداد المؤقت (المالك المشترك والمباراة شغالة)
             if (onTimer != null) SecondaryButton("⏱ المؤقت", onTimer, fill = true)
             if (isOwner) SecondaryButton("دعوة صديق", { go(Page.Invite) }, fill = true)
@@ -344,4 +349,11 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             if (v.spectators.isEmpty()) Note("ما فيه مشاهدين. تقدر تحط روبوت، أو تدعو صديق وبعد ما يدخل يطلع هنا.")
         }
     }
+}
+
+/** رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس، والبولينج ما له صفحة) */
+fun howToUrl(kind: String?): String? {
+    if (kind !in setOf("baloot", "tarneeb", "trix", "konkan", "shayeb", "domino", "ludo", "jackaroo", "chess")) return null
+    val site = if (kind == "chess") com.majlisk.app.data.Server.stagingAPI.removeSuffix("/api") else com.majlisk.app.net.Api.SITE
+    return "$site/howto/$kind.html"
 }

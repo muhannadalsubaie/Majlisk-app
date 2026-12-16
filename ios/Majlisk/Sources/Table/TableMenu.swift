@@ -137,6 +137,8 @@ struct TableMenu: View {
                     SwitchRow(label: "طاولة خاصة", isOn: view.isPrivate, onChange: { conn.send("setPrivate", ["isPrivate": $0]) })
                 } else { Note(view.isPrivate ? "طاولة خاصة: الدخول بالدعوة فقط" : "طاولة عامة") }
                 MButton("اللاعبون") { go(.players) }
+                // كيفية اللعب: صفحة شرح اللعبة كاملة في الموقع (تتحدث من السيرفر بدون تحديث التطبيق)
+                if let url = howToURL(v.kind) { MButton("كيفية اللعب") { UIApplication.shared.open(url) } }
                 if let onTimer { MButton("⏱ المؤقت") { onTimer() } }
                 if isOwner { MButton("دعوة صديق") { go(.invite) } }
                 if isOwner { MButton(view.tableName.isEmpty ? "اسم الطاولة" : "اسم الطاولة: \(view.tableName)") { newTitle = view.tableName; go(.rename) } }
@@ -324,4 +326,11 @@ struct TableMenu: View {
             }
         }
     }
+}
+
+/// رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس، والبولينج ما له صفحة)
+func howToURL(_ kind: String?) -> URL? {
+    guard let kind, ["baloot", "tarneeb", "trix", "konkan", "shayeb", "domino", "ludo", "jackaroo", "chess"].contains(kind) else { return nil }
+    let site = kind == "chess" ? Server.stagingAPI.replacingOccurrences(of: "/api", with: "") : Api.site
+    return URL(string: "\(site)/howto/\(kind).html")
 }

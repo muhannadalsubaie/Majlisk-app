@@ -116,6 +116,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     DisposableEffect(conn) { onDispose { conn.stop(); Voice.dispose() } }
     // الشاشة لا تنطفئ ما دمت في الطاولة (انطفاؤها يقطع الاتصال والمحادثة الصوتية)
     val window = (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.window
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     DisposableEffect(window) {
         window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // الشاشة ما تنطفي طول ما التطبيق مفتوح (حتى برا الطاولة)، فما نرجّعها هنا
@@ -218,6 +219,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                     val open = { s: TableMenuStart -> menuMember = null; menuStart = s; menuOpen = true; true }
                     customActions = listOfNotNull(
                         com.majlisk.app.i18n.A11yAction("اللاعبون") { open(TableMenuStart.Players) },
+                        howToUrl(v.kind)?.let { url -> com.majlisk.app.i18n.A11yAction("كيفية اللعب") { com.majlisk.app.data.AuthService.openUrl(ctx, url); true } },
                         if (owner && v.playing && v.allPro && proNow) com.majlisk.app.i18n.A11yAction("المؤقت") { timerOpen = true; true } else null,
                         if (owner) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
                         com.majlisk.app.i18n.A11yAction("الأصدقاء") { open(TableMenuStart.Friends) },

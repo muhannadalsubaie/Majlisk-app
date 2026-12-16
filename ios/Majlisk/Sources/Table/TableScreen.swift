@@ -122,6 +122,7 @@ struct TableScreen: View {
                     .accessibilityActions {
                         let owner = v.ownerUid == uid
                         Button(tr("اللاعبون")) { menuSheet = .players }
+                        if let url = howToURL(v.kind) { Button(tr("كيفية اللعب")) { UIApplication.shared.open(url) } }
                         if owner && v.playing && v.allPro && Session.shared.profile?.isPro == true { Button(tr("المؤقت")) { timerOpen = true } }
                         if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
                         Button(tr("الأصدقاء")) { menuSheet = .friends }
