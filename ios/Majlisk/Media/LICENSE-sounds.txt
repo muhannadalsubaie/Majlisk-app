@@ -1,0 +1,42 @@
+Sound effects for Lono, 99 Majlisk, Farkle, Scopa and Chess (trimmed and loudness-normalized):
+
+lono-play.mp3: Mixkit sound effect #2002 "Poker card flick", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+lono-draw.mp3: "draw_card.mp3" by eggdeng, Freesound https://freesound.org/s/502659/, CC0 1.0
+lono-skip.mp3: Mixkit sound effect #1490 "Fast whoosh transition", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+lono-reverse.mp3: "Backwards Whoosh" by SlavicMagic, Freesound https://freesound.org/s/446010/, CC0 1.0
+lono-penalty.mp3: Mixkit sound effect #948 "Wrong answer bass buzzer", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+lono-wild.mp3: Mixkit sound effect #2350 "Magic sparkle whoosh", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+lono-call.mp3: Mixkit sound effect #2039 "Game success alert", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+lono-caught.mp3: "Wrong Answer" by -Andreas, Freesound https://freesound.org/s/648462/, CC0 1.0
+lono-challenge.mp3: Mixkit sound effect #2023 "Losing drums", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+n99-play.mp3: "slap-cards.wav" by themfish, Freesound https://freesound.org/s/45821/, CC BY 4.0
+n99-danger.mp3: Mixkit sound effect #587 "Clock tower or cathedral bell", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+n99-king.mp3: Mixkit sound effect #2901 "Epic movie impact", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+n99-pass.mp3: "UI Hover Micro Swish" by Qvantor, Freesound https://freesound.org/s/878248/, CC0 1.0
+n99-minus.mp3: Mixkit sound effect #2026 "Losing bleeps", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+n99-bust.mp3: Mixkit sound effect #2022 "Lose fairy shine", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+n99-out.mp3: Mixkit sound effect #470 "Retro arcade game over", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+n99-reverse.mp3: "WHOOSH SATURATION REVERSED" by SkyernAklea, Freesound https://freesound.org/s/542384/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+fk-roll.mp3: "diceland.wav" by Zaxtor99, Freesound https://freesound.org/s/147531/, CC0 1.0
+fk-select.mp3: Mixkit sound effect #237 "Video game retro click", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+fk-bank.mp3: Mixkit sound effect #1999 "Gold coin prize", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+fk-farkle.mp3: "Retro video game sfx - Fail" by OwlStorm, Freesound https://freesound.org/s/404743/, CC0 1.0
+fk-hot.mp3: Mixkit sound effect #2353 "Magic glitter shot", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+fk-combo.mp3: Mixkit sound effect #2060 "Winning an extra bonus", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+fk-entry.mp3: Mixkit sound effect #253 "Unlock game notification", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+fk-final.mp3: Mixkit sound effect #563 "Drum deep impact", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+sc-deal.mp3: Mixkit sound effect #3175 "Thin metal card deck shuffle", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+sc-scopa.mp3: Mixkit sound effect #3115 "Fast transitions swoosh", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+sc-play.mp3: "place_cards.wav" by themfish, Freesound https://freesound.org/s/45816/, CC BY 4.0
+sc-capture.mp3: "WTF.flac" by qubodup (Iwan Gabovitch), Freesound https://freesound.org/s/188729/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+sc-settebello.mp3: "Gem Sparkle" by Qvantor, Freesound https://freesound.org/s/878614/, CC0 1.0
+sc-score.mp3: "Coins" by Mateusz_Chenc, Freesound https://freesound.org/s/512216/, CC0 1.0
+ch-check.mp3: Mixkit sound effect #3151 "Positive game alert", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+ch-time.mp3: "tick tock" by keerotic, Freesound https://freesound.org/s/575561/, CC0 1.0
+ch-move.mp3: "Forcefully knocking over chess piece, with roll FINAL.wav" by mht23SD, Freesound https://freesound.org/s/707342/, CC0 1.0
+ch-capture.mp3: "GAMEBoard-Samsung Galaxy Smartphone, MCU_Chess, Piece, Place Onto Board, Single_Nicholas Judy_TDC" by designerschoice, Freesound https://freesound.org/s/815629/, CC BY 4.0
+ch-mate.mp3: "Cinematic Hit 5.mp3" by AndreAngelo, Freesound https://freesound.org/s/246208/, CC BY 3.0
+ch-castle.mp3: "Wooden Stick Taps" by GammaGool, Freesound https://freesound.org/s/855313/, CC0 1.0
+ch-promote.mp3: "String Wow" by akelley6, Freesound https://freesound.org/s/825586/, CC BY 4.0
+new-win.mp3: Mixkit sound effect #462 "Huge crowd cheering victory", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+new-lose.mp3: Mixkit sound effect #2027 "Retro arcade lose", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
