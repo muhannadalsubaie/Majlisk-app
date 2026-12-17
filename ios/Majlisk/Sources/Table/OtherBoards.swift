@@ -32,9 +32,9 @@ private func jkSide() -> CGFloat {
 }
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
 func ludoSide(readerRoom: Bool = false) -> CGFloat {
-    // VoiceOver شغّال: سطرين أزرار الأحجار فوق الميكروفون (84) محجوزة دايماً، فاللوحة تصغر بقدرها وما تتحرك
+    // نفس المقاس دايماً (مع VoiceOver وبدونه): مكان أزرار الأحجار فوق الميكروفون محجوز من الفراغ اللي تحت اللوحة
     let h = logicalScreen.height
-    return min(440, max(180, h - 440 - (readerRoom && UIAccessibility.isVoiceOverRunning ? 84 : 0)))
+    return min(440, max(180, h - 440))
 }
 /// قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة
 private var dominoUnit: CGFloat { logicalScreen.height < 740 ? 15 : 18 }
@@ -1296,8 +1296,9 @@ struct LudoBoard: View {
             // فوق اللوحة (نافذة منبثقة): الفوز، واختيارات قارئ الشاشة — ما تغيّر طول الشاشة ولا تحركها
             .overlay { ludoPopup(names: names, mySeat: mySeat) }
             cornerRow(top: false, names: names, mySeat: mySeat, partner: partner)
-            // VoiceOver: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول
-            if mySeat != nil && reader { LudoReaderChoices(l: l, conn: conn) }
+            // VoiceOver: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول.
+            // المكان محجوز دايماً للجالس (حتى وVoiceOver مطفي): تشغيله أو إطفاؤه ما يحرك الطاولة ولا يصغّر اللوحة
+            if mySeat != nil { ZStack { if reader { LudoReaderChoices(l: l, conn: conn) } }.frame(maxWidth: .infinity).frame(height: 84) }
         }
         .onAppear { Gestures.shared.set("ludo") { read($0) }; noteRoll() }
         .onDisappear { Gestures.shared.clear("ludo") }

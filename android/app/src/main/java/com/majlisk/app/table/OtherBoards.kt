@@ -713,9 +713,9 @@ private fun boardSide(full: Int): androidx.compose.ui.unit.Dp {
 /** لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول */
 @Composable
 internal fun ludoSide(readerRoom: Boolean = false): androidx.compose.ui.unit.Dp {
-    // قارئ الشاشة شغّال: سطرين أزرار الأحجار فوق الميكروفون (84) محجوزة دايماً، فاللوحة تصغر بقدرها وما تتحرك
+    // نفس المقاس دايماً (مع قارئ الشاشة وبدونه): مكان أزرار الأحجار فوق الميكروفون محجوز من الفراغ اللي تحت اللوحة
     val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    return minOf(440, maxOf(180, h - 440 - (if (readerRoom && Announcer.readerOn) 84 else 0))).dp
+    return minOf(440, maxOf(180, h - 440)).dp
 }
 
 /** قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة */
@@ -1208,8 +1208,9 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
             }
         }
         cornerRow(false)
-        // قارئ الشاشة: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول
-        if (reader && mySeat != null) LudoReaderChoices(l, conn)
+        // قارئ الشاشة: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول.
+        // المكان محجوز دايماً للجالس (حتى والقارئ مطفي): تشغيل القارئ أو إطفاؤه ما يحرك الطاولة ولا يصغّر اللوحة
+        if (mySeat != null) Box(Modifier.fillMaxWidth().height(84.dp)) { if (reader) LudoReaderChoices(l, conn) }
     }
 }
 
