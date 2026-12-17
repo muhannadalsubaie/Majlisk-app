@@ -17,7 +17,7 @@ n99-minus.mp3: Mixkit sound effect #2026 "Losing bleeps", Mixkit Sound Effects F
 n99-bust.mp3: Mixkit sound effect #2022 "Lose fairy shine", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 n99-out.mp3: Mixkit sound effect #470 "Retro arcade game over", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 n99-reverse.mp3: "WHOOSH SATURATION REVERSED" by SkyernAklea, Freesound https://freesound.org/s/542384/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
-fk-roll.mp3: "diceland.wav" by Zaxtor99, Freesound https://freesound.org/s/147531/, CC0 1.0
+fk-roll.mp3: same dice sound the app already uses for Ludo (sounds/dice.mp3)
 fk-select.mp3: Mixkit sound effect #237 "Video game retro click", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 fk-bank.mp3: Mixkit sound effect #1999 "Gold coin prize", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 fk-farkle.mp3: "Retro video game sfx - Fail" by OwlStorm, Freesound https://freesound.org/s/404743/, CC0 1.0
