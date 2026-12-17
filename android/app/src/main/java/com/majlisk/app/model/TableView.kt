@@ -149,6 +149,11 @@ data class TableView(
     val clockLimit: Int = 0,
     val clockSeat: Int? = null,
     val clockDeadline: Long? = null,
+    /** ساعة الشطرنج: الدقايق المختارة (٠ = بدون)، والباقي لكل لون [الأبيض، الأسود] لحظة وصول الحالة (chessAt)، ومين ساعته تمشي */
+    val chessMins: Int = 0,
+    val chessLeft: List<Long> = emptyList(),
+    val chessSide: Int? = null,
+    val chessAt: Long = 0,
     /** خيارات اللعبة من صفحة المقاعد: فرق، كمبلكس، هدف الدومينو */
     val optTeams: Boolean = true,
     val optComplex: Boolean = false,
@@ -214,6 +219,10 @@ data class TableView(
             clockSeat = o.optJSONObject("clock")?.optIntOrNull("seat"),
             // الباقي من لحظة وصول الحالة (ما نعتمد على ساعة الخادم)
             clockDeadline = o.optJSONObject("clock")?.takeIf { !it.isNull("remainingMs") && it.has("remainingMs") }?.let { System.currentTimeMillis() + it.optLong("remainingMs") },
+            chessMins = o.optJSONObject("chessClock")?.optInt("mins", 0) ?: 0,
+            chessLeft = o.optJSONObject("chessClock")?.optJSONArray("left")?.let { a -> List(a.length()) { a.optLong(it) } } ?: emptyList(),
+            chessSide = o.optJSONObject("chessClock")?.optIntOrNull("side"),
+            chessAt = System.currentTimeMillis(),
             optTeams = o.optJSONObject("options")?.optBoolean("teams", true) ?: true,
             optComplex = o.optJSONObject("options")?.optBoolean("complex") == true,
             optTwos = o.optJSONObject("options")?.optBoolean("twos", true) ?: true,

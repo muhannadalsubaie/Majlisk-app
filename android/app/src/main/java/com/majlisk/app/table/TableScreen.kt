@@ -218,7 +218,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                     customActions = listOfNotNull(
                         com.majlisk.app.i18n.A11yAction("اللاعبون") { open(TableMenuStart.Players) },
                         howToUrl(v.kind)?.let { url -> com.majlisk.app.i18n.A11yAction("كيفية اللعب") { HowTo.url = url; true } },
-                        if (owner && v.playing && v.allPro && proNow) com.majlisk.app.i18n.A11yAction("المؤقت") { timerOpen = true; true } else null,
+                        if (owner && v.playing && v.kind != "chess" && v.allPro && proNow) com.majlisk.app.i18n.A11yAction("المؤقت") { timerOpen = true; true } else null,
                         if (owner) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
                         com.majlisk.app.i18n.A11yAction("الأصدقاء") { open(TableMenuStart.Friends) },
                         com.majlisk.app.i18n.A11yAction("مشاهدة إعلان") { com.majlisk.app.data.Ads.watch(); true },
@@ -318,7 +318,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         }
     }
     // المالك المشترك في الباقة الاحترافية: إعداد المؤقت والمباراة شغالة (داخل القائمة)
-    val canTimer = v.ownerUid == uid && v.playing && v.allPro && com.majlisk.app.data.Session.profile.collectAsState().value?.isPro == true
+    val canTimer = v.ownerUid == uid && v.playing && v.kind != "chess" && v.allPro && com.majlisk.app.data.Session.profile.collectAsState().value?.isPro == true
     if (menuOpen && !confirmLeave) TableMenu(v, uid, conn, onLeave = { confirmLeave = true }, onClose = { menuOpen = false; menuMember = null }, start = menuStart,
         onTimer = if (canTimer) ({ menuOpen = false; timerOpen = true }) else null, member = menuMember)
     if (confirmLeave) {

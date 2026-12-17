@@ -116,7 +116,7 @@ struct TableScreen: View {
                         let owner = v.ownerUid == uid
                         Button(tr("اللاعبون")) { menuSheet = .players }
                         if let url = howToURL(v.kind) { Button(tr("كيفية اللعب")) { HowTo.shared.open = url } }
-                        if owner && v.playing && v.allPro && Session.shared.profile?.isPro == true { Button(tr("المؤقت")) { timerOpen = true } }
+                        if owner && v.playing && v.kind != "chess" && v.allPro && Session.shared.profile?.isPro == true { Button(tr("المؤقت")) { timerOpen = true } }
                         if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
                         Button(tr("الأصدقاء")) { menuSheet = .friends }
                         Button(tr("مشاهدة إعلان")) { Ads.watch() }
@@ -260,7 +260,7 @@ struct TableScreen: View {
         .sheet(item: $menuSheet) { start in
             TableMenu(v: conn.view ?? v, uid: uid, conn: conn, onLeave: { menuSheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { confirmLeave = true } }, onClose: { menuSheet = nil }, start: start,
                       // المالك المشترك في الباقة الاحترافية: إعداد المؤقت والمباراة شغالة (داخل القائمة)
-                      onTimer: v.ownerUid == uid && v.playing && v.allPro && Session.shared.profile?.isPro == true
+                      onTimer: v.ownerUid == uid && v.playing && v.kind != "chess" && v.allPro && Session.shared.profile?.isPro == true
                         ? { menuSheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { timerOpen = true } } : nil)
                 // والقائمة مفتوحة (وكل صفحاتها): VoiceOver ما يقرأ أحداث اللعب، وترجع أول ما تسكّرها
                 .onAppear { Announcer.gameMuted = true }

@@ -208,6 +208,11 @@ struct TableView {
     var clockLimit = 0
     var clockSeat: Int?
     var clockDeadline: Date?
+    /// ساعة الشطرنج: الدقايق المختارة (٠ = بدون)، والباقي لكل لون [الأبيض، الأسود] لحظة وصول الحالة (chessAt)، ومين ساعته تمشي
+    var chessMins = 0
+    var chessLeft: [Double] = []
+    var chessSide: Int?
+    var chessAt = Date()
     /// خيارات اللعبة من صفحة المقاعد: فرق، كمبلكس، هدف الدومينو
     let optTeams: Bool, optComplex: Bool, optTarget: Int
     /// التريكس فرق: كشف أوراق ٢
@@ -269,6 +274,11 @@ struct TableView {
         clockSeat = clock.intOrNil("seat")
         // الباقي من لحظة وصول الحالة (ما نعتمد على ساعة الخادم)
         clockDeadline = (clock["remainingMs"] as? NSNumber).map { Date().addingTimeInterval($0.doubleValue / 1000) }
+        let cc = o.obj("chessClock") ?? [:]
+        chessMins = cc.int("mins")
+        chessLeft = (cc["left"] as? [NSNumber])?.map { $0.doubleValue / 1000 } ?? []
+        chessSide = cc.intOrNil("side")
+        chessAt = Date()
         let opts = o.obj("options") ?? [:]
         optTeams = opts.bool("teams"); optComplex = opts.bool("complex"); optTarget = opts.int("target", 100); optLevel = opts.int("level", 2)
         optTwos = (opts["twos"] as? NSNumber)?.boolValue ?? true

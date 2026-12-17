@@ -250,6 +250,9 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     val seated = v.seats.count { it != null }
     var limit by remember { mutableStateOf(0) }
     var open by remember { mutableStateOf(false) }
+    // الشطرنج: ساعة لكل لاعب بدل مؤقت الدور (يبقى اختيار المباراة اللي قبلها)
+    val chess = v.kind == "chess"
+    var mins by remember { mutableStateOf(v.chessMins) }
     val pro = com.majlisk.app.data.Session.profile.collectAsState().value?.isPro == true
     // خيارات المباراة اللي قبلها تبقى محددة (يقدر يغيرها)
     var manual by remember { mutableStateOf(v.manualProjects) }
@@ -259,7 +262,19 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     // التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
     var twos by remember { mutableStateOf(v.optTwos) }
     MajliskDialog("إعدادات المباراة", onDismiss, onBack = onDismiss) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+        if (chess) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+            SecondaryButton("ساعة الشطرنج: ${chessMinsLabel(mins)} ▾", { open = true }, fill = true, description = "ساعة الشطرنج، ${chessMinsLabel(mins)}، قائمة")
+            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Palette.green800) {
+                CHESS_MINS.forEach { m ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(if (m == mins) "✓ ${chessMinsLabel(m)}" else chessMinsLabel(m), color = Palette.text, fontSize = 17.sp) },
+                        onClick = { mins = m; open = false },
+                    )
+                }
+            }
+        }
+        if (chess) Note("كل لاعب له نفس الوقت، وساعته تمشي بس وقت دوره. اللي يخلص وقته يخسر، إلا لو خصمه ما معه إلا الملك فتصير تعادل.")
+        else androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
             SecondaryButton("وقت كل دور: ${turnLimitLabel(limit)} ▾", { open = true }, fill = true, description = "وقت كل دور، ${turnLimitLabel(limit)}، قائمة")
             androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Palette.green800) {
                 TURN_LIMITS.forEach { s ->
@@ -270,7 +285,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
                 }
             }
         }
-        Note("لو خلص وقت اللاعب، الروبوت يلعب عنه أفضل حركة.")
+        if (!chess) Note("لو خلص وقت اللاعب، الروبوت يلعب عنه أفضل حركة.")
         if (v.kind == "trix" && v.optTeams)
             com.majlisk.app.ui.SwitchRow("كشف الثنينات", twos, { twos = it }, description = "في عقد التركس تنكشف أوراق ٢ للكل طول العقد")
         if (v.kind == "baloot") {
@@ -283,7 +298,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
             } else if (com.majlisk.app.data.Session.profile.collectAsState().value?.proAccess == true)
                 Note("👑 إعلان المشاريع يدوي، والقيد والقطع، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
         }
-        PrimaryButton("ابدأ", { onDismiss(); conn.send("start", "turnLimit" to limit, "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
+        PrimaryButton("ابدأ", { onDismiss(); conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
     }
 }
 

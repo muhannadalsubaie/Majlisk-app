@@ -682,8 +682,9 @@ final class CardsGameSounds {
         wasTurn = c.myTurn
         // الشطرنج: باقي ١٠ ثواني على دورك = صوت «الوقت قرب يخلص»
         timeWarn?.cancel(); timeWarn = nil
-        if c.game == "chess", c.myTurn, v.clockSeat == v.mySeat, let dl = v.clockDeadline {
-            let at = dl.timeIntervalSinceNow - 10
+        // (ساعة الشطرنج: ساعتك تمشي)
+        if c.game == "chess", c.myTurn, let me = c.chess?.color, v.chessSide == me, v.chessLeft.count == 2 {
+            let at = v.chessAt.addingTimeInterval(v.chessLeft[me]).timeIntervalSinceNow - 10
             if at > 0 { let w = DispatchWorkItem { Sounds.shared.cardsFx(["ch-time"], won: nil) }; timeWarn = w; DispatchQueue.main.asyncAfter(deadline: .now() + at, execute: w) }
         }
     }

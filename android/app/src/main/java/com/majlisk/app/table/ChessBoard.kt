@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -127,8 +129,10 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
 
     // اللوحة بأكبر مقاس تسمح فيه الشاشة: كل العرض، إلا لو الطول ما يكفي (نخلي مكان صفّي القطع المأخوذة والأزرار)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-    val boardSide = if (constraints.hasBoundedHeight) minOf(maxWidth, maxHeight - 124.dp) else maxWidth
+    val clocks = v.chessMins > 0 && v.chessLeft.size == 2
+    val boardSide = if (constraints.hasBoundedHeight) minOf(maxWidth, maxHeight - (if (clocks) 166.dp else 124.dp)) else maxWidth
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (clocks) ChessClocks(v, ch)
         // القطع اللي أخذها الخصم (فوق) واللي أخذتها أنت (تحت)
         val myColor = ch.color ?: 0
         TakenRow(ch.taken.getOrElse(myColor) { emptyList() }, myColor)
@@ -269,6 +273,69 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
             conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", "resign")))
         }, fill = true)
         SecondaryButton("لا", { askResign = false }, fill = true)
+    }
+}
+
+/** الوقت للقراءة: «9 دقايق و12 ثانية» */
+private fun spokenTime(ms: Long): String {
+    val sec = ((ms + 999) / 1000).toInt()
+    val m = sec / 60; val r = sec % 60
+    return when {
+        m == 0 -> "$r ثانية"
+        r == 0 -> "$m دقيقة"
+        else -> "$m دقيقة و$r ثانية"
+    }
+}
+private fun clockText(ms: Long): String { val sec = ((ms + 999) / 1000).toInt(); return "%d:%02d".format(sec / 60, sec % 60) }
+
+/**
+ * ساعة الشطرنج: ساعتك وساعة خصمك، واللي تمشي مضيئة. تعد تنازلياً من لحظة وصول الحالة.
+ * قارئ الشاشة: ينبهك لما يبقى لك دقيقة، ثم ٣٠ ثانية، ثم ١٠ ثواني، وتقدر تسمع الوقتين من الصف نفسه.
+ */
+@Composable
+private fun ChessClocks(v: TableView, ch: ChessView) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(v.chessAt, v.chessSide) { while (true) { now = System.currentTimeMillis(); delay(250) } }
+    val left = { color: Int -> (v.chessLeft[color] - if (v.chessSide == color) now - v.chessAt else 0L).coerceAtLeast(0) }
+    val me = ch.color
+    // اللون اللي يطلع يمين (أنت) ويسار (خصمك)؛ المتفرج: الأبيض ثم الأسود
+    val first = me ?: 0
+    val second = 1 - first
+    val label = { color: Int -> if (me == null) (if (color == 0) "الأبيض" else "الأسود") else if (color == me) "وقتك" else "وقت خصمك" }
+    // التنبيهات لساعتك بس، مرة وحدة لكل حد
+    val warned = remember { mutableStateOf(setOf<Int>()) }
+    if (me != null && v.chessSide == me) {
+        val sec = ((left(me) + 999) / 1000).toInt()
+        if (sec > 60 && warned.value.isNotEmpty()) warned.value = emptySet()
+        LaunchedEffect(sec <= 60, sec <= 30, sec <= 10) {
+            val mark = listOf(10, 30, 60).firstOrNull { sec <= it && it !in warned.value && sec > it - 5 }
+            if (mark != null) {
+                warned.value = warned.value + mark
+                Announcer.announce(if (mark == 60) "باقي لك دقيقة" else "باقي لك $mark ثانية")
+            }
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().height(36.dp).semantics(mergeDescendants = true) {
+            contentDescription = tr("${label(first)} ${spokenTime(left(first))}، ${label(second)} ${spokenTime(left(second))}${if (v.chessSide == null) "، الساعة واقفة" else ""}")
+        },
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        listOf(first, second).forEach { color ->
+            val running = v.chessSide == color
+            val ms = left(color)
+            Box(
+                Modifier.weight(1f).fillMaxHeight()
+                    .background(if (running) Palette.gold.copy(alpha = 0.22f) else Color(0x33000000), RoundedCornerShape(8.dp))
+                    .border(if (running) 2.dp else 1.dp, if (running) Palette.gold else Color(0x55FFFFFF), RoundedCornerShape(8.dp))
+                    .clearAndSetSemantics { },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("${if (running) "⏱ " else ""}${label(color)} ${clockText(ms)}",
+                    color = if (ms in 1..10_000 && running) Color(0xFFFF6B5A) else if (running) Palette.gold else Palette.text,
+                    fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
     }
 }
 

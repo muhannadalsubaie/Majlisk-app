@@ -403,6 +403,8 @@ struct StartMatchSheet: View {
     let close: () -> Void
     @ObservedObject private var session = Session.shared
     @State private var turnLimit = 0
+    /// الشطرنج: ساعة لكل لاعب بدل مؤقت الدور (يبقى اختيار المباراة اللي قبلها)
+    @State private var chessMins: Int
     @State private var manual: Bool
     @State private var qaid: Bool
     @State private var sawa = true
@@ -417,10 +419,26 @@ struct StartMatchSheet: View {
         _manual = State(initialValue: v.manualProjects)
         _qaid = State(initialValue: v.qaid)
         _twos = State(initialValue: v.optTwos)
+        _chessMins = State(initialValue: v.chessMins)
     }
 
     var body: some View {
         Sheet(title: "إعدادات المباراة", onBack: { close() }) {
+            if v.kind == "chess" {
+            Menu {
+                ForEach(CHESS_MINS, id: \.self) { m in
+                    Button(m == chessMins ? "✓ \(chessMinsLabel(m))" : chessMinsLabel(m)) { chessMins = m }
+                }
+            } label: {
+                Text(trSpoken("ساعة الشطرنج: \(chessMinsLabel(chessMins)) ▾"))
+                    .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.text)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.6), lineWidth: 1))
+            }
+            .accessibilityLabel(spokenText("ساعة الشطرنج، \(chessMinsLabel(chessMins))"))
+            Note("كل لاعب له نفس الوقت، وساعته تمشي بس وقت دوره. اللي يخلص وقته يخسر، إلا لو خصمه ما معه إلا الملك فتصير تعادل.")
+            } else {
             Menu {
                 ForEach(TURN_LIMITS, id: \.self) { s in
                     Button(s == turnLimit ? "✓ \(turnLimitLabel(s))" : turnLimitLabel(s)) { turnLimit = s }
@@ -434,6 +452,7 @@ struct StartMatchSheet: View {
             }
             .accessibilityLabel(spokenText("وقت كل دور، \(turnLimitLabel(turnLimit))"))
             Note("لو خلص وقت اللاعب، الروبوت يلعب عنه أفضل حركة.")
+            }
             if v.kind == "trix" && v.optTeams {
                 SwitchRow(label: "كشف الثنينات", isOn: twos, onChange: { twos = $0 })
             }
@@ -450,7 +469,7 @@ struct StartMatchSheet: View {
             }
             MButton("ابدأ", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {
                 close()
-                conn.send("start", ["turnLimit": turnLimit, "manualProjects": pro && manual, "qaid": pro && qaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
+                conn.send("start", ["turnLimit": v.kind == "chess" ? 0 : turnLimit, "chessClock": v.kind == "chess" ? chessMins : 0, "manualProjects": pro && manual, "qaid": pro && qaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
             }
         }
     }

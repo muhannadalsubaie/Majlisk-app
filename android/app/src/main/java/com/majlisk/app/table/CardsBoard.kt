@@ -596,7 +596,10 @@ class CardsGameSounds {
             }
             // الشطرنج: باقي ١٠ ثواني على دورك = صوت «الوقت قرب يخلص»
             timeWarn?.let { main.removeCallbacks(it) }; timeWarn = null
-            if (c.game == "chess" && c.myTurn && v.clockSeat == v.mySeat) v.clockDeadline?.let { dl ->
+            // (ساعة الشطرنج: ساعتك تمشي)
+            val myColor = c.chess?.color
+            val chessEnd = if (myColor != null && v.chessSide == myColor) v.chessLeft.getOrNull(myColor)?.let { v.chessAt + it } else null
+            if (c.game == "chess" && c.myTurn) chessEnd?.let { dl ->
                 val at = dl - 10_000 - System.currentTimeMillis()
                 if (at > 0) { val r = Runnable { Sounds.cardsFx(listOf("ch-time"), null) }; timeWarn = r; main.postDelayed(r, at) }
             }

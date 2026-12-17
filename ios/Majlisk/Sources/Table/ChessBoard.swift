@@ -77,6 +77,7 @@ struct ChessBoardView: View {
 
     var body: some View {
         VStack(spacing: 6) {
+            if v.chessMins > 0 && v.chessLeft.count == 2 { ChessClocksView(v: v, me: ch.color) }
             let mine = ch.color ?? 0
             takenRow(ch.taken[mine], color: mine)
             // رقعة مسطحة مربعة بنفس مقاس لوحة اللودو، بإطار أسود لامع ومربعات رخام أبيض وأسود
@@ -252,5 +253,60 @@ struct ChessPieceView: View {
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// الوقت للقراءة: «9 دقيقة و12 ثانية»
+private func spokenTime(_ t: Double) -> String {
+    let sec = Int(max(0, t).rounded(.up)), m = sec / 60, r = sec % 60
+    return m == 0 ? "\(r) ثانية" : r == 0 ? "\(m) دقيقة" : "\(m) دقيقة و\(r) ثانية"
+}
+private func clockText(_ t: Double) -> String { let sec = Int(max(0, t).rounded(.up)); return String(format: "%d:%02d", sec / 60, sec % 60) }
+
+/// ساعة الشطرنج: ساعتك وساعة خصمك، واللي تمشي مضيئة. تعد تنازلياً من لحظة وصول الحالة.
+/// VoiceOver: ينبهك لما يبقى لك دقيقة، ثم ٣٠ ثانية، ثم ١٠ ثواني، وتقدر تسمع الوقتين من الصف نفسه.
+struct ChessClocksView: View {
+    let v: TableView
+    let me: Int?
+    @State private var warned: Set<Int> = []
+
+    private func left(_ color: Int, _ now: Date) -> Double {
+        max(0, v.chessLeft[color] - (v.chessSide == color ? now.timeIntervalSince(v.chessAt) : 0))
+    }
+    private func label(_ color: Int) -> String {
+        guard let me else { return color == 0 ? "الأبيض" : "الأسود" }
+        return color == me ? "وقتك" : "وقت خصمك"
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+            let first = me ?? 0, second = 1 - first
+            HStack(spacing: 10) {
+                ForEach([first, second], id: \.self) { color in
+                    let running = v.chessSide == color, t = left(color, ctx.date)
+                    Text(verbatim: "\(running ? "⏱ " : "")\(tr(label(color))) \(clockText(t))")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(running && t <= 10 && t > 0 ? Color(red: 1, green: 0.42, blue: 0.35) : running ? Palette.gold : Palette.text)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(running ? Palette.gold.opacity(0.22) : Color.black.opacity(0.2))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(running ? Palette.gold : Color.white.opacity(0.33), lineWidth: running ? 2 : 1))
+                }
+            }
+            .frame(height: 36)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText("\(label(first)) \(spokenTime(left(first, ctx.date)))، \(label(second)) \(spokenTime(left(second, ctx.date)))\(v.chessSide == nil ? "، الساعة واقفة" : "")"))
+            .onChange(of: me.map { Int(left($0, ctx.date).rounded(.up)) } ?? -1) { sec in warn(sec) }
+        }
+    }
+
+    /// التنبيهات لساعتك بس، مرة وحدة لكل حد
+    private func warn(_ sec: Int) {
+        guard let me, v.chessSide == me, sec >= 0 else { return }
+        if sec > 60 { if !warned.isEmpty { warned = [] }; return }
+        guard let mark = [10, 30, 60].first(where: { sec <= $0 && !warned.contains($0) && sec > $0 - 5 }) else { return }
+        warned.insert(mark)
+        Announcer.announce(mark == 60 ? "باقي لك دقيقة" : "باقي لك \(mark) ثانية")
     }
 }
