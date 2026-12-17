@@ -75,6 +75,7 @@ fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modif
         val edge = com.majlisk.app.data.Look.edge
         val face = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color.White)
             .border(if (edge == Color(0xFFCFC9B8)) 0.5.dp else 2.dp, edge, RoundedCornerShape(6.dp))
+        if (c.lono != null) { LonoFaceCard(c.lono, w.dp, dim = dim, selected = selected); return@Box }
         if (c.joker) com.majlisk.app.table.JokerFace(face)
         else com.majlisk.app.table.CardFace(com.majlisk.app.model.Card(c.s, c.r), face)
         // غير المسموحة: تغميق خفيف
@@ -90,7 +91,7 @@ fun CardsFace(c: CardFace, w: Int, h: Int, dim: Boolean = false, modifier: Modif
 
 /** كشف مؤقت جنب الأسماء (التريكس فرق: مين معه رقم ٢): يتعبى ٥ ثواني ويتفضى */
 /** الألعاب اللي فيها تحديد أوراق (لها سطر «محدد» محجوز) */
-private val SELECT_GAMES = setOf("konkan", "shayeb")
+private val SELECT_GAMES = setOf("konkan", "shayeb", "n99")
 
 private object SeatReveal {
     val shown = androidx.compose.runtime.mutableStateMapOf<Int, List<com.majlisk.app.model.CardFace>>()
@@ -238,8 +239,9 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         Text(c.status.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
         // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
-        val konkanBoxes = c.game == "konkan"
-        if (konkanBoxes) KonkanPlayers(v, c)
+        val wide = c.game in WIDE_GAMES
+        val konkanBoxes = c.game == "konkan" || wide
+        if (c.game == "konkan") KonkanPlayers(v, c) else if (wide) NewGamePlayers(v, c)
         // النقاط
         if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             c.scores.forEach { (name, value) ->
@@ -293,7 +295,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
             }
         } else board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
-        Column(
+        if (wide) WideTable(v, c, centerShown, { press(it, false) }, if (!hasRows && c.game != "farkle") Modifier.weight(10f, fill = false) else Modifier)
+        else Column(
             Modifier.fillMaxWidth()
                 // الشاشة ما كفّت: الطاولة هي اللي تصغر شوي (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
                 .then(if (!hasRows) Modifier.weight(10f, fill = false) else Modifier)
@@ -347,7 +350,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                                 })
                             }
                         } else if (heaps) {
-                            KonkanHeaps(board?.stock, board?.discard, { press("draw:stock", false) }, { press("draw:pile", false) })
+                            if (c.game == "lono" && board != null) LonoCenter(board) { press("draw", false) }
+                            else KonkanHeaps(board?.stock, board?.discard, { press("draw:stock", false) }, { press("draw:pile", false) })
                         } else Box(Modifier.fillMaxSize()) {
                             // الأوراق الخطرة (شايب الهاص والبنات): صف صغير داخل الطاولة من فوق، بعيد عن إطارها
                             if (marks.isNotEmpty()) Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp)) { CardsMarksRow(board!!, small = true) }
@@ -406,6 +410,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             }
         }
         val shownButtons = c.buttons.filter { !(board?.draw != null && it.id.startsWith("draw:")) }
+        // لونو: السحب باللمس على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
+        val visibleButtons = shownButtons.filter { !(c.game == "lono" && it.id == "draw") }
         // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
         // مكانه محجوز طول اللعب (يطلع ويختفي حسب حالتك) فما يدف الأزرار واليد
         if (c.game == "konkan" && !watcher && !c.over) {
@@ -419,12 +425,12 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // الأزرار ما تاخذ إلا مكانها المحجوز (44)، ولو طلعت أطول ترتفع فوق طرف الطاولة وتغطيه
         // (مؤقتة، تختفي قبل اللعب)، فالطاولة ما تصغر ولا اليد تنقص
         // كلها في صف واحد بارتفاع ثابت: لو ما كفّت تتمرر جنب (ما تنزل لسطر ثاني وتدف الطاولة)
-        val compactButtons = shownButtons.size >= 5 || shownButtons.sumOf { it.label.length } > 26
+        val compactButtons = visibleButtons.size >= 5 || visibleButtons.sumOf { it.label.length } > 26
         val reservedButtons = if (watcher && !(c.over && isOwner)) 0.dp else 44.dp
         Box(Modifier.fillMaxWidth().height(reservedButtons), contentAlignment = Alignment.Center) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
-                shownButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons) }
+                visibleButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons) }
                 if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
             }
         }
@@ -446,7 +452,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
         // كل نوع مع بعض (الشايب: كل رقم مع بعض عشان تبان الأزواج)، وبين المجموعات فراغ، والمجموعة ما تنقسم على سطرين
         val handGroups = c.hand.withIndex().fold(mutableListOf<MutableList<IndexedValue<com.majlisk.app.model.CardsHandCard>>>()) { acc, x ->
-            val k = { h: com.majlisk.app.model.CardsHandCard -> if (c.game == "shayeb") h.face.r else h.face.s }
+            val k = { h: com.majlisk.app.model.CardsHandCard -> if (c.game == "shayeb") h.face.r else h.face.lono?.c ?: h.face.s }
             if (acc.isNotEmpty() && k(acc.last().last().value) == k(x.value)) acc.last().add(x) else acc.add(mutableListOf(x)); acc
         }
         // اليد: الأوراق جنب بعض بدون تراكب (كل ورقة تنضغط بسهولة)، وكل مجموعة (نوع، أو رقم في الشايب) مع بعض.
@@ -454,7 +460,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // (المكان يكبر بس لو احتاج، وما يصغر)، فالشاشة ما تطلع وتنزل
         var keptRows by remember(c.game) { mutableStateOf(1) }
         var slotW by remember(c.game) { mutableStateOf(HAND_SLOTS.first()) }
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (c.game != "farkle") androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val avail = maxWidth
             val sizes = handGroups.map { it.size }
             // الكونكان: ورقة زيادة لما تسحب، فنحجز مكانها من البداية
@@ -493,7 +499,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                                                         c.select -> { selected = if (sel) selected - h.face.id else selected + h.face.id; Announcer.announceNow(if (sel) "شلت التحديد" else "محددة") }
                                                         !c.myTurn -> Announcer.announceNow("ليس دورك")
                                                         !h.legal -> Sounds.illegal()
-                                                        else -> { playedPos = i; Sounds.cardsFx(listOf(if (c.board?.rows.isNullOrEmpty()) "c-card" else "c-row"), null); Sounds.markLocal("cards"); send(jsonOf("op" to "card", "id" to h.face.id)) }
+                                                        else -> { playedPos = i; if (c.game !in LOCAL_SOUND_SKIP) { Sounds.cardsFx(listOf(if (c.board?.rows.isNullOrEmpty()) "c-card" else "c-row"), null); Sounds.markLocal("cards") }; send(jsonOf("op" to "card", "id" to h.face.id)) }
                                                     }
                                                 }
                                                 .semantics(mergeDescendants = true) {
@@ -501,7 +507,10 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                                                     // الأزرار والسحب كإجراءات على الورقة (مثل الشراء في البلوت): الكفيف ما يحتاج يروح للأزرار
                                                     if (handActions.isNotEmpty()) customActions = handActions
                                                 },
-                                        ) { CardsFace(h.face, (slotW.value - 4).toInt(), (cardH.value - 4).toInt(), dim = c.myTurn && !c.select && !h.legal, selected = sel) }
+                                        ) {
+                                            CardsFace(h.face, (slotW.value - 4).toInt(), (cardH.value - 4).toInt(), dim = c.myTurn && !c.select && !h.legal, selected = sel)
+                                            if (h.tip.isNotEmpty() && c.myTurn) HandTip(h.tip, Modifier.align(Alignment.BottomCenter))
+                                        }
                                     }
                                 }
                             }
@@ -512,6 +521,9 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
     }
 }
+
+/** ألعاب صوت الورقة فيها يجي من الخادم (لونو: صوت حسب نوع الورقة، سكوبا: أكل أو نزول، 99: حسب الورقة) */
+private val LOCAL_SOUND_SKIP = setOf("lono", "n99", "scopa")
 
 /** عرض خانة الورقة في اليد (من الأكبر للأصغر): أكبر حجم يخلي اليد في صفين (ولو ما صار ففي ٣) */
 private val HAND_SLOTS = listOf(54.dp, 52.dp, 50.dp, 48.dp, 46.dp, 44.dp, 42.dp, 40.dp, 38.dp, 36.dp, 34.dp, 31.dp)
@@ -567,6 +579,7 @@ class CardsGameSounds {
     private var started = false
     private var heard: Int? = null
     private var lastTurn: String? = null
+    private var timeWarn: Runnable? = null
 
     fun update(v: TableView) {
         val c = v.cards ?: run { started = false; heard = null; lastTurn = null; return }
@@ -579,7 +592,13 @@ class CardsGameSounds {
                 val mine = v.mySeat
                 // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
                 val keys = if (mine != null && fx.by == mine && Sounds.consumeLocal("cards") && fx.keys.firstOrNull()?.let { it == "c-card" || it == "c-row" || it == "c-draw" } == true) fx.keys.drop(1) else fx.keys
-                Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) null else mine in w })
+                Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) null else mine in w }, c.game)
+            }
+            // الشطرنج: باقي ١٠ ثواني على دورك = صوت «الوقت قرب يخلص»
+            timeWarn?.let { main.removeCallbacks(it) }; timeWarn = null
+            if (c.game == "chess" && c.myTurn && v.clockSeat == v.mySeat) v.clockDeadline?.let { dl ->
+                val at = dl - 10_000 - System.currentTimeMillis()
+                if (at > 0) { val r = Runnable { Sounds.cardsFx(listOf("ch-time"), null) }; timeWarn = r; main.postDelayed(r, at) }
             }
             // جاك الدور: نغمة الدور، وقارئ الشاشة يقول وش المطلوب
             val turn = if (c.myTurn) c.prompt else null

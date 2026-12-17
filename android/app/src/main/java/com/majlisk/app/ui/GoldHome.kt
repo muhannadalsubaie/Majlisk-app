@@ -187,9 +187,23 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             }
             // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
-            if (stagingGames.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                if ("chess" in stagingGames) GameCard("شطرنج", "♞", false, Modifier.weight(1f)) { play("chess") }
-                if (stagingGames.size < 2) Spacer(Modifier.weight(1f))
+            // كل صف لعبتين
+            val tiles = listOfNotNull(
+                if ("chess" in stagingGames) "chess" else null, if ("lono" in stagingGames) "lono" else null,
+                if ("n99" in stagingGames) "n99" else null, if ("farkle" in stagingGames) "farkle" else null, if ("scopa" in stagingGames) "scopa" else null,
+            )
+            tiles.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    row.forEach { g ->
+                        when (g) {
+                            "chess" -> GameCard("شطرنج", "♞", false, Modifier.weight(1f)) { play("chess") }
+                            "farkle" -> GameCard("فاركل", "🎲", false, Modifier.weight(1f)) { play("farkle") }
+                            "lono" -> GameCard("لونو", "🎴", false, Modifier.weight(1f)) { play("lono") }
+                            else -> GameCard(com.majlisk.app.data.GAME_NAMES[g].orEmpty(), "🃏", false, Modifier.weight(1f), CARD_FANS.getValue(g)) { play(g) }
+                        }
+                    }
+                    if (row.size < 2) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }

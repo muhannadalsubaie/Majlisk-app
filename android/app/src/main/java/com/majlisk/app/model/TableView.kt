@@ -157,6 +157,8 @@ data class TableView(
     val optTarget: Int = 100,
     /** الشطرنج: مستوى الروبوت (1 سهل، 2 متوسط، 3 صعب) */
     val optLevel: Int = 2,
+    /** خيارات الألعاب الجديدة: أدوات يرسمها التطبيق كما هي */
+    val optControls: List<OptControl> = emptyList(),
     /** اسم مالك الطاولة */
     val ownerName: String = "",
     /** اسم الطاولة (للمشترك) */
@@ -217,6 +219,11 @@ data class TableView(
             optTwos = o.optJSONObject("options")?.optBoolean("twos", true) ?: true,
             optTarget = o.optJSONObject("options")?.optInt("target", 100) ?: 100,
             optLevel = o.optJSONObject("options")?.optInt("level", 2) ?: 2,
+            optControls = o.optJSONArray("optControls").objects().map { c ->
+                OptControl(c.optString("key"), c.optString("label"), c.optString("kind"),
+                    c.optJSONArray("choices")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
+                    c.optInt("value"), c.optInt("min"), c.optInt("max"), c.optInt("step", 1))
+            },
             ownerName = o.optString("ownerName"),
             title = o.optString("title"),
             manualProjects = o.optBoolean("manualProjects"),
@@ -321,3 +328,6 @@ fun JSONObject.optStringOrNull(key: String): String? = if (has(key) && !isNull(k
 fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 fun JSONArray?.ints(): List<Int> = if (this == null) emptyList() else (0 until length()).map { optInt(it) }
 fun <T> JSONArray?.mapIndexed(f: (JSONArray, Int) -> T): List<T> = if (this == null) emptyList() else (0 until length()).map { f(this, it) }
+
+/** أداة خيار في صفحة المقاعد (الألعاب الجديدة): choice اختيار، number رقم، toggle مفتاح */
+data class OptControl(val key: String, val label: String, val kind: String, val choices: List<String>, val value: Int, val min: Int, val max: Int, val step: Int)

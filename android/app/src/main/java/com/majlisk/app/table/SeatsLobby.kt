@@ -95,6 +95,9 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
         } else Note("نهاية المباراة: ${v.optTarget}")
     }
 
+    // الألعاب الجديدة (لونو، 99، فاركل، سكوبا): الخادم يرسل الأدوات ونرسمها كما هي
+    v.optControls.forEach { oc -> OptControlView(oc, isOwner) { conn.send("setOptions", "key" to oc.key, "value" to it) } }
+
     SectionTitle("المقاعد")
     // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة: يختار من الموجودين، وينختار اللاعبين عشوائياً
     if (isOwner && v.kind in DRAW_KINDS && (v.kind != "konkan" || v.optTeams)) {
@@ -305,3 +308,38 @@ private fun drawNote(kind: String, teams: Boolean) = when {
 /** اسم المقعد: في الشطرنج «اللاعب الأول (الأبيض)» و«اللاعب الثاني (الأسود)»، وفي الباقي «المقعد ٣» */
 fun seatName(v: TableView, i: Int): String =
     if (v.kind == "chess") (if (i == 0) "اللاعب الأول (الأبيض)" else "اللاعب الثاني (الأسود)") else "المقعد ${i + 1}"
+
+/** أداة خيار من الخادم: أزرار اختيار، أو رقم بزر حفظ، أو مفتاح */
+@Composable
+private fun OptControlView(oc: com.majlisk.app.model.OptControl, isOwner: Boolean, send: (Int) -> Unit) {
+    when (oc.kind) {
+        "choice" -> {
+            Note(oc.label)
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                oc.choices.forEachIndexed { i, name ->
+                    val on = i == oc.value
+                    SmallButton(name, { if (isOwner && !on) send(i) }, primary = on, enabled = isOwner || on, description = "${oc.label}: $name${if (on) "، محدد" else ""}")
+                }
+            }
+        }
+        "toggle" -> {
+            val on = oc.value == 1
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                SmallButton(if (on) "مفعّل" else "مطفي", { if (isOwner) send(if (on) 0 else 1) }, primary = on, enabled = isOwner, description = "${oc.label}، ${if (on) "مفعّل" else "مطفي"}")
+                Note(oc.label)
+            }
+        }
+        else -> if (isOwner) {
+            var text by remember(oc.key, oc.value) { mutableStateOf(oc.value.toString()) }
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = text, onValueChange = { text = it.filter(Char::isDigit).take(6) },
+                    label = { Text("${oc.label} (${oc.min} إلى ${oc.max})") }, singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+                SmallButton("حفظ", { text.toIntOrNull()?.let(send) }, primary = true, description = "حفظ ${oc.label}")
+            }
+        } else Note("${oc.label}: ${oc.value}")
+    }
+}

@@ -82,7 +82,7 @@ object Look {
     var trixShape by mutableIntStateOf(saved("trixShape"))
     val TRIX_SHAPES = listOf("دائرية", "ناعمة", "مثمّنة", "حادة")
     /** ألعاب الورق الأربع (طرنيب، تريكس، كنكان، شايب): لون طاولة كل لعبة وحافتها */
-    val CARD_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
+    val CARD_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa")
     val gameFelt = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Felt")) } }
     val gameRim = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Rim")) } }
     /** وجه الورق وإطاره لكل لعبة ورق لحالها (البلوت: cardFace/cardEdge). أول مرة: نفس اختيار البلوت */

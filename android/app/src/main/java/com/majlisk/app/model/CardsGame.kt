@@ -7,7 +7,10 @@ import org.json.JSONObject
  * ألعاب الورق الجديدة (طرنيب، تريكس، كنكان، شايب): الخادم يرسل لكل لاعب «وش يشوف» بس —
  * أوراقه وأزرار حركاته المسموحة ونصوص قارئ الشاشة — والتطبيق يرسم ويرسل الحركة كما هي.
  */
-data class CardFace(val id: Int, val r: String, val s: String) {
+/** lono: لون ورقة لونو وقيمتها (التطبيق يرسمها بتصميم لونو بدل ورق البلوت) */
+data class LonoFace(val c: String, val v: String)
+
+data class CardFace(val id: Int, val r: String, val s: String, val lono: LonoFace? = null) {
     val red: Boolean get() = s == "H" || s == "D"
     val joker: Boolean get() = r == "JK"
     val symbol: String get() = when (s) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; "C" -> "♣"; else -> "" }
@@ -17,7 +20,7 @@ data class CardFace(val id: Int, val r: String, val s: String) {
 
 data class CardsSeat(val seat: Int, val name: String, val count: Int, val note: String, val turn: Boolean)
 data class CardsPile(val id: String, val title: String, val text: String, val cards: List<CardFace>, val group: String = "")
-data class CardsHandCard(val face: CardFace, val label: String, val legal: Boolean)
+data class CardsHandCard(val face: CardFace, val label: String, val legal: Boolean, val tip: String = "")
 data class CardsButton(val id: String, val label: String, val primary: Boolean, val needsSelection: Boolean)
 
 /** أصوات آخر حركة من الخادم: رقمها يتغير مع كل حركة فيها صوت. win = مقاعد الفائزين لما تخلص المباراة */
@@ -31,11 +34,30 @@ data class CardsHeap(val count: Int, val can: Boolean, val text: String, val car
 data class CardsProgress(val value: Int, val need: Int, val text: String)
 /** الشايب: أوراق اللي تسحب منه (مقلوبة) */
 data class CardsDraw(val seat: Int, val name: String, val count: Int)
+/** لونو: اللون المطلوب والاتجاه والعقوبة */
+data class LonoBoard(val color: String, val dir: Int, val penalty: Int)
+/** 99 مجلسك: المجموع والاتجاه */
+data class N99Total(val value: Int, val dir: Int, val lives: Int)
+/** فاركل: نرد اللي عليه الدور */
+data class FarkleDice(
+    val seat: Int, val name: String, val values: List<Int>, val held: List<Boolean>, val scoring: List<Boolean>, val kept: List<Int>,
+    val turnPts: Int, val sel: Int, val can: Boolean, val farkle: Boolean, val hot: Boolean, val rolls: Int, val labels: List<String>,
+)
+/** سكوبا: المأكول لكل جهة */
+data class ScopaTaken(val name: String, val count: Int, val scopas: Int, val text: String)
 data class CardsBoardInfo(
     val title: String, val sub: String, val tone: String,
     val steps: List<CardsBoardStep>, val counter: String, val marks: List<CardsMark>, val rows: List<CardsRowInfo>,
     val stock: CardsHeap?, val discard: CardsHeap?, val progress: CardsProgress?, val read: String,
     val draw: CardsDraw? = null,
+    val lono: LonoBoard? = null,
+    val total: N99Total? = null,
+    val dice: FarkleDice? = null,
+    val ground: List<CardFace> = emptyList(),
+    val groundSel: Set<Int> = emptySet(),
+    val taken: List<ScopaTaken> = emptyList(),
+    val lastCapSeat: Int? = null,
+    val lastCapScopa: Boolean = false,
 )
 
 data class CardsView(
@@ -68,7 +90,11 @@ data class CardsView(
     val chess: ChessView? = null,
 ) {
     companion object {
-        private fun face(o: JSONObject?) = CardFace(o?.optInt("id") ?: 0, o?.optString("r").orEmpty(), o?.optString("s").orEmpty())
+        private fun face(o: JSONObject?) = CardFace(o?.optInt("id") ?: 0, o?.optString("r").orEmpty(), o?.optString("s").orEmpty(),
+            o?.optJSONObject("lono")?.let { LonoFace(it.optString("c"), it.optString("v")) })
+        private fun ints(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optInt(it) }
+        private fun bools(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optBoolean(it) }
+        private fun strs(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
         private fun JSONArray?.objs(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
         fun parse(c: JSONObject): CardsView {
@@ -100,12 +126,24 @@ data class CardsView(
                         progress = b.optJSONObject("progress")?.let { CardsProgress(it.optInt("value"), it.optInt("need"), it.optString("text")) },
                         read = b.optString("read"),
                         draw = b.optJSONObject("draw")?.let { CardsDraw(it.optInt("seat"), it.optString("name"), it.optInt("count")) },
+                        lono = b.optJSONObject("lono")?.let { LonoBoard(it.optString("color"), it.optInt("dir", 1), it.optInt("penalty")) },
+                        total = b.optJSONObject("total")?.let { N99Total(it.optInt("value"), it.optInt("dir", 1), it.optInt("lives")) },
+                        dice = b.optJSONObject("dice")?.let { d ->
+                            FarkleDice(d.optInt("seat"), d.optString("name"), ints(d.optJSONArray("values")), bools(d.optJSONArray("held")), bools(d.optJSONArray("scoring")),
+                                ints(d.optJSONArray("kept")), d.optInt("turnPts"), d.optInt("sel"), d.optBoolean("can"), d.optBoolean("farkle"), d.optBoolean("hot"),
+                                d.optInt("rolls"), strs(d.optJSONArray("labels")))
+                        },
+                        ground = b.optJSONArray("ground").objs().map { face(it) },
+                        groundSel = ints(b.optJSONArray("groundSel")).toSet(),
+                        taken = b.optJSONArray("taken").objs().map { ScopaTaken(it.optString("name"), it.optInt("count"), it.optInt("scopas"), it.optString("text")) },
+                        lastCapSeat = b.optJSONObject("lastCap")?.optInt("seat"),
+                        lastCapScopa = b.optJSONObject("lastCap")?.optBoolean("scopa") == true,
                     )
                 },
                 revealKey = u.optJSONObject("reveal")?.optString("key").orEmpty(),
                 reveal = u.optJSONObject("reveal")?.optJSONArray("items").objs().associate { it.optInt("seat") to it.optJSONArray("cards").objs().map { c -> face(c) } },
                 revealText = u.optJSONObject("reveal")?.optJSONArray("items").objs().associate { it.optInt("seat") to it.optString("text") },
-                hand = u.optJSONArray("hand").objs().map { CardsHandCard(face(it), it.optString("label"), it.optBoolean("legal")) },
+                hand = u.optJSONArray("hand").objs().map { CardsHandCard(face(it), it.optString("label"), it.optBoolean("legal"), it.optString("tip")) },
                 select = u.optBoolean("select"),
                 buttons = u.optJSONArray("buttons").objs().map { CardsButton(it.optString("id"), it.optString("label"), it.optBoolean("primary"), it.optBoolean("needsSelection")) },
                 readUp = reads.optString("up"),

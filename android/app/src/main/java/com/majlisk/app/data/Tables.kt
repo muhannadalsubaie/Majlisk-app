@@ -27,7 +27,10 @@ import org.json.JSONObject
 val GAME_NAMES = mapOf(
     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
     "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج", "bowling" to "بولينج",
+    "lono" to "لونو", "n99" to "99 مجلسك", "farkle" to "فاركل", "scopa" to "سكوبا",
 )
+/** ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص) */
+val STAGING_CARD_GAMES = listOf("chess", "lono", "n99", "farkle", "scopa")
 /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
 val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
 
@@ -53,6 +56,9 @@ fun gameTitle(kind: String, variant: String?): String {
         kind == "trix" -> base + (if (variant == "complex" || variant == "cteams") " كمبلكس" else "") + (if (variant == "teams" || variant == "cteams") " فرق" else "")
         kind == "ludo" && variant == "teams" -> "$base فرق"
         kind == "konkan" && variant == "teams" -> "$base فرق"
+        kind == "lono" && variant == "teams" -> "$base فرق"
+        kind == "n99" && variant == "tricks" -> "99 الأكلات"
+        kind == "scopa" && variant == "spanish" -> "سكوبا الإسبانية"
         else -> base
     }
 }
@@ -614,7 +620,7 @@ object Features {
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
             staging.value = o.has("staging")
             val g = o.optJSONArray("stagingGames")
-            stagingGames.value = if (g == null || !Prefs.staging) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it == "chess" }
+            stagingGames.value = if (g == null || !Prefs.staging) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it in STAGING_CARD_GAMES }
         }
         if (r.isFailure || !Prefs.staging) stagingGames.value = emptyList()
         // انشال من القائمة (أو التجريبي رفضه): نرجعه للأساسي

@@ -238,6 +238,10 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             // ألعاب الخادم التجريبي (البولينج والشطرنج): تطلع بس وأنت متصل فيه بحساب مسموح
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
             if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
+            if ("lono" in stagingGames) CardsGameTile("لونو", CARD_FANS.getValue("lono")) { picked = "lono"; variant = "classic" }
+            if ("n99" in stagingGames) CardsGameTile("99 مجلسك", CARD_FANS.getValue("n99")) { picked = "n99"; variant = "classic" }
+            if ("farkle" in stagingGames) CardsGameTile("فاركل", listOf("⚅" to "", "⚀" to "", "⚄" to "")) { picked = "farkle"; variant = "classic" }
+            if ("scopa" in stagingGames) CardsGameTile("سكوبا", CARD_FANS.getValue("scopa")) { picked = "scopa"; variant = "classic" }
         }
         return
     }
@@ -571,6 +575,9 @@ val CARD_FANS = mapOf(
     "trix" to listOf("K" to "H", "Q" to "S", "J" to "D"),
     "konkan" to listOf("5" to "C", "6" to "C", "JK" to ""),
     "shayeb" to listOf("Q" to "D", "Q" to "C", "K" to "H"),
+    "lono" to listOf("7" to "H", "A" to "D", "4" to "S"),
+    "n99" to listOf("9" to "C", "K" to "S", "10" to "H"),
+    "scopa" to listOf("7" to "D", "A" to "C", "K" to "H"),
 )
 
 @Composable

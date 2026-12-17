@@ -43,6 +43,12 @@ object Sounds {
         "game-change", "owner-change", "domino-pass", "qaid-right", "qaid-wrong", "domino-last", "domino-draw", "domino-lock", "domino-lock-normal", "domino-lock-double", "domino-ghashim",
         // ألعاب الورق الجديدة: الأصوات اللي اختارها صاحب التطبيق
         "c-shuffle", "c-deal", "c-card", "c-collect", "c-round", "c-win", "c-lose", "c-bid", "c-pass", "c-cut", "c-kaboot", "c-contract", "c-row", "c-draw", "c-take", "c-meld", "c-layoff", "c-open", "c-hand", "c-pair", "c-shayeb", "c-trump", "c-undo", "c-trix-king", "c-trix-queen", "c-trix-jack", "c-trix-finish", "c-konkan-3", "c-konkan-2", "c-konkan-1",
+        // لونو و99 وفاركل وسكوبا والشطرنج (اختارها صاحب التطبيق)
+        "lono-play", "lono-draw", "lono-skip", "lono-reverse", "lono-penalty", "lono-wild", "lono-call", "lono-caught", "lono-challenge",
+        "n99-play", "n99-danger", "n99-king", "n99-pass", "n99-minus", "n99-bust", "n99-out", "n99-reverse",
+        "fk-roll", "fk-select", "fk-bank", "fk-farkle", "fk-hot", "fk-combo", "fk-entry", "fk-final",
+        "sc-deal", "sc-scopa", "sc-play", "sc-capture", "sc-settebello", "sc-score",
+        "ch-check", "ch-time", "ch-move", "ch-capture", "ch-mate", "ch-castle", "ch-promote", "new-win", "new-lose",
     ) + (1..13).flatMap { listOf("steps-$it", "marbles-$it") }
     private val loaded = HashSet<Int>()
     private var openPending = false
@@ -192,7 +198,8 @@ object Sounds {
      * ألعاب الورق الجديدة: الخادم يرسل أسماء الأصوات بالترتيب («اسم» أو «اسم@ثواني» للتأخير)،
      * ولما تخلص المباراة صوت الفوز أو الخسارة حسب مقعدك
      */
-    fun cardsFx(keys: List<String>, won: Boolean?) {
+    fun cardsFx(keys: List<String>, won: Boolean?, game: String = "") {
+        val fresh = game in NEW_SOUND_GAMES
         var last = 0.0
         for (k in keys) {
             val name = k.substringBefore('@')
@@ -201,9 +208,12 @@ object Sounds {
             play(name, at = at, gain = 1f, vary = name == "c-card")
         }
         // الشايب: اللي بقى معه الشايب يكفيه صوته، ما نزيد عليه صوت خسارة
-        if (won == true) play("c-win", at = last + 1.2, gain = 0.9f, vary = false)
-        else if (won == false && keys.none { it.startsWith("c-shayeb") }) play("c-lose", at = last + 1.2, gain = 0.9f, vary = false)
+        if (won == true) play(if (fresh) "new-win" else "c-win", at = last + 1.2, gain = 0.9f, vary = false)
+        else if (won == false && keys.none { it.startsWith("c-shayeb") }) play(if (fresh) "new-lose" else "c-lose", at = last + 1.2, gain = 0.9f, vary = false)
     }
+
+    /** الألعاب الجديدة لها صوت فوز وخسارة خاص */
+    private val NEW_SOUND_GAMES = setOf("lono", "n99", "farkle", "scopa", "chess")
 
     /** أخذ الأكلة: الأوراق تنسحب لصاحبها */
     fun collect() = play("trick-collect", gain = 1f, vary = false)

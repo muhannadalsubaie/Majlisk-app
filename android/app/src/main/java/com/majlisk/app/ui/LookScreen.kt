@@ -91,7 +91,9 @@ fun LookScreen(onBack: () -> Unit) {
         TopBar("المظهر", onBack = onBack)
         // خيار واحد: تختار منه (الواجهة أو اللعبة)، والصفحة تحته تتغير حسب اختيارك
         val items = listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
-            "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب")
+            "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب") +
+            // ألعاب الخادم التجريبي: بس للي يشوفها
+            com.majlisk.app.data.Features.stagingGames.collectAsState().value.let { sg -> listOf("lono" to "لونو", "n99" to "99 مجلسك", "farkle" to "فاركل", "scopa" to "سكوبا").filter { it.first in sg } }
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val label = (items.firstOrNull { it.first == game } ?: items[0]).second
         var open by remember { mutableStateOf(false) }
