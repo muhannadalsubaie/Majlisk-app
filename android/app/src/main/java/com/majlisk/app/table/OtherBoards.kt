@@ -713,9 +713,9 @@ private fun boardSide(full: Int): androidx.compose.ui.unit.Dp {
 /** لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول */
 @Composable
 internal fun ludoSide(readerRoom: Boolean = false): androidx.compose.ui.unit.Dp {
-    // نفس المقاس دايماً (مع قارئ الشاشة وبدونه): أزرار الأحجار بين اللاعبين اللي تحت، ما تاخذ طول
+    // قارئ الشاشة شغّال: سطرين أزرار الأحجار فوق الميكروفون (84) محجوزة دايماً، فاللوحة تصغر بقدرها وما تتحرك
     val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    return minOf(440, maxOf(180, h - 440)).dp
+    return minOf(440, maxOf(180, h - 440 - (if (readerRoom && Announcer.readerOn) 84 else 0))).dp
 }
 
 /** قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة */
@@ -1168,8 +1168,6 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                 Row(Modifier.widthIn(max = 360.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     // في الواجهة العربية أول عنصر يصير يمين: نحط لاعب اليمين أولاً
                     Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) { here.firstOrNull { !corner(it).second }?.let { label(it) } }
-                    // قارئ الشاشة: اختيار الحجر في النص بين اللاعبين اللي تحت (جنب نردك)
-                    if (!top && reader && mySeat != null) LudoReaderChoices(l, conn)
                     Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterLeft) { here.firstOrNull { corner(it).second }?.let { label(it) } }
                 }
             }
@@ -1210,13 +1208,15 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
             }
         }
         cornerRow(false)
+        // قارئ الشاشة: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول
+        if (reader && mySeat != null) LudoReaderChoices(l, conn)
     }
 }
 
 /**
- * قارئ الشاشة في اللودو: اختيار الحجر (والرقم) في النص بين اللاعبين اللي تحت، جنب نردك.
- * مقاسه ثابت ومحجوز دائماً وقارئ الشاشة شغّال: ما يطول الصفحة ولا يصغّر اللوحة، والشاشة ما تتحرك.
- * فوق: الأرقام (لو جاك أكثر من رقم)، وتحتها الأحجار الأربعة مربعين في صفين.
+ * قارئ الشاشة في اللودو: اختيار الحجر (والرقم) تحت نردك وصورتك، فوق الميكروفون على طول.
+ * مقاسه ثابت ومحجوز دائماً وقارئ الشاشة شغّال: الطاولة ما تتغير ولا تتحرك.
+ * السطر الأول: الأرقام (لو جاك أكثر من رقم)، والثاني: الأحجار الأربعة جنب بعض.
  */
 @Composable
 fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
@@ -1225,9 +1225,10 @@ fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
     val dice = if (playing) l.options.map { it.die }.distinct() else emptyList()
     val die = pickedDie?.takeIf { it in dice } ?: dice.firstOrNull()
     val opts = if (playing) l.options.filter { it.die == die } else emptyList()
-    val cell: @Composable (@Composable () -> Unit) -> Unit = { c -> Box(Modifier.width(46.dp), contentAlignment = Alignment.Center) { c() } }
+    val cell: @Composable (@Composable () -> Unit) -> Unit = { c -> Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) { c() } }
+    // سطرين بمكان ثابت: الأرقام فوق، والأحجار الأربعة تحتها في سطر واحد
     Column(
-        Modifier.width(96.dp).height(116.dp),
+        Modifier.fillMaxWidth().height(84.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (l.phase == "over") return@Column
@@ -1239,8 +1240,8 @@ fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
         }
         // الأحجار الأربعة ثابتة طول اللعب (ما تطلع وتختفي مع الدور فيقفز مؤشر قارئ الشاشة):
         // اللي يتحرك يقول وين بيروح، والباقي يقول ليش ما يتحرك
-        for (r in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (t in listOf(r * 2, r * 2 + 1)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (t in 0 until 4) {
                 val o = opts.firstOrNull { it.token == t }
                 cell {
                     com.majlisk.app.ui.SmallButton("${t + 1}", {

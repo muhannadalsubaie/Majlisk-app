@@ -32,9 +32,9 @@ private func jkSide() -> CGFloat {
 }
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
 func ludoSide(readerRoom: Bool = false) -> CGFloat {
-    // نفس المقاس دايماً (مع VoiceOver وبدونه): أزرار الأحجار بين اللاعبين اللي تحت، ما تاخذ طول
+    // VoiceOver شغّال: سطرين أزرار الأحجار فوق الميكروفون (84) محجوزة دايماً، فاللوحة تصغر بقدرها وما تتحرك
     let h = logicalScreen.height
-    return min(440, max(180, h - 440))
+    return min(440, max(180, h - 440 - (readerRoom && UIAccessibility.isVoiceOverRunning ? 84 : 0)))
 }
 /// قطع الدومينو على الطاولة: أصغر شوي في الجوالات القصيرة
 private var dominoUnit: CGFloat { logicalScreen.height < 740 ? 15 : 18 }
@@ -1231,8 +1231,6 @@ struct LudoBoard: View {
             HStack {
                 if let o = here.first(where: { corner($0, mySeat).left }) { label(o, names: names, mySeat: mySeat, partner: partner) }
                 Spacer(minLength: 4)
-                // VoiceOver: اختيار الحجر في النص بين اللاعبين اللي تحت (جنب نردك)
-                if !top && mySeat != nil && reader { LudoReaderChoices(l: l, conn: conn); Spacer(minLength: 4) }
                 if let o = here.first(where: { !corner($0, mySeat).left }) { label(o, names: names, mySeat: mySeat, partner: partner) }
             }
             .environment(\.layoutDirection, .leftToRight)
@@ -1298,6 +1296,8 @@ struct LudoBoard: View {
             // فوق اللوحة (نافذة منبثقة): الفوز، واختيارات قارئ الشاشة — ما تغيّر طول الشاشة ولا تحركها
             .overlay { ludoPopup(names: names, mySeat: mySeat) }
             cornerRow(top: false, names: names, mySeat: mySeat, partner: partner)
+            // VoiceOver: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول
+            if mySeat != nil && reader { LudoReaderChoices(l: l, conn: conn) }
         }
         .onAppear { Gestures.shared.set("ludo") { read($0) }; noteRoll() }
         .onDisappear { Gestures.shared.clear("ludo") }
@@ -1703,9 +1703,10 @@ struct LudoReaderChoices: View {
                         }
                     }
                 }.frame(height: 36)
-                ForEach(0..<2, id: \.self) { r in
-                    HStack(spacing: 4) {
-                        ForEach([r * 2, r * 2 + 1], id: \.self) { t in
+                // الأحجار الأربعة جنب بعض في سطر واحد
+                Group {
+                    HStack(spacing: 6) {
+                        ForEach(0..<4, id: \.self) { t in
                             let o = opts.first { $0.token == t }
                             SmallButton("\(t + 1)", primary: o != nil, label: o?.text ?? "حجر \(t + 1)", compact: true) {
                                 if let o { pickedDie = nil; Announcer.interruptNextEvents(); act(["type": "move", "token": o.token, "die": o.die]) }
@@ -1713,14 +1714,15 @@ struct LudoReaderChoices: View {
                                 else if l.canRoll { Announcer.announceNow("ارمِ النرد أولاً") }
                                 else { Announcer.announceNow("هالحجر ما يتحرك") }
                             }
-                            .frame(width: 46)
+                            .frame(width: 56)
                         }
                     }
                 }
             }
         }
-        // مقاس ثابت في النص بين اللاعبين اللي تحت: ما يطول الصفحة ولا يصغّر اللوحة
-        .frame(width: 96, height: 116, alignment: .top)
+        // سطرين بمكان ثابت فوق الميكروفون: الأرقام فوق، والأحجار تحتها
+        .frame(maxWidth: .infinity)
+        .frame(height: 84, alignment: .top)
         .environment(\.layoutDirection, I18n.direction)
     }
 }
