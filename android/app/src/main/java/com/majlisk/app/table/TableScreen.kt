@@ -277,6 +277,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             if (v.domino == null && v.cards == null && !jkTall) Spacer(Modifier.weight(1f))
             // الدومينو: قطعك تحت فوق الميكروفون
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
+            // اللودو مع قارئ الشاشة: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)
+            v.ludo?.let { LudoFloatingChoices(v, it, conn) }
             // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)

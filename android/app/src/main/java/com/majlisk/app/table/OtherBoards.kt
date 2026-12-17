@@ -5,6 +5,8 @@ package com.majlisk.app.table
 // لقارئ الشاشة: كل قطعة/ورقة/خيار زر بنص واضح، والضغط على اللوحة يقرأها كاملة، وحركات الجميع يعلنها الخادم.
 // سحب بإصبعين: من اليمين لليسار = اللوحة كاملة، من اليسار لليمين = (الطرفان والنقاط) أو (أحجارك).
 
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.Canvas
@@ -1208,9 +1210,7 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
             }
         }
         cornerRow(false)
-        // قارئ الشاشة: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول.
-        // المكان محجوز دايماً للجالس (حتى والقارئ مطفي): تشغيل القارئ أو إطفاؤه ما يحرك الطاولة ولا يصغّر اللوحة
-        if (mySeat != null) Box(Modifier.fillMaxWidth().height(84.dp)) { if (reader) LudoReaderChoices(l, conn) }
+        // اختيارات قارئ الشاشة عائمة فوق الميكروفون (في شاشة الطاولة): ما تاخذ مكان ولا تحرك الطاولة
     }
 }
 
@@ -1219,6 +1219,26 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
  * مقاسه ثابت ومحجوز دائماً وقارئ الشاشة شغّال: الطاولة ما تتغير ولا تتحرك.
  * السطر الأول: الأرقام (لو جاك أكثر من رقم)، والثاني: الأحجار الأربعة جنب بعض.
  */
+@Composable
+fun LudoFloatingChoices(v: TableView, l: LudoView, conn: TableConnection) {
+    if (v.mySeat == null || !Announcer.readerOn || l.phase == "over") return
+    // عائمة: طولها صفر في الصفحة، وترتسم فوق سطر الميكروفون على طول (تحت اسمك وصورتك)
+    Box(
+        Modifier.fillMaxWidth().zIndex(1f).layout { m, c ->
+            val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+            layout(p.width, 0) { p.place(0, -p.height) }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.padding(bottom = 6.dp)
+                .background(Color(0xEE0B1A14), RoundedCornerShape(14.dp))
+                .border(1.5.dp, Palette.gold, RoundedCornerShape(14.dp))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        ) { LudoReaderChoices(l, conn) }
+    }
+}
+
 @Composable
 fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
     var pickedDie by remember { mutableStateOf<Int?>(null) }
@@ -1229,7 +1249,7 @@ fun LudoReaderChoices(l: LudoView, conn: TableConnection) {
     val cell: @Composable (@Composable () -> Unit) -> Unit = { c -> Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) { c() } }
     // سطرين بمكان ثابت: الأرقام فوق، والأحجار الأربعة تحتها في سطر واحد
     Column(
-        Modifier.fillMaxWidth().height(84.dp),
+        Modifier.height(84.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (l.phase == "over") return@Column

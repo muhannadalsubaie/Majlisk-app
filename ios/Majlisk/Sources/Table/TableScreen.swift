@@ -178,6 +178,14 @@ struct TableScreen: View {
                 VoiceButton(tableId: v.id, uid: uid)
             }
             .padding(.horizontal, 16).padding(.bottom, 8)
+            // اللودو مع VoiceOver: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)
+            .overlay(alignment: .top) {
+                if let l = v.ludo {
+                    LudoFloatingChoices(v: v, l: l, conn: conn)
+                        .frame(maxWidth: .infinity)
+                        .alignmentGuide(.top) { $0[.bottom] }
+                }
+            }
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
         .overlay(alignment: .bottomLeading) {

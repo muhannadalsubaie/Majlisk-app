@@ -1296,9 +1296,7 @@ struct LudoBoard: View {
             // فوق اللوحة (نافذة منبثقة): الفوز، واختيارات قارئ الشاشة — ما تغيّر طول الشاشة ولا تحركها
             .overlay { ludoPopup(names: names, mySeat: mySeat) }
             cornerRow(top: false, names: names, mySeat: mySeat, partner: partner)
-            // VoiceOver: اختيار الرقم والحجر تحت نردك وصورتك، فوق الميكروفون على طول.
-            // المكان محجوز دايماً للجالس (حتى وVoiceOver مطفي): تشغيله أو إطفاؤه ما يحرك الطاولة ولا يصغّر اللوحة
-            if mySeat != nil { ZStack { if reader { LudoReaderChoices(l: l, conn: conn) } }.frame(maxWidth: .infinity).frame(height: 84) }
+            // اختيارات VoiceOver عائمة فوق الميكروفون (في شاشة الطاولة): ما تاخذ مكان ولا تحرك الطاولة
         }
         .onAppear { Gestures.shared.set("ludo") { read($0) }; noteRoll() }
         .onDisappear { Gestures.shared.clear("ludo") }
@@ -1674,6 +1672,24 @@ final class OtherGameSounds {
 
 /// قارئ الشاشة في اللودو: اختيار الحجر (والرقم) في النص بين اللاعبين اللي تحت، جنب نردك.
 /// مقاسه ثابت ومحجوز دائماً وVoiceOver شغّال: ما يطول الصفحة ولا يصغّر اللوحة، والشاشة ما تتحرك.
+/// عائمة فوق سطر الميكروفون (تحت اسمك وصورتك): ما لها طول في الصفحة، فالطاولة ما تتحرك
+struct LudoFloatingChoices: View {
+    let v: TableView
+    let l: LudoView
+    let conn: TableConnection
+    @Environment(\.accessibilityVoiceOverEnabled) private var reader
+
+    var body: some View {
+        if reader && v.mySeat != nil && l.phase != "over" {
+            LudoReaderChoices(l: l, conn: conn)
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Color(red: 0.043, green: 0.102, blue: 0.078).opacity(0.93)))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold, lineWidth: 1.5))
+                .padding(.bottom, 6)
+        }
+    }
+}
+
 struct LudoReaderChoices: View {
     let l: LudoView
     let conn: TableConnection
@@ -1722,7 +1738,6 @@ struct LudoReaderChoices: View {
             }
         }
         // سطرين بمكان ثابت فوق الميكروفون: الأرقام فوق، والأحجار تحتها
-        .frame(maxWidth: .infinity)
         .frame(height: 84, alignment: .top)
         .environment(\.layoutDirection, I18n.direction)
     }
