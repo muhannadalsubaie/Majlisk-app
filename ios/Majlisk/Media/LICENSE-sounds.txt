@@ -28,7 +28,7 @@ fk-final.mp3: Mixkit sound effect #563 "Drum deep impact", Mixkit Sound Effects 
 sc-deal.mp3: Mixkit sound effect #3175 "Thin metal card deck shuffle", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 sc-scopa.mp3: Mixkit sound effect #3115 "Fast transitions swoosh", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 sc-play.mp3: "place_cards.wav" by themfish, Freesound https://freesound.org/s/45816/, CC BY 4.0
-sc-capture.mp3: "WTF.flac" by qubodup (Iwan Gabovitch), Freesound https://freesound.org/s/188729/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+sc-capture.mp3: "slideCard05" by SilverDubloons, Freesound https://freesound.org/s/817580/, CC0 1.0 (public domain)
 sc-settebello.mp3: "Gem Sparkle" by Qvantor, Freesound https://freesound.org/s/878614/, CC0 1.0
 sc-score.mp3: "Coins" by Mateusz_Chenc, Freesound https://freesound.org/s/512216/, CC0 1.0
 ch-check.mp3: Mixkit sound effect #3151 "Positive game alert", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)

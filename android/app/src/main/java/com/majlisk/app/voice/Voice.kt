@@ -186,7 +186,8 @@ object Voice {
                     if (mode == Mode.Manual) Announcer.announce(when (code) {
                         "voice-not-configured" -> "المحادثة الصوتية غير مفعّلة بعد"
                         "voice-limit" -> "المحادثة الصوتية وصلت لحدها هذا الشهر، وترجع بداية الشهر الجاي"
-                        else -> "تعذّر الانضمام للمحادثة الصوتية، حاول مرة أخرى"
+                        // رمز الخطأ آخر الرسالة: يعرّفنا وش صار بالضبط لو تكرر
+                        else -> "تعذّر الانضمام للمحادثة الصوتية، حاول مرة أخرى. رمز الخطأ: ${errCode(e)}"
                     })
                     return@launch
                 }
@@ -196,6 +197,10 @@ object Voice {
             if (mode == Mode.Rejoin && openMicAfterRejoin) { openMicAfterRejoin = false; setMuted(false) }
         }
     }
+
+    /** رمز قصير للخطأ: رمز الخادم، أو نوع الخطأ في الجهاز (مثل فشل الاتصال الصوتي نفسه) */
+    private fun errCode(e: Exception): String =
+        (e as? ApiError)?.code ?: (e.javaClass.simpleName.ifEmpty { "error" } + (e.message?.take(40)?.let { " $it" } ?: ""))
 
     fun leave(quiet: Boolean = false) {
         wanted = false

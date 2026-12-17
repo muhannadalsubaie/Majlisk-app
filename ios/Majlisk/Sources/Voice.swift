@@ -122,6 +122,13 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     }
 
     /// الانضمام: جلسة استماع فقط بلا ميكروفون — لا يُطلب إذن الميكروفون حتى تفتحه بنفسك
+    /** رمز قصير للخطأ: رمز الخادم، أو نوع الخطأ في الجهاز (مثل انقطاع الشبكة أو انتهاء المهلة) */
+    static func errCode(_ error: Error) -> String {
+        if let e = error as? ApiError { return e.code }
+        let n = error as NSError
+        return "\(n.domain) \(n.code)"
+    }
+
     func join(_ id: String, uid: String, mode: Mode = .manual) {
         queue.run { [self] in
             if isJoined || isBusy { return }
@@ -168,7 +175,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 if mode == .manual {
                     Announcer.announce(code == "voice-not-configured" ? "المحادثة الصوتية غير مفعّلة بعد"
                         : code == "voice-limit" ? "المحادثة الصوتية وصلت لحدها هذا الشهر، وترجع بداية الشهر الجاي"
-                        : "تعذّر الانضمام للمحادثة الصوتية، حاول مرة أخرى")
+                        : "تعذّر الانضمام للمحادثة الصوتية، حاول مرة أخرى. رمز الخطأ: \(Self.errCode(error))")
                 }
                 return
             }
