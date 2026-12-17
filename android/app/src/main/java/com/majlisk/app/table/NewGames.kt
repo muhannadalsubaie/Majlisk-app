@@ -65,7 +65,8 @@ fun lonoValueOf(v: String) = when (v) { "rev" -> "reverse"; "d2" -> "draw2"; "w4
 
 @Composable
 fun LonoFaceCard(f: LonoFace, w: Dp, dim: Boolean = false, selected: Boolean = false, modifier: Modifier = Modifier) =
-    LonoCard(lonoColorOf(f.c), lonoValueOf(f.v), w, modifier, disabled = dim, highlighted = selected)
+    // الرسم بس: اسم الورقة يقوله اللي فوقها (الورقة في اليد أو الأرض)، وإلا ينقرأ مرتين
+    Box(modifier.clearAndSetSemantics { }) { LonoCard(lonoColorOf(f.c), lonoValueOf(f.v), w, disabled = dim, highlighted = selected) }
 
 private val BOX = Color(0xFF173D2C)
 
