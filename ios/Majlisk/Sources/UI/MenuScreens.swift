@@ -248,7 +248,7 @@ struct CreateTableScreen: View {
                 // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
                 if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" } }
                 if features.stagingGames.contains("lono") { CardsGameTile(name: "لونو", cards: CARD_FANS["lono"]!) { picked = "lono"; variant = "classic" } }
-                if features.stagingGames.contains("n99") { CardsGameTile(name: "99 مجلسك", cards: CARD_FANS["n99"]!) { picked = "n99"; variant = "classic" } }
+                if features.stagingGames.contains("n99") { CardsGameTile(name: "99", cards: CARD_FANS["n99"]!) { picked = "n99"; variant = "classic" } }
                 if features.stagingGames.contains("farkle") { CardsGameTile(name: "فاركل", cards: [("⚅", ""), ("⚀", ""), ("⚄", "")]) { picked = "farkle"; variant = "classic" } }
                 if features.stagingGames.contains("scopa") { CardsGameTile(name: "سكوبا", cards: CARD_FANS["scopa"]!) { picked = "scopa"; variant = "classic" } }
             }

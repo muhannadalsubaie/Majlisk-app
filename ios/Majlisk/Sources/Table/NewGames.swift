@@ -1,6 +1,6 @@
 import SwiftUI
 
-// الألعاب الجديدة (لونو، 99 مجلسك، فاركل، سكوبا): نفس تصميم الأندرويد.
+// الألعاب الجديدة (لونو، 99، فاركل، سكوبا): نفس تصميم الأندرويد.
 
 /// الألعاب اللي طاولتها عريضة واللاعبين في مربعات فوق
 let WIDE_GAMES: Set<String> = ["n99", "farkle", "scopa"]
@@ -112,7 +112,7 @@ struct CardBackView: View {
     }
 }
 
-/// 99 مجلسك (العدّ): المجموع كبير في النص، والسحب وآخر ورقة على الجنبين
+/// 99 الحركة (العدّ): المجموع كبير في النص، والسحب وآخر ورقة على الجنبين
 private struct N99CountView: View {
     let b: CardsBoardInfo
     var body: some View {
@@ -141,7 +141,7 @@ private struct N99CountView: View {
     }
 }
 
-/// 99 الأكلات: الأكلة في النص (ورقة كل لاعب واسمه تحتها)، ويد اللي كشف تحتها
+/// 99 المجلس: الأكلة في النص (ورقة كل لاعب واسمه تحتها)، ويد اللي كشف تحتها
 private struct TricksTable: View {
     let c: CardsView
     let center: [(Int, CardsCard)]

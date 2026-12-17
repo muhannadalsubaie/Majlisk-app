@@ -36,7 +36,7 @@ data class CardsProgress(val value: Int, val need: Int, val text: String)
 data class CardsDraw(val seat: Int, val name: String, val count: Int)
 /** لونو: اللون المطلوب والاتجاه والعقوبة */
 data class LonoBoard(val color: String, val dir: Int, val penalty: Int)
-/** 99 مجلسك: المجموع والاتجاه */
+/** 99 الحركة: المجموع والاتجاه */
 data class N99Total(val value: Int, val dir: Int, val lives: Int)
 /** فاركل: نرد اللي عليه الدور */
 data class FarkleDice(

@@ -239,7 +239,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
             if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
             if ("lono" in stagingGames) CardsGameTile("لونو", CARD_FANS.getValue("lono")) { picked = "lono"; variant = "classic" }
-            if ("n99" in stagingGames) CardsGameTile("99 مجلسك", CARD_FANS.getValue("n99")) { picked = "n99"; variant = "classic" }
+            if ("n99" in stagingGames) CardsGameTile("99", CARD_FANS.getValue("n99")) { picked = "n99"; variant = "classic" }
             if ("farkle" in stagingGames) CardsGameTile("فاركل", listOf("⚅" to "", "⚀" to "", "⚄" to "")) { picked = "farkle"; variant = "classic" }
             if ("scopa" in stagingGames) CardsGameTile("سكوبا", CARD_FANS.getValue("scopa")) { picked = "scopa"; variant = "classic" }
         }

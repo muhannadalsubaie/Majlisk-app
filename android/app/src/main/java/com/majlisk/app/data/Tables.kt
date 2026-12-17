@@ -27,7 +27,7 @@ import org.json.JSONObject
 val GAME_NAMES = mapOf(
     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
     "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج", "bowling" to "بولينج",
-    "lono" to "لونو", "n99" to "99 مجلسك", "farkle" to "فاركل", "scopa" to "سكوبا",
+    "lono" to "لونو", "n99" to "99", "farkle" to "فاركل", "scopa" to "سكوبا",
 )
 /** ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص) */
 val STAGING_CARD_GAMES = listOf("chess", "lono", "n99", "farkle", "scopa")
@@ -57,7 +57,7 @@ fun gameTitle(kind: String, variant: String?): String {
         kind == "ludo" && variant == "teams" -> "$base فرق"
         kind == "konkan" && variant == "teams" -> "$base فرق"
         kind == "lono" && variant == "teams" -> "$base فرق"
-        kind == "n99" && variant == "tricks" -> "99 الأكلات"
+        kind == "n99" -> if (variant == "tricks") "99 المجلس" else "99 الحركة"
         kind == "scopa" && variant == "spanish" -> "سكوبا الإسبانية"
         else -> base
     }

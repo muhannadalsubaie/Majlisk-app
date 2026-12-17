@@ -136,7 +136,7 @@ fun WideTable(v: TableView, c: CardsView, center: List<Pair<Int, CardFace>>, pre
     }
 }
 
-/** 99 مجلسك (العدّ): المجموع كبير في النص، والسحب يمين وآخر ورقة يسار */
+/** 99 الحركة (العدّ): المجموع كبير في النص، والسحب يمين وآخر ورقة يسار */
 @Composable
 private fun N99Count(b: CardsBoardInfo, modifier: Modifier) {
     val t = b.total!!
@@ -171,7 +171,7 @@ fun CardBack(w: Dp) {
     ) { Text("م", color = Color(0xFFE9D9A6), fontSize = (w.value * 0.4f).sp, fontWeight = FontWeight.Bold) }
 }
 
-/** 99 الأكلات: الأكلة في النص (ورقة كل لاعب واسمه تحتها)، ويد اللي كشف تحتها */
+/** 99 المجلس: الأكلة في النص (ورقة كل لاعب واسمه تحتها)، ويد اللي كشف تحتها */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TricksTable(c: CardsView, center: List<Pair<Int, CardFace>>, modifier: Modifier) {

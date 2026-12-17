@@ -21,7 +21,7 @@ struct CardsBoardInfo {
     let draw: Draw?
     /// لونو: اللون المطلوب والاتجاه والعقوبة
     struct Lono { let color: String, dir: Int, penalty: Int }
-    /// 99 مجلسك: المجموع والاتجاه
+    /// 99 الحركة: المجموع والاتجاه
     struct Total { let value: Int, dir: Int, lives: Int }
     /// فاركل: نرد اللي عليه الدور
     struct Dice {

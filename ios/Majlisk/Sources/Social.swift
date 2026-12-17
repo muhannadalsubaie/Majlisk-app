@@ -286,7 +286,7 @@ final class Online: ObservableObject {
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
                   "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج", "bowling": "بولينج",
-                  "lono": "لونو", "n99": "99 مجلسك", "farkle": "فاركل", "scopa": "سكوبا"]
+                  "lono": "لونو", "n99": "99", "farkle": "فاركل", "scopa": "سكوبا"]
 /// ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص)
 let STAGING_CARD_GAMES = ["chess", "lono", "n99", "farkle", "scopa"]
 /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
@@ -361,7 +361,7 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
     if kind == "ludo" && variant == "teams" { return base + " فرق" }
     if kind == "konkan" && variant == "teams" { return base + " فرق" }
     if kind == "lono" && variant == "teams" { return base + " فرق" }
-    if kind == "n99" && variant == "tricks" { return "99 الأكلات" }
+    if kind == "n99" { return variant == "tricks" ? "99 المجلس" : "99 الحركة" }
     if kind == "scopa" && variant == "spanish" { return "سكوبا الإسبانية" }
     return base
 }

@@ -49,7 +49,7 @@ struct LookScreen: View {
     private var items: [(String, String)] {
         // ألعاب الخادم التجريبي: بس للي يشوفها
         let sg = Features.shared.stagingGames
-        return LookScreen.items + [("lono", "لونو"), ("n99", "99 مجلسك"), ("farkle", "فاركل"), ("scopa", "سكوبا")].filter { sg.contains($0.0) }
+        return LookScreen.items + [("lono", "لونو"), ("n99", "99"), ("farkle", "فاركل"), ("scopa", "سكوبا")].filter { sg.contains($0.0) }
     }
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
     @State private var game = "ui"
