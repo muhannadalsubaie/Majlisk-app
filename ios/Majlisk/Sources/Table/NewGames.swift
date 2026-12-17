@@ -23,15 +23,19 @@ struct NewGamePlayers: View {
     private var big: Bool { c.seats.count <= 4 }
     private var lives: Bool { c.game == "n99" && c.board?.total != nil }
 
+    private func infoText(_ s: CardsView.Seat) -> String {
+        var parts: [String] = []
+        if c.game != "farkle" { parts.append("🂠 \(s.count)") }
+        if !s.note.isEmpty { let n: String = tr(s.note); parts.append(n) }
+        return parts.joined(separator: " · ")
+    }
+
     @ViewBuilder private func box(_ s: CardsView.Seat, score: Int?) -> some View {
         let me = s.seat == v.mySeat
         let target = v.seatUid(s.seat)
         let human = !me && !target.isEmpty && !target.hasPrefix("bot-") && v.seat(s.seat)?.isBot != true
         let name = me ? "أنت" : s.name
-        var parts: [String] = []
-        if c.game != "farkle" { parts.append("🂠 \(s.count)") }
-        if !s.note.isEmpty { parts.append(tr(s.note) as String) }
-        let info = parts.joined(separator: " · ")
+        let info = infoText(s)
         VStack(spacing: 2) {
             Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: fsT(big ? 14 : 12), weight: .bold))
                 .foregroundColor(s.turn ? Palette.gold : Palette.text).lineLimit(1).minimumScaleFactor(0.7)
