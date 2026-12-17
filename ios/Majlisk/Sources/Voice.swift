@@ -238,7 +238,9 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
             do {
                 configureAudio(listening: false)
                 // تنقية صوت الميكروفون: إزالة الضجيج، وفلتر الأصوات المنخفضة (هواء/طنين)، وتوازن مستوى الصوت
-                let clean = ["googNoiseSuppression": "true", "googHighpassFilter": "true", "googAutoGainControl": "true", "googEchoCancellation": "true"]
+                // إزالة الضجيج من التطبيق مربوطة بـ«وضع الميكروفون» في الجهاز: في الوضع العادي بس (عزل الصوت يعزله الجهاز، والطيف الواسع بدون عزل)
+                let ns = VoiceAudioDevice.appNoiseSuppression ? "true" : "false"
+                let clean = ["googNoiseSuppression": ns, "googHighpassFilter": "true", "googAutoGainControl": "true", "googEchoCancellation": "true"]
                 let source = factory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: clean, optionalConstraints: nil))
                 let track = factory.audioTrack(with: source, trackId: "mic")
                 mic = track

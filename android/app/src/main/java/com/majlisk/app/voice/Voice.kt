@@ -102,11 +102,21 @@ object Voice {
     private val initWebRtc by lazy {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(ctx).createInitializationOptions())
     }
+    /**
+     * عزل ضوضاء الخلفية مربوط بالجهاز: أجهزة سامسونج (One UI 4 وفوق، أندرويد 12+) فيها «وضع الميكروفون»
+     * في اللوحة السريعة وقت المكالمة (عادي / تركيز الصوت / كل الأصوات)، ويشتغل على تطبيقات المكالمات مثلنا.
+     * فيها نطفّي عزلنا ونخلي اختيار اللاعب من الجهاز هو اللي يقرر (لو قفله ينقفل).
+     * الأجهزة الثانية ما فيها مفتاح من النظام: يبقى عزل التطبيق شغال.
+     */
+    val deviceMicMode: Boolean =
+        Build.MANUFACTURER.equals("samsung", ignoreCase = true) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
     private fun makeFactory(usage: Int): PeerConnectionFactory {
         initWebRtc
         val adm = JavaAudioDeviceModule.builder(ctx)
             .setUseHardwareAcousticEchoCanceler(true)
-            .setUseHardwareNoiseSuppressor(true)
+            // الجهاز فيه «وضع الميكروفون» (عزل الصوت) من النظام: نخلي الجهاز يقرر، ما نفرض العزل
+            .setUseHardwareNoiseSuppressor(!deviceMicMode)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .createAudioDeviceModule()
         return PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
@@ -262,9 +272,11 @@ object Voice {
                         Announcer.announce("لم يُسمح باستخدام الميكروفون. فعّله من إعدادات الجهاز للتطبيق")
                         return@launch
                     }
-                    // تنقية صوت الميكروفون (مثل الآيفون): إلغاء الضجيج المحيط، وفلتر الطنين، وتوازن المستوى، وإلغاء الصدى
+                    // تنقية صوت الميكروفون (مثل الآيفون): إلغاء الضجيج المحيط، وفلتر الطنين، وتوازن المستوى، وإلغاء الصدى.
+                    // إلغاء الضجيج من التطبيق بس في الأجهزة اللي ما فيها «وضع الميكروفون» من النظام
                     val source = factory.createAudioSource(MediaConstraints().apply {
-                        listOf("googNoiseSuppression", "googHighpassFilter", "googAutoGainControl", "googEchoCancellation")
+                        mandatory.add(MediaConstraints.KeyValuePair("googNoiseSuppression", (!deviceMicMode).toString()))
+                        listOf("googHighpassFilter", "googAutoGainControl", "googEchoCancellation")
                             .forEach { mandatory.add(MediaConstraints.KeyValuePair(it, "true")) }
                     })
                     micSource = source

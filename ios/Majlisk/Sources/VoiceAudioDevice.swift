@@ -59,8 +59,19 @@ final class VoiceAudioDevice: NSObject, RTCAudioDevice {
         session.currentRoute.outputs.contains { [.headphones, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP].contains($0.portType) }
     }
 
+    /// «وضع الميكروفون» اللي اختاره اللاعب من مركز التحكم (عادي / عزل الصوت / طيف واسع):
+    /// عزل ضوضاء الخلفية مربوط فيه — لو شغّله يشتغل عزل Apple، ولو قفله ينقفل
+    static var isolation: Bool { AVCaptureDevice.preferredMicrophoneMode == .voiceIsolation }
+    /// عزل التطبيق (WebRTC) بس في الوضع العادي: في «عزل الصوت» يعزل الجهاز نفسه، وفي «الطيف الواسع» اللاعب يبي كل الأصوات
+    static var appNoiseSuppression: Bool { AVCaptureDevice.preferredMicrophoneMode == .standard }
+    /// الوحدة العادية (بلا معالجة المكالمات) لما الميكروفون مفتوح: مع السماعات بس، وإلا لو اختار «عزل الصوت»
+    /// نستخدم وحدة المكالمات حتى مع السماعات لأن العزل من Apple يشتغل فيها هي
+    private var wantPlain: Bool { headphones && !VoiceAudioDevice.isolation }
+
     override init() {
         super.init()
+        // غيّر «وضع الميكروفون» من مركز التحكم والميكروفون مفتوح: نعيد بناء الوحدة على طول
+        AVCaptureDevice.self.addObserver(self, forKeyPath: "preferredMicrophoneMode", options: [.new], context: nil)
         // ركّبت السماعات أو فصلتها والميكروفون مفتوح: نبدّل الوحدة (عادية مع السماعات، المكالمات مع سماعة الجوال عشان الصدى)
         NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
             // ننتظر السماعة تستقر (البلوتوث يتنقل بين أكثر من مسار ورا بعض لما ينفتح المايك):
@@ -72,6 +83,13 @@ final class VoiceAudioDevice: NSObject, RTCAudioDevice {
         }
     }
     private var pendingRoute: DispatchWorkItem?
+
+    deinit { AVCaptureDevice.self.removeObserver(self, forKeyPath: "preferredMicrophoneMode") }
+
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        guard keyPath == "preferredMicrophoneMode" else { return super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context) }
+        DispatchQueue.main.async { [weak self] in self?.routeChanged() }
+    }
 
     /// السماعة السلكية: نقول للآيفون صراحة يستخدم ميكروفونها (كان أحياناً يعلق على ميكروفون الجوال فيطلع الصوت بعيد)،
     /// ولما تنفصل نرجّع الاختيار للنظام (ميكروفون الجوال، أو البلوتوث لو موصول)
@@ -96,7 +114,7 @@ final class VoiceAudioDevice: NSObject, RTCAudioDevice {
     private func routeChanged(attempt: Int = 0) {
         let want = pickInput()
         guard isRecordingInitialized, isRecording, unit != nil else { return }
-        guard headphones != plainUnit || inputMismatch(want) || attempt > 0 else { return }
+        guard wantPlain != plainUnit || inputMismatch(want) || attempt > 0 else { return }
         let wasRunning = isPlaying || isRecording
         disposeUnit()
         guard makeUnit(input: true) else { return }
@@ -200,7 +218,8 @@ final class VoiceAudioDevice: NSObject, RTCAudioDevice {
         // وفي بعض الأجهزة ما يلغي الصدى فعلياً. أصوات اللعبة تمر في نفس الوحدة فما تنخفض وما يسمعها الباقين
         // مع سماعات (سلكية أو بلوتوث) ما فيه صدى أصلاً: الوحدة العادية حتى والميكروفون مفتوح.
         // وحدة المكالمات ما تدعم بلوتوث الأغاني (A2DP)، فكانت ترجّع الصوت لسماعة الجوال، وتخفض قارئ الشاشة مع كل كلام
-        let plain = !input || headphones
+        // «عزل الصوت» من مركز التحكم: وحدة المكالمات حتى مع السماعات (العزل من Apple يشتغل فيها)
+        let plain = !input || wantPlain
         var desc = AudioComponentDescription(componentType: kAudioUnitType_Output, componentSubType: plain ? kAudioUnitSubType_RemoteIO : kAudioUnitSubType_VoiceProcessingIO,
                                              componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0)
         guard let comp = AudioComponentFindNext(nil, &desc) else { return false }
