@@ -85,10 +85,12 @@ struct SeatsLobby: View {
     /// المقاعد اللي تنعرض مقسّمة: البلوت وغيره والكنكان فرق فريقين، والفردي (الكنكان والشايب) أربعة وتزيد
     private var groups: [Team] {
         // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
-        if v.seats.count == 2 { return [Team(id: "اللاعبون", seats: [0, 1])] }
+        if v.seats.count == 2 { return [Team(id: "المقاعد", seats: [0, 1])] }
         // البولينج: كل واحد لنفسه (من 2 إلى 4)
-        if v.kind == "bowling" { return [Team(id: "اللاعبون", seats: Array(0..<min(4, v.seats.count)))] }
-        if v.seats.count <= 4 { return [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])] }
+        if v.kind == "bowling" { return [Team(id: "المقاعد", seats: Array(0..<min(4, v.seats.count)))] }
+        // فردي: «المقاعد» بالترتيب، وفرق: الفريقين
+        if v.seats.count <= 4 && !teamsMode(v) { return [Team(id: "المقاعد", seats: Array(0..<v.seats.count))] }
+        if v.seats.count <= 4 || v.optControls.contains(where: { $0.key == "teams" && $0.value == 1 }) { return [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])] }
         let last = (0..<v.seats.count).last { v.seat($0) != nil } ?? -1
         if v.kind == "konkan" && v.optTeams {
             var g = [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])]
@@ -97,7 +99,7 @@ struct SeatsLobby: View {
             if !outside.isEmpty { g.append(Team(id: "مقاعد خارج الفرق", seats: outside)) }
             return g
         }
-        return [Team(id: "اللاعبون", seats: Array(0..<shownSingles(last)))]
+        return [Team(id: "المقاعد", seats: Array(0..<shownSingles(last)))]
     }
     private func shownSingles(_ last: Int) -> Int { min(v.seats.count, max(4 + extraSeats, last + 1)) }
 
@@ -114,11 +116,13 @@ struct SeatsLobby: View {
 
     /// خيارات اللعبة فوق المقاعد
     @ViewBuilder private var options: some View {
-        if v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan" {
-            choice("فردي", "فرق", second: v.optTeams) { conn.send("setOptions", ["teams": $0]) }
-        }
-        if v.kind == "jackaroo" || v.kind == "trix" {
-            choice("عادي", "كومبلكس", second: v.optComplex) { conn.send("setOptions", ["complex": $0]) }
+        // الخيارين جنب بعض (فردي/فرق، عادي/كومبلكس) بعرض الشاشة
+        let teamsOpt = ["ludo", "domino", "trix", "konkan"].contains(v.kind), complexOpt = ["jackaroo", "trix"].contains(v.kind)
+        if teamsOpt || complexOpt {
+            HStack(spacing: 8) {
+                if teamsOpt { Segmented(label: "", choices: ["فردي", "فرق"], value: v.optTeams ? 1 : 0, isOwner: isOwner) { conn.send("setOptions", ["teams": $0 == 1]) } }
+                if complexOpt { Segmented(label: "", choices: ["عادي", "كومبلكس"], value: v.optComplex ? 1 : 0, isOwner: isOwner) { conn.send("setOptions", ["complex": $0 == 1]) } }
+            }
         }
         // الشطرنج: مستوى الروبوت
         if v.kind == "chess" {
@@ -134,7 +138,7 @@ struct SeatsLobby: View {
         // الدومينو والطرنيب والكونكان: المالك يكتب الرقم اللي تنتهي عنده المباراة
         if v.kind == "domino" || v.kind == "tarneeb" || v.kind == "konkan" {
             if isOwner {
-                HStack(spacing: 8) {
+                HalfRow {
                     TextField(tr("نهاية المباراة"), text: $targetText)
                         .keyboardType(.numberPad)
                         .padding(10).background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 10))
@@ -155,7 +159,17 @@ struct SeatsLobby: View {
         VStack(alignment: .leading, spacing: 10) {
             options
             // الألعاب الجديدة (لونو، 99، فاركل، سكوبا): الخادم يرسل الأدوات ونرسمها كما هي
-            ForEach(v.optControls, id: \.key) { oc in OptControlView(oc: oc, isOwner: isOwner) { conn.send("setOptions", ["key": oc.key, "value": $0]) } }
+            // الاختيارات والمفاتيح: اثنين في كل سطر بعرض الشاشة، والأرقام كل واحد بسطره (خانة نص الشاشة وجنبها حفظ)
+            let picks = v.optControls.filter { $0.kind != "number" }
+            ForEach(Array(stride(from: 0, to: picks.count, by: 2)), id: \.self) { i in
+                HStack(spacing: 8) {
+                    ForEach(picks[i..<min(i + 2, picks.count)], id: \.key) { oc in
+                        Segmented(label: oc.label, choices: oc.kind == "toggle" ? ["مطفي", "مفعّل"] : oc.choices, value: oc.value, isOwner: isOwner) { conn.send("setOptions", ["key": oc.key, "value": $0]) }
+                    }
+                    if i + 1 >= picks.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }
+            }
+            ForEach(v.optControls.filter { $0.kind == "number" }, id: \.key) { oc in OptControlView(oc: oc, isOwner: isOwner) { conn.send("setOptions", ["key": oc.key, "value": $0]) } }
             SectionTitle("المقاعد")
             // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة
             if isOwner && drawKinds.contains(v.kind) && (v.kind != "konkan" || v.optTeams) {
@@ -214,7 +228,7 @@ struct SeatsLobby: View {
                     MButton("إضافة روبوت (1 🪙)", .primary, label: "إضافة روبوت، عملة واحدة") { conn.send("addBot", ["seat": seat]); panel = nil }
                 }
             case .change(let seat):
-                Sheet(title: "المقعد \(seat + 1): \(occupantLabel(v, seat))", onBack: { panel = nil }) {
+                Sheet(title: "\(seatName(v, seat)): \(occupantLabel(v, seat))", onBack: { panel = nil }) {
                     let list = candidates(seat)
                     ForEach(list) { c in MButton(c.label) { conn.send("replace", ["seat": seat, "uid": c.id]); panel = nil } }
                     if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
@@ -493,7 +507,63 @@ struct NewMatchButton: View {
 
 /// اسم المقعد: في الشطرنج «اللاعب الأول (الأبيض)» و«اللاعب الثاني (الأسود)»، وفي الباقي «المقعد ٣»
 func seatName(_ v: TableView, _ i: Int) -> String {
-    v.kind == "chess" ? (i == 0 ? "اللاعب الأول (الأبيض)" : "اللاعب الثاني (الأسود)") : "المقعد \(i + 1)"
+    if v.kind == "chess" { return i == 0 ? "اللاعب الأول (الأبيض)" : "اللاعب الثاني (الأسود)" }
+    // فردي: «المقعد الأول، الثاني…»
+    if !teamsMode(v) { return "المقعد \(i < SEAT_ORDINALS.count ? SEAT_ORDINALS[i] : "\(i + 1)")" }
+    return "المقعد \(i + 1)"
+}
+
+private let SEAT_ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع"]
+
+/// اللعبة فرق الحين (البلوت والطرنيب والجاكارو دايماً، والباقي حسب اختيار فردي/فرق)
+func teamsMode(_ v: TableView) -> Bool {
+    switch v.kind {
+    case "baloot", "tarneeb", "jackaroo": return true
+    case "ludo", "domino", "trix", "konkan": return v.optTeams
+    default: return v.optControls.contains { $0.key == "teams" && $0.value == 1 }
+    }
+}
+
+/// خانة الرقم وزر الحفظ في نص الشاشة
+struct HalfRow<C: View>: View {
+    @ViewBuilder let content: () -> C
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) { content() }.frame(maxWidth: .infinity)
+            Color.clear.frame(maxWidth: .infinity, maxHeight: 1).accessibilityHidden(true)
+        }
+    }
+}
+
+/// اختيار من خيارين أو أكثر في شريط واحد بعرض محدد: المحدد ذهبي. للمالك يغيّر، والباقين يشوفون بس
+struct Segmented: View {
+    let label: String
+    let choices: [String]
+    let value: Int
+    let isOwner: Bool
+    let send: (Int) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if !label.isEmpty { Text(tr(label)).font(.system(size: 12)).foregroundColor(Palette.textDim).lineLimit(1).accessibilityHidden(true) }
+            HStack(spacing: 0) {
+                ForEach(Array(choices.enumerated()), id: \.offset) { i, name in
+                    let on = i == value
+                    Button { if isOwner && !on { send(i) } } label: {
+                        Text(tr(name)).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+                            .foregroundColor(on ? Palette.green900 : Palette.text)
+                            .frame(maxWidth: .infinity, minHeight: 38).padding(.horizontal, 3)
+                            .background(on ? Palette.gold : Palette.green700)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!isOwner && !on)
+                    .accessibilityLabel(spokenText("\(label.isEmpty ? "" : "\(label): ")\(name)\(on ? "، محدد" : "")"))
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.gold.opacity(0.5), lineWidth: 1))
+        }
+        .frame(maxWidth: .infinity)
+    }
 }
 
 /// أداة خيار من الخادم: أزرار اختيار، أو رقم بزر حفظ، أو مفتاح
@@ -524,7 +594,7 @@ private struct OptControlView: View {
             }
         default:
             if isOwner {
-                HStack(spacing: 8) {
+                HalfRow {
                     TextField(tr("\(oc.label) (\(oc.min) إلى \(oc.max))"), text: $text)
                         .keyboardType(.numberPad)
                         .padding(10).background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 10))

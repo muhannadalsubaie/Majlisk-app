@@ -33,6 +33,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxWidth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import com.majlisk.app.i18n.tr
 
 private sealed interface SeatPanel {
     data class Invite(val seat: Int) : SeatPanel
@@ -58,17 +69,13 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     var panel by remember { mutableStateOf<SeatPanel?>(null) }
 
     // خيارات اللعبة فوق المقاعد: المالك يغيّرها، والباقين يشوفونها بس
-    val choice: @Composable (String, String, Boolean, (Boolean) -> Unit) -> Unit = { a, b, second, send ->
-        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            listOf(false, true).forEach { isB ->
-                val on = isB == second
-                val name = if (isB) b else a
-                SmallButton(name, { if (isOwner && !on) send(isB) }, primary = on, enabled = isOwner || on, description = "$name${if (on) "، محدد" else ""}")
-            }
-        }
+    // الخيارين جنب بعض (فردي/فرق، عادي/كومبلكس) بعرض الشاشة
+    val teamsOpt = v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan"
+    val complexOpt = v.kind == "jackaroo" || v.kind == "trix"
+    if (teamsOpt || complexOpt) androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        if (teamsOpt) Segmented("", listOf("فردي", "فرق"), if (v.optTeams) 1 else 0, isOwner, Modifier.weight(1f)) { conn.send("setOptions", "teams" to (it == 1)) }
+        if (complexOpt) Segmented("", listOf("عادي", "كومبلكس"), if (v.optComplex) 1 else 0, isOwner, Modifier.weight(1f)) { conn.send("setOptions", "complex" to (it == 1)) }
     }
-    if (v.kind == "ludo" || v.kind == "domino" || v.kind == "trix" || v.kind == "konkan") choice("فردي", "فرق", v.optTeams) { conn.send("setOptions", "teams" to it) }
-    if (v.kind == "jackaroo" || v.kind == "trix") choice("عادي", "كومبلكس", v.optComplex) { conn.send("setOptions", "complex" to it) }
     // الشطرنج: مستوى الروبوت
     if (v.kind == "chess") {
         Note("مستوى الروبوت")
@@ -88,7 +95,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
                     value = target, onValueChange = { target = it.filter(Char::isDigit).take(4) },
                     label = { Text("نهاية المباراة") }, singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(0.5f),
                 )
                 SmallButton("حفظ", { target.toIntOrNull()?.let { conn.send("setOptions", "target" to it) } }, primary = true, description = "حفظ نهاية المباراة")
             }
@@ -96,7 +103,18 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     }
 
     // الألعاب الجديدة (لونو، 99، فاركل، سكوبا): الخادم يرسل الأدوات ونرسمها كما هي
-    v.optControls.forEach { oc -> OptControlView(oc, isOwner) { conn.send("setOptions", "key" to oc.key, "value" to it) } }
+    // الاختيارات والمفاتيح: اثنين في كل سطر بعرض الشاشة، والأرقام كل واحد بسطره (خانة نص الشاشة وجنبها حفظ)
+    val sendOpt = { oc: com.majlisk.app.model.OptControl, x: Int -> conn.send("setOptions", "key" to oc.key, "value" to x) }
+    v.optControls.filter { it.kind != "number" }.chunked(2).forEach { pair ->
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            pair.forEach { oc ->
+                val choices = if (oc.kind == "toggle") listOf("مطفي", "مفعّل") else oc.choices
+                Segmented(oc.label, choices, oc.value, isOwner, Modifier.weight(1f)) { sendOpt(oc, it) }
+            }
+            if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        }
+    }
+    v.optControls.filter { it.kind == "number" }.forEach { oc -> OptControlView(oc, isOwner) { sendOpt(oc, it) } }
 
     SectionTitle("المقاعد")
     // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة: يختار من الموجودين، وينختار اللاعبين عشوائياً
@@ -125,17 +143,20 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     val shownSingles = minOf(v.seats.size, maxOf(4 + extraSeats, lastSeated + 1))
     val groups = when {
         // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
-        v.seats.size == 2 -> listOf("اللاعبون" to listOf(0, 1))
+        v.seats.size == 2 -> listOf("المقاعد" to listOf(0, 1))
         // البولينج: كل واحد لنفسه (من 2 إلى 4)
-        v.kind == "bowling" -> listOf("اللاعبون" to (0 until minOf(4, v.seats.size)).toList())
+        v.kind == "bowling" -> listOf("المقاعد" to (0 until minOf(4, v.seats.size)).toList())
+        // فردي: «المقاعد» بالترتيب، وفرق: الفريقين
+        v.seats.size <= 4 && !teamsMode(v) -> listOf("المقاعد" to (0 until v.seats.size).toList())
         v.seats.size <= 4 -> listOf("الفريق الأول" to listOf(0, 2), "الفريق الثاني" to listOf(1, 3))
+        v.optControls.any { it.key == "teams" && it.value == 1 } -> listOf("الفريق الأول" to listOf(0, 2), "الفريق الثاني" to listOf(1, 3))
         konkanTeams -> buildList {
             add("الفريق الأول" to listOf(0, 2)); add("الفريق الثاني" to listOf(1, 3))
             // أحد جالس برا الفرق (من قبل ما تتغير للفرق): يبان عشان المالك يغيّره
             val outside = (4 until v.seats.size).filter { v.seats[it] != null }
             if (outside.isNotEmpty()) add("مقاعد خارج الفرق" to outside)
         }
-        else -> listOf("اللاعبون" to (0 until shownSingles).toList())
+        else -> listOf("المقاعد" to (0 until shownSingles).toList())
     }
     groups.forEach { (title, seats) ->
         Text(title, color = Palette.goldSoft)
@@ -186,7 +207,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
             PrimaryButton("إضافة روبوت (1 🪙)", { conn.send("addBot", "seat" to p.seat); panel = null }, description = "إضافة روبوت، عملة واحدة")
         }
-        is SeatPanel.Change -> MajliskDialog("المقعد ${p.seat + 1}: ${occupantLabel(v, p.seat)}", { panel = null }, onBack = { panel = null }) {
+        is SeatPanel.Change -> MajliskDialog("${seatName(v, p.seat)}: ${occupantLabel(v, p.seat)}", { panel = null }, onBack = { panel = null }) {
             val list = candidates(p.seat).filter { it.first.isNotEmpty() }
             list.forEach { (u, label) -> SecondaryButton(label, { conn.send("replace", "seat" to p.seat, "uid" to u); panel = null }, fill = true) }
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
@@ -322,7 +343,49 @@ private fun drawNote(kind: String, teams: Boolean) = when {
 
 /** اسم المقعد: في الشطرنج «اللاعب الأول (الأبيض)» و«اللاعب الثاني (الأسود)»، وفي الباقي «المقعد ٣» */
 fun seatName(v: TableView, i: Int): String =
-    if (v.kind == "chess") (if (i == 0) "اللاعب الأول (الأبيض)" else "اللاعب الثاني (الأسود)") else "المقعد ${i + 1}"
+    if (v.kind == "chess") (if (i == 0) "اللاعب الأول (الأبيض)" else "اللاعب الثاني (الأسود)")
+    // فردي: «المقعد الأول، الثاني…»
+    else if (!teamsMode(v)) "المقعد ${SEAT_ORDINALS.getOrElse(i) { "${i + 1}" }}"
+    else "المقعد ${i + 1}"
+
+private val SEAT_ORDINALS = listOf("الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع")
+
+/** اللعبة فرق الحين (البلوت والطرنيب والجاكارو دايماً، والباقي حسب اختيار فردي/فرق) */
+fun teamsMode(v: TableView): Boolean = when (v.kind) {
+    "baloot", "tarneeb", "jackaroo" -> true
+    "ludo", "domino", "trix", "konkan" -> v.optTeams
+    else -> v.optControls.any { it.key == "teams" && it.value == 1 }
+}
+
+/** اختيار من خيارين أو أكثر في شريط واحد بعرض محدد: المحدد ذهبي. للمالك يغيّر، والباقين يشوفون بس */
+@Composable
+fun Segmented(label: String, choices: List<String>, value: Int, isOwner: Boolean, modifier: Modifier = Modifier, send: (Int) -> Unit) {
+    androidx.compose.foundation.layout.Column(modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+        if (label.isNotEmpty()) Text(label, color = Palette.textDim, fontSize = 12.sp, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().height(38.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                .border(1.dp, Palette.gold.copy(alpha = 0.5f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+        ) {
+            choices.forEachIndexed { i, name ->
+                val on = i == value
+                Box(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .background(if (on) Palette.gold else Palette.green700)
+                        .clickable(enabled = isOwner && !on, role = androidx.compose.ui.semantics.Role.Button) { send(i) }
+                        .clearAndSetSemantics {
+                            contentDescription = tr("${if (label.isNotEmpty()) "$label: " else ""}$name${if (on) "، محدد" else ""}")
+                            if (isOwner && !on) onClick { send(i); true }
+                        },
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    Text(name, color = if (on) Palette.green900 else Palette.text, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+            }
+        }
+    }
+}
 
 /** أداة خيار من الخادم: أزرار اختيار، أو رقم بزر حفظ، أو مفتاح */
 @Composable
@@ -349,9 +412,9 @@ private fun OptControlView(oc: com.majlisk.app.model.OptControl, isOwner: Boolea
             androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.OutlinedTextField(
                     value = text, onValueChange = { text = it.filter(Char::isDigit).take(6) },
-                    label = { Text("${oc.label} (${oc.min} إلى ${oc.max})") }, singleLine = true,
+                    label = { Text("${oc.label} (${oc.min} إلى ${oc.max})", maxLines = 1) }, singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(0.5f),
                 )
                 SmallButton("حفظ", { text.toIntOrNull()?.let(send) }, primary = true, description = "حفظ ${oc.label}")
             }
