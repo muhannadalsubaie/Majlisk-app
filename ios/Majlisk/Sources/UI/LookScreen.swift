@@ -46,7 +46,11 @@ struct LookScreen: View {
     let onBack: () -> Void
     @ObservedObject private var look = Look.shared
     @ObservedObject private var theme = UiTheme.shared
-    private var items: [(String, String)] { LookScreen.items }
+    private var items: [(String, String)] {
+        // ألعاب الخادم التجريبي: بس للي يشوفها
+        let sg = Features.shared.stagingGames
+        return LookScreen.items + [("lono", "لونو"), ("n99", "99 مجلسك"), ("farkle", "فاركل"), ("scopa", "سكوبا")].filter { sg.contains($0.0) }
+    }
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
     @State private var game = "ui"
     static let items = [("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو"),

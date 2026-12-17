@@ -91,6 +91,11 @@ struct CardsFace: View {
     /// المحددة (الكونكان والشايب): خلفية ذهبية فاتحة وعلامة ✓، تبان واضحة بدون قارئ الشاشة
     var selected = false
     var body: some View {
+        if let lc = c.lonoC, let lv = c.lonoV {
+            LonoCardView(color: lonoColorOf(lc), value: lonoValueOf(lv), highlighted: selected, disabled: dim, width: w).accessibilityHidden(true)
+        } else { plain }
+    }
+    private var plain: some View {
         // نفس أوراق البلوت (والمشترك يختار شكلها ولون حافتها من المظهر)، والجوكر ورقة بنفس الطقم
         CardFace(card: Card(suit: c.joker ? "" : c.s, rank: c.r))
             .frame(width: w, height: h)
@@ -256,7 +261,7 @@ struct CardsBoard: View {
     private struct HandGroup: Identifiable { let id: Int; var slots: [CardsSlot] }
     private var handGroups: [HandGroup] {
         var out: [HandGroup] = []
-        let key = { (h: CardsView.HandCard) in c.game == "shayeb" ? h.face.r : h.face.s }
+        let key = { (h: CardsView.HandCard) in c.game == "shayeb" ? h.face.r : (h.face.lonoC ?? h.face.s) }
         for (i, h) in c.hand.enumerated() {
             if let last = out.last?.slots.last, key(last.h) == key(h) { out[out.count - 1].slots.append(CardsSlot(id: i, h: h)) }
             else { out.append(HandGroup(id: i, slots: [CardsSlot(id: i, h: h)])) }
@@ -291,9 +296,13 @@ struct CardsBoard: View {
                 if c.select { if sel { selected.remove(h.face.id) } else { selected.insert(h.face.id) }; Announcer.announceNow(sel ? "شلت التحديد" : "محددة") }
                 else if !c.myTurn { Announcer.announceNow("ليس دورك") }
                 else if !h.legal { Sounds.shared.illegal() }
-                else { if UIAccessibility.isVoiceOverRunning { playedPos = slot.id }; Sounds.shared.cardsFx([(c.board?.rows ?? []).isEmpty ? "c-card" : "c-row"], won: nil); Sounds.shared.markLocal("cards"); send(["op": "card", "id": h.face.id]) }
+                else { if UIAccessibility.isVoiceOverRunning { playedPos = slot.id }
+                    // لونو و99 وسكوبا: صوت الورقة يجي من الخادم حسب نوعها
+                    if !["lono", "n99", "scopa"].contains(c.game) { Sounds.shared.cardsFx([(c.board?.rows ?? []).isEmpty ? "c-card" : "c-row"], won: nil); Sounds.shared.markLocal("cards") }
+                    send(["op": "card", "id": h.face.id]) }
             } label: {
                 CardsFace(c: h.face, w: slotW - 4, h: slotW * 1.4 - 4, dim: c.myTurn && !c.select && !h.legal, selected: sel)
+                    .overlay(alignment: .bottom) { if !h.tip.isEmpty && c.myTurn { HandTip(tip: h.tip) } }
                     .padding(2)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(sel ? Palette.gold : (h.legal && !c.select ? Palette.gold.opacity(0.6) : .clear), lineWidth: sel ? 3 : 2))
             }
@@ -329,7 +338,8 @@ struct CardsBoard: View {
     private func actionsRow(_ compact: Bool) -> some View {
         HStack(spacing: compact ? 4 : 6) {
             // أوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار
-            ForEach(shownButtons, id: \.id) { b in
+            // لونو: السحب باللمس على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
+            ForEach(shownButtons.filter { !(c.game == "lono" && $0.id == "draw") }, id: \.id) { b in
                 SmallButton(b.label, primary: b.primary, compact: compact) { press(b.id, b.needsSelection) }
             }
             if c.over && isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn, small: true) }
@@ -342,9 +352,10 @@ struct CardsBoard: View {
             Text(trSpoken(c.status.isEmpty ? " " : c.status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
                 .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
             // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
-            if c.game == "konkan" { KonkanPlayers(v: v, c: c) }
+            let wide = WIDE_GAMES.contains(c.game)
+            if c.game == "konkan" { KonkanPlayers(v: v, c: c) } else if wide { NewGamePlayers(v: v, c: c) }
             // النقاط
-            if c.game != "konkan" { HStack(spacing: 6) {
+            if c.game != "konkan" && !wide { HStack(spacing: 6) {
                 ForEach(Array(c.scores.enumerated()), id: \.offset) { _, s in
                     VStack(spacing: 0) {
                         Text(trSpoken(s.0)).font(.system(size: fsT(11))).foregroundColor(Palette.textDim).lineLimit(1)
@@ -386,8 +397,12 @@ struct CardsBoard: View {
                     if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
                 }
             } else if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
+            if wide {
+                WideTable(v: v, c: c, center: c.centerDone && doneHidden ? [] : c.center) { press($0, false) }
+            } else {
             CardsTableArea(v: v, c: c, top: top, topRow: topRow, side1: side1, side2: side2, stack: stack, hasRows: hasRows, watcher: watcher,
                            shownCenter: c.centerDone && doneHidden ? [] : c.center, press: press)
+            }
             // المجموعات: تنزيلات الكنكان (تنضغط للصق المحدد عليها). مكانها محجوز في الكنكان بس (وأي لعبة فيها مجموعات):
             // الألعاب الثانية ما تحجز مكان فاضي ياخذ من الطاولة
             if hasRows {
@@ -443,7 +458,7 @@ struct CardsBoard: View {
             .frame(height: watcher && !(c.over && isOwner) ? 0 : 44)
             .zIndex(1)
             // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
-            if !watcher && ["konkan", "shayeb"].contains(c.game) { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
+            if !watcher && ["konkan", "shayeb", "n99"].contains(c.game) { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
             // اليد: الأوراق جنب بعض بدون تراكب (كل ورقة تنضغط بسهولة)، وكل مجموعة (نوع، أو رقم في الشايب) مع بعض.
             // لو ما كفّى السطر تنزل لسطر تحته. المكان ثابت طول اللعبة فالشاشة ما تطلع وتنزل
@@ -465,7 +480,7 @@ struct CardsBoard: View {
                 .onAppear { handWidth = geo.size.width; planHand() }
                 .onChange(of: geo.size.width) { w in handWidth = w; planHand() }
             }
-            .frame(height: watcher && c.hand.isEmpty ? 0 : slotW * 1.4 * CGFloat(keptRows) + HAND_ROW_GAP * CGFloat(keptRows - 1))
+            .frame(height: (watcher && c.hand.isEmpty) || c.game == "farkle" ? 0 : slotW * 1.4 * CGFloat(keptRows) + HAND_ROW_GAP * CGFloat(keptRows - 1))
             // الشاشة ما كفّت: الطاولة هي اللي تصغر (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
             .layoutPriority(1)
             .onChange(of: c.hand.count) { _ in planHand() }
@@ -601,7 +616,8 @@ private struct CardsTableArea: View {
                         .offset(x: CGFloat((i * 53) % 24 - 12), y: CGFloat((i * 29) % 16 - 8))
                 }
             } else if heaps {
-                KonkanHeaps(stock: b?.stock, discard: b?.discard, onStock: { press("draw:stock", false) }, onDiscard: { press("draw:pile", false) })
+                if c.game == "lono", let b { LonoCenter(b: b) { press("draw", false) } }
+                else { KonkanHeaps(stock: b?.stock, discard: b?.discard, onStock: { press("draw:stock", false) }, onDiscard: { press("draw:pile", false) }) }
             } else {
                 // الأوراق الخطرة (شايب الهاص والبنات): صف صغير داخل الطاولة من فوق، بعيد عن إطارها
                 if let b, !marks.isEmpty { CardsMarksRow(b: b, small: true).frame(maxHeight: .infinity, alignment: .top).padding(.top, 14) }
@@ -641,6 +657,7 @@ final class CardsGameSounds {
     private var started = false
     private var heard: Int?
     private var wasTurn = false
+    private var timeWarn: DispatchWorkItem?
 
     func update(_ v: TableView) {
         guard let c = v.cards else { started = false; heard = nil; wasTurn = false; return }
@@ -652,7 +669,7 @@ final class CardsGameSounds {
             // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
             var keys = c.fxKeys
             if let me = v.mySeat, c.fxBy == me, Sounds.shared.consumeLocal("cards"), let f = keys.first, f == "c-card" || f == "c-row" || f == "c-draw" { keys.removeFirst() }
-            Sounds.shared.cardsFx(keys, won: won)
+            Sounds.shared.cardsFx(keys, won: won, game: c.game)
         }
         // جاك الدور: نغمة الدور (مرة لما يبدأ دورك)، وVoiceOver يقول وش المطلوب
         if c.myTurn && !wasTurn {
@@ -663,6 +680,12 @@ final class CardsGameSounds {
             }
         }
         wasTurn = c.myTurn
+        // الشطرنج: باقي ١٠ ثواني على دورك = صوت «الوقت قرب يخلص»
+        timeWarn?.cancel(); timeWarn = nil
+        if c.game == "chess", c.myTurn, v.clockSeat == v.mySeat, let dl = v.clockDeadline {
+            let at = dl.timeIntervalSinceNow - 10
+            if at > 0 { let w = DispatchWorkItem { Sounds.shared.cardsFx(["ch-time"], won: nil) }; timeWarn = w; DispatchQueue.main.asyncAfter(deadline: .now() + at, execute: w) }
+        }
     }
 }
 

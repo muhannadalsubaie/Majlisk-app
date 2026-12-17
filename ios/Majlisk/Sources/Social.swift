@@ -285,7 +285,10 @@ final class Online: ObservableObject {
 }
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج", "bowling": "بولينج"]
+                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج", "bowling": "بولينج",
+                  "lono": "لونو", "n99": "99 مجلسك", "farkle": "فاركل", "scopa": "سكوبا"]
+/// ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص)
+let STAGING_CARD_GAMES = ["chess", "lono", "n99", "farkle", "scopa"]
 /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
 let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb"]
 
@@ -339,7 +342,7 @@ final class Features: ObservableObject {
             }
             let list = o.strs("betaGames").filter { BETA_GAMES.contains($0) }
             let allowed = o["staging"] != nil
-            let stg = o.strs("stagingGames").filter { $0 == "chess" }
+            let stg = o.strs("stagingGames").filter { STAGING_CARD_GAMES.contains($0) }
             await MainActor.run {
                 self.betaGames = list
                 self.stagingGames = Server.staging ? stg : []
@@ -357,6 +360,9 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
     if kind == "trix" { return base + (variant == "complex" || variant == "cteams" ? " كمبلكس" : "") + (variant == "teams" || variant == "cteams" ? " فرق" : "") }
     if kind == "ludo" && variant == "teams" { return base + " فرق" }
     if kind == "konkan" && variant == "teams" { return base + " فرق" }
+    if kind == "lono" && variant == "teams" { return base + " فرق" }
+    if kind == "n99" && variant == "tricks" { return "99 الأكلات" }
+    if kind == "scopa" && variant == "spanish" { return "سكوبا الإسبانية" }
     return base
 }
 

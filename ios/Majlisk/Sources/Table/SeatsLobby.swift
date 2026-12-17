@@ -154,6 +154,8 @@ struct SeatsLobby: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             options
+            // الألعاب الجديدة (لونو، 99، فاركل، سكوبا): الخادم يرسل الأدوات ونرسمها كما هي
+            ForEach(v.optControls, id: \.key) { oc in OptControlView(oc: oc, isOwner: isOwner) { conn.send("setOptions", ["key": oc.key, "value": $0]) } }
             SectionTitle("المقاعد")
             // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة
             if isOwner && drawKinds.contains(v.kind) && (v.kind != "konkan" || v.optTeams) {
@@ -473,4 +475,48 @@ struct NewMatchButton: View {
 /// اسم المقعد: في الشطرنج «اللاعب الأول (الأبيض)» و«اللاعب الثاني (الأسود)»، وفي الباقي «المقعد ٣»
 func seatName(_ v: TableView, _ i: Int) -> String {
     v.kind == "chess" ? (i == 0 ? "اللاعب الأول (الأبيض)" : "اللاعب الثاني (الأسود)") : "المقعد \(i + 1)"
+}
+
+/// أداة خيار من الخادم: أزرار اختيار، أو رقم بزر حفظ، أو مفتاح
+private struct OptControlView: View {
+    let oc: TableView.OptControl
+    let isOwner: Bool
+    let send: (Int) -> Void
+    @State private var text = ""
+    var body: some View {
+        switch oc.kind {
+        case "choice":
+            VStack(alignment: .leading, spacing: 4) {
+                Note(oc.label)
+                HStack(spacing: 8) {
+                    ForEach(Array(oc.choices.enumerated()), id: \.offset) { i, name in
+                        let on = i == oc.value
+                        SmallButton(name, primary: on, label: "\(oc.label): \(name)\(on ? "، محدد" : "")") { if isOwner && !on { send(i) } }
+                            .disabled(!isOwner && !on)
+                    }
+                }
+            }
+        case "toggle":
+            let on = oc.value == 1
+            HStack(spacing: 8) {
+                SmallButton(on ? "مفعّل" : "مطفي", primary: on, label: "\(oc.label)، \(on ? "مفعّل" : "مطفي")") { if isOwner { send(on ? 0 : 1) } }
+                    .disabled(!isOwner)
+                Note(oc.label)
+            }
+        default:
+            if isOwner {
+                HStack(spacing: 8) {
+                    TextField(tr("\(oc.label) (\(oc.min) إلى \(oc.max))"), text: $text)
+                        .keyboardType(.numberPad)
+                        .padding(10).background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 10))
+                        .accessibilityLabel(spokenText("\(oc.label)، الحالي \(oc.value)، من \(oc.min) إلى \(oc.max)"))
+                    SmallButton("حفظ", primary: true, label: "حفظ \(oc.label)") { if let n = Int(text.filter(\.isNumber)) { send(n) } }
+                }
+                .onAppear { text = "\(oc.value)" }
+                .onChange(of: oc.value) { text = "\($0)" }
+            } else {
+                Note("\(oc.label): \(oc.value)")
+            }
+        }
+    }
 }

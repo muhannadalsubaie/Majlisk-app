@@ -160,10 +160,20 @@ struct GoldMenuScreen: View {
                         GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
                     // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
-                    if !bowlingFeatures.stagingGames.isEmpty { HStack(spacing: 14) {
-                        if bowlingFeatures.stagingGames.contains("chess") { GameCard(name: "شطرنج", icon: "♞", featured: false) { play("chess") } }
-                        if bowlingFeatures.stagingGames.count < 2 { Color.clear.frame(maxWidth: .infinity, minHeight: 104).accessibilityHidden(true) }
-                    } }
+                    let tiles = STAGING_CARD_GAMES.filter { bowlingFeatures.stagingGames.contains($0) }
+                    ForEach(Array(stride(from: 0, to: tiles.count, by: 2)), id: \.self) { i in
+                        HStack(spacing: 14) {
+                            ForEach(tiles[i..<min(i + 2, tiles.count)], id: \.self) { g in
+                                switch g {
+                                case "chess": GameCard(name: "شطرنج", icon: "♞", featured: false) { play("chess") }
+                                case "farkle": GameCard(name: "فاركل", icon: "🎲", featured: false) { play("farkle") }
+                                case "lono": GameCard(name: "لونو", icon: "🎴", featured: false) { play("lono") }
+                                default: GameCard(name: GAME_NAMES[g] ?? "", icon: "🃏", featured: false, fan: CARD_FANS[g]) { play(g) }
+                                }
+                            }
+                            if tiles.count - i < 2 { Color.clear.frame(maxWidth: .infinity, minHeight: 104).accessibilityHidden(true) }
+                        }
+                    }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)
             }

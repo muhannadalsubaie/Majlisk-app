@@ -72,7 +72,7 @@ final class Look: ObservableObject {
     @Published var trixShape = Look.saved("trixShape") { didSet { save("trixShape", trixShape) } }
     static let trixShapes = ["دائرية", "ناعمة", "مثمّنة", "حادة"]
     /// ألعاب الورق الأربع (طرنيب، تريكس، كنكان، شايب): لون طاولة كل لعبة وحافتها
-    static let cardGames = ["tarneeb", "trix", "konkan", "shayeb"]
+    static let cardGames = ["tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa"]
     @Published var gameFelt: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Felt")) }) {
         didSet { gameFelt.forEach { save("\($0.key)Felt", $0.value) } }
     }

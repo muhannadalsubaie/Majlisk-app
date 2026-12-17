@@ -247,6 +247,10 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
                 // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
                 if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" } }
+                if features.stagingGames.contains("lono") { CardsGameTile(name: "لونو", cards: CARD_FANS["lono"]!) { picked = "lono"; variant = "classic" } }
+                if features.stagingGames.contains("n99") { CardsGameTile(name: "99 مجلسك", cards: CARD_FANS["n99"]!) { picked = "n99"; variant = "classic" } }
+                if features.stagingGames.contains("farkle") { CardsGameTile(name: "فاركل", cards: [("⚅", ""), ("⚀", ""), ("⚄", "")]) { picked = "farkle"; variant = "classic" } }
+                if features.stagingGames.contains("scopa") { CardsGameTile(name: "سكوبا", cards: CARD_FANS["scopa"]!) { picked = "scopa"; variant = "classic" } }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية
@@ -573,6 +577,9 @@ let CARD_FANS: [String: [(String, String)]] = [
     "trix": [("K", "H"), ("Q", "S"), ("J", "D")],
     "konkan": [("5", "C"), ("6", "C"), ("JK", "")],
     "shayeb": [("Q", "D"), ("Q", "C"), ("K", "H")],
+    "lono": [("7", "H"), ("A", "D"), ("4", "S")],
+    "n99": [("9", "C"), ("K", "S"), ("10", "H")],
+    "scopa": [("7", "D"), ("A", "C"), ("K", "H")],
 ]
 
 struct GameTile: View {
