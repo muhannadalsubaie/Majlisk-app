@@ -19,6 +19,23 @@ struct CardsBoardInfo {
     let progress: Progress?
     let read: String
     let draw: Draw?
+    /// لونو: اللون المطلوب والاتجاه والعقوبة
+    struct Lono { let color: String, dir: Int, penalty: Int }
+    /// 99 مجلسك: المجموع والاتجاه
+    struct Total { let value: Int, dir: Int, lives: Int }
+    /// فاركل: نرد اللي عليه الدور
+    struct Dice {
+        let seat: Int, name: String, values: [Int], held: [Bool], scoring: [Bool], kept: [Int]
+        let turnPts: Int, sel: Int, can: Bool, farkle: Bool, hot: Bool, rolls: Int, labels: [String]
+    }
+    /// سكوبا: المأكول لكل جهة
+    struct Taken { let name: String, count: Int, scopas: Int, text: String }
+    let lono: Lono?
+    let total: Total?
+    let dice: Dice?
+    let ground: [CardsCard]
+    let groundSel: Set<Int>
+    let taken: [Taken]
 
     init(_ b: JSON) {
         func heap(_ o: JSON?) -> Heap? { o.map { Heap(count: $0.int("count"), can: $0.bool("can"), text: $0.str("text"), card: $0.obj("card").map { CardsCard($0) }) } }
@@ -34,6 +51,16 @@ struct CardsBoardInfo {
         progress = b.obj("progress").map { Progress(value: $0.int("value"), need: $0.int("need"), text: $0.str("text")) }
         read = b.str("read")
         draw = b.obj("draw").map { Draw(seat: $0.int("seat"), name: $0.str("name"), count: $0.int("count")) }
+        lono = b.obj("lono").map { Lono(color: $0.str("color"), dir: $0.intOrNil("dir") ?? 1, penalty: $0.int("penalty")) }
+        total = b.obj("total").map { Total(value: $0.int("value"), dir: $0.intOrNil("dir") ?? 1, lives: $0.int("lives")) }
+        dice = b.obj("dice").map { d in
+            func bools(_ k: String) -> [Bool] { (d[k] as? [Any] ?? []).map { ($0 as? Bool) ?? (($0 as? NSNumber)?.boolValue ?? false) } }
+            return Dice(seat: d.int("seat"), name: d.str("name"), values: d.ints("values"), held: bools("held"), scoring: bools("scoring"), kept: d.ints("kept"),
+                        turnPts: d.int("turnPts"), sel: d.int("sel"), can: d.bool("can"), farkle: d.bool("farkle"), hot: d.bool("hot"), rolls: d.int("rolls"), labels: d.strs("labels"))
+        }
+        ground = b.objs("ground").map { CardsCard($0) }
+        groundSel = Set(b.ints("groundSel"))
+        taken = b.objs("taken").map { Taken(name: $0.str("name"), count: $0.int("count"), scopas: $0.int("scopas"), text: $0.str("text")) }
     }
 }
 

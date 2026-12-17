@@ -5,7 +5,12 @@ import SwiftUI
 
 struct CardsCard: Hashable {
     let id: Int, r: String, s: String
-    init(_ o: JSON?) { id = o?.int("id") ?? 0; r = o?.str("r") ?? ""; s = o?.str("s") ?? "" }
+    /// لونو: لون الورقة وقيمتها (R/Y/G/B/W و0-9، skip، rev، d2، wild، w4)
+    var lonoC: String? = nil, lonoV: String? = nil
+    init(_ o: JSON?) {
+        id = o?.int("id") ?? 0; r = o?.str("r") ?? ""; s = o?.str("s") ?? ""
+        if let l = o?.obj("lono") { lonoC = l.str("c"); lonoV = l.str("v") }
+    }
     var red: Bool { s == "H" || s == "D" }
     var joker: Bool { r == "JK" }
     var symbol: String { ["S": "♠", "H": "♥", "D": "♦", "C": "♣"][s] ?? "" }
@@ -15,7 +20,7 @@ struct CardsCard: Hashable {
 struct CardsView {
     struct Seat { let seat: Int, name: String, count: Int, note: String, turn: Bool }
     struct Pile { let id: String, title: String, text: String, cards: [CardsCard], group: String }
-    struct HandCard { let face: CardsCard, label: String, legal: Bool }
+    struct HandCard { let face: CardsCard, label: String, legal: Bool; var tip = "" }
     struct Button { let id: String, label: String, primary: Bool, needsSelection: Bool }
 
     let game: String
@@ -66,7 +71,7 @@ struct CardsView {
         reveal = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.objs("cards").map { CardsCard($0) }) }, uniquingKeysWith: { a, _ in a })
         revealText = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.str("text")) }, uniquingKeysWith: { a, _ in a })
         chess = u.obj("chess").map { ChessView($0) }
-        hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal")) }
+        hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal"), tip: $0.str("tip")) }
         select = u.bool("select")
         buttons = u.objs("buttons").map { Button(id: $0.str("id"), label: $0.str("label"), primary: $0.bool("primary"), needsSelection: $0.bool("needsSelection")) }
         readUp = reads.str("up"); readDown = reads.str("down"); readLeft = reads.str("left"); readRight = reads.str("right")
