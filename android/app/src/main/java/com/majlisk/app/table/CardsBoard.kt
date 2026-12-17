@@ -254,7 +254,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             }
         }
         // الشطرنج: لوحته الخاصة بدل الطاولة واليد
-        if (c.game == "chess" && c.chess != null) { ChessBoard(v, c, c.chess, conn, isOwner); return@Column }
+        if (c.game == "chess" && c.chess != null) { ChessBoard(v, c, c.chess, conn, isOwner, Modifier.weight(1f)); return@Column }
         // الطاولة مثل البلوت: اللاعبين حولها (اللي بعدك على جنب، واللي قدامك فوق) ووسطها الأرض
         val myIdx = c.seats.indexOfFirst { it.seat == v.mySeat }
         val n = c.seats.size

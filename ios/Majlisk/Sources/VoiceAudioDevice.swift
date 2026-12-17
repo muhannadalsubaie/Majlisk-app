@@ -88,7 +88,7 @@ final class VoiceAudioDevice: NSObject, RTCAudioDevice {
 
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         guard keyPath == "preferredMicrophoneMode" else { return super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context) }
-        DispatchQueue.main.async { [weak self] in self?.routeChanged() }
+        DispatchQueue.main.async { [weak self] in self?.routeChanged(); Voice.shared.micModeChanged() }
     }
 
     /// السماعة السلكية: نقول للآيفون صراحة يستخدم ميكروفونها (كان أحياناً يعلق على ميكروفون الجوال فيطلع الصوت بعيد)،

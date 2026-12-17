@@ -25,11 +25,11 @@ struct ChessView {
 }
 
 private let FILES = ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح"]
-/// اسم المربع بحروف عربية: «ز-1» (الشرطة تفصل الحرف عن الرقم لقارئ الشاشة)
-func chessSq(_ i: Int) -> String { "\(FILES[i % 8])، \(i / 8 + 1)" }  // الفاصلة: وقفة بين الحرف والرقم (قارئ الشاشة ما يقرأها)
+/// اسم الحرف مكتوب لقارئ الشاشة (الحرف لحاله ينقرأ غلط): «باء 1». الحروف نفسها تبان على طرف اللوحة بس
+private let FILE_NAMES = ["ألف", "باء", "جيم", "دال", "هاء", "واو", "زاي", "حاء"]
+func chessSq(_ i: Int) -> String { "\(FILE_NAMES[i % 8]) \(i / 8 + 1)" }
 private let PIECE = ["K": "ملك", "Q": "وزير", "R": "قلعة", "B": "فيل", "N": "حصان", "P": "جندي"]
 /// الرموز المصمتة لكل القطع، ونلونها أبيض أو أسود (والـ \u{FE0E} يمنع الجوال يرسمها إيموجي)
-private let GLYPH = ["K": "♚", "Q": "♛", "R": "♜", "B": "♝", "N": "♞", "P": "♟"]
 /// «حصان أبيض»، و«قلعة بيضاء» (مؤنثة)
 private func pieceName(_ p: String) -> String {
     let t = String(p.dropFirst()), fem = t == "R"
@@ -124,13 +124,13 @@ struct ChessBoardView: View {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .overlay(Rectangle().stroke(Color.black, lineWidth: 1.5))
-            .padding(9)
+            .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
+            .padding(6)
             .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(red: 0.18, green: 0.18, blue: 0.19), Color(red: 0.06, green: 0.06, blue: 0.07), Color(red: 0.13, green: 0.13, blue: 0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.25), lineWidth: 1))
             .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
             .environment(\.layoutDirection, .leftToRight)
-            .frame(maxWidth: ludoSide())
+            // اللوحة بأكبر مقاس تسمح فيه الشاشة: كل العرض، إلا لو الطول ما يكفي
             .frame(maxWidth: .infinity)
             let other = 1 - mine
             takenRow(ch.taken[other], color: other)
@@ -226,27 +226,31 @@ struct ChessBoardView: View {
 }
 
 /// قطعة شطرنج «حقيقية»: أبيض للأبيض وأسود لامع للأسود (بحد فاتح عشان يبان على المربع الأسود)، بتدرج ضوء من فوق، وحد غامق، وظل تحتها
+/// قطعة شطرنج واقعية: صورة المجسّم ثلاثي الأبعاد (طقم شطرنج Poly Haven، رخصة CC0) بإضاءة حقيقية،
+/// وتحتها ظل بيضاوي على المربع (يكبر ويخف لما تنرفع القطعة وهي تتحرك)
 struct ChessPieceView: View {
     let p: String
     let size: CGFloat
     let lift: CGFloat
+    /// الصور تنحمّل مرة وحدة
+    private static var cache: [String: UIImage] = [:]
+    private static func image(_ p: String) -> UIImage? {
+        let name = "chess_\(p.prefix(1))\(p.dropFirst().lowercased())"
+        if let i = cache[name] { return i }
+        let i = mediaImage(name)
+        cache[name] = i
+        return i
+    }
     var body: some View {
-        let white = p.hasPrefix("w")
-        let glyph = Text(verbatim: "\(GLYPH[String(p.dropFirst())] ?? "")\u{FE0E}").font(.system(size: size * 0.82, weight: .bold))
-        let fill = LinearGradient(colors: white ? [Color.white, Color(red: 0.95, green: 0.94, blue: 0.93), Color(red: 0.83, green: 0.82, blue: 0.80)]
-                                                : [Color(red: 0.36, green: 0.36, blue: 0.37), Color(red: 0.14, green: 0.14, blue: 0.15), Color(red: 0.04, green: 0.04, blue: 0.04)],
-                                  startPoint: .top, endPoint: .bottom)
-        let edge = white ? Color(red: 0.16, green: 0.16, blue: 0.16) : Color(red: 0.71, green: 0.71, blue: 0.72)
-        let w = max(0.8, size * 0.03)
         ZStack {
-            // الحد: نفس الرمز بلون غامق مزاح شوي بكل الاتجاهات
-            ForEach(0..<8, id: \.self) { k in
-                let a = Double(k) * .pi / 4
-                glyph.foregroundColor(edge).offset(x: CGFloat(cos(a)) * w, y: CGFloat(sin(a)) * w)
+            Ellipse()
+                .fill(RadialGradient(colors: [Color.black.opacity(0.55 - lift * 0.2), .clear], center: .center, startRadius: 0, endRadius: size * 0.3))
+                .frame(width: size * (0.46 + lift * 0.12), height: size * (0.13 + lift * 0.04))
+                .offset(y: size * 0.4 + lift * size * 0.3)
+            if let img = ChessPieceView.image(p) {
+                Image(uiImage: img).resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
             }
-            glyph.foregroundStyle(fill)
         }
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.55), radius: size * (0.05 + lift * 0.08), x: size * 0.02, y: size * (0.05 + lift * 0.12))
+        .frame(width: size, height: size)
     }
 }

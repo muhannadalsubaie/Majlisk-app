@@ -37,6 +37,30 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     private var myUid = ""
     private var pc: RTCPeerConnection?
     private var mic: RTCAudioTrack?
+    /// اللي يرسل صوت الميكروفون: نبدّل عليه المسار لما يتغير «وضع الميكروفون» (بدون إعادة اتصال)
+    private var micSender: RTCRtpSender?
+    /// إزالة الضجيج من التطبيق شغالة في مسار الميكروفون الحالي
+    private var micNoiseSuppression = true
+
+    /// مسار الميكروفون: إزالة الضجيج، وفلتر الأصوات المنخفضة (هواء/طنين)، وتوازن مستوى الصوت.
+    /// إزالة الضجيج من التطبيق مربوطة بـ«وضع الميكروفون» في الجهاز: في الوضع العادي بس (عزل الصوت يعزله الجهاز، والطيف الواسع بدون عزل)
+    private func makeMicTrack() -> RTCAudioTrack {
+        micNoiseSuppression = VoiceAudioDevice.appNoiseSuppression
+        let clean = ["googNoiseSuppression": micNoiseSuppression ? "true" : "false", "googHighpassFilter": "true", "googAutoGainControl": "true", "googEchoCancellation": "true"]
+        let source = factory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: clean, optionalConstraints: nil))
+        return factory.audioTrack(with: source, trackId: "mic")
+    }
+
+    /// اللاعب غيّر «وضع الميكروفون» والميكروفون مفتوح: نبدّل المسار بمسار جديد بالإعداد الجديد على طول
+    func micModeChanged() {
+        queue.run { [self] in
+            guard let old = mic, let sender = micSender, VoiceAudioDevice.appNoiseSuppression != micNoiseSuppression else { return }
+            let track = makeMicTrack()
+            track.isEnabled = old.isEnabled
+            sender.track = track
+            mic = track
+        }
+    }
     /// قناة بيانات صغيرة تخلّي الاتصال يقوم من أول لحظة (وأنت تسمع بس)، فتسمع الباقين بدون ما تفتح الميكروفون
     private var keep: RTCDataChannel?
     /// محاولات سحب فشلت: نعيدها بعد لحظة بدل ما ننتظر تغيّر قائمة المحادثة
@@ -239,10 +263,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 configureAudio(listening: false)
                 // تنقية صوت الميكروفون: إزالة الضجيج، وفلتر الأصوات المنخفضة (هواء/طنين)، وتوازن مستوى الصوت
                 // إزالة الضجيج من التطبيق مربوطة بـ«وضع الميكروفون» في الجهاز: في الوضع العادي بس (عزل الصوت يعزله الجهاز، والطيف الواسع بدون عزل)
-                let ns = VoiceAudioDevice.appNoiseSuppression ? "true" : "false"
-                let clean = ["googNoiseSuppression": ns, "googHighpassFilter": "true", "googAutoGainControl": "true", "googEchoCancellation": "true"]
-                let source = factory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: clean, optionalConstraints: nil))
-                let track = factory.audioTrack(with: source, trackId: "mic")
+                let track = makeMicTrack()
                 mic = track
                 let initTx = RTCRtpTransceiverInit()
                 initTx.direction = .sendOnly
@@ -255,6 +276,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 guard let answer = parseDesc(r.obj("answer")) else { throw ApiError(code: "voice-failed") }
                 try await conn.setRemoteDescription(VoiceSaver.sdp(answer))
                 VoiceSaver.capBitrate(tx.sender)
+                micSender = tx.sender
                 update(muted: false, busy: false)
                 micRecovered = false
                 DispatchQueue.main.async { Sounds.shared.micToggle(true) }
@@ -437,6 +459,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
         pc?.close()
         pc = nil
         mic = nil
+        micSender = nil
         sessionId = nil
         update(joined: false, muted: true, busy: false)
         configureAudio(listening: nil)
