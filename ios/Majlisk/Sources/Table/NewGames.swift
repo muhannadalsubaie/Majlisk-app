@@ -28,7 +28,10 @@ struct NewGamePlayers: View {
         let target = v.seatUid(s.seat)
         let human = !me && !target.isEmpty && !target.hasPrefix("bot-") && v.seat(s.seat)?.isBot != true
         let name = me ? "أنت" : s.name
-        let info = [c.game == "farkle" ? nil : "🂠 \(s.count)", s.note.isEmpty ? nil : tr(s.note)].compactMap { $0 }.joined(separator: " · ")
+        var parts: [String] = []
+        if c.game != "farkle" { parts.append("🂠 \(s.count)") }
+        if !s.note.isEmpty { parts.append(tr(s.note) as String) }
+        let info = parts.joined(separator: " · ")
         VStack(spacing: 2) {
             Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: fsT(big ? 14 : 12), weight: .bold))
                 .foregroundColor(s.turn ? Palette.gold : Palette.text).lineLimit(1).minimumScaleFactor(0.7)
