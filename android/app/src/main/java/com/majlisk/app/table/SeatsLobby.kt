@@ -138,6 +138,8 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     // الكنكان والشايب: حتى 7 مقاعد. تبدأ أربعة، والمالك يضيف مقعد مقعد (والكنكان فرق: فريقين بس)
     // فالصفحة ما تطول بمقاعد فاضية ما يحتاجها
     var extraSeats by remember { mutableStateOf(0) }
+    var extraTeam by remember { mutableStateOf(false) }
+    val thirdTeam = extraTeam || v.seats.getOrNull(2) != null || v.seats.getOrNull(5) != null
     val lastSeated = v.seats.indexOfLast { it != null }
     val konkanTeams = v.kind == "konkan" && v.optTeams
     val shownSingles = minOf(v.seats.size, maxOf(4 + extraSeats, lastSeated + 1))
@@ -147,7 +149,9 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
         // البولينج: كل واحد لنفسه (من 2 إلى 4)
         v.kind == "bowling" -> listOf("المقاعد" to (0 until minOf(4, v.seats.size)).toList())
         // 99 كلاسيك: فرق من اثنين (ثلاث فرق) أو من ثلاثة (فريقين)
-        v.kind == "n99" && n99Teams(v) == 1 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 3), "الفريق الثاني" to listOf(1, 4), "الفريق الثالث" to listOf(2, 5))
+        // فرق الاثنين: فريقين، والثالث بزر «إضافة فريق» (أو لو أحد جالس فيه)
+        v.kind == "n99" && n99Teams(v) == 1 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 3), "الفريق الثاني" to listOf(1, 4)) +
+            (if (thirdTeam) listOf("الفريق الثالث" to listOf(2, 5)) else emptyList())
         v.kind == "n99" && n99Teams(v) == 2 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 2, 4), "الفريق الثاني" to listOf(1, 3, 5))
         // فردي: «المقاعد» بالترتيب، وفرق: الفريقين
         v.seats.size <= 4 && !teamsMode(v) -> listOf("المقاعد" to (0 until v.seats.size).toList())
@@ -179,8 +183,11 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             }
         }
     }
-    if (isOwner && v.seats.size > 4) {
-        if (!konkanTeams && shownSingles < v.seats.size) {
+    // للمالك بس: فردي «إضافة مقعد» لين آخر مقعد، وفرق الاثنين في 99 «إضافة فريق» (الألعاب اللي فيها أكثر من فريقين)
+    if (isOwner && v.kind == "n99" && n99Teams(v) == 1 && v.seats.size >= 6 && !thirdTeam)
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) { SmallButton("إضافة فريق", { extraTeam = true }, description = "إضافة فريق، الفريق الثالث") }
+    if (isOwner && v.seats.size > 4 && groups.size == 1 && groups[0].first == "المقاعد") {
+        if (shownSingles < v.seats.size) {
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) { SmallButton("إضافة مقعد", { extraSeats = shownSingles - 3 }, description = "إضافة مقعد ${shownSingles + 1}") }
         }
     }
