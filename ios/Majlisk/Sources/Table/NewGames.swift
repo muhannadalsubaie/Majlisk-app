@@ -313,8 +313,8 @@ private struct ScopaTable: View {
         }
     }
 
-    private func chip(_ text: String, mine: Bool, color: Color) -> some View {
-        Text(verbatim: text).font(.system(size: fsT(12))).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.7)
+    private func chip(_ text: AttributedString, mine: Bool, color: Color) -> some View {
+        Text(text).font(.system(size: fsT(12))).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(Capsule().fill(Color.black.opacity(0.4)))
             .overlay(Capsule().stroke(mine ? Palette.gold : .clear, lineWidth: 1.5))
