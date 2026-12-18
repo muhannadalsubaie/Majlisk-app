@@ -133,8 +133,10 @@ struct GoldMenuScreen: View {
                         .accessibilityLabel(spokenText("رصيدك \(profile?.coins.map(String.init) ?? "") عملة، الحصول على عملات"))
                     }
                     // المتصلون (مباشر): الضغط يوديك للطاولات
-                    if net.online { OnlineLine(openTable: openTable) { navigate(.joinTable) } }
-                    else { Text(tr(NEEDS_NET)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.textDim) }
+                    Group {
+                        if net.online { OnlineLine(openTable: openTable) { navigate(.joinTable) } }
+                        else { Text(tr(NEEDS_NET)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.textDim) }
+                    }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                         .background(UiTheme.card).clipShape(RoundedRectangle(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
