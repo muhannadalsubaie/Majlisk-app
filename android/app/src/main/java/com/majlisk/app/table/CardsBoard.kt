@@ -226,11 +226,20 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
     }
 
+    val lastDown = remember { longArrayOf(0L) }
     // أصوات الحركات ونغمة الدور: من الاتصال نفسه (CardsGameSounds)، فتشتغل والتطبيق في الخلفية
 
     Column(
         modifier.fillMaxWidth().twoFingerSwipes {
             val x = latest
+            // سحبتين لتحت ورا بعض (خلال ثانية): الإجراء الأهم (لونو: الكشف، فاركل: رمي النرد)
+            val now = System.currentTimeMillis()
+            if (it == SwipeDir.Down && x.game in QUICK_GAMES && now - lastDown[0] < 1000) {
+                lastDown[0] = 0L
+                quickAction(x, press)
+                return@twoFingerSwipes
+            }
+            lastDown[0] = if (it == SwipeDir.Down) now else 0L
             Announcer.announceNow(when (it) { SwipeDir.Up -> x.readUp; SwipeDir.Down -> x.readDown; SwipeDir.Left -> x.readLeft; SwipeDir.Right -> x.readRight })
         },
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -295,6 +304,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
             }
         } else board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
+        // فاركل (ما فيه يد): الطاولة والأزرار في نص الشاشة
+        if (c.game == "farkle") Spacer(Modifier.weight(1f))
         if (wide) WideTable(v, c, centerShown, { press(it, false) }, if (!hasRows && c.game != "farkle") Modifier.weight(10f, fill = false) else Modifier)
         else Column(
             Modifier.fillMaxWidth()
@@ -434,6 +445,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
             }
         }
+        if (c.game == "farkle") Spacer(Modifier.weight(1f))
         // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
         // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
         if (!watcher && c.game in SELECT_GAMES) Text(if (c.select && selected.isNotEmpty()) "محدد ${selected.size}" else " ", color = Palette.goldSoft, fontSize = 12.sp,
@@ -611,5 +623,19 @@ class CardsGameSounds {
             }
             lastTurn = turn
         }
+    }
+}
+
+/** ألعاب فيها إجراء سريع بسحبتين لتحت */
+private val QUICK_GAMES = setOf("lono", "farkle")
+
+/** لونو: كشف اللي ما قال لونو. فاركل: رمي النرد. لو مو متاح يقول السبب */
+private fun quickAction(c: CardsView, press: (String, Boolean) -> Unit) {
+    val id = if (c.game == "lono") "catch" else "roll"
+    val b = c.buttons.firstOrNull { it.id == id }
+    when {
+        b != null -> { Announcer.interruptNextEvents(); press(b.id, false) }
+        c.game == "lono" -> Announcer.announceNow("ما فيه أحد تكشفه")
+        else -> Announcer.announceNow(if (c.buttons.isEmpty()) "ليس دورك" else "ما تقدر ترمي الحين")
     }
 }

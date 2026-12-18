@@ -57,7 +57,7 @@ fun gameTitle(kind: String, variant: String?): String {
         kind == "ludo" && variant == "teams" -> "$base فرق"
         kind == "konkan" && variant == "teams" -> "$base فرق"
         kind == "lono" && variant == "teams" -> "$base فرق"
-        kind == "n99" -> if (variant == "tricks") "99 المجلس" else "99 الحركة"
+        kind == "n99" -> if (variant == "tricks") "99 المجلس" else if (variant == "move") "99 الحركة" else "99 كلاسيك"
         kind == "scopa" && variant == "spanish" -> "سكوبا الإسبانية"
         else -> base
     }

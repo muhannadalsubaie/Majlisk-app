@@ -98,6 +98,9 @@ fun PageViewer(url: String, title: String, close: () -> Unit) {
 
 /** صفحة الشرح: من الموقع لو وصلت وفيها الشرح، وإلا النسخة اللي داخل التطبيق */
 private fun howToHtml(ctx: android.content.Context, url: String): String? {
+    // النسخة اللي داخل التطبيق دائماً (تفتح على طول، مع النت وبدونه). الموقع بس لو الصفحة مو موجودة فيه
+    val kind = url.substringAfterLast('/')
+    try { return ctx.assets.open("howto/$kind").bufferedReader(Charsets.UTF_8).use { it.readText() } } catch (_: Exception) {}
     try {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 4000; c.readTimeout = 4000
@@ -106,6 +109,5 @@ private fun howToHtml(ctx: android.content.Context, url: String): String? {
             if (t.contains("<h1>كيفية اللعب") || t.contains("<h1>دليل استخدام")) return t
         }
     } catch (_: Exception) {}
-    val kind = url.substringAfterLast('/')
-    return try { ctx.assets.open("howto/$kind").bufferedReader(Charsets.UTF_8).use { it.readText() } } catch (_: Exception) { null }
+    return null
 }

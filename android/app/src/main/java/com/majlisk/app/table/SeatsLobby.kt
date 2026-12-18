@@ -146,6 +146,9 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
         v.seats.size == 2 -> listOf("المقاعد" to listOf(0, 1))
         // البولينج: كل واحد لنفسه (من 2 إلى 4)
         v.kind == "bowling" -> listOf("المقاعد" to (0 until minOf(4, v.seats.size)).toList())
+        // 99 كلاسيك: فرق من اثنين (ثلاث فرق) أو من ثلاثة (فريقين)
+        v.kind == "n99" && n99Teams(v) == 1 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 3), "الفريق الثاني" to listOf(1, 4), "الفريق الثالث" to listOf(2, 5))
+        v.kind == "n99" && n99Teams(v) == 2 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 2, 4), "الفريق الثاني" to listOf(1, 3, 5))
         // فردي: «المقاعد» بالترتيب، وفرق: الفريقين
         v.seats.size <= 4 && !teamsMode(v) -> listOf("المقاعد" to (0 until v.seats.size).toList())
         v.seats.size <= 4 -> listOf("الفريق الأول" to listOf(0, 2), "الفريق الثاني" to listOf(1, 3))
@@ -354,8 +357,11 @@ private val SEAT_ORDINALS = listOf("الأول", "الثاني", "الثالث",
 fun teamsMode(v: TableView): Boolean = when (v.kind) {
     "baloot", "tarneeb", "jackaroo" -> true
     "ludo", "domino", "trix", "konkan" -> v.optTeams
-    else -> v.optControls.any { it.key == "teams" && it.value == 1 }
+    else -> v.optControls.any { it.key == "teams" && it.value >= 1 }
 }
+
+/** 99 كلاسيك: 0 فردي، 1 فرق من اثنين، 2 فرق من ثلاثة */
+fun n99Teams(v: TableView): Int = v.optControls.firstOrNull { it.key == "teams" }?.value ?: 0
 
 /** اختيار من خيارين أو أكثر في شريط واحد بعرض محدد: المحدد ذهبي. للمالك يغيّر، والباقين يشوفون بس */
 @Composable

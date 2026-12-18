@@ -326,6 +326,15 @@ struct CardsBoard: View {
     }
     private func read(_ raw: SwipeDir) -> Bool {
         let cur = conn.view?.cards ?? c
+        // سحبتين لتحت ورا بعض (خلال ثانية): الإجراء الأهم (لونو: الكشف، فاركل: رمي النرد).
+        // سحب الأصابع لتحت يوصل هنا .up (ويقرأ readDown مثل الأندرويد)
+        let now = Date().timeIntervalSince1970
+        if raw == .up && ["lono", "farkle"].contains(cur.game) && now - QuickSwipe.last < 1 {
+            QuickSwipe.last = 0
+            quickAction(cur)
+            return true
+        }
+        QuickSwipe.last = raw == .up ? now : 0
         switch raw {
         case .up: Announcer.announceCut(cur.readDown)
         case .down: Announcer.announceCut(cur.readUp)
@@ -333,6 +342,14 @@ struct CardsBoard: View {
         case .right: Announcer.announceCut(cur.readRight)
         }
         return true
+    }
+
+    /// لونو: كشف اللي ما قال لونو. فاركل: رمي النرد. لو مو متاح يقول السبب
+    private func quickAction(_ cur: CardsView) {
+        let id = cur.game == "lono" ? "catch" : "roll"
+        if cur.buttons.contains(where: { $0.id == id }) { Announcer.interruptNextEvents(); press(id, false) }
+        else if cur.game == "lono" { Announcer.announceNow("ما فيه أحد تكشفه") }
+        else { Announcer.announceNow(cur.buttons.isEmpty ? "ليس دورك" : "ما تقدر ترمي الحين") }
     }
 
     private func actionsRow(_ compact: Bool) -> some View {
@@ -397,6 +414,8 @@ struct CardsBoard: View {
                     if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
                 }
             } else if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
+            // فاركل (ما فيه يد): الطاولة والأزرار في نص الشاشة
+            if c.game == "farkle" { Spacer(minLength: 0) }
             if wide {
                 WideTable(v: v, c: c, center: c.centerDone && doneHidden ? [] : c.center) { press($0, false) }
             } else {
@@ -457,6 +476,7 @@ struct CardsBoard: View {
             .frame(maxWidth: .infinity)
             .frame(height: watcher && !(c.over && isOwner) ? 0 : 44)
             .zIndex(1)
+            if c.game == "farkle" { Spacer(minLength: 0) }
             // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
             if !watcher && ["konkan", "shayeb", "n99"].contains(c.game) { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
@@ -735,3 +755,6 @@ private func handRowsCount(_ sizes: [Int], planned: Int, avail: CGFloat, slot: C
 
 /// ورقة في اليد (رقمها واسمها): تجي مع تغيير اليد عشان نعرف اسم الورقة الجديدة
 private struct HandEntry: Equatable { let id: Int; let label: String }
+
+/// وقت آخر سحبة لتحت (للسحبتين ورا بعض)
+enum QuickSwipe { static var last: TimeInterval = 0 }

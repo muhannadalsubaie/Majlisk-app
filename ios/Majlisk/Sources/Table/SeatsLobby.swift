@@ -88,6 +88,9 @@ struct SeatsLobby: View {
         if v.seats.count == 2 { return [Team(id: "المقاعد", seats: [0, 1])] }
         // البولينج: كل واحد لنفسه (من 2 إلى 4)
         if v.kind == "bowling" { return [Team(id: "المقاعد", seats: Array(0..<min(4, v.seats.count)))] }
+        // 99 كلاسيك: فرق من اثنين (ثلاث فرق) أو من ثلاثة (فريقين)
+        if v.kind == "n99" && v.seats.count >= 6 && n99Teams(v) == 1 { return [Team(id: "الفريق الأول", seats: [0, 3]), Team(id: "الفريق الثاني", seats: [1, 4]), Team(id: "الفريق الثالث", seats: [2, 5])] }
+        if v.kind == "n99" && v.seats.count >= 6 && n99Teams(v) == 2 { return [Team(id: "الفريق الأول", seats: [0, 2, 4]), Team(id: "الفريق الثاني", seats: [1, 3, 5])] }
         // فردي: «المقاعد» بالترتيب، وفرق: الفريقين
         if v.seats.count <= 4 && !teamsMode(v) { return [Team(id: "المقاعد", seats: Array(0..<v.seats.count))] }
         if v.seats.count <= 4 || v.optControls.contains(where: { $0.key == "teams" && $0.value == 1 }) { return [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])] }
@@ -520,9 +523,12 @@ func teamsMode(_ v: TableView) -> Bool {
     switch v.kind {
     case "baloot", "tarneeb", "jackaroo": return true
     case "ludo", "domino", "trix", "konkan": return v.optTeams
-    default: return v.optControls.contains { $0.key == "teams" && $0.value == 1 }
+    default: return v.optControls.contains { $0.key == "teams" && $0.value >= 1 }
     }
 }
+
+/// 99 كلاسيك: 0 فردي، 1 فرق من اثنين، 2 فرق من ثلاثة
+func n99Teams(_ v: TableView) -> Int { v.optControls.first { $0.key == "teams" }?.value ?? 0 }
 
 /// خانة الرقم وزر الحفظ في نص الشاشة
 struct HalfRow<C: View>: View {

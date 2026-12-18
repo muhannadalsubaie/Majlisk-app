@@ -21,7 +21,7 @@ struct NewGamePlayers: View {
     let c: CardsView
     private var teams: Bool { c.seats.count == 4 && c.scores.count == 2 }
     private var big: Bool { c.seats.count <= 4 }
-    private var lives: Bool { c.game == "n99" && c.board?.total != nil }
+    private var lives: Bool { c.game == "n99" && (c.board?.total?.lives ?? 0) > 0 }
 
     private func infoText(_ s: CardsView.Seat) -> String {
         var parts: [String] = []

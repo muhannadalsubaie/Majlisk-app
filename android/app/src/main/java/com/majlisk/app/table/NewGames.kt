@@ -81,7 +81,7 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
     val perSeat = c.scores.size == seats.size
     val big = seats.size <= 4
     val gold = Palette.gold
-    val fmt = { x: Int -> if (c.game == "n99" && c.board?.total != null) "❤ $x" else "$x" }
+    val fmt = { x: Int -> if (c.game == "n99" && (c.board?.total?.lives ?: 0) > 0) "❤ $x" else "$x" }
     val box: @Composable (com.majlisk.app.model.CardsSeat, Int?, Modifier) -> Unit = { s, score, mod ->
         val me = s.seat == v.mySeat
         val target = v.seatUids.getOrNull(s.seat)
@@ -93,7 +93,7 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
                 .then(if (s.turn) Modifier.border(2.dp, gold, RoundedCornerShape(12.dp)) else Modifier)
                 .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
                 .clearAndSetSemantics {
-                    contentDescription = tr("$name، $countText${if (s.note.isNotEmpty()) "${s.note}، " else ""}${score?.let { if (c.game == "n99" && c.board?.total != null) "الأرواح $it" else "النقاط $it" } ?: ""}${if (s.turn) "، عليه الدور" else ""}")
+                    contentDescription = tr("$name، $countText${if (s.note.isNotEmpty()) "${s.note}، " else ""}${score?.let { if (c.game == "n99" && (c.board?.total?.lives ?: 0) > 0) "الأرواح $it" else "النقاط $it" } ?: ""}${if (s.turn) "، عليه الدور" else ""}")
                     if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
                 }
                 .padding(horizontal = 4.dp, vertical = 5.dp),

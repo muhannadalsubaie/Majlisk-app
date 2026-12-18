@@ -39,7 +39,12 @@ private struct HowToWeb: UIViewRepresentable {
         w.isOpaque = false
         w.backgroundColor = UIColor(red: 0x0a / 255.0, green: 0x22 / 255.0, blue: 0x19 / 255.0, alpha: 1)
         w.navigationDelegate = context.coordinator
-        // نجرب نسخة الموقع (أحدث)، ولو ما وصلت أو مو صفحة شرح نفتح النسخة اللي داخل التطبيق
+        // النسخة اللي داخل التطبيق دائماً (تفتح على طول، مع النت وبدونه). الموقع بس لو الصفحة مو موجودة فيه
+        if let f = Bundle.main.url(forResource: url.deletingPathExtension().lastPathComponent, withExtension: "html", subdirectory: "HowTo"),
+           let html = try? String(contentsOf: f, encoding: .utf8) {
+            w.loadHTMLString(html, baseURL: url)
+            return w
+        }
         var req = URLRequest(url: url); req.timeoutInterval = 4
         URLSession.shared.dataTask(with: req) { data, resp, _ in
             var html: String? = nil

@@ -361,7 +361,7 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
     if kind == "ludo" && variant == "teams" { return base + " فرق" }
     if kind == "konkan" && variant == "teams" { return base + " فرق" }
     if kind == "lono" && variant == "teams" { return base + " فرق" }
-    if kind == "n99" { return variant == "tricks" ? "99 المجلس" : "99 الحركة" }
+    if kind == "n99" { return variant == "tricks" ? "99 المجلس" : variant == "move" ? "99 الحركة" : "99 كلاسيك" }
     if kind == "scopa" && variant == "spanish" { return "سكوبا الإسبانية" }
     return base
 }
