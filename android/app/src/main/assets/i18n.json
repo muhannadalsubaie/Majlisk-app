@@ -9329,7 +9329,7 @@
  },
  "ما تقدر تسحب الحين": {
   "en": "You can't draw now",
-  "fr": "Impossible de piocher maintenant"
+  "fr": "Vous ne pouvez pas piocher maintenant"
  },
  "ما تقدر تلعب الحين": {
   "en": "You can't play now",
@@ -9566,5 +9566,77 @@
  "ارمِ النرد أول": {
   "en": "Roll the dice first",
   "fr": "Lance d’abord les dés"
+ },
+ "نرد مشتعل!": {
+  "en": "Blazing dice!",
+  "fr": "Dés enflammés !"
+ },
+ "نرد مشتعل": {
+  "en": "Blazing dice",
+  "fr": "Dés enflammés"
+ },
+ "بدون نقاط": {
+  "en": "No points",
+  "fr": "Aucun point"
+ },
+ "بدون": {
+  "en": "None",
+  "fr": "Aucun"
+ },
+ "ثلاثة بـ{0}": {
+  "en": "three for {0}",
+  "fr": "trois pour {0}"
+ },
+ "أربعة بـ{0}": {
+  "en": "four for {0}",
+  "fr": "quatre pour {0}"
+ },
+ "خمسة بـ{0}": {
+  "en": "five for {0}",
+  "fr": "cinq pour {0}"
+ },
+ "ستة بـ{0}": {
+  "en": "six for {0}",
+  "fr": "six pour {0}"
+ },
+ "ضمن {0}": {
+  "en": "part of {0}",
+  "fr": "dans {0}"
+ },
+ "%n حدد {0}": {
+  "en": "%n selected {0}",
+  "fr": "%n a sélectionné {0}"
+ },
+ "{0} و {1}": {
+  "en": "{0} and {1}",
+  "fr": "{0} et {1}"
+ },
+ "أقل حفظ بعد الدخول": {
+  "en": "Minimum bank after entry",
+  "fr": "Banque minimale après l’entrée"
+ },
+ "احفظ (أقل حفظ {0})": {
+  "en": "Bank (minimum {0})",
+  "fr": "Banque (minimum {0})"
+ },
+ "أقل حفظ {0}": {
+  "en": "Minimum bank {0}",
+  "fr": "Banque minimale {0}"
+ },
+ "ما فيه نرد يجيب نقاط": {
+  "en": "No dice score",
+  "fr": "Aucun dé ne rapporte"
+ },
+ "تقولها لما تبقى معك ورقة وحدة": {
+  "en": "Say it when you have one card left",
+  "fr": "À dire quand il vous reste une carte"
+ },
+ "تعلن لونو لما تبقى معك ورقة وحدة": {
+  "en": "Call Lono when you have one card left",
+  "fr": "Annoncez Lono quand il vous reste une carte"
+ },
+ "بعد أول دخول، كل حفظ لازم يكون على الأقل هالرقم. بدون: ما فيه حد": {
+  "en": "After your first entry, every bank must be at least this number. None: no limit",
+  "fr": "Après votre première entrée, chaque mise en banque doit atteindre au moins ce nombre. Aucun : sans limite"
  }
 }

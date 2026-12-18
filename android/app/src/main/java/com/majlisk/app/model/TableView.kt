@@ -231,7 +231,7 @@ data class TableView(
             optControls = o.optJSONArray("optControls").objects().map { c ->
                 OptControl(c.optString("key"), c.optString("label"), c.optString("kind"),
                     c.optJSONArray("choices")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
-                    c.optInt("value"), c.optInt("min"), c.optInt("max"), c.optInt("step", 1))
+                    c.optInt("value"), c.optInt("min"), c.optInt("max"), c.optInt("step", 1), c.optString("at"))
             },
             ownerName = o.optString("ownerName"),
             title = o.optString("title"),
@@ -339,4 +339,4 @@ fun JSONArray?.ints(): List<Int> = if (this == null) emptyList() else (0 until l
 fun <T> JSONArray?.mapIndexed(f: (JSONArray, Int) -> T): List<T> = if (this == null) emptyList() else (0 until length()).map { f(this, it) }
 
 /** أداة خيار في صفحة المقاعد (الألعاب الجديدة): choice اختيار، number رقم، toggle مفتاح */
-data class OptControl(val key: String, val label: String, val kind: String, val choices: List<String>, val value: Int, val min: Int, val max: Int, val step: Int)
+data class OptControl(val key: String, val label: String, val kind: String, val choices: List<String>, val value: Int, val min: Int, val max: Int, val step: Int, val at: String = "")

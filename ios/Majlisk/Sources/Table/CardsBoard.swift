@@ -332,6 +332,16 @@ struct CardsBoard: View {
         // فاركل: سحبة لتحت ترمي، ومن اليمين لليسار تحدد كل النرد اللي يجيب نقاط
         if cur.game == "farkle" && raw == .up { quickAction(cur); return true }
         if cur.game == "farkle" && raw == .left { farklePickAll(cur); return true }
+        // لونو: سحبتين من اليمين لليسار تعلن لونو، وسحبتين من اليسار لليمين تسحب ورقة
+        if cur.game == "lono" && (raw == .left || raw == .right) {
+            let d = raw == .left ? 1 : 2
+            if QuickSwipe.side == d && now - QuickSwipe.sideAt < 1 {
+                QuickSwipe.side = 0
+                lonoSide(cur, call: raw == .left)
+                return true
+            }
+            QuickSwipe.side = d; QuickSwipe.sideAt = now
+        } else { QuickSwipe.side = 0 }
         if raw == .up && cur.game == "lono" && now - QuickSwipe.last < 1 {
             QuickSwipe.last = 0
             quickAction(cur)
@@ -345,6 +355,14 @@ struct CardsBoard: View {
         case .right: Announcer.announceCut(cur.readRight)
         }
         return true
+    }
+
+    /// لونو بالسحب: إعلان لونو أو سحب ورقة، ولو مو متاح يقول السبب
+    private func lonoSide(_ cur: CardsView, call: Bool) {
+        let id = call ? "lono" : "draw"
+        if cur.buttons.contains(where: { $0.id == id }) { Announcer.interruptNextEvents(); press(id, false) }
+        else if call { Announcer.announceNow("تعلن لونو لما تبقى معك ورقة وحدة") }
+        else { Announcer.announceNow(cur.myTurn ? "ما تقدر تسحب الحين" : "ليس دورك") }
     }
 
     /// فاركل: يحدد كل النرد اللي يجيب نقاط (بعد ما ترمي في دورك)
@@ -699,6 +717,13 @@ final class CardsGameSounds {
             // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
             var keys = c.fxKeys
             if let me = v.mySeat, c.fxBy == me, Sounds.shared.consumeLocal("cards"), let f = keys.first, f == "c-card" || f == "c-row" || f == "c-draw" { keys.removeFirst() }
+            // صوت لمقاعد معينة («اسم@ثواني#0,2»): يشتغل بس لو مقعدك منهم (٩٩ كلاسيك: كسب وخسارة نقطة)
+            keys = keys.compactMap { k in
+                guard let h = k.firstIndex(of: "#") else { return k }
+                let seats = k[k.index(after: h)...].split(separator: ",").compactMap { Int($0) }
+                guard let me = v.mySeat, seats.contains(me) else { return nil }
+                return String(k[..<h])
+            }
             Sounds.shared.cardsFx(keys, won: won, game: c.game)
         }
         // جاك الدور: نغمة الدور (مرة لما يبدأ دورك)، وVoiceOver يقول وش المطلوب
@@ -767,4 +792,4 @@ private func handRowsCount(_ sizes: [Int], planned: Int, avail: CGFloat, slot: C
 private struct HandEntry: Equatable { let id: Int; let label: String }
 
 /// وقت آخر سحبة لتحت (للسحبتين ورا بعض)
-enum QuickSwipe { static var last: TimeInterval = 0 }
+enum QuickSwipe { static var last: TimeInterval = 0; static var side = 0; static var sideAt: TimeInterval = 0 }

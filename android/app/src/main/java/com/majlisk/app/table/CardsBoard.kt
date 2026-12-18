@@ -227,6 +227,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
     }
 
     val lastDown = remember { longArrayOf(0L) }
+    // لونو: آخر سحبة أفقية (الاتجاه والوقت) عشان السحبتين ورا بعض
+    val lastSide = remember { longArrayOf(-1L, 0L) }
     // أصوات الحركات ونغمة الدور: من الاتصال نفسه (CardsGameSounds)، فتشتغل والتطبيق في الخلفية
 
     Column(
@@ -237,6 +239,15 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             // فاركل: سحبة لتحت ترمي، ومن اليمين لليسار تحدد كل النرد اللي يجيب نقاط
             if (x.game == "farkle" && it == SwipeDir.Down) { quickAction(x, press); return@twoFingerSwipes }
             if (x.game == "farkle" && it == SwipeDir.Left) { farklePickAll(x, press); return@twoFingerSwipes }
+            // لونو: سحبتين من اليمين لليسار تعلن لونو، وسحبتين من اليسار لليمين تسحب ورقة
+            if (x.game == "lono" && (it == SwipeDir.Left || it == SwipeDir.Right)) {
+                if (lastSide[0] == it.ordinal.toLong() && now - lastSide[1] < 1000) {
+                    lastSide[0] = -1L
+                    lonoSide(x, press, it == SwipeDir.Left)
+                    return@twoFingerSwipes
+                }
+                lastSide[0] = it.ordinal.toLong(); lastSide[1] = now
+            } else lastSide[0] = -1L
             if (it == SwipeDir.Down && x.game in QUICK_GAMES && now - lastDown[0] < 1000) {
                 lastDown[0] = 0L
                 quickAction(x, press)
@@ -606,7 +617,12 @@ class CardsGameSounds {
                 heard = fx.n
                 val mine = v.mySeat
                 // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
-                val keys = if (mine != null && fx.by == mine && Sounds.consumeLocal("cards") && fx.keys.firstOrNull()?.let { it == "c-card" || it == "c-row" || it == "c-draw" } == true) fx.keys.drop(1) else fx.keys
+                val keys0 = if (mine != null && fx.by == mine && Sounds.consumeLocal("cards") && fx.keys.firstOrNull()?.let { it == "c-card" || it == "c-row" || it == "c-draw" } == true) fx.keys.drop(1) else fx.keys
+                // صوت لمقاعد معينة («اسم@ثواني#0,2»): يشتغل بس لو مقعدك منهم (٩٩ كلاسيك: كسب وخسارة نقطة)
+                val keys = keys0.mapNotNull { k ->
+                    val h = k.indexOf('#')
+                    if (h < 0) k else if (mine != null && mine in k.substring(h + 1).split(',').mapNotNull { it.toIntOrNull() }) k.substring(0, h) else null
+                }
                 Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) null else mine in w }, c.game)
             }
             // الشطرنج: باقي ١٠ ثواني على دورك = صوت «الوقت قرب يخلص»
@@ -631,6 +647,16 @@ class CardsGameSounds {
 
 /** ألعاب فيها إجراء سريع بسحبتين لتحت */
 private val QUICK_GAMES = setOf("lono")
+
+/** لونو بالسحب: إعلان لونو أو سحب ورقة، ولو مو متاح يقول السبب */
+private fun lonoSide(c: CardsView, press: (String, Boolean) -> Unit, call: Boolean) {
+    val id = if (call) "lono" else "draw"
+    when {
+        c.buttons.any { it.id == id } -> { Announcer.interruptNextEvents(); press(id, false) }
+        call -> Announcer.announceNow("تعلن لونو لما تبقى معك ورقة وحدة")
+        else -> Announcer.announceNow(if (c.myTurn) "ما تقدر تسحب الحين" else "ليس دورك")
+    }
+}
 
 /** فاركل: يحدد كل النرد اللي يجيب نقاط (بعد ما ترمي في دورك) */
 private fun farklePickAll(c: CardsView, press: (String, Boolean) -> Unit) {

@@ -261,7 +261,7 @@ private struct FarkleTray: View {
                     Text(trSpoken("فاركل!")).font(.system(size: 34, weight: .black)).foregroundColor(Color(red: 1, green: 0.35, blue: 0.29))
                         .padding(.horizontal, 14).background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.67))).accessibilityHidden(true)
                 } else if d.hot {
-                    Text(trSpoken("نرد حار!")).font(.system(size: 18, weight: .black)).foregroundColor(Color(red: 1, green: 0.69, blue: 0.23))
+                    Text(trSpoken("نرد مشتعل!")).font(.system(size: 18, weight: .black)).foregroundColor(Color(red: 1, green: 0.69, blue: 0.23))
                         .frame(maxHeight: .infinity, alignment: .top).padding(.top, 4).accessibilityHidden(true)
                 }
             }

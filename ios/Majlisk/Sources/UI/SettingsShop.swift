@@ -13,7 +13,6 @@ struct SettingsScreen: View {
     @ObservedObject private var chatSettings = ChatSettings.shared
     @State private var support = false
     @State private var guideOpen = false
-    @State private var lonoPreview = false
     @State private var open: String?
     @State private var privacy = false
     @ObservedObject private var session = Session.shared
@@ -93,9 +92,6 @@ struct SettingsScreen: View {
                     SwitchRow(label: "الخادم التجريبي (سري)", isOn: server.staging, onChange: { Server.use(staging: $0) })
                     Text(trSpoken("في الخادم التجريبي طاولاتك وحالة اتصالك منفصلة تماماً: ما أحد في الخادم الأساسي يشوف طاولاتك ولا يعرف إنك متصل. العملات ما تتغير، والإشعارات والشراء مقفلة. أطفه عشان ترجع للناس."))
                         .font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity, alignment: .leading)
-                    // معاينة تصميم أوراق لونو (قبل ما تنبني اللعبة)
-                    SmallButton("معاينة أوراق لونو") { lonoPreview = true }
-                        .fullScreenCover(isPresented: $lonoPreview) { LonoCardsPreview { lonoPreview = false } }
                 }
             }
             // دليل الاستخدام: داخل التطبيق، من الموقع (نحدّثه بدون تحديث التطبيق) أو نسخته اللي داخل التطبيق

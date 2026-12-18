@@ -220,7 +220,7 @@ struct TableView {
     /// الشطرنج: مستوى الروبوت (1 سهل، 2 متوسط، 3 صعب)
     let optLevel: Int
     /// خيارات الألعاب الجديدة: أدوات يرسمها التطبيق كما هي
-    struct OptControl { let key: String, label: String, kind: String, choices: [String], value: Int, min: Int, max: Int, step: Int }
+    struct OptControl { let key: String, label: String, kind: String, choices: [String], value: Int, min: Int, max: Int, step: Int; var at = "" }
     var optControls: [OptControl] = []
     /// اسم مالك الطاولة
     let ownerName: String
@@ -283,7 +283,7 @@ struct TableView {
         optTeams = opts.bool("teams"); optComplex = opts.bool("complex"); optTarget = opts.int("target", 100); optLevel = opts.int("level", 2)
         optTwos = (opts["twos"] as? NSNumber)?.boolValue ?? true
         optControls = o.objs("optControls").map { OptControl(key: $0.str("key"), label: $0.str("label"), kind: $0.str("kind"), choices: $0.strs("choices"),
-                                                              value: $0.int("value"), min: $0.int("min"), max: $0.int("max"), step: $0.int("step", 1)) }
+                                                              value: $0.int("value"), min: $0.int("min"), max: $0.int("max"), step: $0.int("step", 1), at: $0.str("at")) }
         ownerName = o.str("ownerName")
         tableName = o.str("title")
         manualProjects = o.bool("manualProjects")

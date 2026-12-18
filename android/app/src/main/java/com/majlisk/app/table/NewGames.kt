@@ -274,7 +274,7 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
             }
             if (d.farkle) Text("فاركل!", color = Color(0xFFFF5A4A), fontSize = 34.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.background(Color(0xAA000000), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp).clearAndSetSemantics { })
-            else if (d.hot) Text("نرد حار!", color = Color(0xFFFFB13B), fontSize = 18.sp, fontWeight = FontWeight.Black,
+            else if (d.hot) Text("نرد مشتعل!", color = Color(0xFFFFB13B), fontSize = 18.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp).clearAndSetSemantics { })
         }
         Spacer(Modifier.height(6.dp))

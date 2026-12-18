@@ -179,7 +179,7 @@ struct SeatsLobby: View {
                     if i + 1 >= picks.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                 }
             }
-            ForEach(v.optControls.filter { $0.kind == "number" }, id: \.key) { oc in OptControlView(oc: oc, isOwner: isOwner) { conn.send("setOptions", ["key": oc.key, "value": $0]) } }
+            ForEach(v.optControls.filter { $0.kind == "number" && $0.at != "start" }, id: \.key) { oc in OptControlView(oc: oc, isOwner: isOwner) { conn.send("setOptions", ["key": oc.key, "value": $0]) } }
             SectionTitle("المقاعد")
             // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة
             if isOwner && drawKinds.contains(v.kind) && (v.kind != "konkan" || v.optTeams) {
@@ -428,6 +428,7 @@ func optToggleHelp(_ key: String) -> String {
     switch key {
     case "doubles": return "أكثر من 30 ورقة والباقين أقل من 10 نقطتين، والديمن كله نقطتين، والسبعات الأربع 3 نقاط"
     case "three": return "اللي يطلع له فاركل ثلاث أدوار ورا بعض ينقص من مجموعه 1000"
+    case "minBank": return "بعد أول دخول، كل حفظ لازم يكون على الأقل هالرقم. بدون: ما فيه حد"
     default: return ""
     }
 }
@@ -449,6 +450,10 @@ struct StartMatchSheet: View {
     /// مفاتيح اللعبة (المضاعفات في السكوبا الإسبانية، ثلاث فاركل): هنا مع المؤقت بدل صفحة المقاعد
     @State private var tog: [String: Bool]
     private var toggles: [TableView.OptControl] { v.optControls.filter { $0.kind == "toggle" } }
+    /// أرقام إعدادات المباراة (أقل حفظ في فاركل): قائمة، و٠ = بدون
+    @State private var nums: [String: Int]
+    private var startNums: [TableView.OptControl] { v.optControls.filter { $0.kind == "number" && $0.at == "start" } }
+    private func numLabel(_ n: Int) -> String { n == 0 ? "بدون" : "\(n)" }
     private var pro: Bool { session.profile?.isPro == true }
 
     init(v: TableView, conn: TableConnection, close: @escaping () -> Void) {
@@ -459,6 +464,7 @@ struct StartMatchSheet: View {
         _twos = State(initialValue: v.optTwos)
         _chessMins = State(initialValue: v.chessMins)
         _tog = State(initialValue: Dictionary(v.optControls.filter { $0.kind == "toggle" }.map { ($0.key, $0.value == 1) }, uniquingKeysWith: { a, _ in a }))
+        _nums = State(initialValue: Dictionary(v.optControls.filter { $0.kind == "number" && $0.at == "start" }.map { ($0.key, $0.value) }, uniquingKeysWith: { a, _ in a }))
     }
 
     var body: some View {
@@ -495,6 +501,22 @@ struct StartMatchSheet: View {
             ForEach(toggles, id: \.key) { oc in
                 SwitchRow(label: oc.label, isOn: tog[oc.key] == true, onChange: { tog[oc.key] = $0 }, description: optToggleHelp(oc.key))
             }
+            ForEach(startNums, id: \.key) { oc in
+                let cur = nums[oc.key] ?? oc.value
+                Menu {
+                    ForEach(Array(stride(from: oc.min, through: oc.max, by: Swift.max(1, oc.step))), id: \.self) { n in
+                        Button(n == cur ? "✓ \(numLabel(n))" : numLabel(n)) { nums[oc.key] = n }
+                    }
+                } label: {
+                    Text(trSpoken("\(oc.label): \(numLabel(cur)) ▾"))
+                        .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.text)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.6), lineWidth: 1))
+                }
+                .accessibilityLabel(spokenText("\(oc.label)، \(numLabel(cur))"))
+                if !optToggleHelp(oc.key).isEmpty { Note(optToggleHelp(oc.key)) }
+            }
             if v.kind == "trix" && v.optTeams {
                 SwitchRow(label: "كشف الثنينات", isOn: twos, onChange: { twos = $0 })
             }
@@ -512,6 +534,7 @@ struct StartMatchSheet: View {
             MButton("ابدأ", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {
                 close()
                 for oc in toggles { let on = tog[oc.key] == true; if on != (oc.value == 1) { conn.send("setOptions", ["key": oc.key, "value": on ? 1 : 0]) } }
+                for oc in startNums { let n = nums[oc.key] ?? oc.value; if n != oc.value { conn.send("setOptions", ["key": oc.key, "value": n]) } }
                 conn.send("start", ["turnLimit": v.kind == "chess" ? 0 : turnLimit, "chessClock": v.kind == "chess" ? chessMins : 0, "manualProjects": pro && manual, "qaid": pro && qaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
             }
         }

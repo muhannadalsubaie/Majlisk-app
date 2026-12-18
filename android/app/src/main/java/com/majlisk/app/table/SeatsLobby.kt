@@ -114,7 +114,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         }
     }
-    v.optControls.filter { it.kind == "number" }.forEach { oc -> OptControlView(oc, isOwner) { sendOpt(oc, it) } }
+    v.optControls.filter { it.kind == "number" && it.at != "start" }.forEach { oc -> OptControlView(oc, isOwner) { sendOpt(oc, it) } }
 
     SectionTitle("المقاعد")
     // «دق ولد» (البلوت) / «قرعة» (التركس والطرنيب والدومينو) لمالك الطاولة: يختار من الموجودين، وينختار اللاعبين عشوائياً
@@ -295,6 +295,10 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     // مفاتيح اللعبة (المضاعفات في السكوبا الإسبانية، ثلاث فاركل): هنا مع المؤقت بدل صفحة المقاعد
     val toggles = v.optControls.filter { it.kind == "toggle" }
     val tog = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply { toggles.forEach { put(it.key, it.value == 1) } } }
+    // أرقام إعدادات المباراة (أقل حفظ في فاركل): قائمة، و٠ = بدون
+    val startNums = v.optControls.filter { it.kind == "number" && it.at == "start" }
+    val nums = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { startNums.forEach { put(it.key, it.value) } } }
+    var numOpen by remember { mutableStateOf<String?>(null) }
     MajliskDialog("إعدادات المباراة", onDismiss, onBack = onDismiss) {
         if (chess) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
             SecondaryButton("ساعة الشطرنج: ${chessMinsLabel(mins)} ▾", { open = true }, fill = true, description = "ساعة الشطرنج، ${chessMinsLabel(mins)}، قائمة")
@@ -323,6 +327,22 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
         toggles.forEach { oc ->
             com.majlisk.app.ui.SwitchRow(oc.label, tog[oc.key] == true, { tog[oc.key] = it }, description = optToggleHelp(oc.key))
         }
+        startNums.forEach { oc ->
+            val cur = nums[oc.key] ?: oc.value
+            val label = { n: Int -> if (n == 0) "بدون" else "$n" }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+                SecondaryButton("${oc.label}: ${label(cur)} ▾", { numOpen = oc.key }, fill = true, description = "${oc.label}، ${label(cur)}، قائمة")
+                androidx.compose.material3.DropdownMenu(numOpen == oc.key, { numOpen = null }, containerColor = Palette.green800) {
+                    (oc.min..oc.max step maxOf(1, oc.step)).forEach { n ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(if (n == cur) "✓ ${label(n)}" else label(n), color = Palette.text, fontSize = 17.sp) },
+                            onClick = { nums[oc.key] = n; numOpen = null },
+                        )
+                    }
+                }
+            }
+            optToggleHelp(oc.key)?.let { Note(it) }
+        }
         if (v.kind == "trix" && v.optTeams)
             com.majlisk.app.ui.SwitchRow("كشف الثنينات", twos, { twos = it }, description = "في عقد التركس تنكشف أوراق ٢ للكل طول العقد")
         if (v.kind == "baloot") {
@@ -337,6 +357,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
         }
         PrimaryButton("ابدأ", { onDismiss()
             toggles.forEach { oc -> val on = tog[oc.key] == true; if (on != (oc.value == 1)) conn.send("setOptions", "key" to oc.key, "value" to (if (on) 1 else 0)) }
+            startNums.forEach { oc -> val n = nums[oc.key] ?: oc.value; if (n != oc.value) conn.send("setOptions", "key" to oc.key, "value" to n) }
             conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
     }
 }
@@ -345,6 +366,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
 fun optToggleHelp(key: String): String? = when (key) {
     "doubles" -> "أكثر من 30 ورقة والباقين أقل من 10 نقطتين، والديمن كله نقطتين، والسبعات الأربع 3 نقاط"
     "three" -> "اللي يطلع له فاركل ثلاث أدوار ورا بعض ينقص من مجموعه 1000"
+    "minBank" -> "بعد أول دخول، كل حفظ لازم يكون على الأقل هالرقم. بدون: ما فيه حد"
     else -> null
 }
 
