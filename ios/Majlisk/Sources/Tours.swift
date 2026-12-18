@@ -13,12 +13,12 @@ final class Tours: ObservableObject {
     /// فتح صفحة بطولة من أي مكان (دعوة أو إشعار)
     @Published var openId: String?
 
-    static let kinds: [(String, String)] = [
+    nonisolated static let kinds: [(String, String)] = [
         ("baloot", "بلوت"), ("tarneeb", "طرنيب"), ("trix", "تركس"), ("domino", "دومينو"), ("jackaroo", "جاكارو"),
         ("ludo", "لودو"), ("chess", "شطرنج"), ("lono", "لونو"), ("n99", "٩٩ مجلسك"), ("farkle", "فاركل"), ("scopa", "سكوبا"),
     ]
-    static let teamKinds: Set<String> = ["baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "scopa"]
-    static let soloKinds: Set<String> = ["domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa"]
+    nonisolated static let teamKinds: Set<String> = ["baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "scopa"]
+    nonisolated static let soloKinds: Set<String> = ["domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa"]
 
     static func list() async throws -> [JSON] { try await Api.post("/tours/public").objs("tours") }
     static func get(_ id: String) async throws -> JSON { try await Api.post("/tours/get", ["id": id]).obj("tour") ?? [:] }
@@ -30,7 +30,7 @@ final class Tours: ObservableObject {
         return r
     }
 
-    static func error(_ e: Error) -> String {
+    nonisolated static func error(_ e: Error) -> String {
         guard let err = e as? ApiError else { return "حدث خطأ، حاول مرة أخرى" }
         if !err.message.isEmpty { return err.message }
         // أخطاء البطولة ترجع بالعربي من السيرفر
@@ -48,13 +48,13 @@ final class Tours: ObservableObject {
     }
 
     // ───── الأوقات بتوقيت السعودية ─────
-    private static func fmt(_ p: String) -> DateFormatter {
+    nonisolated private static func fmt(_ p: String) -> DateFormatter {
         let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = p; return f
     }
-    private static func dayKey(_ t: Double) -> String { fmt("yyyyMMdd").string(from: Date(timeIntervalSince1970: t / 1000)) }
+    nonisolated private static func dayKey(_ t: Double) -> String { fmt("yyyyMMdd").string(from: Date(timeIntervalSince1970: t / 1000)) }
 
     /// «اليوم ٩:٠٠ م» / «بكرة ١٠:٣٠ م» / «الخميس ٢٠ ديسمبر ٩:٠٠ م»
-    static func whenText(_ t: Double) -> String {
+    nonisolated static func whenText(_ t: Double) -> String {
         guard t > 0 else { return "" }
         let now = Date().timeIntervalSince1970 * 1000
         let d = Date(timeIntervalSince1970: t / 1000)
@@ -69,7 +69,7 @@ final class Tours: ObservableObject {
     }
 
     /// «بعد ساعتين و١٠ دقايق»
-    static func leftText(_ ms: Double) -> String {
+    nonisolated static func leftText(_ ms: Double) -> String {
         if ms <= 0 { return "الحين" }
         let m = Int((ms + 59_999) / 60_000)
         let d = m / 1440, h = (m % 1440) / 60, mm = m % 60
@@ -80,7 +80,7 @@ final class Tours: ObservableObject {
         return "بعد " + parts.joined(separator: " و")
     }
 
-    static func formatName(_ f: String) -> String {
+    nonisolated static func formatName(_ f: String) -> String {
         switch f { case "league": return "دوري"; case "groups": return "مجموعات ثم خروج المغلوب"; default: return "خروج المغلوب" }
     }
 }
