@@ -9554,5 +9554,13 @@
  "بـ{0}": {
   "en": "with {0}",
   "fr": "avec {0}"
+ },
+ "أكثر من 30 ورقة والباقين أقل من 10 نقطتين، والديمن كله نقطتين، والسبعات الأربع 3 نقاط": {
+  "en": "More than 30 cards while the others have under 10: two points; all the diamonds: two points; all four sevens: 3 points",
+  "fr": "Plus de 30 cartes et les autres moins de 10 : deux points ; tous les carreaux : deux points ; les quatre sept : 3 points"
+ },
+ "اللي يطلع له فاركل ثلاث أدوار ورا بعض ينقص من مجموعه 1000": {
+  "en": "Anyone who farkles three turns in a row loses 1000 from their total",
+  "fr": "Un joueur qui fait farkle trois tours de suite perd 1000 sur son total"
  }
 }

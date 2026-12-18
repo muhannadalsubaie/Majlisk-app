@@ -163,7 +163,7 @@ struct SeatsLobby: View {
             options
             // الألعاب الجديدة (لونو، 99، فاركل، سكوبا): الخادم يرسل الأدوات ونرسمها كما هي
             // الاختيارات والمفاتيح: اثنين في كل سطر بعرض الشاشة، والأرقام كل واحد بسطره (خانة نص الشاشة وجنبها حفظ)
-            let picks = v.optControls.filter { $0.kind != "number" }
+            let picks = v.optControls.filter { $0.kind != "number" && $0.kind != "toggle" }
             ForEach(Array(stride(from: 0, to: picks.count, by: 2)), id: \.self) { i in
                 HStack(spacing: 8) {
                     ForEach(picks[i..<min(i + 2, picks.count)], id: \.key) { oc in
@@ -414,6 +414,15 @@ struct VoiceButton: View {
 /// إعدادات المباراة قبل ما تبدأ: وقت كل دور، وخيارات الباقة الاحترافية في البلوت.
 /// نفس النافذة من «بدء المباراة» في صفحة المقاعد، ومن «مباراة جديدة» بعد ما تخلص المباراة.
 /// لها حالتها الخاصة (كانت تفتح على نسخة قديمة من الاختيار لما كانت حالتها في الصفحة)
+/// شرح مفاتيح اللعبة في إعدادات المباراة (لقارئ الشاشة)
+func optToggleHelp(_ key: String) -> String {
+    switch key {
+    case "doubles": return "أكثر من 30 ورقة والباقين أقل من 10 نقطتين، والديمن كله نقطتين، والسبعات الأربع 3 نقاط"
+    case "three": return "اللي يطلع له فاركل ثلاث أدوار ورا بعض ينقص من مجموعه 1000"
+    default: return ""
+    }
+}
+
 struct StartMatchSheet: View {
     let v: TableView
     @ObservedObject var conn: TableConnection
@@ -428,6 +437,9 @@ struct StartMatchSheet: View {
     @State private var autoLast = true
     /// التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
     @State private var twos: Bool
+    /// مفاتيح اللعبة (المضاعفات في السكوبا الإسبانية، ثلاث فاركل): هنا مع المؤقت بدل صفحة المقاعد
+    @State private var tog: [String: Bool]
+    private var toggles: [OptControl] { v.optControls.filter { $0.kind == "toggle" } }
     private var pro: Bool { session.profile?.isPro == true }
 
     init(v: TableView, conn: TableConnection, close: @escaping () -> Void) {
@@ -437,6 +449,7 @@ struct StartMatchSheet: View {
         _qaid = State(initialValue: v.qaid)
         _twos = State(initialValue: v.optTwos)
         _chessMins = State(initialValue: v.chessMins)
+        _tog = State(initialValue: Dictionary(v.optControls.filter { $0.kind == "toggle" }.map { ($0.key, $0.value == 1) }, uniquingKeysWith: { a, _ in a }))
     }
 
     var body: some View {
@@ -470,6 +483,9 @@ struct StartMatchSheet: View {
             .accessibilityLabel(spokenText("وقت كل دور، \(turnLimitLabel(turnLimit))"))
             Note("لو خلص وقت اللاعب، الروبوت يلعب عنه أفضل حركة.")
             }
+            ForEach(toggles, id: \.key) { oc in
+                SwitchRow(label: oc.label, isOn: tog[oc.key] == true, onChange: { tog[oc.key] = $0 }, description: optToggleHelp(oc.key))
+            }
             if v.kind == "trix" && v.optTeams {
                 SwitchRow(label: "كشف الثنينات", isOn: twos, onChange: { twos = $0 })
             }
@@ -486,6 +502,7 @@ struct StartMatchSheet: View {
             }
             MButton("ابدأ", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {
                 close()
+                for oc in toggles { let on = tog[oc.key] == true; if on != (oc.value == 1) { conn.send("setOptions", ["key": oc.key, "value": on ? 1 : 0]) } }
                 conn.send("start", ["turnLimit": v.kind == "chess" ? 0 : turnLimit, "chessClock": v.kind == "chess" ? chessMins : 0, "manualProjects": pro && manual, "qaid": pro && qaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
             }
         }

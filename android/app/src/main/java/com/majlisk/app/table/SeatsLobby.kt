@@ -105,7 +105,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     // الألعاب الجديدة (لونو، 99، فاركل، سكوبا): الخادم يرسل الأدوات ونرسمها كما هي
     // الاختيارات والمفاتيح: اثنين في كل سطر بعرض الشاشة، والأرقام كل واحد بسطره (خانة نص الشاشة وجنبها حفظ)
     val sendOpt = { oc: com.majlisk.app.model.OptControl, x: Int -> conn.send("setOptions", "key" to oc.key, "value" to x) }
-    v.optControls.filter { it.kind != "number" }.chunked(2).forEach { pair ->
+    v.optControls.filter { it.kind != "number" && it.kind != "toggle" }.chunked(2).forEach { pair ->
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             pair.forEach { oc ->
                 val choices = if (oc.kind == "toggle") listOf("مطفي", "مفعّل") else oc.choices
@@ -285,6 +285,9 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     var autoLast by remember { mutableStateOf(true) }
     // التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
     var twos by remember { mutableStateOf(v.optTwos) }
+    // مفاتيح اللعبة (المضاعفات في السكوبا الإسبانية، ثلاث فاركل): هنا مع المؤقت بدل صفحة المقاعد
+    val toggles = v.optControls.filter { it.kind == "toggle" }
+    val tog = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply { toggles.forEach { put(it.key, it.value == 1) } } }
     MajliskDialog("إعدادات المباراة", onDismiss, onBack = onDismiss) {
         if (chess) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
             SecondaryButton("ساعة الشطرنج: ${chessMinsLabel(mins)} ▾", { open = true }, fill = true, description = "ساعة الشطرنج، ${chessMinsLabel(mins)}، قائمة")
@@ -310,6 +313,9 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
             }
         }
         if (!chess) Note("لو خلص وقت اللاعب، الروبوت يلعب عنه أفضل حركة.")
+        toggles.forEach { oc ->
+            com.majlisk.app.ui.SwitchRow(oc.label, tog[oc.key] == true, { tog[oc.key] = it }, description = optToggleHelp(oc.key))
+        }
         if (v.kind == "trix" && v.optTeams)
             com.majlisk.app.ui.SwitchRow("كشف الثنينات", twos, { twos = it }, description = "في عقد التركس تنكشف أوراق ٢ للكل طول العقد")
         if (v.kind == "baloot") {
@@ -322,8 +328,17 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
             } else if (com.majlisk.app.data.Session.profile.collectAsState().value?.proAccess == true)
                 Note("👑 إعلان المشاريع يدوي، والقيد والقطع، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
         }
-        PrimaryButton("ابدأ", { onDismiss(); conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
+        PrimaryButton("ابدأ", { onDismiss()
+            toggles.forEach { oc -> val on = tog[oc.key] == true; if (on != (oc.value == 1)) conn.send("setOptions", "key" to oc.key, "value" to (if (on) 1 else 0)) }
+            conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
     }
+}
+
+/** شرح مفاتيح اللعبة في إعدادات المباراة (لقارئ الشاشة) */
+fun optToggleHelp(key: String): String? = when (key) {
+    "doubles" -> "أكثر من 30 ورقة والباقين أقل من 10 نقطتين، والديمن كله نقطتين، والسبعات الأربع 3 نقاط"
+    "three" -> "اللي يطلع له فاركل ثلاث أدوار ورا بعض ينقص من مجموعه 1000"
+    else -> null
 }
 
 /** زر «مباراة جديدة» بعد ما تخلص المباراة (لكل الألعاب): يفتح نفس نافذة إعدادات المباراة قبل البداية */
