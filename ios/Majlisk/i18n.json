@@ -9914,5 +9914,265 @@
  "{0} (شريكك)": {
   "en": "{0} (your partner)",
   "fr": "{0} (ton partenaire)"
+ },
+ "البطولات": {
+  "en": "Tournaments",
+  "fr": "Tournois"
+ },
+ "➕ إنشاء بطولة": {
+  "en": "➕ Create tournament",
+  "fr": "➕ Créer un tournoi"
+ },
+ "📣 بطولة عامة (للمطور)": {
+  "en": "📣 Open tournament (developer)",
+  "fr": "📣 Tournoi ouvert (développeur)"
+ },
+ "إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.": {
+  "en": "Creating tournaments is for Gold subscribers; anyone can join and watch.",
+  "fr": "La création de tournois est réservée aux abonnés Or ; tout le monde peut participer et regarder."
+ },
+ "ما فيه بطولات الحين.": {
+  "en": "No tournaments right now.",
+  "fr": "Aucun tournoi pour le moment."
+ },
+ "شغالة": {
+  "en": "Running",
+  "fr": "En cours"
+ },
+ "انتهت": {
+  "en": "Finished",
+  "fr": "Terminé"
+ },
+ "انلغت": {
+  "en": "Cancelled",
+  "fr": "Annulé"
+ },
+ "تنتظر": {
+  "en": "Waiting",
+  "fr": "En attente"
+ },
+ "التسجيل مفتوح": {
+  "en": "Registration open",
+  "fr": "Inscriptions ouvertes"
+ },
+ "تنتظر الموافقات": {
+  "en": "Waiting for replies",
+  "fr": "En attente des réponses"
+ },
+ "● مباشر": {
+  "en": "● Live",
+  "fr": "● En direct"
+ },
+ "أنت فيها": {
+  "en": "You're in it",
+  "fr": "Vous y participez"
+ },
+ "فيها أخوياك": {
+  "en": "Your friends are in it",
+  "fr": "Vos amis y participent"
+ },
+ "مبارياتي": {
+  "en": "My matches",
+  "fr": "Mes matchs"
+ },
+ "الجدول": {
+  "en": "Schedule",
+  "fr": "Calendrier"
+ },
+ "الترتيب": {
+  "en": "Standings",
+  "fr": "Classement"
+ },
+ "الإحصائيات": {
+  "en": "Stats",
+  "fr": "Statistiques"
+ },
+ "ضد": {
+  "en": "vs",
+  "fr": "contre"
+ },
+ "👁 تفرج": {
+  "en": "👁 Watch",
+  "fr": "👁 Regarder"
+ },
+ "ادخل الطاولة": {
+  "en": "Go to table",
+  "fr": "Aller à la table"
+ },
+ "طلب تأجيل": {
+  "en": "Request postponement",
+  "fr": "Demander un report"
+ },
+ "موعد جديد": {
+  "en": "New time",
+  "fr": "Nouvelle heure"
+ },
+ "موافق": {
+  "en": "Accept",
+  "fr": "Accepter"
+ },
+ "تسجيل": {
+  "en": "Register",
+  "fr": "S'inscrire"
+ },
+ "تسجيل لحالي": {
+  "en": "Register alone",
+  "fr": "S'inscrire seul"
+ },
+ "تسجيل كفريق": {
+  "en": "Register as a team",
+  "fr": "S'inscrire en équipe"
+ },
+ "اسم المستخدم لشريكك": {
+  "en": "Your partner's username",
+  "fr": "Nom d'utilisateur du partenaire"
+ },
+ "إلغاء التسجيل": {
+  "en": "Cancel registration",
+  "fr": "Annuler l'inscription"
+ },
+ "إلغاء البطولة": {
+  "en": "Cancel tournament",
+  "fr": "Annuler le tournoi"
+ },
+ "✓ جاهز": {
+  "en": "✓ Ready",
+  "fr": "✓ Prêt"
+ },
+ "ما جهز": {
+  "en": "Not ready",
+  "fr": "Pas prêt"
+ },
+ "✓ جاهز (إلغاء)": {
+  "en": "✓ Ready (undo)",
+  "fr": "✓ Prêt (annuler)"
+ },
+ "الكؤوس": {
+  "en": "Cups",
+  "fr": "Coupes"
+ },
+ "ما عنده كؤوس للحين": {
+  "en": "No cups yet",
+  "fr": "Pas encore de coupes"
+ },
+ "البطل": {
+  "en": "Champion",
+  "fr": "Champion"
+ },
+ "🏆 بطولة جديدة": {
+  "en": "🏆 New tournament",
+  "fr": "🏆 Nouveau tournoi"
+ },
+ "صفحة البطولة": {
+  "en": "Tournament page",
+  "fr": "Page du tournoi"
+ },
+ "لاحقاً": {
+  "en": "Later",
+  "fr": "Plus tard"
+ },
+ "إنشاء بطولة": {
+  "en": "Create tournament",
+  "fr": "Créer un tournoi"
+ },
+ "بطولة عامة": {
+  "en": "Open tournament",
+  "fr": "Tournoi ouvert"
+ },
+ "اسم البطولة": {
+  "en": "Tournament name",
+  "fr": "Nom du tournoi"
+ },
+ "النظام": {
+  "en": "Format",
+  "fr": "Format"
+ },
+ "دوري": {
+  "en": "League",
+  "fr": "Championnat"
+ },
+ "خروج المغلوب": {
+  "en": "Knockout",
+  "fr": "Élimination directe"
+ },
+ "مجموعات": {
+  "en": "Groups",
+  "fr": "Groupes"
+ },
+ "المباراة": {
+  "en": "Match",
+  "fr": "Match"
+ },
+ "النهائي": {
+  "en": "Final",
+  "fr": "Finale"
+ },
+ "وحدة": {
+  "en": "Single",
+  "fr": "Simple"
+ },
+ "أفضل ٢ من ٣": {
+  "en": "Best of 3",
+  "fr": "Meilleur des 3"
+ },
+ "السماح بالتأجيل": {
+  "en": "Allow postponing",
+  "fr": "Autoriser le report"
+ },
+ "أشارك فيها": {
+  "en": "I'm playing",
+  "fr": "Je participe"
+ },
+ "الفرق بالقرعة": {
+  "en": "Teams by draw",
+  "fr": "Équipes par tirage"
+ },
+ "موعد محدد للبداية": {
+  "en": "Set a start time",
+  "fr": "Heure de départ fixe"
+ },
+ "المدعوين": {
+  "en": "Invited",
+  "fr": "Invités"
+ },
+ "المشاركين": {
+  "en": "Participants",
+  "fr": "Participants"
+ },
+ "العدد الأقصى": {
+  "en": "Maximum",
+  "fr": "Maximum"
+ },
+ "إنشاء ونشر": {
+  "en": "Create and publish",
+  "fr": "Créer et publier"
+ },
+ "إنشاء وإرسال الدعوات": {
+  "en": "Create and send invites",
+  "fr": "Créer et inviter"
+ },
+ "مباراتك الجاية": {
+  "en": "Your next match",
+  "fr": "Votre prochain match"
+ },
+ "كل مبارياتي": {
+  "en": "All my matches",
+  "fr": "Tous mes matchs"
+ },
+ "خيارات المشتركين": {
+  "en": "Gold options",
+  "fr": "Options Or"
+ },
+ "المواعيد (بتوقيت السعودية)": {
+  "en": "Times (Saudi time)",
+  "fr": "Horaires (heure saoudienne)"
+ },
+ "الباقين في البطولة": {
+  "en": "Still in",
+  "fr": "Encore en lice"
+ },
+ "طلعوا": {
+  "en": "Eliminated",
+  "fr": "Éliminés"
  }
 }
