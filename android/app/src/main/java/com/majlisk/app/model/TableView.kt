@@ -183,6 +183,8 @@ data class TableView(
     /** البولينج (الخادم التجريبي): المباراة الحالية أو الأخيرة، وكورة كل مقعد */
     val bowling: BowlingView? = null,
     val bowlingBalls: List<String> = emptyList(),
+    /** طاولة مباراة بطولة: بدون دردشة ولا صوت، وزر «جاهز»، والمتفرجين عدد بس */
+    val tour: TourInfo? = null,
 ) {
     val hasGame: Boolean get() = game != null || otherGame
     val playing: Boolean get() = (game != null && game.phase != "matchOver") ||
@@ -199,6 +201,7 @@ data class TableView(
                 a.optJSONObject(i)?.let { SeatInfo(it.optString("username"), it.optBoolean("isBot"), it.optBoolean("away")) }
             },
             seatUids = o.optJSONArray("seatUids").mapIndexed { a, i -> a.optString(i, "") },
+            tour = o.optJSONObject("tour")?.let { TourInfo.parse(it) },
             spectators = o.optJSONArray("spectators").objects().map { Person(it.optString("uid"), it.optString("username")) },
             voice = parseVoice(o.optJSONArray("voice")),
             voiceBlocked = o.optJSONArray("voiceBlocked").mapIndexed { a, i -> a.optString(i) },
@@ -340,3 +343,21 @@ fun <T> JSONArray?.mapIndexed(f: (JSONArray, Int) -> T): List<T> = if (this == n
 
 /** أداة خيار في صفحة المقاعد (الألعاب الجديدة): choice اختيار، number رقم، toggle مفتاح */
 data class OptControl(val key: String, val label: String, val kind: String, val choices: List<String>, val value: Int, val min: Int, val max: Int, val step: Int, val at: String = "")
+
+/** طاولة مباراة البطولة (من الخادم) */
+data class TourInfo(
+    val id: String, val match: String, val name: String, val label: String, val sides: List<String>,
+    val seats: List<String>, val sideOf: List<Int>, val ready: List<String>, val at: Long, val deadline: Long,
+    val bestOf: Int, val wins: List<Int>, val started: Boolean, val done: Boolean, val nextAt: Long?, val watchers: Int, val player: Boolean,
+) {
+    companion object {
+        private fun strs(a: org.json.JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+        private fun ints(a: org.json.JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optInt(it) }
+        fun parse(o: JSONObject) = TourInfo(
+            o.optString("id"), o.optString("match"), o.optString("name"), o.optString("label"), strs(o.optJSONArray("sides")),
+            strs(o.optJSONArray("seats")), ints(o.optJSONArray("sideOf")), strs(o.optJSONArray("ready")), o.optLong("at"), o.optLong("deadline"),
+            o.optInt("bestOf", 1), ints(o.optJSONArray("wins")), o.optBoolean("started"), o.optBoolean("done"),
+            if (o.isNull("nextAt")) null else o.optLong("nextAt"), o.optInt("watchers"), o.optBoolean("player"),
+        )
+    }
+}

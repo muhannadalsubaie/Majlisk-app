@@ -228,10 +228,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                         com.majlisk.app.i18n.A11yAction("اللاعبون") { open(TableMenuStart.Players) },
                         howToUrl(v.kind)?.let { url -> com.majlisk.app.i18n.A11yAction("كيفية اللعب") { HowTo.url = url; true } },
                         if (owner && v.playing && v.kind != "chess" && v.allPro && proNow) com.majlisk.app.i18n.A11yAction("المؤقت") { timerOpen = true; true } else null,
-                        if (owner && !conn.local) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
+                        if (v.tour == null && owner && !conn.local) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
                         if (!conn.local) com.majlisk.app.i18n.A11yAction("الأصدقاء") { open(TableMenuStart.Friends) } else null,
                         if (!conn.local) com.majlisk.app.i18n.A11yAction("مشاهدة إعلان") { com.majlisk.app.data.Ads.watch(); true } else null,
-                        if (!conn.local) com.majlisk.app.i18n.A11yAction(if (voiceState.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية") {
+                        if (v.tour == null && !conn.local) com.majlisk.app.i18n.A11yAction(if (voiceState.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية") {
                             if (voiceState.joined) Voice.leave() else Voice.join(v.id, uid, Voice.Mode.Manual); true
                         } else null,
                         com.majlisk.app.i18n.A11yAction("الإعدادات") { open(TableMenuStart.Settings) },
@@ -251,7 +251,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 }
                 // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
                 // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
-                val headText = "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
+                val headText = if (v.tour != null) "🏆 ${v.tour.name} — ${v.tour.label} · 👁 ${v.tour.watchers}" else "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
                 // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة.
                 // يبدأ بـ13 ويصغر لين يكفي (ما يرسم إلا بعد ما يكفي، فما يرمش)
                 var headSize by remember(headText) { mutableStateOf(13f) }
@@ -271,6 +271,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             val jkTall = JK_TALL && v.jackaroo != null
             if (v.hasGame && v.domino == null && (v.jackaroo != null || v.ludo != null) && !jkTall) Spacer(Modifier.weight(1f))
             when {
+                !v.hasGame && v.tour != null -> TourLobby(v, uid, conn)
                 !v.hasGame -> SeatsLobby(v, uid, conn)
                 // الدومينو: الطاولة تملأ المساحة الباقية بالضبط (صفحة وحدة بدون تمرير)
                 v.domino != null -> DominoBoard(v, v.domino, conn, v.ownerUid == uid, Modifier.weight(1f)) { dominoLogOpen = true }
@@ -291,7 +292,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if (conn.local) {
+                if (v.tour != null) {
+                    // طاولة البطولة: بدون دردشة ولا صوت، والمتفرجين عدد بس
+                    Text("👁 ${v.tour.watchers}", color = Palette.textDim, fontSize = 14.sp, modifier = Modifier.semantics { contentDescription = com.majlisk.app.i18n.tr("المتفرجين ${v.tour.watchers}") })
+                } else if (conn.local) {
                     // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
                     NetPill("💬 الدردشة")
                     NetPill("🎤 المحادثة الصوتية")

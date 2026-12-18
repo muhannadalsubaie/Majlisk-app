@@ -1,0 +1,81 @@
+package com.majlisk.app.data
+
+import com.majlisk.app.net.Api
+import com.majlisk.app.net.ApiError
+import com.majlisk.app.net.jsonOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** البطولات (السيرفر التجريبي بس لين تنعتمد) */
+object Tours {
+    /** يزيد كل ما وصل تحديث لبطولة: الصفحة المفتوحة تتحدث على طول */
+    val bump = MutableStateFlow(0)
+    /** بطولة عامة جديدة (من المطور): تطلع فوق الشاشة مرة */
+    val openNotice = MutableStateFlow<Pair<String, String>?>(null)
+    /** فتح صفحة بطولة من أي مكان (إشعار أو دعوة) */
+    val openId = MutableStateFlow<String?>(null)
+
+    val KINDS = listOf(
+        "baloot" to "بلوت", "tarneeb" to "طرنيب", "trix" to "تركس", "domino" to "دومينو", "jackaroo" to "جاكارو",
+        "ludo" to "لودو", "chess" to "شطرنج", "lono" to "لونو", "n99" to "٩٩ مجلسك", "farkle" to "فاركل", "scopa" to "سكوبا",
+    )
+    /** ألعاب الفرق والفردي */
+    val TEAMS = setOf("baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "scopa")
+    val SOLO = setOf("domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa")
+
+    suspend fun list(): JSONArray = Api.post("/tours/public").optJSONArray("tours") ?: JSONArray()
+    suspend fun get(id: String): JSONObject = Api.post("/tours/get", jsonOf("id" to id)).getJSONObject("tour")
+    suspend fun quota(): JSONObject = Api.post("/tours/quota")
+    suspend fun act(path: String, id: String, vararg pairs: Pair<String, Any?>): JSONObject =
+        Api.post("/tours/$path", jsonOf("id" to id, *pairs)).also { bump.value++ }
+
+    fun error(e: Throwable): String {
+        val err = e as? ApiError ?: return "حدث خطأ، حاول مرة أخرى"
+        if (err.serverMessage.isNotEmpty()) return err.serverMessage
+        // أخطاء البطولة ترجع بالعربي من السيرفر
+        if (err.code.any { it in '\u0600'..'\u06FF' }) return err.code
+        return when (err.code) {
+            "pro-only" -> "إنشاء البطولات للمشتركين في الباقة"
+            "tour-quota" -> "وصلت الحد: ٣ بطولات في الشهر"
+            "busy" -> "لحظة، حاول مرة ثانية"
+            "forbidden" -> "هذا للمطور بس"
+            "network" -> "تأكد من اتصالك بالإنترنت"
+            "no-username" -> "اختر اسم مستخدم أول"
+            "not-found" -> "البطولة ما عادت موجودة"
+            else -> "حدث خطأ، حاول مرة أخرى"
+        }
+    }
+
+    // ───── الأوقات بتوقيت السعودية ─────
+    private val riyadh = java.util.TimeZone.getTimeZone("Asia/Riyadh")
+    private fun fmt(p: String) = java.text.SimpleDateFormat(p, java.util.Locale("ar")).apply { timeZone = riyadh }
+    private fun dayKey(t: Long) = fmt("yyyyMMdd").format(java.util.Date(t))
+
+    /** «اليوم ٩:٠٠ م» / «بكرة ١٠:٣٠ م» / «الخميس ٢٠ ديسمبر ٩:٠٠ م» */
+    fun whenText(t: Long): String {
+        if (t <= 0) return ""
+        val now = System.currentTimeMillis()
+        val time = fmt("h:mm a").format(java.util.Date(t))
+        val day = when (dayKey(t)) {
+            dayKey(now) -> "اليوم"
+            dayKey(now + 86_400_000) -> "بكرة"
+            else -> fmt("EEEE d MMMM").format(java.util.Date(t))
+        }
+        return "$day $time"
+    }
+
+    /** «بعد ساعتين و١٠ دقايق» */
+    fun leftText(ms: Long): String {
+        if (ms <= 0) return "الحين"
+        val m = (ms + 59_999) / 60_000
+        val d = m / 1440; val h = (m % 1440) / 60; val mm = m % 60
+        return "بعد " + listOfNotNull(
+            if (d > 0) (if (d == 1L) "يوم" else "$d أيام") else null,
+            if (h > 0) (if (h == 1L) "ساعة" else "$h ساعات") else null,
+            if (mm > 0 && d == 0L) (if (mm == 1L) "دقيقة" else "$mm دقايق") else null,
+        ).joinToString(" و")
+    }
+
+    fun formatName(f: String) = when (f) { "league" -> "دوري"; "groups" -> "مجموعات ثم خروج المغلوب"; else -> "خروج المغلوب" }
+}

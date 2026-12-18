@@ -156,7 +156,10 @@ object Hub {
                                 val current = runCatching { Api.post("/profile/device-status", jsonOf("device" to Prefs.deviceId)).optBoolean("current", true) }.getOrDefault(true)
                                 if (!current) lock()
                             }
-                            "notice" -> { Sounds.notifyTone(); Announcer.announce(msg.optString("text")) }
+                            "notice" -> { Sounds.notifyTone(); Announcer.announce(msg.optString("text")); Tours.bump.value++ }
+                            // البطولات: تحديث، ودعوة لبطولة
+                            "tour" -> Tours.bump.value++
+                            "tourInvite" -> { Sounds.inviteIn(); Tours.bump.value++; Announcer.announce("${msg.optString("from")} دعاك لبطولة ${msg.optString("name")}"); Tours.openId.value = msg.optString("id") }
                             // رقم قياسي جديد في الشهر: يطلع فوق الشاشة شوي ويقراه قارئ الشاشة
                             "record" -> { Sounds.notifyTone(); com.majlisk.app.ui.Players.notice.value = msg.optString("text"); Announcer.announce(msg.optString("text")) }
                             "invite" -> { Sounds.inviteIn(); val inv = msg.optJSONObject("invite"); val g = inv?.optString("game").orEmpty(); val from = inv?.optString("fromName")
@@ -236,6 +239,8 @@ object Online {
                             "online" -> _count.value = msg.optInt("count")
                             // إعلان المطور وصل الحين
                             "announce" -> Announce.offer(msg.optLong("id"), msg.optString("text"))
+                            // بطولة عامة جديدة من المطور
+                            "tourOpen" -> { Sounds.notifyTone(); Tours.bump.value++; Tours.openNotice.value = msg.optString("id") to msg.optString("text") }
                         }
                     }
                     override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { closed.complete(Unit) }

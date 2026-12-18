@@ -22,7 +22,7 @@ import com.majlisk.app.data.Social
 import com.majlisk.app.table.TableScreen
 import kotlinx.coroutines.launch
 
-enum class Route { Splash, Auth, Menu, CreateTable, JoinTable, Table, Friends, Settings, Shop, Profile, Pro, Gift, Look, More }
+enum class Route { Splash, Auth, Menu, CreateTable, JoinTable, Table, Friends, Settings, Shop, Profile, Pro, Gift, Look, More, Tours }
 
 @Composable
 fun AppRoot() {
@@ -122,6 +122,7 @@ fun AppRoot() {
                 Route.JoinTable -> JoinTableScreen(navigate, openTable)
                 Route.Friends -> FriendsScreen(hub, navigate, openTable)
                 Route.More -> MoreScreen(navigate)
+                Route.Tours -> ToursScreen(profile, navigate, openTable)
                 // صفحات «المزيد»: الرجوع لـ«المزيد»
                 Route.Settings -> SettingsScreen(onBack = { screen = Route.More }, embedded = false)
                 Route.Profile -> ProfileScreen(profile) { screen = Route.More }
@@ -156,6 +157,7 @@ fun AppRoot() {
             Route.Pro -> ProScreen(profile, onBack = { screen = Route.Menu }, onGift = { screen = Route.Gift }, onLook = { screen = Route.Look })
             Route.Gift -> GiftScreen { screen = Route.Pro }
             Route.More -> MoreScreen(navigate)
+            Route.Tours -> ToursScreen(profile, navigate, openTable)
             // تخصيص الشكل: للمشترك (غيره يروح لشاشة الباقة)
             Route.Look -> if (profile?.isPro == true) LookScreen { screen = Route.Menu } else ProScreen(profile, onBack = { screen = Route.Menu }, onGift = { screen = Route.Gift })
             Route.Table -> tableId?.let { id -> FontCap(1.25f) { TableScreen(id, user?.uid.orEmpty()) { Prefs.lastTable = null; screen = Route.Menu } } } ?: run { screen = Route.Menu }
@@ -198,6 +200,19 @@ fun AppRoot() {
             PrimaryButton("حسناً", { com.majlisk.app.data.Announce.seen() })
         }
     }
+
+    // بطولة عامة جديدة (من المطور): تطلع فوق أي شاشة، ومنها تفتح صفحة البطولة
+    val tourOpen by com.majlisk.app.data.Tours.openNotice.collectAsState()
+    tourOpen?.let { (id, text) ->
+        if (!gated && screen != Route.Table) MajliskDialog("🏆 بطولة جديدة", { com.majlisk.app.data.Tours.openNotice.value = null }) {
+            Body(text)
+            PrimaryButton("صفحة البطولة", { com.majlisk.app.data.Tours.openNotice.value = null; com.majlisk.app.data.Tours.openId.value = id; screen = Route.Tours })
+            SecondaryButton("لاحقاً", { com.majlisk.app.data.Tours.openNotice.value = null }, fill = true)
+        }
+    }
+    // فتح صفحة بطولة (من دعوة أو إشعار)
+    val tourGo by com.majlisk.app.data.Tours.openId.collectAsState()
+    LaunchedEffect(tourGo, gated) { if (tourGo != null && !gated && screen != Route.Table) screen = Route.Tours }
 
     // دعوة واردة لطاولة: تظهر فوق أي شاشة (إلا إن كنت في نفس الطاولة)
     val invite = hub.invites.firstOrNull { !(screen == Route.Table && tableId == it.tableId) }

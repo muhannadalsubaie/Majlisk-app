@@ -1,5 +1,6 @@
 package com.majlisk.app.ui
 
+import com.majlisk.app.model.objects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +67,10 @@ data class MedalRec(val month: String, val kind: String, val v: Int, val n: Int)
 data class PlayerInfo(
     val uid: String, val username: String, val self: Boolean, val bio: String, val month: String,
     val stats: List<Pair<String, GameStat>>, val medals: List<MedalRec>, val friend: Boolean, val banned: Boolean, val sent: Boolean,
+    val trophies: List<TrophyRec> = emptyList(),
 )
+/** كأس البطولة (البطل) أو ميدالية المركز الثاني */
+data class TrophyRec(val cup: Boolean, val name: String, val kind: String, val at: Long, val teams: Int, val partner: String)
 data class BoardEntry(val uid: String, val username: String, val best: Int)
 data class Champion(val kind: String, val uid: String, val username: String, val best: Int)
 
@@ -100,7 +104,8 @@ object Players {
         val ms = r.optJSONArray("medals")
         val medals = (0 until (ms?.length() ?: 0)).map { i -> ms!!.getJSONObject(i).let { MedalRec(it.optString("m"), it.optString("k"), it.optInt("v"), it.optInt("n")) } }
         return PlayerInfo(r.optString("uid"), r.optString("username"), r.optBoolean("self"), r.optString("bio"), r.optString("month"),
-            stats, medals, r.optBoolean("friend"), r.optBoolean("banned"), r.optBoolean("sent"))
+            stats, medals, r.optBoolean("friend"), r.optBoolean("banned"), r.optBoolean("sent"),
+            r.optJSONArray("trophies").objects().map { TrophyRec(it.optString("t") == "cup", it.optString("name"), it.optString("kind"), it.optLong("at"), it.optInt("teams"), it.optString("partner")) })
     }
 
     suspend fun loadBoard(): Triple<String, List<Pair<String, List<BoardEntry>>>, Pair<String, List<Champion>>?> {
@@ -242,7 +247,7 @@ fun PlayerProfileDialog(uid: String?, username: String?, onClose: () -> Unit) {
             if (p.bio.isNotEmpty()) Text(p.bio, color = Palette.textDim, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             else if (p.self) Text("ما كتبت نبذة عنك، اضغط تعديل", color = Palette.textDim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth()) {
-                listOf("إحصائيات الشهر", "الميداليات").forEachIndexed { i, label ->
+                listOf("إحصائيات الشهر", "الميداليات", "الكؤوس").forEachIndexed { i, label ->
                     val on = tab == i
                     Column(Modifier.weight(1f).clickable(role = Role.Tab) { tab = i }.semantics { selected = on }.padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -255,6 +260,17 @@ fun PlayerProfileDialog(uid: String?, username: String?, onClose: () -> Unit) {
                 Text(monthLabel(p.month), color = Palette.textDim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 if (p.stats.isEmpty()) Note("ما لعب مباريات أونلاين هذا الشهر")
                 p.stats.forEach { (k, s) -> GameStatCard(k, s) }
+            } else if (tab == 2) {
+                if (p.trophies.isEmpty()) Note("ما عنده كؤوس للحين")
+                p.trophies.forEach { t ->
+                    val date = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("ar")).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Riyadh") }.format(java.util.Date(t.at))
+                    val title = if (t.cup) "🏆 بطل ${t.name}" else "🥇 المركز الثاني في ${t.name}"
+                    val sub = listOfNotNull(gameName(t.kind), if (t.partner.isNotEmpty()) "مع ${t.partner}" else null, "${t.teams} ${if (t.partner.isNotEmpty()) "فريق" else "لاعب"}", date).joinToString("، ")
+                    Column(Modifier.fillMaxWidth().background(Palette.green800, RoundedCornerShape(12.dp)).padding(12.dp).semantics(mergeDescendants = true) { }) {
+                        Text(title, color = if (t.cup) Palette.gold else Palette.goldSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(sub, color = Palette.textDim, fontSize = 13.sp)
+                    }
+                }
             } else {
                 if (p.medals.isEmpty()) Note("ما عنده ميداليات للحين")
                 p.medals.forEach { m ->
