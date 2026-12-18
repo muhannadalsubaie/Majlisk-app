@@ -310,14 +310,16 @@ struct DieView: View {
             }
         }()
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.2).fill(held ? Color(red: 1, green: 0.95, blue: 0.77) : Color(red: 0.98, green: 0.97, blue: 0.94))
-            RoundedRectangle(cornerRadius: size * 0.2).stroke(held ? Palette.gold : Color(red: 0.73, green: 0.70, blue: 0.64), lineWidth: held ? 3 : 1)
+            // ألوان النرد من «المظهر» (المحفوظ يتميز بإطار ذهبي)
+            let d = Look.farkleDiceColors
+            RoundedRectangle(cornerRadius: size * 0.2).fill(d[0])
+            RoundedRectangle(cornerRadius: size * 0.2).stroke(held ? Palette.gold : d[1].opacity(0.35), lineWidth: held ? 3 : 1)
             GeometryReader { g in
                 let inset = size * 0.16
                 let r = (g.size.width - 2 * inset) * 0.11
                 let span = g.size.width - 2 * inset - 2 * r
                 ForEach(Array(pips.enumerated()), id: \.offset) { _, p in
-                    Circle().fill(value == 1 ? Color(red: 0.75, green: 0.22, blue: 0.17) : Color(red: 0.12, green: 0.12, blue: 0.12))
+                    Circle().fill(d[1])
                         .frame(width: r * 2, height: r * 2)
                         .position(x: inset + r + span * p.0, y: inset + r + span * p.1)
                 }

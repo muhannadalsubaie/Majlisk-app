@@ -291,8 +291,9 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
 fun Die(value: Int, modifier: Modifier = Modifier, size: Dp = 50.dp, held: Boolean = false, dim: Boolean = false, tilt: Float = 0f) {
     Box(
         modifier.size(size).graphicsLayer { rotationZ = tilt; translationY = if (held) -8f else 0f; alpha = if (dim) 0.45f else 1f }
-            .background(if (held) Color(0xFFFFF3C4) else Color(0xFFFBF8F0), RoundedCornerShape(size * 0.2f))
-            .border(if (held) 3.dp else 1.dp, if (held) Palette.gold else Color(0xFFB9B2A2), RoundedCornerShape(size * 0.2f)),
+            // ألوان النرد من «المظهر» (المحفوظ يتميز بإطار ذهبي)
+            .background(Look.fDice[0], RoundedCornerShape(size * 0.2f))
+            .border(if (held) 3.dp else 1.dp, if (held) Palette.gold else Look.fDice[1].copy(alpha = 0.35f), RoundedCornerShape(size * 0.2f)),
     ) {
         Canvas(Modifier.fillMaxSize().padding(size * 0.16f)) {
             val r = this.size.minDimension * 0.11f
@@ -306,7 +307,7 @@ fun Die(value: Int, modifier: Modifier = Modifier, size: Dp = 50.dp, held: Boole
                 6 -> listOf(0f to 0f, 1f to 0f, 0f to .5f, 1f to .5f, 0f to 1f, 1f to 1f)
                 else -> emptyList()
             }
-            pips.forEach { (x, y) -> drawCircle(if (value == 1) Color(0xFFC0392B) else Color(0xFF1E1E1E), r, Offset(r + (w - 2 * r) * x, r + (h - 2 * r) * y)) }
+            pips.forEach { (x, y) -> drawCircle(Look.fDice[1], r, Offset(r + (w - 2 * r) * x, r + (h - 2 * r) * y)) }
         }
     }
 }

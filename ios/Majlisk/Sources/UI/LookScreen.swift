@@ -179,8 +179,20 @@ struct LookScreen: View {
                         }
                     }
                 }
-                // وجه الورق وإطاره: لهالعبة بس
-                cardLooks(g)
+                // فاركل: لون النرد بدل الورق. لونو ورقها بتصميمها الخاص (ما يتغير وجهها)
+                if g == "farkle" {
+                    LookRow(title: "لون النرد") {
+                        ForEach(Look.dice.indices, id: \.self) { i in
+                            let d = Look.dice[i].colors
+                            Choice(name: Look.dice[i].name, selected: look.farkleDice == i, pick: { look.farkleDice = i }) {
+                                RoundedRectangle(cornerRadius: 9).fill(d[0]).overlay(Circle().fill(d[1]).frame(width: 8, height: 8)).frame(width: 38, height: 38)
+                            }
+                        }
+                    }
+                } else if g != "lono" {
+                    // وجه الورق وإطاره: لهالعبة بس
+                    cardLooks(g)
+                }
             case "jackaroo":
                 LookRow(title: "لوحة الجاكارو") {
                     ForEach(Look.jkBoards.indices, id: \.self) { i in
@@ -292,6 +304,16 @@ struct LookScreen: View {
             .frame(width: 230, height: 130)
             .background(shape.fill(felt))
             .overlay(shape.stroke(rim, lineWidth: 3))
+        case "farkle":
+            let felt = Look.felts[Look.felts.indices.contains(look.gameFelt["farkle"] ?? 0) ? (look.gameFelt["farkle"] ?? 0) : 0].colors[1]
+            let rim = Look.rims[Look.rims.indices.contains(look.gameRim["farkle"] ?? 0) ? (look.gameRim["farkle"] ?? 0) : 0].colors[1]
+            let d = Look.dice[Look.dice.indices.contains(look.farkleDice) ? look.farkleDice : 0].colors
+            RoundedRectangle(cornerRadius: 65).fill(felt)
+                .overlay(RoundedRectangle(cornerRadius: 65).stroke(rim, lineWidth: 3))
+                .overlay(HStack(spacing: 8) {
+                    ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 8).fill(d[0]).overlay(Circle().fill(d[1]).frame(width: 7, height: 7)).frame(width: 34, height: 34) }
+                })
+                .frame(width: 230, height: 130)
         case let g where Look.cardGames.contains(g):
             let felt = Look.felts[Look.felts.indices.contains(look.gameFelt[g] ?? 0) ? (look.gameFelt[g] ?? 0) : 0].colors[1]
             let rim = Look.rims[Look.rims.indices.contains(look.gameRim[g] ?? 0) ? (look.gameRim[g] ?? 0) : 0].colors[1]

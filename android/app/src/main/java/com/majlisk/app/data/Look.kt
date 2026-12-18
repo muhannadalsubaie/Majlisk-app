@@ -78,6 +78,8 @@ object Look {
     var dominoSize by mutableIntStateOf(saved("dominoSize").let { if (it == 0 && !Prefs.lookHas("dominoSize")) 1 else it })
     var jkBoard by mutableIntStateOf(saved("jkBoard"))
     var ludoDice by mutableIntStateOf(saved("ludoDice"))
+    /** نرد فاركل (نفس ألوان نرد اللودو، واختياره لحاله) */
+    var farkleDice by mutableIntStateOf(saved("farkleDice"))
     /** شكل طاولة التريكس (زواياها وإطارها بس، والمقاس نفسه): دائرية، ناعمة، مثمّنة، حادة */
     var trixShape by mutableIntStateOf(saved("trixShape"))
     val TRIX_SHAPES = listOf("دائرية", "ناعمة", "مثمّنة", "حادة")
@@ -98,7 +100,7 @@ object Look {
     fun save() {
         mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
             "dominoFelt" to dominoFelt, "dominoRim" to dominoRim, "dominoTile" to dominoTile, "dominoSize" to dominoSize,
-            "jkBoard" to jkBoard, "ludoDice" to ludoDice, "trixShape" to trixShape).forEach { (k, v) -> Prefs.lookSet(k, v) }
+            "jkBoard" to jkBoard, "ludoDice" to ludoDice, "farkleDice" to farkleDice, "trixShape" to trixShape).forEach { (k, v) -> Prefs.lookSet(k, v) }
         CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0)
             Prefs.lookSet("${g}Face", faceOf(g)); Prefs.lookSet("${g}Edge", edgeOf(g)) }
     }
@@ -118,6 +120,7 @@ object Look {
     val tileScale get() = if (pro) SIZES.getOrElse(dominoSize) { SIZES[1] }.second else 1f
     val jk get() = pick(JK_BOARDS, jkBoard).colors
     val dice get() = pick(DICE, ludoDice).colors
+    val fDice get() = pick(DICE, farkleDice).colors
     /** طاولة لعبة ورق: لونها (وسطها) وحافتها */
     fun cardsFelt(game: String) = pick(FELTS, gameFelt[game] ?: 0).colors[1]
     fun cardsRim(game: String) = pick(RIMS, gameRim[game] ?: 0).colors[1]

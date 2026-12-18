@@ -153,6 +153,14 @@ fun LookScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+                // فاركل: نرد على طاولته باللون المختار
+                "farkle" -> Box(Modifier.size(230.dp, 130.dp).background(Look.cardsFeltAny(game), RoundedCornerShape(65.dp))
+                    .border(3.dp, Look.cardsRimAny(game), RoundedCornerShape(65.dp)), contentAlignment = Alignment.Center) {
+                    val d = Look.DICE.getOrElse(Look.farkleDice) { Look.DICE[0] }.colors
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(3) { Box(Modifier.size(34.dp).background(d[0], RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Box(Modifier.size(7.dp).background(d[1], CircleShape)) } }
+                    }
+                }
                 in Look.CARD_GAMES -> Box(Modifier.size(230.dp, 130.dp).background(Look.cardsFeltAny(game), RoundedCornerShape(65.dp))
                     .border(3.dp, Look.cardsRimAny(game), RoundedCornerShape(65.dp)), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.edgeOf(game)].colors[0], RoundedCornerShape(5.dp)))
@@ -243,8 +251,16 @@ fun LookScreen(onBack: () -> Unit) {
                         Box(Modifier.size(52.dp, 36.dp).background(Look.cardsFeltAny(game), sh).border(2.dp, Look.cardsRimAny(game), sh))
                     } }
                 }
+                // فاركل: لون النرد بدل الورق. لونو ورقها بتصميمها الخاص (ما يتغير وجهها)
+                if (game == "farkle") Section("لون النرد") {
+                    Look.DICE.forEachIndexed { i, o -> Choice(o.name, Look.farkleDice == i, { pick { Look.farkleDice = i } }) {
+                        Box(Modifier.size(38.dp).background(o.colors[0], RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(8.dp).background(o.colors[1], CircleShape))
+                        }
+                    } }
+                }
                 // وجه الورق وإطاره: لهالعبة بس
-                CardLooks(game)
+                else if (game != "lono") CardLooks(game)
             }
             "jackaroo" -> Section("لوحة الجاكارو") {
                 Look.JK_BOARDS.forEachIndexed { i, o -> Choice(o.name, Look.jkBoard == i, { pick { Look.jkBoard = i } }) {

@@ -68,6 +68,8 @@ final class Look: ObservableObject {
     @Published var dominoSize = Look.saved("dominoSize", 1) { didSet { save("dominoSize", dominoSize) } }
     @Published var jkBoard = Look.saved("jkBoard") { didSet { save("jkBoard", jkBoard) } }
     @Published var ludoDice = Look.saved("ludoDice") { didSet { save("ludoDice", ludoDice) } }
+    /// نرد فاركل (نفس ألوان نرد اللودو، واختياره لحاله)
+    @Published var farkleDice = Look.saved("farkleDice") { didSet { save("farkleDice", farkleDice) } }
     /// شكل طاولة التريكس (زواياها وإطارها بس، والمقاس نفسه): دائرية، ناعمة، مثمّنة، حادة
     @Published var trixShape = Look.saved("trixShape") { didSet { save("trixShape", trixShape) } }
     static let trixShapes = ["دائرية", "ناعمة", "مثمّنة", "حادة"]
@@ -111,6 +113,7 @@ final class Look: ObservableObject {
     static var tileScale: CGFloat { pro && sizes.indices.contains(shared.dominoSize) ? sizes[shared.dominoSize].1 : 1 }
     static var jk: [Color] { pick(jkBoards, shared.jkBoard) }
     static var diceColors: [Color] { pick(dice, shared.ludoDice) }
+    static var farkleDiceColors: [Color] { pick(dice, shared.farkleDice) }
     /// طاولة لعبة ورق: لونها (وسطها) وحافتها
     static func cardsFelt(_ game: String) -> Color { pick(felts, shared.gameFelt[game] ?? 0)[1] }
     static func cardsRim(_ game: String) -> Color { pick(rims, shared.gameRim[game] ?? 0)[1] }
