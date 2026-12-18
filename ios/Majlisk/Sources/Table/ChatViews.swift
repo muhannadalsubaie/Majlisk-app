@@ -204,3 +204,25 @@ struct ChatPersonTap: ViewModifier {
         } else { content }
     }
 }
+
+/// طاولة بدون نت: زر باهت ومكتوب تحته «يحتاج إنترنت» (الضغط يقولها بس)
+struct NetPill: View {
+    let label: String
+    var body: some View {
+        VStack(spacing: 1) {
+            Text(trSpoken(label)).font(.system(size: fsT(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
+            Text(tr(NEEDS_NET)).font(.system(size: fsT(10))).foregroundColor(Palette.textDim).lineLimit(1)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 4)
+        .frame(minHeight: 40)
+        .background(Palette.green700)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .opacity(0.45)
+        .contentShape(Rectangle())
+        .onTapGesture { Announcer.announce(NEEDS_NET) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("\(label)، \(NEEDS_NET)"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { Announcer.announce(NEEDS_NET) }
+    }
+}

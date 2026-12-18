@@ -136,6 +136,7 @@ struct MainMenuScreen: View {
     var openTable: (String) -> Void = { _ in }
     let navigate: (Route) -> Void
     @State private var getCoins = false
+    @ObservedObject private var net = Net.shared
     @ObservedObject private var hub = Hub.shared
     var body: some View {
         Screen(scroll: false) {
@@ -146,24 +147,24 @@ struct MainMenuScreen: View {
                     Text(trSpoken((profile?.username).flatMap { $0.isEmpty ? nil : $0 } ?? "مجلسك"))
                         .font(.system(size: fsT(16), weight: .heavy)).foregroundColor(Palette.text).lineLimit(1)
                         .accessibilityAddTraits(.isHeader)
-                    CoinsPill(profile: profile) { getCoins = true }
+                    CoinsPill(profile: profile) { if net.online { getCoins = true } else { Announcer.announce(NEEDS_NET) } }
                 }
                 Spacer(minLength: 6)
-                OnlinePill(openTable: openTable)
+                if net.online { OnlinePill(openTable: openTable) }
             }
             // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
             FeltLogo().frame(maxHeight: .infinity).accessibilityHidden(true)
             Big3D(text: "➕ إنشاء طاولة", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20) { navigate(.createTable) }
-            Big3D(text: "🎴 انضمام إلى طاولة", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.joinTable) }
+            Big3D(text: "🎴 انضمام إلى طاولة", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.joinTable) }.needsNet(!net.online, "انضمام إلى طاولة")
             HStack(spacing: 10) {
                 let n = hub.friendsOnline ?? 0
-                Tile3D(icon: "👥", label: "الأصدقاء", badge: n, spoken: n > 0 ? "الأصدقاء، \(onlineFriendsText(n))" : "الأصدقاء") { navigate(.friends) }
-                Tile3D(icon: "🪙", label: "عملات", spoken: "الحصول على عملات") { getCoins = true }
+                Tile3D(icon: "👥", label: "الأصدقاء", badge: n, spoken: n > 0 ? "الأصدقاء، \(onlineFriendsText(n))" : "الأصدقاء") { navigate(.friends) }.needsNet(!net.online, "الأصدقاء")
+                Tile3D(icon: "🪙", label: "عملات", spoken: "الحصول على عملات") { getCoins = true }.needsNet(!net.online, "الحصول على عملات")
                 Tile3D(icon: "👤", label: "حسابي") { navigate(.profile) }
                 Tile3D(icon: "⚙️", label: "الإعدادات") { navigate(.settings) }
             }
             // الباقة الاحترافية لغير المشترك (اللي تظهر له)
-            if profile?.proAccess == true && profile?.isPro != true { ProBanner { navigate(.pro) } }
+            if net.online && profile?.proAccess == true && profile?.isPro != true { ProBanner { navigate(.pro) } }
         }
         .sheet(isPresented: $getCoins) {
             Sheet(title: "الحصول على عملات", onBack: { getCoins = false }) {
@@ -195,9 +196,17 @@ struct CreateTableScreen: View {
     @State private var tableName = ""
     @State private var busy = false
     @State private var error = ""
+    @ObservedObject private var net = Net.shared
 
     var body: some View {
-        if let game = picked {
+        if let game = picked, !net.online {
+            // بدون نت: طاولة محلية مع روبوتات (مجانية: بدون عملات ولا نقاط)
+            Screen {
+                TopBar("طاولة \(gameTitle(game, variant))", onBack: { backFromSetup() })
+                BodyText("ما فيه إنترنت: تلعب مع الروبوتات، والطاولة مجانية (بدون عملات ولا نقاط).")
+                MButton("إنشاء الطاولة", .primary) { openTable(LocalTable.id(game, variant)) }
+            }
+        } else if let game = picked {
             Screen {
                 TopBar("طاولة \(gameTitle(game, variant))", onBack: { backFromSetup() })
                 // النسخة (عادي/كمبلكس، فردي/فرق) وهدف الدومينو تنختار من صفحة المقاعد داخل الطاولة، فما تطلع هنا

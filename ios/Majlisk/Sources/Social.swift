@@ -330,8 +330,13 @@ final class Features: ObservableObject {
     /// مسموح لك بالخادم التجريبي السري؟ (يطلع زر التحويل في الإعدادات)
     @Published private(set) var staging = false
     /// ألعاب الخادم التجريبي (البولينج والشطرنج): السيرفر يرسلها بس لما يكون التطبيق متصل فيه
-    @Published private(set) var stagingGames: [String] = []
+    /// آخر قائمة وصلت (محفوظة): بدون نت تبقى الألعاب نفسها ظاهرة
+    @Published private(set) var stagingGames: [String] = (UserDefaults.standard.stringArray(forKey: "stagingGamesCache") ?? []).filter { STAGING_CARD_GAMES.contains($0) } {
+        didSet { UserDefaults.standard.set(stagingGames, forKey: "stagingGamesCache") }
+    }
     func refresh() {
+        // بدون نت: نبقي آخر قائمة محفوظة
+        guard Net.shared.online else { return }
         Task {
             let o: JSON
             do { o = try await Api.get("/me/features") } catch {
@@ -567,6 +572,8 @@ struct JoinRequest: Identifiable, Equatable { let uid: String; let name: String;
 
 final class TableConnection: ObservableObject {
     let tableId: String
+    /// طاولة بدون نت: المحرك داخل الجوال مع روبوتات (ما فيه خادم ولا دردشة ولا صوت)
+    var local: Bool { LocalTable.isLocal(tableId) }
     @Published private(set) var view: TableView?
     /// يزيد مع كل حالة جديدة من الخادم (لمقارنة الحالة السابقة بالجديدة)
     @Published private(set) var version = 0
@@ -594,7 +601,7 @@ final class TableConnection: ObservableObject {
 
     func sendChat(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !t.isEmpty { send(["type": "chat", "text": String(t.prefix(200))]) }
+        if !t.isEmpty && !local { send(["type": "chat", "text": String(t.prefix(200))]) }
     }
 
     private func chatPrefMessage() -> String { "{\"type\":\"chatPref\",\"off\":\(ChatSettings.shared.mode == .off)}" }
@@ -628,6 +635,7 @@ final class TableConnection: ObservableObject {
             return
         }
         #endif
+        if local { startLocal(); return }
         pathMonitor.start(queue: .global(qos: .utility))
         if !keepAliveOn { keepAliveOn = true; TableKeepAlive.shared.table(true) }
         loop = Task { [weak self] in
@@ -711,8 +719,36 @@ final class TableConnection: ObservableObject {
 
     private func resumeWake() { DispatchQueue.main.async { self.wake?.resume(); self.wake = nil } }
 
+    // ───── الطاولة المحلية (بدون نت) ─────
+    private var localTimer: DispatchWorkItem?
+
+    private func startLocal() {
+        guard !keepAliveOn else { return }
+        // التطبيق في الخلفية: اللعب يكمل (نفس الطاولة العادية)
+        keepAliveOn = true; TableKeepAlive.shared.table(true)
+        let (kind, variant) = LocalTable.parse(tableId)
+        let p = Session.shared.profile
+        connected = true
+        localOut(LocalEngine.shared.create(user: ["uid": myUid, "username": p?.username ?? "", "pro": p?.isPro == true], kind: kind, variant: variant))
+    }
+
+    /// رسائل المحرك المحلي: نفس معالجة رسائل الخادم، ونجدول دور الروبوت أو المؤقت الجاي
+    private func localOut(_ r: (msgs: [String], next: Int)) {
+        guard !stopped else { return }
+        r.msgs.forEach { handle($0) }
+        localTimer?.cancel(); localTimer = nil
+        guard r.next >= 0 else { return }
+        let w = DispatchWorkItem { [weak self] in
+            guard let self, !self.stopped else { return }
+            self.localOut(LocalEngine.shared.tick())
+        }
+        localTimer = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(10, r.next)), execute: w)
+    }
+
     /// العودة للتطبيق: نعيد الاتصال فوراً بدل انتظار المحاولة التالية
-    func reconnectNow() { if !connected { resumeWake() } else if let ws { resync(ws) } }
+    func reconnectNow() {
+        if local { if !stopped { localOut(LocalEngine.shared.tick()) }; return }; if !connected { resumeWake() } else if let ws { resync(ws) } }
 
     /// نطلب الحالة الحالية من الطاولة (ونتأكد إن الاتصال يوصل لها فعلاً)
     private func resync(_ ws: URLSessionWebSocketTask) {
@@ -878,6 +914,7 @@ final class TableConnection: ObservableObject {
     func send(_ msg: JSON) {
         guard msg["action"] != nil else {
             guard let data = try? JSONSerialization.data(withJSONObject: msg), let s = String(data: data, encoding: .utf8) else { return }
+            if local { localOut(LocalEngine.shared.message(s)); return }
             guard connected, let ws else { Announcer.announce("جارٍ إعادة الاتصال بالطاولة…"); return }
             ws.send(.string(s)) { _ in }
             return
@@ -896,6 +933,7 @@ final class TableConnection: ObservableObject {
             optimistic = f; optimisticMid = mid
             view = shown; version += 1; onState?(shown)
         }
+        if local { localOut(LocalEngine.shared.message(s)); return }
         // ما فيه اتصال الحين: الحركة محفوظة وتنرسل أول ما يرجع
         guard connected, let ws else { Announcer.announce("جارٍ إعادة الاتصال بالطاولة…"); return }
         ws.send(.string(s)) { _ in }
@@ -911,6 +949,7 @@ final class TableConnection: ObservableObject {
     func stop() {
         if keepAliveOn { keepAliveOn = false; TableKeepAlive.shared.table(false) }
         stopped = true
+        if local { localTimer?.cancel(); localTimer = nil; LocalEngine.shared.close(); return }
         pathMonitor.cancel()
         ws?.cancel(with: .goingAway, reason: nil)
         loop?.cancel()

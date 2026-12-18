@@ -13,6 +13,11 @@ struct AppRoot: View {
     @State private var busyInvite = false
     /// نافذة عرض الباقة الاحترافية
     @State private var offer = false
+    /// بدون نت: طاولة محلية مع روبوتات. وأنت فيها ما تبان متصل عند أخوياك (لين تطلع منها)
+    @ObservedObject private var net = Net.shared
+    /// رجع النت وأنت برا الطاولة المحلية: «جارٍ التحميل» نص ثانية
+    @State private var reloading = false
+    private var inLocal: Bool { route == .table && LocalTable.isLocal(tableId) }
 
     private var signedIn: Bool { session.uid != nil && !(session.profile?.username ?? "").isEmpty }
     /// أي حساب مسجّل بلا اسم مستخدم يجب أن يختار اسماً قبل أي شاشة أخرى
@@ -37,7 +42,18 @@ struct AppRoot: View {
         // المشترك: كل صفحات التطبيق بالشكل الذهبي (تتلون من جديد لما يتغير اشتراكه)
         content.id(session.profile?.isPro == true)
             .onChange(of: session.uid) { uid in if uid == nil && route != .splash { route = .auth } }
-            .onChange(of: signedIn) { on in if on { hub.start(); Store.recover(); Push.shared.register(); Features.shared.refresh(); openPushTable() } else { hub.stop(); hub.clearLock() } }
+            .onChange(of: signedIn) { on in if on && !inLocal { hub.start(); Store.recover(); Push.shared.register(); Features.shared.refresh(); openPushTable() } else { hub.stop(); if !on { hub.clearLock() } } }
+            // دخلت طاولة بدون نت: ما تبان متصل. طلعت منها: نتصل على طول
+            .onChange(of: inLocal) { l in if l { hub.stop() } else if signedIn { hub.start(); Features.shared.refresh() } }
+            // رجع النت وأنت برا الطاولة المحلية: «جارٍ التحميل» نص ثانية، وبعدها نتصل فتبان لأخوياك
+            .onChange(of: net.online) { on in
+                guard on, signedIn, !inLocal else { return }
+                reloading = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    hub.stop(); hub.start(); Features.shared.refresh(); Store.recover()
+                    reloading = false
+                }
+            }
             // الخادم التجريبي: شريط صغير فوق طول ما أنت فيه
             .overlay(alignment: .top) { StagingBadge() }
             // فتحت التطبيق أو رجعت له: هالجهاز ياخذ الحساب والجهاز الثاني يتقفل
@@ -48,7 +64,7 @@ struct AppRoot: View {
             .onAppear {
                 // الشاشة ما تنطفي أبداً طول ما التطبيق مفتوح قدامك
                 UIApplication.shared.isIdleTimerDisabled = true
-                if signedIn { hub.start(); Store.recover(); Push.shared.register(); Features.shared.refresh() }
+                if signedIn && !inLocal { hub.start(); Store.recover(); Push.shared.register(); Features.shared.refresh() }
             }
             // ضغطت على إشعار دعوة: نقبلها وندخلك الطاولة مباشرة
             .onChange(of: push.pendingTable) { _ in openPushTable() }
@@ -82,8 +98,20 @@ struct AppRoot: View {
     }
 
     @ViewBuilder private var content: some View {
+        // أول مرة (ما سجّل دخول قبل) لازم نت
+        if session.uid == nil && !net.online && route != .splash {
+            Screen {
+                HStack { Spacer(); Logo(size: 100); Spacer() }
+                Title("تحتاج إنترنت أول مرة")
+                BodyText("سجّل دخولك مرة وحدة وأنت متصل، وبعدها تقدر تلعب مع الروبوتات بدون نت.")
+            }
+        } else if reloading {
+            Screen {
+                HStack { Spacer(); Logo(size: 100); Spacer() }
+                BodyText("جارٍ التحميل…")
+            }
         // الحساب مفتوح في جهاز ثاني: هالجهاز مقفول (بدون تسجيل خروج) لين ترجع تفتحه هنا
-        if session.uid != nil && hub.locked {
+        } else if session.uid != nil && hub.locked {
             Screen {
                 Title("حسابك مفتوح في جهاز ثاني")
                 BodyText("فتحت حسابك من جهاز ثاني، فتقفل هنا. حسابك ما تسجّل خروجه.")
@@ -158,6 +186,9 @@ struct AppRoot: View {
     private func afterSplash() {
         guard session.uid != nil else { route = .auth; return }
         guard let last = Prefs.lastTable, Date().timeIntervalSince1970 - Prefs.lastTableAt < 180 else { route = .menu; return }
+        // طاولة بدون نت وانقفل التطبيق: اللعبة تبدأ من جديد (نفس اللعبة)
+        if LocalTable.isLocal(last) { if net.online { route = .menu } else { open(last) }; return }
+        guard net.online else { route = .menu; return }
         Task { @MainActor in
             let member = (try? await Api.get("/tables/\(last)/member"))?.bool("member") ?? false
             if member { open(last) } else { route = .menu }

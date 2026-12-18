@@ -188,7 +188,7 @@ struct SeatsLobby: View {
                         Text(trSpoken("\(seatName(v, i)): \(occupantLabel(v, i))")).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
                         if isOwner {
                             if v.seat(i) == nil {
-                                SmallButton("دعوة صديق", label: "دعوة صديق للمقعد \(i + 1)") { panel = .invite(i) }
+                                SmallButton("دعوة صديق", label: "دعوة صديق للمقعد \(i + 1)") { panel = .invite(i) }.needsNet(conn.local, "دعوة صديق للمقعد \(i + 1)")
                                 SmallButton("إضافة لاعب", label: "إضافة لاعب: \(seatName(v, i))") { panel = .add(i) }
                             } else {
                                 SmallButton("تغيير", label: "تغيير \(seatName(v, i))") { panel = .change(i) }
@@ -228,7 +228,7 @@ struct SeatsLobby: View {
                     let list = candidates(seat)
                     ForEach(list) { c in MButton(c.label) { conn.send("replace", ["seat": seat, "uid": c.id]); panel = nil } }
                     if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
-                    MButton("إضافة روبوت (1 🪙)", .primary, label: "إضافة روبوت، عملة واحدة") { conn.send("addBot", ["seat": seat]); panel = nil }
+                    MButton(conn.local ? "إضافة روبوت" : "إضافة روبوت (1 🪙)", .primary, label: conn.local ? "إضافة روبوت" : "إضافة روبوت، عملة واحدة") { conn.send("addBot", ["seat": seat]); panel = nil }
                 }
             case .change(let seat):
                 Sheet(title: "\(seatName(v, seat)): \(occupantLabel(v, seat))", onBack: { panel = nil }) {
@@ -237,7 +237,7 @@ struct SeatsLobby: View {
                     if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
                     let info = v.seat(seat)
                     if info?.isBot != true {
-                        MButton("روبوت مكانه (1 🪙)", .primary, label: "روبوت مكانه، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); panel = nil }
+                        MButton(conn.local ? "روبوت مكانه" : "روبوت مكانه (1 🪙)", .primary, label: conn.local ? "روبوت مكانه" : "روبوت مكانه، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); panel = nil }
                     }
                     MButton(info?.isBot == true ? "إزالة الروبوت" : seat == v.mySeat ? "أخلِ مقعدي وأصبح مشاهداً" : "إخلاء المقعد (يصبح مشاهداً)", .danger) {
                         conn.send("vacate", ["seat": seat]); panel = nil

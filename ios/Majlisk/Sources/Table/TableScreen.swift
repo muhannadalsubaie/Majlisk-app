@@ -29,6 +29,9 @@ struct TableScreen: View {
     @State private var howTo: URL?
     @State private var dominoLogOpen = false
     @State private var confirmLeave = false
+    @ObservedObject private var net = Net.shared
+    @State private var netBack = false
+    @State private var netAsked = false
     /// البولينج: المباراة ثلاثية الأبعاد داخل الطاولة
 
     init(tableId: String, uid: String, exit: @escaping () -> Void) {
@@ -117,11 +120,13 @@ struct TableScreen: View {
                         Button(tr("اللاعبون")) { menuSheet = .players }
                         if let url = howToURL(v.kind) { Button(tr("كيفية اللعب")) { HowTo.shared.open = url } }
                         if owner && v.playing && v.kind != "chess" && v.allPro && Session.shared.profile?.isPro == true { Button(tr("المؤقت")) { timerOpen = true } }
-                        if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
-                        Button(tr("الأصدقاء")) { menuSheet = .friends }
-                        Button(tr("مشاهدة إعلان")) { Ads.watch() }
-                        Button(tr(Voice.shared.joined ? "مغادرة المحادثة الصوتية" : "الانضمام للمحادثة الصوتية")) {
-                            if Voice.shared.joined { Voice.shared.leave() } else { Voice.shared.join(v.id, uid: uid) }
+                        if !conn.local {
+                            if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
+                            Button(tr("الأصدقاء")) { menuSheet = .friends }
+                            Button(tr("مشاهدة إعلان")) { Ads.watch() }
+                            Button(tr(Voice.shared.joined ? "مغادرة المحادثة الصوتية" : "الانضمام للمحادثة الصوتية")) {
+                                if Voice.shared.joined { Voice.shared.leave() } else { Voice.shared.join(v.id, uid: uid) }
+                            }
                         }
                         Button(tr("الإعدادات")) { menuSheet = .settings }
                         if v.pinnedOwner {
@@ -173,9 +178,15 @@ struct TableScreen: View {
             HStack(spacing: 10) {
                 Spacer()
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
-                else { ChatButton(conn: conn) {}.hidden().accessibilityHidden(true) }
-                VoiceButton(tableId: v.id, uid: uid)
+                if conn.local {
+                    // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
+                    NetPill(label: "💬 الدردشة")
+                    NetPill(label: "🎤 المحادثة الصوتية")
+                } else {
+                    if chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
+                    else { ChatButton(conn: conn) {}.hidden().accessibilityHidden(true) }
+                    VoiceButton(tableId: v.id, uid: uid)
+                }
             }
             .padding(.horizontal, 16).padding(.bottom, 8)
             // اللودو مع VoiceOver: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)
@@ -273,6 +284,14 @@ struct TableScreen: View {
                 // والقائمة مفتوحة (وكل صفحاتها): VoiceOver ما يقرأ أحداث اللعب، وترجع أول ما تسكّرها
                 .onAppear { Announcer.gameMuted = true }
                 .onDisappear { Announcer.gameMuted = false }
+        }
+        // طاولة بدون نت ورجع النت: نسأله يطلع للرئيسية (يلعب مع أخوياك) أو يكمل (ما يبان متصل لين يطلع)
+        .onChange(of: net.online) { on in if on && conn.local && !netAsked { netAsked = true; Announcer.announce("رجع الإنترنت"); netBack = true } }
+        .alert(tr("رجع الإنترنت"), isPresented: $netBack) {
+            Button(tr("نعم")) { conn.send("leave"); exit() }
+            Button(tr("لا"), role: .cancel) {}
+        } message: {
+            Text(tr("تبي تطلع من الطاولة وترجع للرئيسية عشان تلعب مع أخوياك؟"))
         }
         .confirm("مغادرة الطاولة", isPresented: $confirmLeave,
                  message: v.playing && v.mySeat != nil ? "المباراة جارية — سيحل روبوت مكانك. هل تريد المغادرة؟" : "هل تريد مغادرة الطاولة؟",

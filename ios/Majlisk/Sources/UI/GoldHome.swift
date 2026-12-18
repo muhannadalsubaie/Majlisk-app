@@ -95,6 +95,7 @@ private struct NavItem: View {
 
 /// الواجهة الذهبية: الشاشة الرئيسية للمشترك في الباقة الاحترافية (تفتح على طول أول ما يفتح التطبيق)
 struct GoldMenuScreen: View {
+    @ObservedObject private var net = Net.shared
     let profile: Profile?
     let openTable: (String) -> Void
     let navigate: (Route) -> Void
@@ -121,7 +122,7 @@ struct GoldMenuScreen: View {
                             Text(trSpoken("👑 عضو ذهبي")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Pro.goldLight)
                         }
                         Spacer()
-                        Button { getCoins = true } label: {
+                        Button { if net.online { getCoins = true } else { Announcer.announce(NEEDS_NET) } } label: {
                             Text(trSpoken(profile?.unlimited == true ? "🪙 ∞" : "🪙 \(profile?.coins.map(String.init) ?? "…")"))
                                 .font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Pro.cream)
                                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -132,7 +133,8 @@ struct GoldMenuScreen: View {
                         .accessibilityLabel(spokenText("رصيدك \(profile?.coins.map(String.init) ?? "") عملة، الحصول على عملات"))
                     }
                     // المتصلون (مباشر): الضغط يوديك للطاولات
-                    OnlineLine(openTable: openTable) { navigate(.joinTable) }
+                    if net.online { OnlineLine(openTable: openTable) { navigate(.joinTable) } }
+                    else { Text(tr(NEEDS_NET)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.textDim) }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                         .background(UiTheme.card).clipShape(RoundedRectangle(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
@@ -201,6 +203,7 @@ let morePages: Set<Route> = [.more, .look, .pro, .profile, .settings]
 
 /// الواجهة الذهبية: الصفحة فوق، وعلامات التبويب ثابتة تحت في كل التبويبات
 struct GoldTabs<Content: View>: View {
+    @ObservedObject private var net = Net.shared
     @ObservedObject private var hub = Hub.shared
     @ObservedObject private var theme = UiTheme.shared
     let current: Route
@@ -211,8 +214,8 @@ struct GoldTabs<Content: View>: View {
             content().frame(maxHeight: .infinity).environment(\.inGoldTabs, true)
             HStack(spacing: 0) {
                 NavItem(icon: "🏠", label: "الرئيسية", active: current == .menu) { navigate(.menu) }
-                NavItem(icon: "👥", label: "الأصدقاء", active: current == .friends, badge: hub.friendsOnline ?? 0) { navigate(.friends) }
-                NavItem(icon: "🎴", label: "الطاولات", active: current == .joinTable) { navigate(.joinTable) }
+                NavItem(icon: "👥", label: "الأصدقاء", active: current == .friends, badge: hub.friendsOnline ?? 0) { navigate(.friends) }.needsNet(!net.online, "الأصدقاء")
+                NavItem(icon: "🎴", label: "الطاولات", active: current == .joinTable) { navigate(.joinTable) }.needsNet(!net.online, "الطاولات")
                 NavItem(icon: "☰", label: "المزيد", active: morePages.contains(current)) { navigate(.more) }
             }
             .padding(.top, 4)
@@ -231,12 +234,13 @@ struct GoldTabs<Content: View>: View {
 
 /// «المزيد»: حسابي، والباقة، والشكل، والإعدادات
 struct MoreScreen: View {
+    @ObservedObject private var net = Net.shared
     let navigate: (Route) -> Void
     var body: some View {
         Screen {
             TopBar("المزيد", onBack: { navigate(.menu) }, tabRoot: true)
             MoreRow(icon: "👤", label: "حسابي") { navigate(.profile) }
-            MoreRow(icon: "👑", label: "الباقة") { navigate(.pro) }
+            MoreRow(icon: "👑", label: "الباقة") { navigate(.pro) }.needsNet(!net.online, "الباقة")
             MoreRow(icon: "🎨", label: "المظهر") { navigate(.look) }
             MoreRow(icon: "⚙️", label: "الإعدادات") { navigate(.settings) }
         }

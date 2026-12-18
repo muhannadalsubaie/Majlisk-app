@@ -39,6 +39,10 @@ targets:
       - path: Majlisk/HowTo
         type: folder
         buildPhase: resources
+      # محرك الطاولة بدون نت (نفس قوانين الخادم وروبوتاته)
+      - path: Majlisk/Local
+        type: folder
+        buildPhase: resources
       # ملف الخصوصية اللي تطلبه آبل (البيانات اللي نجمعها، وسبب استخدام UserDefaults)
       - path: Majlisk/PrivacyInfo.xcprivacy
         buildPhase: resources

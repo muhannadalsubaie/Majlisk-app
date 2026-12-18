@@ -133,21 +133,23 @@ struct TableMenu: View {
         switch page {
         case .main:
             Sheet(title: "القائمة", onBack: onClose) {
-                if isOwner {
+                // طاولة بدون نت: اللي يحتاج نت باهت ومكتوب تحته «يحتاج إنترنت»
+                if conn.local { Note("طاولة بدون نت: مع الروبوتات، ومجانية.") }
+                else if isOwner {
                     SwitchRow(label: "طاولة خاصة", isOn: view.isPrivate, onChange: { conn.send("setPrivate", ["isPrivate": $0]) })
                 } else { Note(view.isPrivate ? "طاولة خاصة: الدخول بالدعوة فقط" : "طاولة عامة") }
                 MButton("اللاعبون") { go(.players) }
                 // كيفية اللعب: شرح اللعبة كامل داخل التطبيق (المحتوى من الموقع فيتحدث بدون تحديث التطبيق)
                 if let url = howToURL(v.kind) { MButton("كيفية اللعب") { HowTo.shared.open = url } }
                 if let onTimer { MButton("⏱ المؤقت") { onTimer() } }
-                if isOwner { MButton("دعوة صديق") { go(.invite) } }
-                if isOwner { MButton(view.tableName.isEmpty ? "اسم الطاولة" : "اسم الطاولة: \(view.tableName)") { newTitle = view.tableName; go(.rename) } }
-                MButton("الأصدقاء") { go(.friends) }
-                MButton("مشاهدة إعلان (+2 🪙)") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Ads.watch() } }
+                if isOwner { MButton("دعوة صديق") { go(.invite) }.needsNet(conn.local, "دعوة صديق") }
+                if isOwner && !conn.local { MButton(view.tableName.isEmpty ? "اسم الطاولة" : "اسم الطاولة: \(view.tableName)") { newTitle = view.tableName; go(.rename) } }
+                MButton("الأصدقاء") { go(.friends) }.needsNet(conn.local, "الأصدقاء")
+                MButton("مشاهدة إعلان (+2 🪙)") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Ads.watch() } }.needsNet(conn.local, "مشاهدة إعلان")
                 MButton(voice.joined ? "مغادرة المحادثة الصوتية" : "الانضمام للمحادثة الصوتية", enabled: !voice.busy) {
                     if voice.joined { Voice.shared.leave() } else { Voice.shared.join(view.id, uid: uid) }
                     onClose()
-                }
+                }.needsNet(conn.local, "المحادثة الصوتية")
                 MButton("الإعدادات") { go(.settings) }
                 // الطاولة الثابتة: المالك يغيّر كلمة المرور
                 // (لصاحبها الأصلي بس، مو اللي ورث الملكية وهو غايب)

@@ -60,7 +60,9 @@ final class Session: ObservableObject {
         doc = nil
         guard let user else { profile = nil; needsVerify = false; return }
         needsVerify = AuthService.needsVerification(user)
-        profile = Profile()
+        // بدون نت: آخر ملف لاعب محفوظ في الجوال (الاسم والاشتراك وتاريخ انتهائه) فيفتح التطبيق عادي
+        profile = Self.cachedProfile(user.uid) ?? Profile()
+        if let p = profile, p.loaded { Look.pro = p.isPro; Palette.goldMode = p.isPro }
         // الخادم ينشئ ملف اللاعب مع العملات الترحيبية عند أول دخول، ويمنح الهدايا لمرة واحدة
         Task {
             if let r = try? await Api.post("/profile/ensure"), r.int("gift") > 0 {
@@ -69,6 +71,8 @@ final class Session: ObservableObject {
         }
         doc = Firestore.firestore().collection("users").document(user.uid).addSnapshotListener { [weak self] snap, _ in
             guard let snap else { return }
+            // نسخة الجوال بدون الملف (ما فيه نت): نبقي المحفوظ
+            if snap.metadata.isFromCache && !snap.exists { return }
             let d = snap.data() ?? [:]
             self?.profile = Profile(
                 username: d["username"] as? String ?? "",
@@ -83,7 +87,22 @@ final class Session: ObservableObject {
             )
             Look.pro = self?.profile?.isPro == true
             Palette.goldMode = self?.profile?.isPro == true
+            if let p = self?.profile, p.loaded { Self.saveProfile(user.uid, p) }
         }
+    }
+
+    /// ملف اللاعب محفوظ في الجوال (للعب بدون نت): مشترك أو لا، والاشتراك يتقفل عند تاريخ انتهائه حتى بدون نت
+    private static func saveProfile(_ uid: String, _ p: Profile) {
+        let o: [String: Any] = ["uid": uid, "username": p.username, "coins": p.coins ?? -1, "unlimited": p.unlimited,
+                                "proUntil": p.proUntil, "proAccess": p.proAccess, "terms": p.terms]
+        UserDefaults.standard.set(o, forKey: "profileCache")
+    }
+    private static func cachedProfile(_ uid: String) -> Profile? {
+        guard let o = UserDefaults.standard.dictionary(forKey: "profileCache"), o["uid"] as? String == uid else { return nil }
+        let coins = (o["coins"] as? NSNumber)?.intValue ?? -1
+        return Profile(username: o["username"] as? String ?? "", coins: coins >= 0 ? coins : nil, loaded: true,
+                       unlimited: o["unlimited"] as? Bool == true, proUntil: (o["proUntil"] as? NSNumber)?.doubleValue ?? 0,
+                       proAccess: o["proAccess"] as? Bool == true, terms: (o["terms"] as? NSNumber)?.intValue ?? 0)
     }
 
     func markVerified() { needsVerify = false }
