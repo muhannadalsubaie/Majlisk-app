@@ -53,8 +53,9 @@ fun HowToViewer() {
 fun PageViewer(url: String, title: String, close: () -> Unit) {
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
     // نجرب نسخة الموقع (أحدث)، ولو ما وصلت أو مو صفحة شرح نفتح النسخة اللي داخل التطبيق
-    val html by androidx.compose.runtime.produceState<String?>(null, url) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { howToHtml(app, url) }
+    val lang = com.majlisk.app.i18n.I18n.lang.value
+    val page by androidx.compose.runtime.produceState<Pair<String, String>?>(null, url, lang) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { howToHtml(app, url, lang) }
     }
     // وهي مفتوحة: إيماءات اللعبة واقفة
     DisposableEffect(Unit) {
@@ -89,24 +90,29 @@ fun PageViewer(url: String, title: String, close: () -> Unit) {
                         }
                     }
                 },
-                update = { w -> val h = html; if (h != null && w.tag != h.length) { w.tag = h.length; w.loadDataWithBaseURL(url, h, "text/html", "utf-8", null) } },
+                update = { w -> val p = page; if (p != null && w.tag != p) { w.tag = p; w.loadDataWithBaseURL(p.first, p.second, "text/html", "utf-8", null) } },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
     }
 }
 
-/** صفحة الشرح: من الموقع لو وصلت وفيها الشرح، وإلا النسخة اللي داخل التطبيق */
-private fun howToHtml(ctx: android.content.Context, url: String): String? {
+/** صفحة الشرح (العنوان الأساسي للروابط مع الصفحة): بلغة التطبيق لو موجودة، وإلا العربي من داخل التطبيق، وإلا من الموقع */
+private fun howToHtml(ctx: android.content.Context, url: String, lang: String): Pair<String, String>? {
     // النسخة اللي داخل التطبيق دائماً (تفتح على طول، مع النت وبدونه). الموقع بس لو الصفحة مو موجودة فيه
     val kind = url.substringAfterLast('/')
-    try { return ctx.assets.open("howto/$kind").bufferedReader(Charsets.UTF_8).use { it.readText() } } catch (_: Exception) {}
+    if (lang != com.majlisk.app.i18n.I18n.AR) try {
+        val t = ctx.assets.open("howto/$lang/$kind").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val u = android.net.Uri.parse(url)
+        return "${u.scheme}://${u.authority}/howto/$lang/$kind" to t
+    } catch (_: Exception) {}
+    try { return url to ctx.assets.open("howto/$kind").bufferedReader(Charsets.UTF_8).use { it.readText() } } catch (_: Exception) {}
     try {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 4000; c.readTimeout = 4000
         if (c.responseCode == 200) {
             val t = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (t.contains("<h1>كيفية اللعب") || t.contains("<h1>دليل استخدام")) return t
+            if (t.contains("<h1>كيفية اللعب") || t.contains("<h1>دليل استخدام")) return url to t
         }
     } catch (_: Exception) {}
     return null

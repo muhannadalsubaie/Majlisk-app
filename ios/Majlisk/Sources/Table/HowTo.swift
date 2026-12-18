@@ -39,6 +39,14 @@ private struct HowToWeb: UIViewRepresentable {
         w.isOpaque = false
         w.backgroundColor = UIColor(red: 0x0a / 255.0, green: 0x22 / 255.0, blue: 0x19 / 255.0, alpha: 1)
         w.navigationDelegate = context.coordinator
+        // بلغة التطبيق لو فيه نسخة مترجمة داخل التطبيق، وروابطها على مجلد لغتها في الموقع
+        let lang = I18n.shared.lang, name = url.deletingPathExtension().lastPathComponent
+        if lang != "ar", let f = Bundle.main.url(forResource: name, withExtension: "html", subdirectory: "HowTo/\(lang)"),
+           let html = try? String(contentsOf: f, encoding: .utf8), var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            c.path = "/howto/\(lang)/\(name).html"
+            w.loadHTMLString(html, baseURL: c.url ?? url)
+            return w
+        }
         // النسخة اللي داخل التطبيق دائماً (تفتح على طول، مع النت وبدونه). الموقع بس لو الصفحة مو موجودة فيه
         if let f = Bundle.main.url(forResource: url.deletingPathExtension().lastPathComponent, withExtension: "html", subdirectory: "HowTo"),
            let html = try? String(contentsOf: f, encoding: .utf8) {
