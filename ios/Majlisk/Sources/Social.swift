@@ -727,9 +727,12 @@ final class TableConnection: ObservableObject {
         // التطبيق في الخلفية: اللعب يكمل (نفس الطاولة العادية)
         keepAliveOn = true; TableKeepAlive.shared.table(true)
         let (kind, variant) = LocalTable.parse(tableId)
-        let p = Session.shared.profile
-        connected = true
-        localOut(LocalEngine.shared.create(user: ["uid": myUid, "username": p?.username ?? "", "pro": p?.isPro == true], kind: kind, variant: variant))
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let p = Session.shared.profile
+            self.connected = true
+            self.localOut(LocalEngine.shared.create(user: ["uid": self.myUid, "username": p?.username ?? "", "pro": p?.isPro == true], kind: kind, variant: variant))
+        }
     }
 
     /// رسائل المحرك المحلي: نفس معالجة رسائل الخادم، ونجدول دور الروبوت أو المؤقت الجاي
