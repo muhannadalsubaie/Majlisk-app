@@ -132,7 +132,7 @@ struct TableScreen: View {
                         Button(tr("اللاعبون")) { menuSheet = .players }
                         if let url = howToURL(v.kind) { Button(tr("كيفية اللعب")) { HowTo.shared.open = url } }
                         if owner && v.playing && v.kind != "chess" && v.allPro && Session.shared.profile?.isPro == true { Button(tr("المؤقت")) { timerOpen = true } }
-                        if !conn.local {
+                        if !conn.local && v.tour == nil {
                             if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
                             Button(tr("الأصدقاء")) { menuSheet = .friends }
                             Button(tr("مشاهدة إعلان")) { Ads.watch() }
@@ -157,11 +157,13 @@ struct TableScreen: View {
                 // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
                 // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
                 // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة
-                Text(trSpoken("\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
+                Text(trSpoken(v.tour.map { "🏆 \($0.name) — \($0.label) · 👁 \($0.watchers)" } ?? "\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
                     .font(.system(size: fsT(13))).lineLimit(1).minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
-            if !v.hasGame {
+            if !v.hasGame, v.tour != nil {
+                TourLobby(v: v, uid: uid, conn: conn)
+            } else if !v.hasGame {
                 SeatsLobby(v: v, uid: uid, conn: conn)
             } else if let d = v.domino {
                 DominoBoard(v: v, d: d, conn: conn, isOwner: v.ownerUid == uid) { dominoLogOpen = true }
@@ -190,7 +192,10 @@ struct TableScreen: View {
             HStack(spacing: 10) {
                 Spacer()
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if conn.local {
+                if let t = v.tour {
+                    // طاولة البطولة: بدون دردشة ولا صوت، والمتفرجين عدد بس
+                    Text("👁 \(t.watchers)").font(.system(size: 14)).foregroundColor(Palette.textDim).accessibilityLabel(spokenText("المتفرجين \(t.watchers)"))
+                } else if conn.local {
                     // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
                     NetPill(label: "💬 الدردشة")
                     NetPill(label: "🎤 المحادثة الصوتية")

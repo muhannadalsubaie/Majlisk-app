@@ -11,7 +11,10 @@ struct PlayerInfo {
     let stats: [(String, GameStat)]
     let medals: [MedalRec]
     let friend, banned, sent: Bool
+    var trophies: [TrophyRec] = []
 }
+/// كأس البطولة (البطل) أو ميدالية المركز الثاني
+struct TrophyRec { let cup: Bool; let name, kind: String; let at: Double; let teams: Int; let partner: String }
 struct BoardEntry: Identifiable { var id: String { uid }; let uid, username: String; let best: Int }
 struct Champion: Identifiable { var id: String { kind }; let kind, uid, username: String; let best: Int }
 struct PlayerTarget: Identifiable, Equatable { let id = UUID(); let uid: String?; let username: String? }
@@ -60,7 +63,8 @@ final class Players: ObservableObject {
         }.sorted { $0.1.p > $1.1.p }
         let medals = r.objs("medals").map { MedalRec(month: $0.str("m"), kind: $0.str("k"), v: $0.int("v"), n: $0.int("n")) }
         return PlayerInfo(uid: r.str("uid"), username: r.str("username"), me: r.bool("self"), bio: r.str("bio"), month: r.str("month"),
-                          stats: stats, medals: medals, friend: r.bool("friend"), banned: r.bool("banned"), sent: r.bool("sent"))
+                          stats: stats, medals: medals, friend: r.bool("friend"), banned: r.bool("banned"), sent: r.bool("sent"),
+                          trophies: r.objs("trophies").map { TrophyRec(cup: $0.str("t") == "cup", name: $0.str("name"), kind: $0.str("kind"), at: ($0["at"] as? NSNumber)?.doubleValue ?? 0, teams: $0.int("teams"), partner: $0.str("partner")) })
     }
 
     static func loadBoard() async throws -> (month: String, lists: [(String, [BoardEntry])], champions: (String, [Champion])?) {
@@ -234,7 +238,7 @@ struct PlayerProfileView: View {
         if !p.bio.isEmpty { Text(p.bio).font(.system(size: fs(14))).foregroundColor(Palette.textDim).multilineTextAlignment(.center).frame(maxWidth: .infinity) }
         else if p.me { Note("ما كتبت نبذة عنك، اضغط تعديل").frame(maxWidth: .infinity) }
         HStack(spacing: 0) {
-            ForEach(Array(["إحصائيات الشهر", "الميداليات"].enumerated()), id: \.offset) { i, label in
+            ForEach(Array(["إحصائيات الشهر", "الميداليات", "الكؤوس"].enumerated()), id: \.offset) { i, label in
                 Button { tab = i } label: {
                     VStack(spacing: 6) {
                         Text(trSpoken(label)).font(.system(size: fs(15), weight: .bold)).foregroundColor(tab == i ? Palette.gold : Palette.textDim)
@@ -248,6 +252,18 @@ struct PlayerProfileView: View {
             Text(trSpoken(monthLabel(p.month))).font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity)
             if p.stats.isEmpty { Note("ما لعب مباريات أونلاين هذا الشهر") }
             ForEach(p.stats, id: \.0) { item in GameStatCard(kind: item.0, s: item.1) }
+        } else if tab == 2 {
+            if p.trophies.isEmpty { Note("ما عنده كؤوس للحين") }
+            ForEach(Array(p.trophies.enumerated()), id: \.offset) { _, t in
+                let f: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = "d MMMM yyyy"; return f }()
+                let sub = [gameName(t.kind)] + (t.partner.isEmpty ? [] : ["مع \(t.partner)"]) + ["\(t.teams) \(t.partner.isEmpty ? "لاعب" : "فريق")", f.string(from: Date(timeIntervalSince1970: t.at / 1000))]
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(trSpoken(t.cup ? "🏆 بطل \(t.name)" : "🥇 المركز الثاني في \(t.name)")).font(.system(size: fs(16), weight: .bold)).foregroundColor(t.cup ? Palette.gold : Palette.goldSoft)
+                    Text(trSpoken(sub.joined(separator: "، "))).font(.system(size: fs(13))).foregroundColor(Palette.textDim)
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .combine)
+            }
         } else {
             if p.medals.isEmpty { Note("ما عنده ميداليات للحين") }
             ForEach(p.medals) { m in

@@ -157,6 +157,7 @@ struct MainMenuScreen: View {
             FeltLogo().frame(maxHeight: .infinity).accessibilityHidden(true)
             Big3D(text: "➕ إنشاء طاولة", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20) { navigate(.createTable) }
             Big3D(text: "🎴 انضمام إلى طاولة", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.joinTable) }.needsNet(!net.online, "انضمام إلى طاولة")
+            if Server.staging { Big3D(text: "🏆 البطولات", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.tours) }.needsNet(!net.online, "البطولات") }
             HStack(spacing: 10) {
                 let n = hub.friendsOnline ?? 0
                 Tile3D(icon: "👥", label: "الأصدقاء", badge: n, spoken: n > 0 ? "الأصدقاء، \(onlineFriendsText(n))" : "الأصدقاء") { navigate(.friends) }.needsNet(!net.online, "الأصدقاء")

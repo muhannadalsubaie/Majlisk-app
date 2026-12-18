@@ -2,7 +2,7 @@ import Foundation
 import FirebaseAuth
 
 /// خطأ من الخادم: code هو رمز الخطأ (مثل not-enough-coins)
-struct ApiError: Error { let code: String }
+struct ApiError: Error { let code: String; var message: String = "" }
 
 typealias JSON = [String: Any]
 
@@ -57,7 +57,7 @@ enum Api {
         do { (data, res) = try await URLSession.shared.data(for: req) } catch { throw ApiError(code: "network") }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? JSON ?? [:]
         let status = (res as? HTTPURLResponse)?.statusCode ?? 0
-        if !(200..<300).contains(status) { throw ApiError(code: json["error"] as? String ?? "http-\(status)") }
+        if !(200..<300).contains(status) { throw ApiError(code: json["error"] as? String ?? "http-\(status)", message: json["message"] as? String ?? "") }
         return json
     }
 

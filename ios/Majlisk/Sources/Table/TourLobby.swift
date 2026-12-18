@@ -1,0 +1,63 @@
+import SwiftUI
+
+/// «٣ د ١٠ ث»
+private func mmss(_ ms: Double) -> String {
+    let s = Int((max(ms, 0) + 999) / 1000)
+    return s >= 60 ? "\(s / 60) د \(s % 60) ث" : "\(s) ث"
+}
+
+/// طاولة مباراة البطولة قبل البداية: الطرفين بصورهم، ومين جاهز، والعد التنازلي.
+/// لما يضغط الكل «جاهز» تبدأ على طول، واللي ما جهز خلال ٥ دقايق من الموعد ينحسب غايب
+struct TourLobby: View {
+    let v: TableView
+    let uid: String
+    @ObservedObject var conn: TableConnection
+    var body: some View {
+        if let t = v.tour {
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let now = ctx.date.timeIntervalSince1970 * 1000
+                VStack(spacing: 10) {
+                    Text(tr("🏆 \(t.name)")).font(.system(size: fs(18), weight: .heavy)).foregroundColor(Palette.gold).multilineTextAlignment(.center)
+                    Text(tr(t.label + (t.bestOf == 3 ? " · أفضل ٢ من ٣ (\(t.wins.first ?? 0) - \(t.wins.dropFirst().first ?? 0))" : "")))
+                        .font(.system(size: fs(13))).foregroundColor(Palette.textDim).multilineTextAlignment(.center)
+                    HStack(alignment: .center) {
+                        side(t, 0)
+                        Text(tr("ضد")).font(.system(size: fs(16), weight: .heavy)).foregroundColor(Palette.gold).frame(width: 44)
+                        side(t, 1)
+                    }
+                    if t.done { BodyText("خلصت المباراة.") }
+                    else if let n = t.nextAt { BodyText("المباراة الجاية تبدأ بعد \(mmss(n - now))") }
+                    else if now < t.at { Note("الموعد بعد \(mmss(t.at - now)). لما يجهز الكل تبدأ على طول.") }
+                    else { Note("اللي ما يجهز خلال \(mmss(t.deadline - now)) ينحسب غايب.") }
+                    if t.player && !t.done && t.nextAt == nil {
+                        if t.ready.contains(uid) { MButton("✓ جاهز (إلغاء)", label: "أنت جاهز، اضغط لإلغاء الجاهزية") { conn.send("tourReady", ["on": false]) } }
+                        else { MButton("جاهز", .primary) { conn.send("tourReady", ["on": true]) } }
+                    }
+                    if !t.player { Note("أنت تتفرج. اللاعبين ما يشوفون إلا عدد المتفرجين.") }
+                    Note("👁 المتفرجين: \(t.watchers). ما فيه دردشة ولا محادثة صوتية في طاولات البطولة.")
+                }
+            }
+        }
+    }
+
+    private func side(_ t: TourInfo, _ s: Int) -> some View {
+        let seats = t.sideOf.indices.filter { t.sideOf[$0] == s }
+        let name = { (i: Int) in v.seats.indices.contains(i) ? v.seats[i]?.username ?? "" : "" }
+        let spoken = (t.sides.indices.contains(s) ? t.sides[s] : "") + "، " + seats.map { i in
+            "\(name(i)) \(t.ready.contains(t.seats.indices.contains(i) ? t.seats[i] : "") ? "جاهز" : "ما جهز")"
+        }.joined(separator: "، ")
+        return VStack(spacing: 6) {
+            ForEach(seats, id: \.self) { i in
+                let u = t.seats.indices.contains(i) ? t.seats[i] : ""
+                Avatar(uid: u, name: name(i), size: 44)
+                Text(name(i)).font(.system(size: fs(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
+                Text(tr(t.ready.contains(u) ? "✓ جاهز" : "ما جهز")).font(.system(size: fs(12)))
+                    .foregroundColor(t.ready.contains(u) ? Color(red: 0.18, green: 0.66, blue: 0.31) : Palette.textDim)
+            }
+        }
+        .padding(8).frame(maxWidth: .infinity)
+        .background(Color(red: 0x12 / 255, green: 0x39 / 255, blue: 0x2C / 255)).clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.3), lineWidth: 1))
+        .accessibilityElement(children: .ignore).accessibilityLabel(spokenText(spoken))
+    }
+}

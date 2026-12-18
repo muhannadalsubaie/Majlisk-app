@@ -1,0 +1,91 @@
+import Foundation
+
+struct TourNotice: Identifiable, Equatable { let id: String; let text: String }
+
+/// البطولات (السيرفر التجريبي بس لين تنعتمد)
+@MainActor
+final class Tours: ObservableObject {
+    static let shared = Tours()
+    /// يزيد كل ما وصل تحديث لبطولة: الصفحة المفتوحة تتحدث على طول
+    @Published var bump = 0
+    /// بطولة عامة جديدة (من المطور): تطلع فوق الشاشة مرة
+    @Published var openNotice: TourNotice?
+    /// فتح صفحة بطولة من أي مكان (دعوة أو إشعار)
+    @Published var openId: String?
+
+    static let kinds: [(String, String)] = [
+        ("baloot", "بلوت"), ("tarneeb", "طرنيب"), ("trix", "تركس"), ("domino", "دومينو"), ("jackaroo", "جاكارو"),
+        ("ludo", "لودو"), ("chess", "شطرنج"), ("lono", "لونو"), ("n99", "٩٩ مجلسك"), ("farkle", "فاركل"), ("scopa", "سكوبا"),
+    ]
+    static let teamKinds: Set<String> = ["baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "scopa"]
+    static let soloKinds: Set<String> = ["domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa"]
+
+    static func list() async throws -> [JSON] { try await Api.post("/tours/public").objs("tours") }
+    static func get(_ id: String) async throws -> JSON { try await Api.post("/tours/get", ["id": id]).obj("tour") ?? [:] }
+    static func quota() async throws -> JSON { try await Api.post("/tours/quota") }
+    @discardableResult
+    static func act(_ path: String, _ id: String, _ extra: JSON = [:]) async throws -> JSON {
+        let r = try await Api.post("/tours/\(path)", extra.merging(["id": id]) { a, _ in a })
+        shared.bump += 1
+        return r
+    }
+
+    static func error(_ e: Error) -> String {
+        guard let err = e as? ApiError else { return "حدث خطأ، حاول مرة أخرى" }
+        if !err.message.isEmpty { return err.message }
+        // أخطاء البطولة ترجع بالعربي من السيرفر
+        if err.code.unicodeScalars.contains(where: { (0x0600...0x06FF).contains($0.value) }) { return err.code }
+        switch err.code {
+        case "pro-only": return "إنشاء البطولات للمشتركين في الباقة"
+        case "tour-quota": return "وصلت الحد: ٣ بطولات في الشهر"
+        case "busy": return "لحظة، حاول مرة ثانية"
+        case "forbidden": return "هذا للمطور بس"
+        case "network": return "تأكد من اتصالك بالإنترنت"
+        case "no-username": return "اختر اسم مستخدم أول"
+        case "not-found": return "البطولة ما عادت موجودة"
+        default: return "حدث خطأ، حاول مرة أخرى"
+        }
+    }
+
+    // ───── الأوقات بتوقيت السعودية ─────
+    private static func fmt(_ p: String) -> DateFormatter {
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = p; return f
+    }
+    private static func dayKey(_ t: Double) -> String { fmt("yyyyMMdd").string(from: Date(timeIntervalSince1970: t / 1000)) }
+
+    /// «اليوم ٩:٠٠ م» / «بكرة ١٠:٣٠ م» / «الخميس ٢٠ ديسمبر ٩:٠٠ م»
+    static func whenText(_ t: Double) -> String {
+        guard t > 0 else { return "" }
+        let now = Date().timeIntervalSince1970 * 1000
+        let d = Date(timeIntervalSince1970: t / 1000)
+        let time = fmt("h:mm a").string(from: d)
+        let day: String
+        switch dayKey(t) {
+        case dayKey(now): day = "اليوم"
+        case dayKey(now + 86_400_000): day = "بكرة"
+        default: day = fmt("EEEE d MMMM").string(from: d)
+        }
+        return "\(day) \(time)"
+    }
+
+    /// «بعد ساعتين و١٠ دقايق»
+    static func leftText(_ ms: Double) -> String {
+        if ms <= 0 { return "الحين" }
+        let m = Int((ms + 59_999) / 60_000)
+        let d = m / 1440, h = (m % 1440) / 60, mm = m % 60
+        var parts: [String] = []
+        if d > 0 { parts.append(d == 1 ? "يوم" : "\(d) أيام") }
+        if h > 0 { parts.append(h == 1 ? "ساعة" : "\(h) ساعات") }
+        if mm > 0 && d == 0 { parts.append(mm == 1 ? "دقيقة" : "\(mm) دقايق") }
+        return "بعد " + parts.joined(separator: " و")
+    }
+
+    static func formatName(_ f: String) -> String {
+        switch f { case "league": return "دوري"; case "groups": return "مجموعات ثم خروج المغلوب"; default: return "خروج المغلوب" }
+    }
+}
+
+extension Dictionary where Key == String, Value == Any {
+    /// رقم كبير (وقت بالملي ثانية)
+    func num(_ k: String) -> Double { (self[k] as? NSNumber)?.doubleValue ?? 0 }
+}

@@ -158,7 +158,14 @@ final class Hub: ObservableObject {
                       (r["current"] as? Bool) == false else { return }
                 self.lock()
             }
-        case "notice": Sounds.shared.notify(); Announcer.announce(msg.str("text"))
+        case "notice": Sounds.shared.notify(); Announcer.announce(msg.str("text")); Task { @MainActor in Tours.shared.bump += 1 }
+        // البطولات: تحديث، ودعوة لبطولة
+        case "tour": Task { @MainActor in Tours.shared.bump += 1 }
+        case "tourInvite":
+            Sounds.shared.inviteIn()
+            Announcer.announce("\(msg.str("from")) دعاك لبطولة \(msg.str("name"))")
+            let id = msg.str("id")
+            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.openId = id }
         // رقم قياسي جديد في الشهر: يطلع فوق الشاشة شوي ويقراه VoiceOver
         case "record": Sounds.shared.notify(); Players.shared.notice = msg.str("text"); Announcer.announce(msg.str("text"))
         case "invite":
@@ -251,6 +258,11 @@ final class Online: ObservableObject {
             let id = (msg["id"] as? NSNumber)?.int64Value ?? 0
             let t = msg.str("text")
             DispatchQueue.main.async { Announce.shared.offer(id, t) }
+        // بطولة عامة جديدة من المطور
+        case "tourOpen":
+            Sounds.shared.notify()
+            let id = msg.str("id"), t = msg.str("text")
+            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.openNotice = TourNotice(id: id, text: t) }
         default: break
         }
     }

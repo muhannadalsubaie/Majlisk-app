@@ -1,7 +1,7 @@
 import SwiftUI
 import FirebaseAuth
 
-enum Route { case splash, auth, menu, createTable, joinTable, table, friends, settings, shop, profile, pro, gift, look, more }
+enum Route { case splash, auth, menu, createTable, joinTable, table, friends, settings, shop, profile, pro, gift, look, more, tours }
 
 struct AppRoot: View {
     @StateObject private var session = Session.shared
@@ -9,6 +9,7 @@ struct AppRoot: View {
     @ObservedObject private var push = Push.shared
     @ObservedObject private var announce = Announce.shared
     @ObservedObject private var players = Players.shared
+    @ObservedObject private var tours = Tours.shared
     @State private var route: Route = .splash
     @State private var tableId: String?
     @State private var busyInvite = false
@@ -92,6 +93,15 @@ struct AppRoot: View {
                     ProOfferView(onSubscribe: { offer = false; route = .pro }, onDismiss: { offer = false })
                 }
             }
+            // بطولة عامة جديدة (من المطور)، وفتح صفحة بطولة من دعوة
+            .onChange(of: tours.openId) { id in if id != nil, !gated, route != .table { route = .tours } }
+            .sheet(item: Binding(get: { gated || route == .table ? nil : tours.openNotice }, set: { tours.openNotice = $0 })) { n in
+                Sheet(title: "🏆 بطولة جديدة") {
+                    BodyText(n.text)
+                    MButton("صفحة البطولة", .primary) { tours.openNotice = nil; tours.openId = n.id; route = .tours }
+                    MButton("لاحقاً") { tours.openNotice = nil }
+                }
+            }
             .onChange(of: push.switchTable) { id in if let id, !gated { push.switchTable = nil; open(id) } }
             .sheet(isPresented: Binding(get: { pendingInvite != nil && !gated && !session.needsVerify && session.uid != nil }, set: { if !$0, let i = pendingInvite { answer(i, accept: false) } })) {
                 if let invite = pendingInvite {
@@ -146,6 +156,7 @@ struct AppRoot: View {
                 case .joinTable: JoinTableScreen(navigate: { route = $0 }, openTable: open)
                 case .friends: FriendsScreen(hub: hub.state, navigate: { route = $0 }, openTable: open)
                 case .more: MoreScreen { route = $0 }
+                case .tours: ToursScreen(profile: session.profile, navigate: { route = $0 }, openTable: open)
                 // صفحات «المزيد»: الرجوع لـ«المزيد»
                 case .settings: SettingsScreen(embedded: false) { route = .more }
                 case .profile: ProfileScreen(profile: session.profile) { route = .more }
@@ -174,6 +185,7 @@ struct AppRoot: View {
                 else { ProScreen(profile: session.profile, onBack: { route = .menu }, onGift: { route = .gift }) }
             case .gift: GiftScreen { route = .pro }
             case .more: MoreScreen { route = $0 }
+            case .tours: ToursScreen(profile: session.profile, navigate: { route = $0 }, openTable: open)
             case .table:
                 if let tableId { TableScreen(tableId: tableId, uid: session.uid ?? "") { Prefs.lastTable = nil; route = .menu }.id(tableId) }
                 else { Color.clear.onAppear { route = .menu } }
