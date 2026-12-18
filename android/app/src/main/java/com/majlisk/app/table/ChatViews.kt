@@ -1,6 +1,7 @@
 package com.majlisk.app.table
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -226,5 +227,22 @@ private fun chatPersonTap(m: com.majlisk.app.data.ChatMessage, before: () -> Uni
             onClick(com.majlisk.app.i18n.tr("خيارات ${m.name}")) { open(); true }
             customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction(com.majlisk.app.i18n.tr("إبلاغ عن ${m.name}")) { open(); true })
         }
+    }
+}
+
+/** طاولة بدون نت: زر باهت ومكتوب تحته «يحتاج إنترنت» (الضغط يقولها بس) */
+@Composable
+fun NetPill(label: String) {
+    val say = { com.majlisk.app.a11y.Announcer.announce(com.majlisk.app.ui.NEEDS_NET) }
+    androidx.compose.foundation.layout.Column(
+        Modifier.alpha(0.45f).heightIn(min = 40.dp)
+            .background(Palette.green700, RoundedCornerShape(20.dp))
+            .clickable(onClick = say)
+            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$label، ${com.majlisk.app.ui.NEEDS_NET}"); role = Role.Button; onClick { say(); true } }
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+    ) {
+        Text(label, color = Palette.text, fontSize = 13.sp, maxLines = 1)
+        Text(com.majlisk.app.ui.NEEDS_NET, color = Palette.textDim, fontSize = 10.sp, maxLines = 1)
     }
 }

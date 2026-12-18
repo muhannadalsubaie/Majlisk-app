@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -108,11 +109,11 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
 }
 
 @Composable
-private fun NavItem(icon: String, label: String, active: Boolean, modifier: Modifier, badge: Int = 0, onClick: () -> Unit) {
+private fun NavItem(icon: String, label: String, active: Boolean, modifier: Modifier, badge: Int = 0, needsNet: Boolean = false, onClick: () -> Unit) {
     // الرقم ينقرأ مع اسم التبويب: «الأصدقاء، 5 متصلين»
-    val spoken = if (badge > 0) "$label، ${onlineFriendsText(badge)}" else label
+    val spoken = (if (badge > 0) "$label، ${onlineFriendsText(badge)}" else label) + if (needsNet) "، $NEEDS_NET" else ""
     Column(
-        modifier.heightIn(min = 56.dp).clickable(role = Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(spoken); selected = active },
+        modifier.heightIn(min = 56.dp).alpha(if (needsNet) 0.45f else 1f).clickable(role = Role.Tab, onClick = netClick(needsNet, onClick)).semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(spoken); selected = active },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Box(Modifier.clearAndSetSemantics { }) {
@@ -122,6 +123,7 @@ private fun NavItem(icon: String, label: String, active: Boolean, modifier: Modi
                     .heightIn(min = 18.dp).widthIn(min = 18.dp).padding(horizontal = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         Text(label, color = if (active) Pro.goldLight else Pro.dim, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+        if (needsNet) NeedsNetLabel(Pro.dim)
     }
 }
 
@@ -155,13 +157,14 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                     if (profile?.unlimited == true) "🪙 ∞" else "🪙 ${profile?.coins ?: "…"}",
                     color = Color(0xFFF4EFE2), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(UiTheme.card2, UiTheme.card)))
-                        .clickable(role = Role.Button) { getCoins = true }.padding(horizontal = 14.dp, vertical = 8.dp)
+                        .clickable(role = Role.Button, onClick = netClick(isOffline()) { getCoins = true }).padding(horizontal = 14.dp, vertical = 8.dp)
                         .semantics { contentDescription = com.majlisk.app.i18n.tr("رصيدك ${profile?.coins ?: ""} عملة، الحصول على عملات") },
                 )
             }
             // المتصلون (مباشر): الضغط يوديك للطاولات
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(UiTheme.card).border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).padding(14.dp)) {
-                OnlineLine(openTable) { navigate(Route.JoinTable) }
+                if (isOffline()) Text(NEEDS_NET, color = Pro.dim, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                else OnlineLine(openTable) { navigate(Route.JoinTable) }
             }
             // الألعاب
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -236,8 +239,9 @@ fun GoldTabs(current: Route, navigate: (Route) -> Unit, content: @Composable () 
         ) {
             NavItem("🏠", "الرئيسية", current == Route.Menu, Modifier.weight(1f)) { navigate(Route.Menu) }
             val online by com.majlisk.app.data.Hub.friendsOnline.collectAsState()
-            NavItem("👥", "الأصدقاء", current == Route.Friends, Modifier.weight(1f), badge = online ?: 0) { navigate(Route.Friends) }
-            NavItem("🎴", "الطاولات", current == Route.JoinTable, Modifier.weight(1f)) { navigate(Route.JoinTable) }
+            val off = isOffline()
+            NavItem("👥", "الأصدقاء", current == Route.Friends, Modifier.weight(1f), badge = online ?: 0, needsNet = off) { navigate(Route.Friends) }
+            NavItem("🎴", "الطاولات", current == Route.JoinTable, Modifier.weight(1f), needsNet = off) { navigate(Route.JoinTable) }
             NavItem("☰", "المزيد", current in MORE_PAGES, Modifier.weight(1f)) { navigate(Route.More) }
         }
     }
@@ -250,24 +254,27 @@ fun MoreScreen(navigate: (Route) -> Unit) {
     Screen {
         TopBar("المزيد", onBack = { navigate(Route.Menu) }, tabRoot = true)
         MoreRow("👤", "حسابي") { navigate(Route.Profile) }
-        MoreRow("👑", "الباقة") { navigate(Route.Pro) }
+        MoreRow("👑", "الباقة", needsNet = isOffline()) { navigate(Route.Pro) }
         MoreRow("🎨", "المظهر") { navigate(Route.Look) }
         MoreRow("⚙️", "الإعدادات") { navigate(Route.Settings) }
     }
 }
 
 @Composable
-private fun MoreRow(icon: String, label: String, onClick: () -> Unit) {
+private fun MoreRow(icon: String, label: String, needsNet: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(16.dp)).background(UiTheme.card)
+        Modifier.fillMaxWidth().heightIn(min = 58.dp).alpha(if (needsNet) 0.45f else 1f).clip(RoundedCornerShape(16.dp)).background(UiTheme.card)
             .border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(label) },
+            .clickable(role = Role.Button, onClick = netClick(needsNet, onClick)).padding(horizontal = 16.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(label + if (needsNet) "، $NEEDS_NET" else "") },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
-        Text(label, color = Color(0xFFF4EFE2), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics { })
+        Column(Modifier.weight(1f)) {
+            Text(label, color = Color(0xFFF4EFE2), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+            if (needsNet) NeedsNetLabel(Pro.dim)
+        }
         Text(if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) "‹" else "›", color = Pro.goldLight, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
     }
 }

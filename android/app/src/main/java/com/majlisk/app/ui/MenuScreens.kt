@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
@@ -85,30 +86,36 @@ private fun CoinsPill(profile: Profile?, onClick: () -> Unit) {
 
 /** زر عريض بارز (إنشاء طاولة / انضمام) */
 @Composable
-private fun Big3D(text: String, face: androidx.compose.ui.graphics.Brush, edge: Color, fg: Color, size: Int, onClick: () -> Unit) {
+private fun Big3D(text: String, face: androidx.compose.ui.graphics.Brush, edge: Color, fg: Color, size: Int, needsNet: Boolean = false, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
     Box(
-        Modifier.fillMaxWidth().raised3d(face, edge, shape, 7.dp).clip(shape)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .describe(text.dropWhile { !it.isLetter() })
+        Modifier.fillMaxWidth().alpha(if (needsNet) 0.45f else 1f).raised3d(face, edge, shape, 7.dp).clip(shape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = netClick(needsNet, onClick))
+            .describe(text.dropWhile { !it.isLetter() } + if (needsNet) "، $NEEDS_NET" else "")
             .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = fg, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, color = fg, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            if (needsNet) NeedsNetLabel(fg)
+        }
+    }
 }
 
 /** مربع صغير بارز: أيقونة واسم، ورقم دائري فوقه (badge) */
 @Composable
-private fun Tile3D(icon: String, label: String, modifier: Modifier, badge: Int = 0, spoken: String = label, onClick: () -> Unit) {
+private fun Tile3D(icon: String, label: String, modifier: Modifier, badge: Int = 0, spoken: String = label, needsNet: Boolean = false, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-    Box(modifier) {
+    Box(modifier.alpha(if (needsNet) 0.45f else 1f)) {
         Column(
             Modifier.fillMaxWidth().raised3d(Raised.dark, Raised.darkEdge, shape, 5.dp).clip(shape)
-                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).describe(spoken)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = netClick(needsNet, onClick)).describe(spoken + if (needsNet) "، $NEEDS_NET" else "")
                 .padding(vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(icon, fontSize = 24.sp)
             Text(label, color = Palette.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            if (needsNet) NeedsNetLabel()
         }
         if (badge > 0) Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -122,6 +129,8 @@ private fun Tile3D(icon: String, label: String, modifier: Modifier, badge: Int =
 /** شريط الباقة الاحترافية */
 @Composable
 private fun ProBanner(onClick: () -> Unit) {
+    // الاشتراك يحتاج نت (الشراء من المتجر)
+    if (isOffline()) return
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
     Row(
         Modifier.fillMaxWidth().raised3d(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF26323F), Color(0xFF0B0F14))), Color.Black, shape, 5.dp)
@@ -166,6 +175,7 @@ private fun FeltLogo() {
 fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (String) -> Unit = {}) {
     var getCoins by remember { mutableStateOf(false) }
     val friendsOnline by com.majlisk.app.data.Hub.friendsOnline.collectAsState()
+    val off = isOffline()
     Screen(scroll = false) {
         // فوق: صورتك واسمك وتحتهم العملات، وعلى الطرف الثاني عدد المتصلين في التطبيق كله
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -175,19 +185,19 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(profile?.username?.ifEmpty { null } ?: "مجلسك", color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                CoinsPill(profile) { getCoins = true }
+                CoinsPill(profile, netClick(off) { getCoins = true })
             }
-            OnlinePill(openTable)
+            if (!off) OnlinePill(openTable)
         }
         // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
         Box(Modifier.fillMaxWidth().weight(1f).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { FeltLogo() }
         Big3D("➕ إنشاء طاولة", Raised.gold, Raised.goldEdge, Palette.green900, 20) { navigate(Route.CreateTable) }
-        Big3D("🎴 انضمام إلى طاولة", Raised.green, Raised.greenEdge, Palette.text, 18) { navigate(Route.JoinTable) }
+        Big3D("🎴 انضمام إلى طاولة", Raised.green, Raised.greenEdge, Palette.text, 18, needsNet = off) { navigate(Route.JoinTable) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val n = friendsOnline ?: 0
             Tile3D("👥", "الأصدقاء", Modifier.weight(1f), badge = n,
-                spoken = if (n > 0) "الأصدقاء، ${com.majlisk.app.ui.onlineFriendsText(n)}" else "الأصدقاء") { navigate(Route.Friends) }
-            Tile3D("🪙", "عملات", Modifier.weight(1f), spoken = "الحصول على عملات") { getCoins = true }
+                spoken = if (n > 0) "الأصدقاء، ${com.majlisk.app.ui.onlineFriendsText(n)}" else "الأصدقاء", needsNet = off) { navigate(Route.Friends) }
+            Tile3D("🪙", "عملات", Modifier.weight(1f), spoken = "الحصول على عملات", needsNet = off) { getCoins = true }
             Tile3D("👤", "حسابي", Modifier.weight(1f)) { navigate(Route.Profile) }
             Tile3D("⚙️", "الإعدادات", Modifier.weight(1f)) { navigate(Route.Settings) }
         }
@@ -242,6 +252,15 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             if ("n99" in stagingGames) CardsGameTile("99", CARD_FANS.getValue("n99")) { picked = "n99"; variant = "classic" }
             if ("farkle" in stagingGames) CardsGameTile("فاركل", listOf("⚅" to "", "⚀" to "", "⚄" to "")) { picked = "farkle"; variant = "classic" }
             if ("scopa" in stagingGames) CardsGameTile("سكوبا", CARD_FANS.getValue("scopa")) { picked = "scopa"; variant = "classic" }
+        }
+        return
+    }
+    // بدون نت: طاولة محلية مع روبوتات (مجانية: بدون عملات ولا نقاط)
+    if (isOffline()) {
+        Screen {
+            TopBar("طاولة ${gameTitle(picked!!, variant)}", onBack = { backFromSetup() })
+            Body("ما فيه إنترنت: تلعب مع الروبوتات، والطاولة مجانية (بدون عملات ولا نقاط).")
+            PrimaryButton("إنشاء الطاولة", { openTable(com.majlisk.app.data.LocalTable.id(picked!!, variant)) })
         }
         return
     }

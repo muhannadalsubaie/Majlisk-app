@@ -141,7 +141,11 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
 
     when (val p = page) {
         Page.Main -> MajliskDialog("القائمة", onClose, onBack = onClose) {
-            if (isOwner) {
+            // طاولة بدون نت: اللي يحتاج نت باهت ومكتوب تحته «يحتاج إنترنت»
+            val off = conn.local
+            val net = { label: String -> if (off) "$label\n${com.majlisk.app.ui.NEEDS_NET}" else label }
+            if (off) Note("طاولة بدون نت: مع الروبوتات، ومجانية.")
+            else if (isOwner) {
                 SwitchRow("طاولة خاصة", v.isPrivate, { conn.send("setPrivate", "isPrivate" to it) })
             } else Note(if (v.isPrivate) "طاولة خاصة: الدخول بالدعوة فقط" else "طاولة عامة")
             SecondaryButton("اللاعبون", { go(Page.Players) }, fill = true)
@@ -151,14 +155,14 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             }
             // إعداد المؤقت (المالك المشترك والمباراة شغالة)
             if (onTimer != null) SecondaryButton("⏱ المؤقت", onTimer, fill = true)
-            if (isOwner) SecondaryButton("دعوة صديق", { go(Page.Invite) }, fill = true)
-            if (isOwner) SecondaryButton(if (v.title.isNotEmpty()) "اسم الطاولة: ${v.title}" else "اسم الطاولة", { go(Page.Rename) }, fill = true)
-            SecondaryButton("الأصدقاء", { go(Page.Friends) }, fill = true)
-            SecondaryButton("مشاهدة إعلان (+2 🪙)", { Ads.watch() }, fill = true)
+            if (isOwner) SecondaryButton(net("دعوة صديق"), { go(Page.Invite) }, fill = true, enabled = !off)
+            if (isOwner && !off) SecondaryButton(if (v.title.isNotEmpty()) "اسم الطاولة: ${v.title}" else "اسم الطاولة", { go(Page.Rename) }, fill = true)
+            SecondaryButton(net("الأصدقاء"), { go(Page.Friends) }, fill = true, enabled = !off)
+            SecondaryButton(net("مشاهدة إعلان (+2 🪙)"), { Ads.watch() }, fill = true, enabled = !off)
             SecondaryButton(
-                if (voice.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية",
+                net(if (voice.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية"),
                 { if (voice.joined) Voice.leave() else Voice.join(v.id, uid, Voice.Mode.Manual); onClose() },
-                enabled = !voice.busy, fill = true,
+                enabled = !voice.busy && !off, fill = true,
             )
             SecondaryButton("الإعدادات", { go(Page.Settings) }, fill = true)
             // الطاولة الثابتة: المالك يغيّر كلمة المرور

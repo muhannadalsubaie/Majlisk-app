@@ -91,7 +91,8 @@ object Session {
             doc?.remove()
             doc = null
             if (u == null) { _profile.value = null; return@addAuthStateListener }
-            _profile.value = Profile()
+            // بدون نت: آخر ملف لاعب محفوظ في الجوال (الاسم والاشتراك وتاريخ انتهائه) فيفتح التطبيق عادي
+            _profile.value = cachedProfile(u.uid) ?: Profile()
             // الخادم ينشئ ملف اللاعب مع العملات الترحيبية عند أول دخول، ويمنح الهدايا لمرة واحدة
             scope.launch {
                 runCatching { Api.post("/profile/ensure") }.onSuccess {
@@ -101,6 +102,8 @@ object Session {
             }
             doc = FirebaseFirestore.getInstance().collection("users").document(u.uid).addSnapshotListener { snap, _ ->
                 if (snap == null) return@addSnapshotListener
+                // نسخة الجوال بدون الملف (ما فيه نت): نبقي المحفوظ
+                if (snap.metadata.isFromCache && !snap.exists()) return@addSnapshotListener
                 _profile.value = Profile(
                     username = snap.getString("username").orEmpty(),
                     coins = snap.getLong("coins") ?: snap.getDouble("coins")?.toLong(),
@@ -111,10 +114,26 @@ object Session {
                     dev = snap.getBoolean("dev") == true,
                     support = snap.getBoolean("support") == true,
                     terms = (snap.getLong("terms") ?: 0L).toInt(),
-                )
+                ).also { if (it.loaded) saveProfile(u.uid, it) }
             }
         }
     }
+
+    /** ملف اللاعب محفوظ في الجوال (للعب بدون نت): مشترك أو لا، والاشتراك يتقفل عند تاريخ انتهائه حتى بدون نت */
+    private fun saveProfile(uid: String, p: Profile) {
+        val o = org.json.JSONObject().put("uid", uid).put("username", p.username).put("coins", p.coins ?: -1)
+            .put("unlimited", p.unlimited).put("proUntil", p.proUntil).put("proAccess", p.proAccess).put("terms", p.terms)
+        Prefs.app.getSharedPreferences("majlisk", 0).edit().putString("profileCache", o.toString()).apply()
+    }
+    private fun cachedProfile(uid: String): Profile? = runCatching {
+        val o = org.json.JSONObject(Prefs.app.getSharedPreferences("majlisk", 0).getString("profileCache", null) ?: return null)
+        if (o.optString("uid") != uid) return null
+        Profile(
+            username = o.optString("username"), coins = o.optLong("coins", -1).takeIf { it >= 0 }, loaded = true,
+            unlimited = o.optBoolean("unlimited"), proUntil = o.optLong("proUntil"), proAccess = o.optBoolean("proAccess"),
+            terms = o.optInt("terms"),
+        )
+    }.getOrNull()
 
     /** الدخول ضاع بدون «تسجيل الخروج» وكان بحساب Google: نرجّعه بنفس الحساب بدون ما يختار */
     val canAutoGoogle get() = Prefs.googleAuto && !Prefs.manualSignOut

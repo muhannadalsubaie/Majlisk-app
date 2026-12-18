@@ -170,7 +170,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
                 Text("${seatName(v, i)}: ${occupantLabel(v, i)}", color = Palette.text, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (isOwner) {
                     if (v.seats.getOrNull(i) == null) {
-                        SmallButton("دعوة صديق", { panel = SeatPanel.Invite(i) }, description = "دعوة صديق للمقعد ${i + 1}")
+                        SmallButton("دعوة صديق", { panel = SeatPanel.Invite(i) }, enabled = !conn.local, description = "دعوة صديق للمقعد ${i + 1}${if (conn.local) "، ${com.majlisk.app.ui.NEEDS_NET}" else ""}")
                         SmallButton("إضافة لاعب", { panel = SeatPanel.Add(i) }, description = "إضافة لاعب: ${seatName(v, i)}")
                     } else {
                         SmallButton("تغيير", { panel = SeatPanel.Change(i) }, description = "تغيير ${seatName(v, i)}")
@@ -208,7 +208,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             val list = candidates(p.seat).filter { it.first.isNotEmpty() }
             list.forEach { (u, label) -> SecondaryButton(label, { conn.send("replace", "seat" to p.seat, "uid" to u); panel = null }, fill = true) }
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
-            PrimaryButton("إضافة روبوت (1 🪙)", { conn.send("addBot", "seat" to p.seat); panel = null }, description = "إضافة روبوت، عملة واحدة")
+            PrimaryButton(if (conn.local) "إضافة روبوت" else "إضافة روبوت (1 🪙)", { conn.send("addBot", "seat" to p.seat); panel = null }, description = if (conn.local) "إضافة روبوت" else "إضافة روبوت، عملة واحدة")
         }
         is SeatPanel.Change -> MajliskDialog("${seatName(v, p.seat)}: ${occupantLabel(v, p.seat)}", { panel = null }, onBack = { panel = null }) {
             val list = candidates(p.seat).filter { it.first.isNotEmpty() }
@@ -216,7 +216,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
             val seatInfo = v.seats.getOrNull(p.seat)
             if (seatInfo?.isBot != true)
-                PrimaryButton("روبوت مكانه (1 🪙)", { conn.send("replace", "seat" to p.seat, "uid" to "bot"); panel = null }, description = "روبوت مكانه، عملة واحدة")
+                PrimaryButton(if (conn.local) "روبوت مكانه" else "روبوت مكانه (1 🪙)", { conn.send("replace", "seat" to p.seat, "uid" to "bot"); panel = null }, description = if (conn.local) "روبوت مكانه" else "روبوت مكانه، عملة واحدة")
             DangerButton(
                 when { seatInfo?.isBot == true -> "إزالة الروبوت"; p.seat == v.mySeat -> "أخلِ مقعدي وأصبح مشاهداً"; else -> "إخلاء المقعد (يصبح مشاهداً)" },
                 { conn.send("vacate", "seat" to p.seat); panel = null },

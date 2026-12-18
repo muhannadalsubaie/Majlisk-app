@@ -235,6 +235,8 @@ private val BID_LINE = listOf(
 )
 
 class TableConnection(val tableId: String) {
+    /** طاولة بدون نت: المحرك داخل الجوال مع روبوتات (ما فيه خادم ولا دردشة ولا صوت) */
+    val local = LocalTable.isLocal(tableId)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _view = MutableStateFlow<TableView?>(null)
     /** يُستدعى مع كل حالة تصل (حتى والتطبيق في الخلفية): لأصوات اللعب */
@@ -266,10 +268,11 @@ class TableConnection(val tableId: String) {
 
     fun sendChat(text: String) {
         val t = text.trim()
-        if (t.isNotEmpty()) ws?.send(org.json.JSONObject().put("type", "chat").put("text", t.take(200)).toString())
+        if (t.isNotEmpty() && !local) ws?.send(org.json.JSONObject().put("type", "chat").put("text", t.take(200)).toString())
     }
 
     private fun sendChatPref() {
+        if (local) return
         ws?.send(org.json.JSONObject().put("type", "chatPref").put("off", ChatSettings.mode.value == ChatMode.OFF).toString())
     }
 
@@ -297,6 +300,7 @@ class TableConnection(val tableId: String) {
             }
             return
         }
+        if (local) { startLocal(); return }
         // نبقي التطبيق شغال والطاولة مفتوحة حتى لو طلعت منه: بدونها يجمّده Android فتتأخر الأصوات وتعلق
         com.majlisk.app.voice.KeepAlive.table(true)
         loop = scope.launch {
@@ -375,11 +379,35 @@ class TableConnection(val tableId: String) {
         }
     }
 
+    // ───── الطاولة المحلية (بدون نت) ─────
+    private val localTimer = android.os.Handler(android.os.Looper.getMainLooper())
+    private val localTick = Runnable { if (!stopped) LocalEngine.tick(::localOut) }
+
+    private fun startLocal() {
+        // التطبيق في الخلفية: اللعب يكمل (نفس الطاولة العادية)
+        com.majlisk.app.voice.KeepAlive.table(true)
+        val (kind, variant) = LocalTable.parse(tableId)
+        val p = Session.profile.value
+        val user = JSONObject().put("uid", myUid).put("username", p?.username.orEmpty()).put("pro", p?.isPro == true)
+        _connected.value = true
+        LocalEngine.create(user, kind, variant, ::localOut)
+    }
+
+    /** رسائل المحرك المحلي: نفس معالجة رسائل الخادم، ونجدول دور الروبوت أو المؤقت الجاي */
+    private fun localOut(msgs: List<String>, next: Long) {
+        if (stopped) return
+        msgs.forEach { handle(it) }
+        localTimer.removeCallbacks(localTick)
+        if (next >= 0 && !stopped) localTimer.postDelayed(localTick, next.coerceAtLeast(10))
+    }
+
     /** العودة للتطبيق: نعيد الاتصال فوراً بدل انتظار المحاولة التالية */
-    fun reconnectNow() { if (!_connected.value) wake.complete(Unit) else resync() }
+    fun reconnectNow() {
+        if (local) { if (!stopped) LocalEngine.tick(::localOut); return }; if (!_connected.value) wake.complete(Unit) else resync() }
 
     /** نطلب الحالة الحالية من الطاولة (ونتأكد إن الاتصال يوصل لها فعلاً) */
     fun resync() {
+        if (local) { LocalEngine.message("{\"type\":\"sync\"}", ::localOut); return }
         if (!_connected.value) return
         syncAt = System.currentTimeMillis()
         ws?.send("{\"type\":\"sync\"}")
@@ -406,7 +434,7 @@ class TableConnection(val tableId: String) {
             }
         }
     }
-    init { runCatching { connectivity.registerDefaultNetworkCallback(netCallback) } }
+    init { if (!local) runCatching { connectivity.registerDefaultNetworkCallback(netCallback) } }
 
     private fun handle(text: String) {
         val msg = runCatching { JSONObject(text) }.getOrNull() ?: return
@@ -538,6 +566,7 @@ class TableConnection(val tableId: String) {
                     _view.value = shown; onState?.invoke(shown)
                 } }
             }
+            if (local) { LocalEngine.message(text, ::localOut); return }
             val ok = ws?.takeIf { _connected.value }?.send(text) ?: false
             // ما فيه اتصال الحين: الحركة محفوظة وتنرسل أول ما يرجع
             if (!ok) { Announcer.announce("جارٍ إعادة الاتصال بالطاولة…"); return }
@@ -548,6 +577,7 @@ class TableConnection(val tableId: String) {
             }, 5_000)
             return
         }
+        if (local) { LocalEngine.message(msg.toString(), ::localOut); return }
         val ok = ws?.takeIf { _connected.value }?.send(msg.toString()) ?: false
         if (!ok) Announcer.announce("جارٍ إعادة الاتصال بالطاولة…")
     }
@@ -572,6 +602,7 @@ class TableConnection(val tableId: String) {
     fun stop() {
         stopped = true
         com.majlisk.app.voice.KeepAlive.table(false)
+        if (local) { localTimer.removeCallbacks(localTick); LocalEngine.close() }
         runCatching { connectivity.unregisterNetworkCallback(netCallback) }
         ws?.close(1000, null)
         scope.cancel()
@@ -612,8 +643,12 @@ object Features {
     /** هالحساب مسموح له بالخادم التجريبي (يطلع له زر التحويل في الإعدادات) */
     val staging = kotlinx.coroutines.flow.MutableStateFlow(false)
     /** ألعاب الخادم التجريبي (البولينج والشطرنج): السيرفر يرسلها بس لما يكون التطبيق متصل فيه */
-    val stagingGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+    val stagingGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(
+        // آخر قائمة وصلت (محفوظة): بدون نت تبقى الألعاب نفسها ظاهرة
+        Prefs.app.getSharedPreferences("majlisk", 0).getString("stagingGamesCache", "").orEmpty().split(",").filter { it in STAGING_CARD_GAMES })
     suspend fun refresh() {
+        // بدون نت: نبقي آخر قائمة محفوظة
+        if (!Net.online.value) return
         val r = runCatching { com.majlisk.app.net.Api.get("/me/features") }
         r.onSuccess { o ->
             val a = o.optJSONArray("betaGames")
@@ -629,6 +664,7 @@ object Features {
         if (Prefs.staging && (denied || (r.isSuccess && !staging.value))) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { Server.use(false) }
         }
+        Prefs.app.getSharedPreferences("majlisk", 0).edit().putString("stagingGamesCache", stagingGames.value.joinToString(",")).apply()
     }
 }
 

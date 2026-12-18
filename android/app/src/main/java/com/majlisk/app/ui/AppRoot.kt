@@ -47,8 +47,24 @@ fun AppRoot() {
     }
     val signedIn = user != null && !profile?.username.isNullOrEmpty()
     // مركز اللاعب (الأصدقاء والدعوات)، واستكمال أي شراء دُفع ولم تُسلَّم عملاته
-    LaunchedEffect(signedIn) {
-        if (signedIn) { Hub.start(); Billing.recover(); com.majlisk.app.data.Features.refresh() } else { Hub.stop(); Hub.clearLock() }
+    // بدون نت: طاولة محلية مع روبوتات. وأنت فيها ما تبان متصل عند أخوياك (لين تطلع منها)
+    val online by com.majlisk.app.data.Net.online.collectAsState()
+    val inLocal = screen == Route.Table && com.majlisk.app.data.LocalTable.isLocal(tableId)
+    LaunchedEffect(signedIn, inLocal) {
+        if (signedIn && !inLocal) { Hub.start(); Billing.recover(); com.majlisk.app.data.Features.refresh() } else { Hub.stop(); if (!signedIn) Hub.clearLock() }
+    }
+    // رجع النت وأنت برا الطاولة المحلية: «جارٍ التحميل» نص ثانية، وبعدها نتصل على طول فتبان لأخوياك
+    var reloading by remember { mutableStateOf(false) }
+    var wasOnline by remember { mutableStateOf(online) }
+    LaunchedEffect(online) {
+        val back = online && !wasOnline
+        wasOnline = online
+        if (back && signedIn && !inLocal) {
+            reloading = true
+            kotlinx.coroutines.delay(500)
+            Hub.stop(); Hub.start(); com.majlisk.app.data.Features.refresh()
+            reloading = false
+        }
     }
 
     // زر الرجوع في الجهاز: يرجع للصفحة السابقة، ومن الرئيسية يسأل قبل الخروج
@@ -75,6 +91,16 @@ fun AppRoot() {
     // الحساب مفتوح في جهاز ثاني: هالجهاز مقفول (بدون تسجيل خروج) لين ترجع تفتحه هنا
     val locked by Hub.locked.collectAsState()
     when {
+        // أول مرة (ما سجّل دخول قبل) لازم نت
+        user == null && !online && screen != Route.Splash -> Screen {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { Logo(100) }
+            Title("تحتاج إنترنت أول مرة")
+            Body("سجّل دخولك مرة وحدة وأنت متصل، وبعدها تقدر تلعب مع الروبوتات بدون نت.")
+        }
+        reloading -> Screen {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { Logo(100) }
+            Body("جارٍ التحميل…")
+        }
         user != null && locked -> Screen {
             Title("حسابك مفتوح في جهاز ثاني")
             Body("فتحت حسابك من جهاز ثاني، فتقفل هنا. حسابك ما تسجّل خروجه.")
@@ -108,7 +134,10 @@ fun AppRoot() {
                 if (user == null) { screen = Route.Auth; return@SplashScreen }
                 // أُغلق التطبيق وأنت في طاولة قبل أقل من ٣ دقائق: نرجعك لها إن كنت ما زلت فيها
                 val last = Prefs.lastTable
-                if (last != null && System.currentTimeMillis() - Prefs.lastTableAt < 180_000) {
+                // طاولة بدون نت وانقفل التطبيق: اللعبة تبدأ من جديد (نفس اللعبة)
+                if (last != null && com.majlisk.app.data.LocalTable.isLocal(last) && System.currentTimeMillis() - Prefs.lastTableAt < 180_000 && !online) {
+                    openTable(last)
+                } else if (last != null && !com.majlisk.app.data.LocalTable.isLocal(last) && online && System.currentTimeMillis() - Prefs.lastTableAt < 180_000) {
                     scope.launch {
                         val member = runCatching { Api.get("/tables/$last/member").optBoolean("member") }.getOrDefault(false)
                         if (member) openTable(last) else screen = Route.Menu

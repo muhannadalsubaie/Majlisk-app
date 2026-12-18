@@ -219,12 +219,12 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                         com.majlisk.app.i18n.A11yAction("اللاعبون") { open(TableMenuStart.Players) },
                         howToUrl(v.kind)?.let { url -> com.majlisk.app.i18n.A11yAction("كيفية اللعب") { HowTo.url = url; true } },
                         if (owner && v.playing && v.kind != "chess" && v.allPro && proNow) com.majlisk.app.i18n.A11yAction("المؤقت") { timerOpen = true; true } else null,
-                        if (owner) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
-                        com.majlisk.app.i18n.A11yAction("الأصدقاء") { open(TableMenuStart.Friends) },
-                        com.majlisk.app.i18n.A11yAction("مشاهدة إعلان") { com.majlisk.app.data.Ads.watch(); true },
-                        com.majlisk.app.i18n.A11yAction(if (voiceState.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية") {
+                        if (owner && !conn.local) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
+                        if (!conn.local) com.majlisk.app.i18n.A11yAction("الأصدقاء") { open(TableMenuStart.Friends) } else null,
+                        if (!conn.local) com.majlisk.app.i18n.A11yAction("مشاهدة إعلان") { com.majlisk.app.data.Ads.watch(); true } else null,
+                        if (!conn.local) com.majlisk.app.i18n.A11yAction(if (voiceState.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية") {
                             if (voiceState.joined) Voice.leave() else Voice.join(v.id, uid, Voice.Mode.Manual); true
-                        },
+                        } else null,
                         com.majlisk.app.i18n.A11yAction("الإعدادات") { open(TableMenuStart.Settings) },
                         if (v.pinnedOwner) com.majlisk.app.i18n.A11yAction("من يمكنه رؤية الطاولة") { open(TableMenuStart.Viewers) } else null,
                         if (v.pinnedOwner) com.majlisk.app.i18n.A11yAction("تغيير كلمة المرور") { open(TableMenuStart.Password) } else null,
@@ -282,9 +282,15 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if (chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn) { chatOpen = true; conn.chatOpen = true }
-                else Box(Modifier.alpha(0f).clearAndSetSemantics { }) { ChatButton(conn) {} }
-                VoiceButton(v.id, uid)
+                if (conn.local) {
+                    // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
+                    NetPill("💬 الدردشة")
+                    NetPill("🎤 المحادثة الصوتية")
+                } else {
+                    if (chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn) { chatOpen = true; conn.chatOpen = true }
+                    else Box(Modifier.alpha(0f).clearAndSetSemantics { }) { ChatButton(conn) {} }
+                    VoiceButton(v.id, uid)
+                }
             }
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
@@ -296,6 +302,19 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             .background(Palette.green900.copy(alpha = 0.92f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
     }
     if (chatOpen) ChatDialog(conn) { chatOpen = false; conn.chatOpen = false }
+    // طاولة بدون نت ورجع النت: نسأله يطلع للرئيسية (يلعب مع أخوياك) أو يكمل (ما يبان متصل لين يطلع)
+    if (conn.local) {
+        val online by com.majlisk.app.data.Net.online.collectAsState()
+        var asked by remember { mutableStateOf(false) }
+        if (online && !asked) {
+            LaunchedEffect(Unit) { Announcer.announce("رجع الإنترنت") }
+            com.majlisk.app.ui.MajliskDialog("رجع الإنترنت", { asked = true }, onBack = { asked = true }) {
+                Body("تبي تطلع من الطاولة وترجع للرئيسية عشان تلعب مع أخوياك؟")
+                com.majlisk.app.ui.PrimaryButton("نعم", { asked = true; leave() })
+                com.majlisk.app.ui.SecondaryButton("لا", { asked = true }, fill = true)
+            }
+        }
+    }
 
     if (historyOpen) HistoryDialog(v.history) { historyOpen = false }
     if (timerOpen) com.majlisk.app.ui.MajliskDialog("إعدادات المباراة", { timerOpen = false }) {

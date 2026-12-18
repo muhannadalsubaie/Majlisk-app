@@ -46,6 +46,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import com.majlisk.app.i18n.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -427,3 +428,17 @@ object Raised {
     val dark = Brush.verticalGradient(listOf(Color(0xFF1D4C39), Color(0xFF123327)))
     val darkEdge = Color(0xFF061710)
 }
+
+/** بدون نت: الزر باهت ومكتوب تحته «يحتاج إنترنت»، والضغط يقولها بس (ما يفتح شي) */
+const val NEEDS_NET = "يحتاج إنترنت"
+
+/** ما فيه نت الحين */
+@Composable
+fun isOffline(): Boolean = !com.majlisk.app.data.Net.online.collectAsState().value
+
+fun netClick(needs: Boolean, f: () -> Unit): () -> Unit = if (needs) ({ com.majlisk.app.a11y.Announcer.announce(NEEDS_NET) }) else f
+
+@Composable
+fun NeedsNetLabel(color: Color = Palette.textDim) =
+    androidx.compose.material3.Text(NEEDS_NET, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        modifier = Modifier.clearAndSetSemantics { })
