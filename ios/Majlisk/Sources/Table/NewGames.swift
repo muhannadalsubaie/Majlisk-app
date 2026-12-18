@@ -84,7 +84,7 @@ struct WideTable: View {
         if c.game == "farkle", let d = c.board?.dice {
             FarkleTray(d: d, mine: d.seat == v.mySeat, press: press)
         } else if c.game == "scopa", let b = c.board {
-            felt { ScopaTable(b: b) }.frame(height: 250)
+            felt { ScopaTable(v: v, c: c, b: b) }.frame(minHeight: 240, maxHeight: .infinity)
         } else if c.game == "n99", let b = c.board, b.total != nil {
             felt { N99CountView(b: b) }.frame(height: 190)
         } else {
@@ -167,36 +167,157 @@ private struct TricksTable: View {
     }
 }
 
-/// سكوبا: أوراق الأرض بعرض الطاولة، والدك فوق، والمأكول لكل جهة تحت
+/// سكوبا: الطاولة كاملة بعرض الشاشة (مثل التركس). فوق: الدك ونقاط كل جهة وسكوباتها.
+/// الخصوم حول الأرض وأوراقهم مقلوبة مثل المروحة، والأرض صفين بالكثير وتصغر كل ما زادت.
+/// الأكل: ورقة اللي أكل تنزل على المأكول، وبعدين ينشالون لجهته.
 private struct ScopaTable: View {
+    let v: TableView
+    let c: CardsView
     let b: CardsBoardInfo
+    @State private var capCards: [CardsCard] = []
+    @State private var capDir: CGSize = .zero
+    @State private var landed = false
+    @State private var flown = false
+    @State private var seenKey: String? = nil
+    @Environment(\.layoutDirection) private var layoutDir
+
+    private var seats: [CardsView.Seat] { c.seats }
+    private var teams: Bool { seats.count == 4 && c.scores.count == 2 }
+    private var myIdx: Int? { seats.firstIndex { $0.seat == v.mySeat } }
+    private var others: [CardsView.Seat] {
+        let n = seats.count
+        guard let m = myIdx else { return Array(seats.dropFirst()) }
+        return (1..<n).map { seats[(m + $0) % n] }
+    }
+    private var top: CardsView.Seat? { others.count == 1 ? others[0] : others.count == 3 ? others[1] : nil }
+    private var side1: CardsView.Seat? { others.count == 2 || others.count == 3 ? others[0] : nil }
+    private var side2: CardsView.Seat? { others.count == 2 ? others[1] : others.count == 3 ? others[2] : nil }
+    private var mySide: Int { guard let m = myIdx else { return -1 }; return teams ? m % 2 : m }
+    private var partner: Int? { guard teams, let m = myIdx else { return nil }; return seats[(m + 2) % 4].seat }
+
+    private func dir(_ seat: Int?) -> CGSize {
+        guard let seat else { return .zero }
+        if seat == v.mySeat { return CGSize(width: 0, height: 1) }
+        if seat == top?.seat { return CGSize(width: 0, height: -1) }
+        // اليمين واليسار مثل ترتيب الجنبين في الشاشة (العربي: الأول يمين)
+        let rtl = layoutDir == .rightToLeft
+        if seat == side1?.seat { return CGSize(width: rtl ? 1 : -1, height: 0) }
+        if seat == side2?.seat { return CGSize(width: rtl ? -1 : 1, height: 0) }
+        return .zero
+    }
+
+    @ViewBuilder private func opponent(_ s: CardsView.Seat, vertical: Bool) -> some View {
+        let target = v.seatUid(s.seat)
+        let human = !target.isEmpty && !target.hasPrefix("bot-") && v.seat(s.seat)?.isBot != true
+        let name = s.name + (s.seat == partner ? " (شريكك)" : "")
+        let k = min(s.count, 3)
+        VStack(spacing: 4) {
+            Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: fsT(12))).foregroundColor(s.turn ? Palette.gold : Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(Capsule().fill(Color.black.opacity(0.4)))
+                .overlay(Capsule().stroke(s.turn ? Palette.gold : .clear, lineWidth: 1.5))
+            // المروحة: كل ورقة مقلوبة مايلة شوي عن اللي قبلها
+            ZStack {
+                ForEach(0..<k, id: \.self) { i in
+                    let off = CGFloat(i) - CGFloat(k - 1) / 2
+                    CardBackView(w: 32)
+                        .rotationEffect(.degrees(vertical ? 90 + Double(off) * 8 : Double(off) * 10))
+                        .offset(x: vertical ? 0 : off * 14, y: vertical ? off * 14 : 0)
+                }
+            }
+            .frame(width: vertical ? 74 : 70, height: vertical ? 74 : 52)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { if human { PlayerMenu.shared.open = target } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText("\(name)، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.turn ? "، عليه الدور" : "")"))
+        .accessibilityAction(named: Text(trSpoken("خيارات اللاعب"))) { if human { PlayerMenu.shared.open = target } }
+    }
+
     var body: some View {
-        let w: CGFloat = b.ground.count > 10 ? 42 : 46
         VStack(spacing: 6) {
-            HStack {
-                Text(trSpoken("الدك \(b.stock?.count ?? 0)")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.goldSoft)
-                    .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(Color.black.opacity(0.2)))
-                Spacer()
-            }
-            .accessibilityHidden(true)
-            Spacer(minLength: 0)
-            WrapRows(items: b.ground, width: w) { f in
-                CardsFace(c: f, w: w, h: w * 1.42, selected: b.groundSel.contains(f.id))
-            }
-            .overlay { if b.ground.isEmpty { Text(trSpoken("الأرض فاضية")).font(.system(size: fsT(13))).foregroundColor(Palette.textDim) } }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText("الأرض: \(b.read)"))
-            Spacer(minLength: 0)
+            // فوق: الدك ونقاط الجهات (جهتك بإطار ذهبي)
             HStack(spacing: 6) {
-                ForEach(Array(b.taken.enumerated()), id: \.offset) { _, t in
-                    Text(trSpoken("\(t.name): \(t.count)\(t.scopas > 0 ? " · سكوبا \(t.scopas)" : "")")).font(.system(size: fsT(10))).foregroundColor(Palette.text)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Color.black.opacity(0.2)))
+                chip(trSpoken("الدك \(b.stock?.count ?? 0)"), mine: false, color: Palette.goldSoft)
+                ForEach(Array(c.scores.enumerated()), id: \.offset) { k, sc in
+                    let scopas = k < b.taken.count ? b.taken[k].scopas : 0
+                    let label = k == mySide ? (teams ? "فريقك" : "أنت") : sc.0
+                    chip(trSpoken("\(label) \(sc.1)\(scopas > 0 ? " · سكوبا \(scopas)" : "")"), mine: k == mySide, color: k == mySide ? Palette.gold : Palette.text)
                 }
             }
             .accessibilityHidden(true)
+            if let t = top { opponent(t, vertical: false) }
+            GeometryReader { geo in
+                let sideW: CGFloat = (side1 != nil || side2 != nil) ? 62 : 0
+                let avail = geo.size.width - sideW * 2 - 8
+                let count = b.ground.count
+                // صف واحد لين 4 أوراق، وبعدها صفين (الأوراق تصغر كل ما زادت)
+                let perRow = count <= 4 ? max(count, 1) : (count + 1) / 2
+                let gap: CGFloat = 6
+                let rowsN = CGFloat(max(1, (count + perRow - 1) / perRow))
+                let byW = (avail - gap * CGFloat(perRow - 1)) / CGFloat(perRow)
+                let byH = (geo.size.height - gap * (rowsN - 1)) / rowsN / 1.42
+                let w = max(28, min(72, byW, byH))
+                let chunks = stride(from: 0, to: count, by: perRow).map { Array(b.ground[$0..<min($0 + perRow, count)]) }
+                ZStack {
+                    HStack(spacing: 0) {
+                        Group { if let s = side1 { opponent(s, vertical: true) } }.frame(width: sideW)
+                        VStack(spacing: gap) {
+                            if count == 0 { Text(trSpoken("الأرض فاضية")).font(.system(size: fsT(13))).foregroundColor(Palette.textDim) }
+                            ForEach(Array(chunks.enumerated()), id: \.offset) { _, row in
+                                HStack(spacing: gap) { ForEach(row, id: \.id) { f in CardsFace(c: f, w: w, h: w * 1.42, selected: b.groundSel.contains(f.id)) } }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(spokenText("الأرض: \(b.read)"))
+                        Group { if let s = side2 { opponent(s, vertical: true) } }.frame(width: sideW)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if !capCards.isEmpty {
+                        let reach = max(geo.size.width, geo.size.height) * 0.6
+                        HStack(spacing: -18) {
+                            ForEach(Array(capCards.dropFirst()), id: \.id) { CardsFace(c: $0, w: 52, h: 74) }
+                            if let played = capCards.first {
+                                // الورقة اللي أكل فيها: تجي من جهته وتنزل فوقهم
+                                CardsFace(c: played, w: 52, h: 74)
+                                    .rotationEffect(.degrees(8))
+                                    .offset(x: landed ? 0 : capDir.width * reach * 0.8, y: (landed ? 0 : capDir.height * reach * 0.8) - 10)
+                            }
+                        }
+                        .scaleEffect(flown ? 0.6 : 1)
+                        .offset(x: flown ? capDir.width * reach : 0, y: flown ? capDir.height * reach : 0)
+                        .opacity(flown ? 0 : 1)
+                        .accessibilityHidden(true)
+                        if b.lastCapScopa {
+                            Text(trSpoken("سكوبا!")).font(.system(size: 30, weight: .black)).foregroundColor(Palette.gold)
+                                .frame(maxHeight: .infinity, alignment: .top).opacity(flown ? 0 : 1).accessibilityHidden(true)
+                        }
+                    }
+                }
+            }
+            .frame(minHeight: 170)
+            if myIdx == nil, let s = seats.first { opponent(s, vertical: false) }
         }
-        .padding(10)
+        .padding(8)
+        .onAppear { seenKey = b.lastCapKey }
+        .onChange(of: b.lastCapKey) { key in
+            guard !key.isEmpty, key != seenKey else { seenKey = key; return }
+            seenKey = key
+            capCards = b.lastCapCards; capDir = dir(b.lastCapSeat); landed = false; flown = false
+            withAnimation(.easeOut(duration: 0.45)) { landed = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                withAnimation(.easeIn(duration: 0.6)) { flown = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { if seenKey == key { capCards = [] } }
+            }
+        }
+    }
+
+    private func chip(_ text: String, mine: Bool, color: Color) -> some View {
+        Text(verbatim: text).font(.system(size: fsT(12))).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Capsule().fill(Color.black.opacity(0.4)))
+            .overlay(Capsule().stroke(mine ? Palette.gold : .clear, lineWidth: 1.5))
     }
 }
 

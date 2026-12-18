@@ -58,6 +58,8 @@ data class CardsBoardInfo(
     val taken: List<ScopaTaken> = emptyList(),
     val lastCapSeat: Int? = null,
     val lastCapScopa: Boolean = false,
+    val lastCapCards: List<CardFace> = emptyList(),
+    val lastCapKey: String = "",
 )
 
 data class CardsView(
@@ -138,6 +140,8 @@ data class CardsView(
                         taken = b.optJSONArray("taken").objs().map { ScopaTaken(it.optString("name"), it.optInt("count"), it.optInt("scopas"), it.optString("text")) },
                         lastCapSeat = b.optJSONObject("lastCap")?.optInt("seat"),
                         lastCapScopa = b.optJSONObject("lastCap")?.optBoolean("scopa") == true,
+                        lastCapCards = b.optJSONObject("lastCap")?.optJSONArray("cards").objs().map { face(it) },
+                        lastCapKey = b.optJSONObject("lastCap")?.optString("key").orEmpty(),
                     )
                 },
                 revealKey = u.optJSONObject("reveal")?.optString("key").orEmpty(),

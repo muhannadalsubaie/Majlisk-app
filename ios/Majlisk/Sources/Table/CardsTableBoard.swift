@@ -36,6 +36,11 @@ struct CardsBoardInfo {
     let ground: [CardsCard]
     let groundSel: Set<Int>
     let taken: [Taken]
+    /// سكوبا: آخر أكل (مين أكل، وهل سكوبا، والأوراق: ورقته أول وبعدها المأكول، ومفتاح يتغير مع كل أكلة)
+    let lastCapSeat: Int?
+    let lastCapScopa: Bool
+    let lastCapCards: [CardsCard]
+    let lastCapKey: String
 
     init(_ b: JSON) {
         func heap(_ o: JSON?) -> Heap? { o.map { Heap(count: $0.int("count"), can: $0.bool("can"), text: $0.str("text"), card: $0.obj("card").map { CardsCard($0) }) } }
@@ -61,6 +66,11 @@ struct CardsBoardInfo {
         ground = b.objs("ground").map { CardsCard($0) }
         groundSel = Set(b.ints("groundSel"))
         taken = b.objs("taken").map { Taken(name: $0.str("name"), count: $0.int("count"), scopas: $0.int("scopas"), text: $0.str("text")) }
+        let cap = b.obj("lastCap")
+        lastCapSeat = cap?.intOrNil("seat")
+        lastCapScopa = cap?.bool("scopa") ?? false
+        lastCapCards = cap?.objs("cards").map { CardsCard($0) } ?? []
+        lastCapKey = cap?.str("key") ?? ""
     }
 }
 

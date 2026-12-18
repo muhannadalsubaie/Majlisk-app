@@ -9902,5 +9902,17 @@
  "ديسمبر {0}": {
   "en": "December {0}",
   "fr": "décembre {0}"
+ },
+ "سكوبا!": {
+  "en": "Scopa!",
+  "fr": "Scopa !"
+ },
+ "سكوبا {0}": {
+  "en": "Scopa {0}",
+  "fr": "Scopa {0}"
+ },
+ "{0} (شريكك)": {
+  "en": "{0} (your partner)",
+  "fr": "{0} (ton partenaire)"
  }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -130,7 +131,7 @@ fun WideTable(v: TableView, c: CardsView, center: List<Pair<Int, CardFace>>, pre
     val felt = Modifier.fillMaxWidth().background(Look.cardsFelt(c.game), shape).border(3.dp, Look.cardsRim(c.game), shape)
     when {
         c.game == "farkle" && b?.dice != null -> FarkleTray(b.dice, v, press, modifier)
-        c.game == "scopa" && b != null -> ScopaTable(b, felt.then(modifier))
+        c.game == "scopa" && b != null -> ScopaTable(v, c, b, felt.then(modifier))
         c.game == "n99" && b?.total != null -> N99Count(b, felt.then(modifier))
         else -> TricksTable(c, center, felt.then(modifier))
     }
@@ -196,28 +197,141 @@ private fun TricksTable(c: CardsView, center: List<Pair<Int, CardFace>>, modifie
     }
 }
 
-/** سكوبا: أوراق الأرض بعرض الطاولة، والدك فوق، والمأكول لكل جهة تحت */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * سكوبا: الطاولة كاملة بعرض الشاشة (مثل التركس). فوق: الدك ونقاط كل جهة وسكوباتها.
+ * الخصوم حول الأرض (اللي قدامك فوق، والجنبين على الجنبين) وأوراقهم مقلوبة مثل المروحة.
+ * الأرض صفين بالكثير، والأوراق تصغر كل ما زادت. والأكل: ورقتك تنزل على اللي أكلته وبعدين ينشالون لجهة اللي أكل.
+ */
 @Composable
-private fun ScopaTable(b: CardsBoardInfo, modifier: Modifier) {
-    val many = b.ground.size > 10
-    val w = if (many) 42 else 46
-    Box(modifier.height(250.dp).padding(10.dp)) {
-        Text("الدك ${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.TopStart).background(Color(0x33000000), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp).clearAndSetSemantics { })
-        FlowRow(
-            Modifier.align(Alignment.Center).fillMaxWidth().padding(top = 18.dp, bottom = 26.dp).semantics(mergeDescendants = true) { contentDescription = tr("الأرض: ${b.read}") },
-            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            if (b.ground.isEmpty()) Text("الأرض فاضية", color = Palette.textDim, fontSize = 13.sp)
-            b.ground.forEach { f -> CardsFace(f, w, (w * 1.42f).toInt(), selected = f.id in b.groundSel, modifier = Modifier.clearAndSetSemantics { }) }
+private fun ScopaTable(v: TableView, c: CardsView, b: CardsBoardInfo, modifier: Modifier) {
+    val gold = Palette.gold
+    val seats = c.seats
+    val n = seats.size
+    val teams = n == 4 && c.scores.size == 2
+    val myIdx = seats.indexOfFirst { it.seat == v.mySeat }
+    val others = if (myIdx >= 0) (1 until n).map { seats[(myIdx + it) % n] } else seats.drop(1)
+    val top = when (others.size) { 1 -> others[0]; 3 -> others[1]; else -> null }
+    val side1 = when (others.size) { 2, 3 -> others[0]; else -> null }
+    val side2 = when (others.size) { 2 -> others[1]; 3 -> others[2]; else -> null }
+    val mySide = if (myIdx < 0) -1 else if (teams) myIdx % 2 else myIdx
+    val partner = if (teams && myIdx >= 0) seats[(myIdx + 2) % 4].seat else null
+    // وين اللي أكل: تحت (أنت)، فوق، أو أحد الجنبين
+    val dirOf = { seat: Int? ->
+        when (seat) {
+            null -> 0f to 0f
+            v.mySeat -> 0f to 1f
+            top?.seat -> 0f to -1f
+            side1?.seat -> -1f to 0f
+            side2?.seat -> 1f to 0f
+            else -> 0f to 0f
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-            b.taken.forEach { t ->
-                Text("${t.name}: ${t.count}${if (t.scopas > 0) " · سكوبا ${t.scopas}" else ""}", color = Palette.text, fontSize = 10.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).background(Color(0x33000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+    }
+    val opponent: @Composable (com.majlisk.app.model.CardsSeat, Boolean) -> Unit = { s, vertical ->
+        val target = v.seatUids.getOrNull(s.seat)
+        val human = target != null && !target.startsWith("bot-") && v.seats.getOrNull(s.seat)?.isBot != true
+        val name = s.name + if (s.seat == partner) " (شريكك)" else ""
+        Column(
+            Modifier.then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
+                .clearAndSetSemantics {
+                    contentDescription = tr("$name، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.turn) "، عليه الدور" else ""}")
+                    if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
+                },
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(if (s.turn) "⏱ $name" else name, color = if (s.turn) gold else Palette.goldSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.background(Color(0x66000000), RoundedCornerShape(10.dp))
+                    .then(if (s.turn) Modifier.border(1.5.dp, gold, RoundedCornerShape(10.dp)) else Modifier).padding(horizontal = 8.dp, vertical = 2.dp))
+            // المروحة: كل ورقة مقلوبة مايلة شوي عن اللي قبلها
+            val k = s.count.coerceAtMost(3)
+            Box(Modifier.size(if (vertical) 44.dp else 70.dp, if (vertical) 74.dp else 52.dp), contentAlignment = Alignment.Center) {
+                for (i in 0 until k) {
+                    val off = i - (k - 1) / 2f
+                    Box(Modifier.graphicsLayer {
+                        if (vertical) { rotationZ = 90f + off * 8f; translationY = off * 14.dp.toPx() }
+                        else { rotationZ = off * 10f; translationX = off * 14.dp.toPx() }
+                    }) { CardBack(32.dp) }
+                }
             }
         }
+    }
+    // الأكل: ورقة اللي أكل تنزل على المأكول، وبعدين كلهم ينشالون لجهته
+    val cap = remember { Animatable(1f) }
+    var capShown by remember { mutableStateOf<Pair<List<CardFace>, Pair<Float, Float>>?>(null) }
+    var seenKey by remember { mutableStateOf(b.lastCapKey) }
+    LaunchedEffect(b.lastCapKey) {
+        if (b.lastCapKey.isEmpty() || b.lastCapKey == seenKey) { seenKey = b.lastCapKey; return@LaunchedEffect }
+        seenKey = b.lastCapKey
+        capShown = b.lastCapCards to dirOf(b.lastCapSeat)
+        cap.snapTo(0f)
+        cap.animateTo(1f, tween(1100))
+        capShown = null
+    }
+    Column(modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // فوق: الدك ونقاط الجهات (جهتك بإطار ذهبي)
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            Text("الدك ${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp, maxLines = 1,
+                modifier = Modifier.background(Color(0x66000000), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
+            c.scores.forEachIndexed { k, (name, value) ->
+                val sc = b.taken.getOrNull(k)?.scopas ?: 0
+                val label = if (k == mySide) (if (teams) "فريقك" else "أنت") else name
+                Text("$label $value${if (sc > 0) " · سكوبا $sc" else ""}", color = if (k == mySide) gold else Palette.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).background(Color(0x66000000), RoundedCornerShape(12.dp))
+                        .then(if (k == mySide) Modifier.border(1.5.dp, gold, RoundedCornerShape(12.dp)) else Modifier).padding(horizontal = 8.dp, vertical = 3.dp))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        top?.let { opponent(it, false) }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).heightIn(min = 170.dp), contentAlignment = Alignment.Center) {
+            val sideW = if (side1 != null || side2 != null) 58.dp else 0.dp
+            val avail = maxWidth - sideW * 2 - 8.dp
+            val count = b.ground.size
+            // صف واحد لين 4 أوراق، وبعدها صفين (الأوراق تصغر كل ما زادت)
+            val perRow = if (count <= 4) maxOf(count, 1) else (count + 1) / 2
+            val gap = 6.dp
+            val w = ((avail - gap * (perRow - 1)) / perRow).coerceIn(30.dp, 72.dp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(sideW), contentAlignment = Alignment.Center) { side1?.let { opponent(it, true) } }
+                Column(
+                    Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = tr("الأرض: ${b.read}") },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    if (count == 0) Text("الأرض فاضية", color = Palette.textDim, fontSize = 13.sp)
+                    b.ground.chunked(perRow).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            row.forEach { f -> CardsFace(f, w.value.toInt(), (w.value * 1.42f).toInt(), selected = f.id in b.groundSel, modifier = Modifier.clearAndSetSemantics { }) }
+                        }
+                    }
+                }
+                Box(Modifier.width(sideW), contentAlignment = Alignment.Center) { side2?.let { opponent(it, true) } }
+            }
+            capShown?.let { (cards, dir) ->
+                val p = cap.value
+                val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                val dx = if (rtl) -dir.first else dir.first
+                Row(
+                    Modifier.clearAndSetSemantics { }.graphicsLayer {
+                        // بعد ما تنزل الورقة: الكل يطير لجهة اللي أكل ويختفي
+                        val q = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                        translationX = dx * q * 260.dp.toPx(); translationY = dir.second * q * 260.dp.toPx()
+                        alpha = 1f - q; scaleX = 1f - q * 0.4f; scaleY = 1f - q * 0.4f
+                    },
+                    horizontalArrangement = Arrangement.spacedBy((-18).dp),
+                ) {
+                    cards.drop(1).forEach { CardsFace(it, 52, 74) }
+                    cards.firstOrNull()?.let { played ->
+                        // الورقة اللي أكل فيها: تجي من جهته وتنزل فوقهم
+                        val d = (1f - (p / 0.45f).coerceIn(0f, 1f))
+                        CardsFace(played, 52, 74, modifier = Modifier.graphicsLayer {
+                            translationX = dx * d * 200.dp.toPx(); translationY = dir.second * d * 200.dp.toPx() - 10.dp.toPx(); rotationZ = 8f
+                        })
+                    }
+                }
+                if (b.lastCapScopa) Text("سكوبا!", color = gold, fontSize = 30.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.align(Alignment.TopCenter).graphicsLayer { alpha = if (p < 0.85f) 1f else (1f - p) / 0.15f }.clearAndSetSemantics { })
+            }
+        }
+        // المشاهد: أول لاعب تحت الأرض
+        if (myIdx < 0) seats.firstOrNull()?.let { opponent(it, false) }
     }
 }
 
