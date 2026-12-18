@@ -329,7 +329,10 @@ struct CardsBoard: View {
         // سحبتين لتحت ورا بعض (خلال ثانية): الإجراء الأهم (لونو: الكشف، فاركل: رمي النرد).
         // سحب الأصابع لتحت يوصل هنا .up (ويقرأ readDown مثل الأندرويد)
         let now = Date().timeIntervalSince1970
-        if raw == .up && ["lono", "farkle"].contains(cur.game) && now - QuickSwipe.last < 1 {
+        // فاركل: سحبة لتحت ترمي، ومن اليمين لليسار تحدد كل النرد اللي يجيب نقاط
+        if cur.game == "farkle" && raw == .up { quickAction(cur); return true }
+        if cur.game == "farkle" && raw == .left { farklePickAll(cur); return true }
+        if raw == .up && cur.game == "lono" && now - QuickSwipe.last < 1 {
             QuickSwipe.last = 0
             quickAction(cur)
             return true
@@ -342,6 +345,13 @@ struct CardsBoard: View {
         case .right: Announcer.announceCut(cur.readRight)
         }
         return true
+    }
+
+    /// فاركل: يحدد كل النرد اللي يجيب نقاط (بعد ما ترمي في دورك)
+    private func farklePickAll(_ cur: CardsView) {
+        if cur.buttons.contains(where: { $0.id == "bank" }) { Announcer.interruptNextEvents(); press("all", false) }
+        else if cur.buttons.contains(where: { $0.id == "roll" }) { Announcer.announceNow("ارمِ النرد أول") }
+        else { Announcer.announceNow("ليس دورك") }
     }
 
     /// لونو: كشف اللي ما قال لونو. فاركل: رمي النرد. لو مو متاح يقول السبب

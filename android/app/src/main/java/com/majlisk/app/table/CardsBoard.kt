@@ -234,6 +234,9 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             val x = latest
             // سحبتين لتحت ورا بعض (خلال ثانية): الإجراء الأهم (لونو: الكشف، فاركل: رمي النرد)
             val now = System.currentTimeMillis()
+            // فاركل: سحبة لتحت ترمي، ومن اليمين لليسار تحدد كل النرد اللي يجيب نقاط
+            if (x.game == "farkle" && it == SwipeDir.Down) { quickAction(x, press); return@twoFingerSwipes }
+            if (x.game == "farkle" && it == SwipeDir.Left) { farklePickAll(x, press); return@twoFingerSwipes }
             if (it == SwipeDir.Down && x.game in QUICK_GAMES && now - lastDown[0] < 1000) {
                 lastDown[0] = 0L
                 quickAction(x, press)
@@ -627,7 +630,16 @@ class CardsGameSounds {
 }
 
 /** ألعاب فيها إجراء سريع بسحبتين لتحت */
-private val QUICK_GAMES = setOf("lono", "farkle")
+private val QUICK_GAMES = setOf("lono")
+
+/** فاركل: يحدد كل النرد اللي يجيب نقاط (بعد ما ترمي في دورك) */
+private fun farklePickAll(c: CardsView, press: (String, Boolean) -> Unit) {
+    when {
+        c.buttons.any { it.id == "bank" } -> { Announcer.interruptNextEvents(); press("all", false) }
+        c.buttons.any { it.id == "roll" } -> Announcer.announceNow("ارمِ النرد أول")
+        else -> Announcer.announceNow("ليس دورك")
+    }
+}
 
 /** لونو: كشف اللي ما قال لونو. فاركل: رمي النرد. لو مو متاح يقول السبب */
 private fun quickAction(c: CardsView, press: (String, Boolean) -> Unit) {
