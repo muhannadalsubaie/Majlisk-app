@@ -9638,5 +9638,9 @@
  "بعد أول دخول، كل حفظ لازم يكون على الأقل هالرقم. بدون: ما فيه حد": {
   "en": "After your first entry, every bank must be at least this number. None: no limit",
   "fr": "Après votre première entrée, chaque mise en banque doit atteindre au moins ce nombre. Aucun : sans limite"
+ },
+ "%n وقف على 99، جولة جديدة": {
+  "en": "%n landed on 99, new round",
+  "fr": "%n est tombé sur 99, nouvelle manche"
  }
 }
