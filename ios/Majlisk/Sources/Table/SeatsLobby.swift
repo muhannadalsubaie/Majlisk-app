@@ -83,7 +83,7 @@ struct SeatsLobby: View {
     @State private var extraSeats = 0
     /// 99 فرق من اثنين: الفريق الثالث بزر «إضافة فريق» (للمالك)
     @State private var extraTeam = false
-    private var addTeamOK: Bool { v.kind == "n99" && v.seats.count >= 6 && n99Teams(v) == 1 }
+    private var addTeamOK: Bool { (v.kind == "n99" || v.kind == "farkle") && v.seats.count >= 6 && n99Teams(v) == 1 }
     private var thirdTeam: Bool { extraTeam || v.seat(2) != nil || v.seat(5) != nil }
 
     /// المقاعد اللي تنعرض مقسّمة: البلوت وغيره والكنكان فرق فريقين، والفردي (الكنكان والشايب) أربعة وتزيد
@@ -94,7 +94,7 @@ struct SeatsLobby: View {
         if v.kind == "bowling" { return [Team(id: "المقاعد", seats: Array(0..<min(4, v.seats.count)))] }
         // 99 كلاسيك: فرق من اثنين (ثلاث فرق) أو من ثلاثة (فريقين)
         // فرق الاثنين: فريقين، والثالث بزر «إضافة فريق» (أو لو أحد جالس فيه)
-        if v.kind == "n99" && v.seats.count >= 6 && n99Teams(v) == 1 {
+        if (v.kind == "n99" || v.kind == "farkle") && v.seats.count >= 6 && n99Teams(v) == 1 {
             return [Team(id: "الفريق الأول", seats: [0, 3]), Team(id: "الفريق الثاني", seats: [1, 4])] + (thirdTeam ? [Team(id: "الفريق الثالث", seats: [2, 5])] : [])
         }
         if v.kind == "n99" && v.seats.count >= 6 && n99Teams(v) == 2 { return [Team(id: "الفريق الأول", seats: [0, 2, 4]), Team(id: "الفريق الثاني", seats: [1, 3, 5])] }
