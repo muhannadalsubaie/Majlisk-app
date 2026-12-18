@@ -440,5 +440,5 @@ fun netClick(needs: Boolean, f: () -> Unit): () -> Unit = if (needs) ({ com.majl
 
 @Composable
 fun NeedsNetLabel(color: Color = Palette.textDim) =
-    androidx.compose.material3.Text(NEEDS_NET, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+    androidx.compose.material3.Text(com.majlisk.app.i18n.tr(NEEDS_NET), color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
         modifier = Modifier.clearAndSetSemantics { })
