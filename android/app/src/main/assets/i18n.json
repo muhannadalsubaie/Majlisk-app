@@ -2592,8 +2592,8 @@
   "fr": "À vous, choisissez la pièce"
  },
  "دورك، ارمِ النرد": {
-  "en": "Your turn, roll the die",
-  "fr": "À vous, lancez le dé"
+  "en": "Your turn, roll the dice",
+  "fr": "À vous, lancez les dés"
  },
  "دورك، بس أو {0}": {
   "en": "Your turn, pass or {0}",
@@ -8034,5 +8034,1525 @@
  "حادة": {
   "en": "Sharp",
   "fr": "Angles vifs"
+ },
+ " بـ{0}": {
+  "en": " with {0}",
+  "fr": " avec {0}"
+ },
+ " ناقص 10": {
+  "en": " minus 10",
+  "fr": " moins 10"
+ },
+ " زايد 10": {
+  "en": " plus 10",
+  "fr": " plus 10"
+ },
+ ". المجموع {0}": {
+  "en": ". Total {0}",
+  "fr": ". Total {0}"
+ },
+ ". تعدى 99 وخسر الجولة، ينقص منه {0} {1}": {
+  "en": ". Went over 99 and lost the round, loses {0} {1}",
+  "fr": ". A dépassé 99 et perdu la manche, perd {0} {1}"
+ },
+ ". تعدى {0}، ينقص منه {1}": {
+  "en": ". Passed {0}, loses {1}",
+  "fr": ". A dépassé {0}, perd {1}"
+ },
+ ". وقف على {0}، ينقص من كل خصم {1}": {
+  "en": ". Landed on {0}, each opponent loses {1}",
+  "fr": ". Tombé sur {0}, chaque adversaire perd {1}"
+ },
+ "99 الحركة": {
+  "en": "99 Moves",
+  "fr": "99 Mouvement"
+ },
+ "99 المجلس": {
+  "en": "99 Majlis",
+  "fr": "99 Majlis"
+ },
+ "99 المجلس لثلاثة لاعبين": {
+  "en": "99 Majlis is for three players",
+  "fr": "99 Majlis se joue à trois joueurs"
+ },
+ "99 كلاسيك": {
+  "en": "99 Classic",
+  "fr": "99 Classique"
+ },
+ "99 من 2 إلى 6 لاعبين": {
+  "en": "99 is for 2 to 6 players",
+  "fr": "99 se joue de 2 à 6 joueurs"
+ },
+ "<h1>دليل استخدام": {
+  "en": "<h1>User guide",
+  "fr": "<h1>Guide d'utilisation"
+ },
+ "<h1>كيفية اللعب": {
+  "en": "<h1>How to play",
+  "fr": "<h1>Comment jouer"
+ },
+ "{0} ({1} إلى {2})": {
+  "en": "{0} ({1} to {2})",
+  "fr": "{0} ({1} à {2})"
+ },
+ "{0} استسلم": {
+  "en": "{0} resigned",
+  "fr": "{0} a abandonné"
+ },
+ "{0} استسلم، فاز {1}": {
+  "en": "{0} resigned, {1} wins",
+  "fr": "{0} a abandonné, {1} gagne"
+ },
+ "{0} تعدى 99": {
+  "en": "{0} went over 99",
+  "fr": "{0} a dépassé 99"
+ },
+ "{0} خلصت نقاطه وطلع": {
+  "en": "{0} ran out of points and is out",
+  "fr": "{0} n'a plus de points et est éliminé"
+ },
+ "{0} خلّص أوراقه وأخذ {1} نقطة": {
+  "en": "{0} emptied their hand and scored {1} points",
+  "fr": "{0} a vidé sa main et marque {1} points"
+ },
+ "{0} طرق للأكل": {
+  "en": "{0} ways to capture",
+  "fr": "{0} façons de prendre"
+ },
+ "{0} فاركل ثلاث مرات ونقص 1000": {
+  "en": "{0} farkled three times and lost 1000",
+  "fr": "{0} a fait farkle trois fois et perd 1000"
+ },
+ "{0} ما عنده ورقة تنلعب": {
+  "en": "{0} has no playable card",
+  "fr": "{0} n'a aucune carte jouable"
+ },
+ "{0} من {1} إلى {2}": {
+  "en": "{0} from {1} to {2}",
+  "fr": "{0} de {1} à {2}"
+ },
+ "{0} وتخسر الجولة": {
+  "en": "{0} and you lose the round",
+  "fr": "{0} et vous perdez la manche"
+ },
+ "{0} ورقة{1}": {
+  "en": "{0} cards{1}",
+  "fr": "{0} cartes{1}"
+ },
+ "{0} ورقة، {1} ديمن{2}{3}": {
+  "en": "{0} cards, {1} diamonds{2}{3}",
+  "fr": "{0} cartes, {1} carreaux{2}{3}"
+ },
+ "{0} وصل الهدف، الجولة الأخيرة": {
+  "en": "{0} reached the target, final round",
+  "fr": "{0} a atteint l'objectif, dernier tour"
+ },
+ "{0} يدعوك تتفرج على مباراة بولينج": {
+  "en": "{0} invites you to watch a bowling match",
+  "fr": "{0} vous invite à regarder un match de bowling"
+ },
+ "{0} يدعوك تلعب معه بولينج": {
+  "en": "{0} invites you to play bowling",
+  "fr": "{0} vous invite à jouer au bowling"
+ },
+ "{0}. المجموع {1}": {
+  "en": "{0}. Total {1}",
+  "fr": "{0}. Total {1}"
+ },
+ "{0}. الهدف 100": {
+  "en": "{0}. Target 100",
+  "fr": "{0}. Objectif 100"
+ },
+ "{0}. الهدف {1}{2}": {
+  "en": "{0}. Target {1}{2}",
+  "fr": "{0}. Objectif {1}{2}"
+ },
+ "{0}. باقي في الدك {1}": {
+  "en": "{0}. {1} left in the deck",
+  "fr": "{0}. {1} restantes dans la pioche"
+ },
+ "{0}{1}. الهدف {2}": {
+  "en": "{0}{1}. Target {2}",
+  "fr": "{0}{1}. Objectif {2}"
+ },
+ "{0}، الحالي {1}، من {2} إلى {3}": {
+  "en": "{0}, current {1}, from {2} to {3}",
+  "fr": "{0}, actuel {1}, de {2} à {3}"
+ },
+ "{0}، الهدف {1}": {
+  "en": "{0}, target {1}",
+  "fr": "{0}, objectif {1}"
+ },
+ "{0}، تمرير": {
+  "en": "{0}, pass",
+  "fr": "{0}, passe"
+ },
+ "{0}، تنقص من خصومك": {
+  "en": "{0}, your opponents lose points",
+  "fr": "{0}, vos adversaires perdent des points"
+ },
+ "{0}، تنقص منك": {
+  "en": "{0}, you lose points",
+  "fr": "{0}, vous perdez des points"
+ },
+ "{0}، ما يقدر يتحرك": {
+  "en": "{0}, cannot move",
+  "fr": "{0}, ne peut pas bouger"
+ },
+ "{0}، وتتخطى اللي بعدك": {
+  "en": "{0}, and you skip the next player",
+  "fr": "{0}, et vous sautez le joueur suivant"
+ },
+ "{0}، وتعكس": {
+  "en": "{0}, and you reverse",
+  "fr": "{0}, et vous inversez"
+ },
+ "{0}أخذ {1}": {
+  "en": "{0}took {1}",
+  "fr": "{0}a pris {1}"
+ },
+ "، {0} سبعات": {
+  "en": ", {0} sevens",
+  "fr": ", {0} sept"
+ },
+ "، الفريق {0}": {
+  "en": ", team {0}",
+  "fr": ", équipe {0}"
+ },
+ "، المجموع 99": {
+  "en": ", total 99",
+  "fr": ", total 99"
+ },
+ "، تاخذ {0}": {
+  "en": ", captures {0}",
+  "fr": ", prend {0}"
+ },
+ "، كش": {
+  "en": ", check",
+  "fr": ", échec"
+ },
+ "، كش مات": {
+  "en": ", checkmate",
+  "fr": ", échec et mat"
+ },
+ "، معه سبعة الديمن": {
+  "en": ", has the seven of diamonds",
+  "fr": ", a le sept de carreau"
+ },
+ "، وتخطى اللي بعده": {
+  "en": ", and skipped the next player",
+  "fr": ", et a sauté le joueur suivant"
+ },
+ "، وتمرير": {
+  "en": ", and pass",
+  "fr": ", et passe"
+ },
+ "، ودبّل": {
+  "en": ", and doubled",
+  "fr": ", et a doublé"
+ },
+ "، وعكس الاتجاه": {
+  "en": ", and reversed direction",
+  "fr": ", et a inversé le sens"
+ },
+ "، وقسم على اثنين": {
+  "en": ", and halved",
+  "fr": ", et a divisé par deux"
+ },
+ "، ياخذ {0}{1}": {
+  "en": ", captures {0}{1}",
+  "fr": ", prend {0}{1}"
+ },
+ "، يترقى {0}": {
+  "en": ", promotes to {0}",
+  "fr": ", promu en {0}"
+ },
+ "آخر نقلة": {
+  "en": "Last move",
+  "fr": "Dernier coup"
+ },
+ "آخر نقلة: {0}": {
+  "en": "Last move: {0}",
+  "fr": "Dernier coup : {0}"
+ },
+ "آخر ورقة": {
+  "en": "Last card",
+  "fr": "Dernière carte"
+ },
+ "آخر ورقة {0}": {
+  "en": "Last card {0}",
+  "fr": "Dernière carte {0}"
+ },
+ "آخر ورقة {0}، {1}، الاتجاه {2}": {
+  "en": "Last card {0}, {1}, direction {2}",
+  "fr": "Dernière carte {0}, {1}, sens {2}"
+ },
+ "آخر ورقة {0}، {1}، الاتجاه {2}{3}": {
+  "en": "Last card {0}, {1}, direction {2}{3}",
+  "fr": "Dernière carte {0}, {1}, sens {2}{3}"
+ },
+ "أ": {
+  "en": "a",
+  "fr": "a"
+ },
+ "ب": {
+  "en": "b",
+  "fr": "b"
+ },
+ "ج": {
+  "en": "c",
+  "fr": "c"
+ },
+ "د": {
+  "en": "d",
+  "fr": "d"
+ },
+ "هـ": {
+  "en": "e",
+  "fr": "e"
+ },
+ "ز": {
+  "en": "g",
+  "fr": "g"
+ },
+ "ح": {
+  "en": "h",
+  "fr": "h"
+ },
+ "ألف": {
+  "en": "A",
+  "fr": "A"
+ },
+ "باء": {
+  "en": "B",
+  "fr": "B"
+ },
+ "جيم": {
+  "en": "C",
+  "fr": "C"
+ },
+ "دال": {
+  "en": "D",
+  "fr": "D"
+ },
+ "هاء": {
+  "en": "E",
+  "fr": "E"
+ },
+ "واو": {
+  "en": "F",
+  "fr": "F"
+ },
+ "زاي": {
+  "en": "G",
+  "fr": "G"
+ },
+ "حاء": {
+  "en": "H",
+  "fr": "H"
+ },
+ "أبو فهد": {
+  "en": "Abu Fahad",
+  "fr": "Abu Fahad"
+ },
+ "أحمر": {
+  "en": "Red",
+  "fr": "Rouge"
+ },
+ "أخذ الأكلة": {
+  "en": "Took the trick",
+  "fr": "A pris le pli"
+ },
+ "أخضر": {
+  "en": "Green",
+  "fr": "Vert"
+ },
+ "أصفر": {
+  "en": "Yellow",
+  "fr": "Jaune"
+ },
+ "أعلن (+30)": {
+  "en": "Declare (+30)",
+  "fr": "Annoncer (+30)"
+ },
+ "أعلن توقعه {0}": {
+  "en": "Declared their prediction {0}",
+  "fr": "A annoncé sa prédiction {0}"
+ },
+ "أفضل اختيار {0} يجيب {1}": {
+  "en": "Best pick {0} scores {1}",
+  "fr": "Meilleur choix {0} rapporte {1}"
+ },
+ "أكثر أوراق": {
+  "en": "Most cards",
+  "fr": "Plus de cartes"
+ },
+ "أكثر ديمن": {
+  "en": "Most diamonds",
+  "fr": "Plus de carreaux"
+ },
+ "أكشف (+60)": {
+  "en": "Reveal (+60)",
+  "fr": "Révéler (+60)"
+ },
+ "أكل": {
+  "en": "Captured",
+  "fr": "A pris"
+ },
+ "أكل {0} بـ{1}{2}": {
+  "en": "Captured {0} with {1}{2}",
+  "fr": "A pris {0} avec {1}{2}"
+ },
+ "أوقفت اللعبة. المقاعد فارغة، واختر من يلعب": {
+  "en": "You stopped the game. The seats are empty, choose who plays",
+  "fr": "Vous avez arrêté la partie. Les places sont vides, choisissez qui joue"
+ },
+ "أول دخول": {
+  "en": "Entry score",
+  "fr": "Score d'entrée"
+ },
+ "أول دخول لازم {0} على الأقل": {
+  "en": "Entry needs at least {0}",
+  "fr": "L'entrée demande au moins {0}"
+ },
+ "إضافة روبوت": {
+  "en": "Add bot",
+  "fr": "Ajouter un robot"
+ },
+ "إنشاء الطاولة": {
+  "en": "Create table",
+  "fr": "Créer la table"
+ },
+ "احفظ": {
+  "en": "Bank",
+  "fr": "Encaisser"
+ },
+ "احفظ (الدخول {0})": {
+  "en": "Bank (entry {0})",
+  "fr": "Encaisser (entrée {0})"
+ },
+ "احفظ {0}": {
+  "en": "Bank {0}",
+  "fr": "Encaisser {0}"
+ },
+ "اختار {0}": {
+  "en": "Chose {0}",
+  "fr": "A choisi {0}"
+ },
+ "اختر 3 أوراق": {
+  "en": "Choose 3 cards",
+  "fr": "Choisissez 3 cartes"
+ },
+ "اختر 3 أوراق للتوقع": {
+  "en": "Choose 3 cards for the prediction",
+  "fr": "Choisissez 3 cartes pour la prédiction"
+ },
+ "اختر زايد أو ناقص": {
+  "en": "Choose plus or minus",
+  "fr": "Choisissez plus ou moins"
+ },
+ "اختر قيمة الأكة": {
+  "en": "Choose the ace value",
+  "fr": "Choisissez la valeur de l'as"
+ },
+ "اختر قيمة الإكة": {
+  "en": "Choose the ace value",
+  "fr": "Choisissez la valeur de l'as"
+ },
+ "اختر لون": {
+  "en": "Choose a color",
+  "fr": "Choisissez une couleur"
+ },
+ "اختر نرد يجيب نقاط": {
+  "en": "Choose a scoring die",
+  "fr": "Choisissez un dé qui rapporte"
+ },
+ "اختر وش تاكل": {
+  "en": "Choose what to capture",
+  "fr": "Choisissez quoi prendre"
+ },
+ "اخترت {0} {1}، اسحب لفوق أو لتحت واختار المكان: {2}": {
+  "en": "You picked {0} {1}, swipe up or down and choose the square: {2}",
+  "fr": "Vous avez choisi {0} {1}, balayez vers le haut ou le bas et choisissez la case : {2}"
+ },
+ "اختيار غلط": {
+  "en": "Invalid choice",
+  "fr": "Choix invalide"
+ },
+ "ارمِ": {
+  "en": "Roll",
+  "fr": "Lancer"
+ },
+ "ارمِ 6 نردات": {
+  "en": "Roll 6 dice",
+  "fr": "Lancer 6 dés"
+ },
+ "ارمِ {0} {1}{2}": {
+  "en": "Roll {0} {1}{2}",
+  "fr": "Lancer {0} {1}{2}"
+ },
+ "استسلام": {
+  "en": "Resign",
+  "fr": "Abandonner"
+ },
+ "اسحب": {
+  "en": "Draw",
+  "fr": "Piocher"
+ },
+ "اسحب 2 {0}": {
+  "en": "Draw 2 {0}",
+  "fr": "+2 {0}"
+ },
+ "اسحب 4": {
+  "en": "Draw 4",
+  "fr": "+4"
+ },
+ "اسحب 4 وغير اللون": {
+  "en": "Draw 4 and change color",
+  "fr": "+4 et changer de couleur"
+ },
+ "اسحب {0}": {
+  "en": "Draw {0}",
+  "fr": "Piocher {0}"
+ },
+ "اعترض": {
+  "en": "Challenge",
+  "fr": "Contester"
+ },
+ "اعترض وصح اعتراضه": {
+  "en": "Challenged and was right",
+  "fr": "A contesté avec raison"
+ },
+ "اعترض وغلط، سحب 6": {
+  "en": "Challenged and was wrong, drew 6",
+  "fr": "A contesté à tort, a pioché 6"
+ },
+ "اكشف {0}": {
+  "en": "Call out {0}",
+  "fr": "Dénoncer {0}"
+ },
+ "الأبيض": {
+  "en": "White",
+  "fr": "Blancs"
+ },
+ "الأرض، آخر ورقة {0}، {1}": {
+  "en": "Pile, last card {0}, {1}",
+  "fr": "Défausse, dernière carte {0}, {1}"
+ },
+ "الأرواح": {
+  "en": "Lives",
+  "fr": "Vies"
+ },
+ "الأسود": {
+  "en": "Black",
+  "fr": "Noirs"
+ },
+ "الأوراق": {
+  "en": "Cards",
+  "fr": "Cartes"
+ },
+ "الأوراق مضاعفة:{0}": {
+  "en": "Cards doubled:{0}",
+  "fr": "Cartes doublées :{0}"
+ },
+ "الأوراق مو معك": {
+  "en": "You don't have these cards",
+  "fr": "Vous n'avez pas ces cartes"
+ },
+ "البريمييرا": {
+  "en": "Primiera",
+  "fr": "Primiera"
+ },
+ "الثالثة": {
+  "en": "third",
+  "fr": "troisième"
+ },
+ "الجندي يترقى إلى": {
+  "en": "Promote the pawn to",
+  "fr": "Promouvoir le pion en"
+ },
+ "الجولة {0}، {1}": {
+  "en": "Round {0}, {1}",
+  "fr": "Manche {0}, {1}"
+ },
+ "الجولة {0}، أول ورقة {1}، يبدأ {2}": {
+  "en": "Round {0}, first card {1}, {2} starts",
+  "fr": "Manche {0}, première carte {1}, {2} commence"
+ },
+ "الحكم {0}": {
+  "en": "Trump {0}",
+  "fr": "Atout {0}"
+ },
+ "الخامس": {
+  "en": "Fifth",
+  "fr": "Cinquième"
+ },
+ "السادس": {
+  "en": "Sixth",
+  "fr": "Sixième"
+ },
+ "السابع": {
+  "en": "Seventh",
+  "fr": "Septième"
+ },
+ "الدك {0}": {
+  "en": "Deck {0}",
+  "fr": "Pioche {0}"
+ },
+ "الدك {0} ورقة": {
+  "en": "Deck {0} cards",
+  "fr": "Pioche {0} cartes"
+ },
+ "الدور {0}{1}": {
+  "en": "Turn {0}{1}",
+  "fr": "Tour {0}{1}"
+ },
+ "الديمن كله:{0}": {
+  "en": "All diamonds:{0}",
+  "fr": "Tous les carreaux :{0}"
+ },
+ "السبعات الأربع:{0}": {
+  "en": "All four sevens:{0}",
+  "fr": "Les quatre sept :{0}"
+ },
+ "السبعات:{0}": {
+  "en": "Sevens:{0}",
+  "fr": "Les sept :{0}"
+ },
+ "السحب، {0} ورقة": {
+  "en": "Draw pile, {0} cards",
+  "fr": "Pioche, {0} cartes"
+ },
+ "السحب، {0} ورقة{1}": {
+  "en": "Draw pile, {0} cards{1}",
+  "fr": "Pioche, {0} cartes{1}"
+ },
+ "الشريا 3، الهاص 2، السبيت 1، الديمن صفر": {
+  "en": "Clubs 3, Hearts 2, Spades 1, Diamonds zero",
+  "fr": "Trèfle 3, Cœur 2, Pique 1, Carreau zéro"
+ },
+ "الفائز {0}": {
+  "en": "Winner {0}",
+  "fr": "Gagnant {0}"
+ },
+ "اللاعب الأول (الأبيض)": {
+  "en": "Player one (White)",
+  "fr": "Joueur 1 (Blancs)"
+ },
+ "اللاعب الثاني (الأسود)": {
+  "en": "Player two (Black)",
+  "fr": "Joueur 2 (Noirs)"
+ },
+ "اللون {0}": {
+  "en": "Color {0}",
+  "fr": "Couleur {0}"
+ },
+ "اللي يوصل {0} يطلع، وآخر واحد يبقى يفوز": {
+  "en": "Whoever reaches {0} is out, the last one standing wins",
+  "fr": "Celui qui atteint {0} est éliminé, le dernier en jeu gagne"
+ },
+ "المباراة انتهت": {
+  "en": "The match is over",
+  "fr": "Le match est terminé"
+ },
+ "المجموع": {
+  "en": "Total",
+  "fr": "Total"
+ },
+ "المجموع {0}": {
+  "en": "Total {0}",
+  "fr": "Total {0}"
+ },
+ "المجموع {0}، آخر ورقة {1}، الاتجاه {2}": {
+  "en": "Total {0}, last card {1}, direction {2}",
+  "fr": "Total {0}, dernière carte {1}, sens {2}"
+ },
+ "المضاعفات": {
+  "en": "Multipliers",
+  "fr": "Multiplicateurs"
+ },
+ "النقاط": {
+  "en": "Points",
+  "fr": "Points"
+ },
+ "النقلة {0}، دور {1}": {
+  "en": "Move {0}, {1}'s turn",
+  "fr": "Coup {0}, au tour de {1}"
+ },
+ "النقلة غير مسموحة": {
+  "en": "Illegal move",
+  "fr": "Coup interdit"
+ },
+ "النوع": {
+  "en": "Mode",
+  "fr": "Mode"
+ },
+ "الهدف": {
+  "en": "Target",
+  "fr": "Objectif"
+ },
+ "الهدف {0}، الدخول {1}{2}": {
+  "en": "Target {0}, entry {1}{2}",
+  "fr": "Objectif {0}, entrée {1}{2}"
+ },
+ "الورقة مو معك": {
+  "en": "You don't have this card",
+  "fr": "Vous n'avez pas cette carte"
+ },
+ "انتهت الصكة": {
+  "en": "The deal is over",
+  "fr": "La donne est terminée"
+ },
+ "انتهت الصكة. {0}": {
+  "en": "The deal is over. {0}",
+  "fr": "La donne est terminée. {0}"
+ },
+ "انتهت المباراة، فاز {0} بـ{1}": {
+  "en": "Match over, {0} won with {1}",
+  "fr": "Match terminé, {0} gagne avec {1}"
+ },
+ "انتهت مباراة البولينج: {0}": {
+  "en": "Bowling match over: {0}",
+  "fr": "Match de bowling terminé : {0}"
+ },
+ "انتهت، {0}": {
+  "en": "Over, {0}",
+  "fr": "Terminé, {0}"
+ },
+ "انتهت، فاز {0} بـ{1}": {
+  "en": "Over, {0} won with {1}",
+  "fr": "Terminé, {0} gagne avec {1}"
+ },
+ "انعكس الاتجاه": {
+  "en": "Direction reversed",
+  "fr": "Sens inversé"
+ },
+ "باقي لك {0} ثانية": {
+  "en": "{0} seconds left",
+  "fr": "Il vous reste {0} secondes"
+ },
+ "باقي لك دقيقة": {
+  "en": "One minute left",
+  "fr": "Il vous reste une minute"
+ },
+ "بدأ الشطرنج: {0} بالأبيض، و{1} بالأسود. يبدأ الأبيض": {
+  "en": "Chess started: {0} plays White, {1} plays Black. White starts",
+  "fr": "Les échecs commencent : {0} joue les Blancs, {1} les Noirs. Les Blancs commencent"
+ },
+ "بدأت 99 الحركة بين {0} لاعبين، {1} أرواح لكل لاعب. يبدأ {2}": {
+  "en": "99 Moves started with {0} players, {1} lives each. {2} starts",
+  "fr": "99 Mouvement commence avec {0} joueurs, {1} vies chacun. {2} commence"
+ },
+ "بدأت 99 المجلس، الجولة الأولى بدون حكم. اختاروا التوقع": {
+  "en": "99 Majlis started, first round without trump. Make your predictions",
+  "fr": "99 Majlis commence, première manche sans atout. Faites vos prédictions"
+ },
+ "بدأت 99 كلاسيك بين {0} لاعبين{1}، {2} نقاط لكل لاعب. يبدأ {3}": {
+  "en": "99 Classic started with {0} players{1}, {2} points each. {3} starts",
+  "fr": "99 Classique commence avec {0} joueurs{1}, {2} points chacun. {3} commence"
+ },
+ "بدأت {0}{1}، الهدف {2}. على الأرض {3}. يبدأ {4}": {
+  "en": "{0}{1} started, target {2}. On the table {3}. {4} starts",
+  "fr": "{0}{1} commence, objectif {2}. Sur la table {3}. {4} commence"
+ },
+ "بدأت فاركل بين {0} لاعبين، الهدف {1} والدخول {2}. يبدأ {3}": {
+  "en": "Farkle started with {0} players, target {1} and entry {2}. {3} starts",
+  "fr": "Farkle commence avec {0} joueurs, objectif {1} et entrée {2}. {3} commence"
+ },
+ "بدأت لونو{0} بين {1} لاعبين، الهدف {2}. أول ورقة {3}، يبدأ {4}": {
+  "en": "Lono{0} started with {1} players, target {2}. First card {3}, {4} starts",
+  "fr": "Lono{0} commence avec {1} joueurs, objectif {2}. Première carte {3}, {4} commence"
+ },
+ "بدأت مباراة البولينج: {0}": {
+  "en": "Bowling match started: {0}",
+  "fr": "Match de bowling commencé : {0}"
+ },
+ "بدون حكم": {
+  "en": "No trump",
+  "fr": "Sans atout"
+ },
+ "بدون ساعة": {
+  "en": "No clock",
+  "fr": "Sans pendule"
+ },
+ "بطاقة {0} اسحب ٢": {
+  "en": "{0} draw two card",
+  "fr": "Carte +2 {0}"
+ },
+ "بطاقة {0} تخطي": {
+  "en": "{0} skip card",
+  "fr": "Carte passe {0}"
+ },
+ "بطاقة {0} رقم {1}": {
+  "en": "{0} card number {1}",
+  "fr": "Carte {0} numéro {1}"
+ },
+ "بطاقة {0} عكس الاتجاه": {
+  "en": "{0} reverse card",
+  "fr": "Carte inversion {0}"
+ },
+ "بطاقة تغيير اللون": {
+  "en": "Change color card",
+  "fr": "Carte changement de couleur"
+ },
+ "بطاقة تغيير اللون واسحب ٤": {
+  "en": "Change color draw four card",
+  "fr": "Carte changement de couleur +4"
+ },
+ "بطاقة مقلوبة": {
+  "en": "Face-down card",
+  "fr": "Carte face cachée"
+ },
+ "بمقاس كبير": {
+  "en": "Large size",
+  "fr": "Grande taille"
+ },
+ "بولينج": {
+  "en": "Bowling",
+  "fr": "Bowling"
+ },
+ "تاكل {0}{1}": {
+  "en": "Captures {0}{1}",
+  "fr": "Prend {0}{1}"
+ },
+ "تبغى تستسلم؟": {
+  "en": "Do you want to resign?",
+  "fr": "Voulez-vous abandonner ?"
+ },
+ "تبي تطلع من الطاولة وترجع للرئيسية عشان تلعب مع أخوياك؟": {
+  "en": "Do you want to leave the table and go back home to play with your friends?",
+  "fr": "Voulez-vous quitter la table et revenir à l'accueil pour jouer avec vos amis ?"
+ },
+ "تبييت": {
+  "en": "Castle",
+  "fr": "Roque"
+ },
+ "تبييت طويل": {
+  "en": "Long castle",
+  "fr": "Grand roque"
+ },
+ "تبييت قصير": {
+  "en": "Short castle",
+  "fr": "Petit roque"
+ },
+ "تتعدى 99": {
+  "en": "Goes over 99",
+  "fr": "Dépasse 99"
+ },
+ "تحتاج إنترنت أول مرة": {
+  "en": "You need internet the first time",
+  "fr": "Internet est nécessaire la première fois"
+ },
+ "تخسر": {
+  "en": "You lose",
+  "fr": "Vous perdez"
+ },
+ "تخطي {0}": {
+  "en": "Skip {0}",
+  "fr": "Passe {0}"
+ },
+ "ترقية": {
+  "en": "Promotion",
+  "fr": "Promotion"
+ },
+ "تعادل": {
+  "en": "Draw",
+  "fr": "Nulle"
+ },
+ "تعادل {0}": {
+  "en": "Draw {0}",
+  "fr": "Nulle {0}"
+ },
+ "تعادل بالجمود (ما عنده نقلة وهو مو مكشوف)": {
+  "en": "Draw by stalemate (no legal move and not in check)",
+  "fr": "Nulle par pat (aucun coup légal et pas en échec)"
+ },
+ "تعادل بين {0}، جولة فاصلة": {
+  "en": "Tie between {0}, tiebreak round",
+  "fr": "Égalité entre {0}, manche décisive"
+ },
+ "تعادل: القطع ما تكفي للكش مات": {
+  "en": "Draw: not enough pieces to checkmate",
+  "fr": "Nulle : matériel insuffisant pour mater"
+ },
+ "تعادل: تكرر نفس الوضع ٣ مرات": {
+  "en": "Draw: same position repeated 3 times",
+  "fr": "Nulle : même position répétée 3 fois"
+ },
+ "تعادل: ٥٠ نقلة بدون أخذ ولا حركة جندي": {
+  "en": "Draw: 50 moves without a capture or pawn move",
+  "fr": "Nulle : 50 coups sans prise ni coup de pion"
+ },
+ "تعدى 99 وطلع": {
+  "en": "Went over 99 and is out",
+  "fr": "A dépassé 99 et est éliminé"
+ },
+ "تعدى 99 ونقصت روح، باقي له {0}": {
+  "en": "Went over 99 and lost a life, {0} left",
+  "fr": "A dépassé 99 et perd une vie, il lui reste {0}"
+ },
+ "تعذّر الانضمام للمحادثة الصوتية، حاول مرة أخرى. رمز الخطأ: {0}": {
+  "en": "Couldn't join the voice chat, try again. Error code: {0}",
+  "fr": "Impossible de rejoindre le chat vocal, réessayez. Code d'erreur : {0}"
+ },
+ "تغيير {0}": {
+  "en": "Change {0}",
+  "fr": "Changer {0}"
+ },
+ "تغيير اللون": {
+  "en": "Change color",
+  "fr": "Changer de couleur"
+ },
+ "تغيير اللون، والمحددة، واللي ما تنلعب، والظهر": {
+  "en": "Change color, selected, unplayable, and card back",
+  "fr": "Changer de couleur, sélectionnée, injouable, et dos de carte"
+ },
+ "تقدر تاخذه": {
+  "en": "You can capture it",
+  "fr": "Vous pouvez la prendre"
+ },
+ "تقدر تحركه": {
+  "en": "You can move it",
+  "fr": "Vous pouvez la déplacer"
+ },
+ "تقدر تنقل هنا": {
+  "en": "You can move here",
+  "fr": "Vous pouvez aller ici"
+ },
+ "تقولها لما يبقى معك ورقتين أو ورقة": {
+  "en": "Say it when you have two cards or one left",
+  "fr": "Dites-le quand il vous reste deux cartes ou une"
+ },
+ "تلعب الورقة اللي سحبتها أو تمرّر": {
+  "en": "Play the card you drew or pass",
+  "fr": "Jouez la carte piochée ou passez"
+ },
+ "تنزل على الأرض": {
+  "en": "Goes to the table",
+  "fr": "Va sur la table"
+ },
+ "توزيع جديد، باقي في الدك {0}": {
+  "en": "New deal, {0} left in the deck",
+  "fr": "Nouvelle donne, {0} restantes dans la pioche"
+ },
+ "توقع {0}": {
+  "en": "Prediction {0}",
+  "fr": "Prédiction {0}"
+ },
+ "توقعك": {
+  "en": "Your prediction",
+  "fr": "Votre prédiction"
+ },
+ "توقعك {0}: {1}": {
+  "en": "Your prediction {0}: {1}",
+  "fr": "Votre prédiction {0} : {1}"
+ },
+ "توقفت مباراة البولينج: ما أحد من اللاعبين متصل": {
+  "en": "Bowling match stopped: no players are connected",
+  "fr": "Match de bowling arrêté : aucun joueur connecté"
+ },
+ "ثلاث فاركل ورا بعض تنقص 1000": {
+  "en": "Three farkles in a row cost 1000",
+  "fr": "Trois farkles d'affilée coûtent 1000"
+ },
+ "جندي": {
+  "en": "Pawn",
+  "fr": "Pion"
+ },
+ "جولة فاصلة، الأقل نقاط يفوز": {
+  "en": "Tiebreak round, lowest points wins",
+  "fr": "Manche décisive, le moins de points gagne"
+ },
+ "حصان": {
+  "en": "Knight",
+  "fr": "Cavalier"
+ },
+ "حط التوقع": {
+  "en": "Set prediction",
+  "fr": "Faire la prédiction"
+ },
+ "حط توقعه": {
+  "en": "Set their prediction",
+  "fr": "A fait sa prédiction"
+ },
+ "حطوا التوقعات، يبدأ {0}": {
+  "en": "Make your predictions, {0} starts",
+  "fr": "Faites vos prédictions, {0} commence"
+ },
+ "حطيت توقعك": {
+  "en": "You set your prediction",
+  "fr": "Vous avez fait votre prédiction"
+ },
+ "حظ الموزع: الأرض 15، سكوبا": {
+  "en": "Dealer's luck: table is 15, scopa",
+  "fr": "Chance du donneur : la table fait 15, scopa"
+ },
+ "حظ الموزع: الأرض 30، سكوبتين": {
+  "en": "Dealer's luck: table is 30, two scopas",
+  "fr": "Chance du donneur : la table fait 30, deux scopas"
+ },
+ "حفظ {0}": {
+  "en": "Banked {0}",
+  "fr": "A encaissé {0}"
+ },
+ "حفظ {0}{1}": {
+  "en": "Banked {0}{1}",
+  "fr": "A encaissé {0}{1}"
+ },
+ "حمراء": {
+  "en": "Red",
+  "fr": "Rouge"
+ },
+ "خضراء": {
+  "en": "Green",
+  "fr": "Verte"
+ },
+ "خلص وقت {0}، وخصمه ما عنده قطع تكفي للكش مات، فتعادل": {
+  "en": "{0} ran out of time, but the opponent can't checkmate, so it's a draw",
+  "fr": "{0} n'a plus de temps, mais l'adversaire ne peut pas mater : nulle"
+ },
+ "خلص وقت الشطرنج م{0}": {
+  "en": "Chess time ran out for seat {0}",
+  "fr": "Temps écoulé aux échecs pour la place {0}"
+ },
+ "خلّص {0} وأخذ {1}": {
+  "en": "{0} finished and scored {1}",
+  "fr": "{0} a terminé et marque {1}"
+ },
+ "دور {0}، ما رمى بعد": {
+  "en": "{0}'s turn, hasn't rolled yet",
+  "fr": "Au tour de {0}, n'a pas encore lancé"
+ },
+ "دورك{0}": {
+  "en": "Your turn{0}",
+  "fr": "À vous{0}"
+ },
+ "دورك، اختر اللون": {
+  "en": "Your turn, choose the color",
+  "fr": "À vous, choisissez la couleur"
+ },
+ "دورك، اختر النرد اللي يجيب نقاط": {
+  "en": "Your turn, choose the scoring dice",
+  "fr": "À vous, choisissez les dés qui rapportent"
+ },
+ "دورك، اختر وش تاكل": {
+  "en": "Your turn, choose what to capture",
+  "fr": "À vous, choisissez quoi prendre"
+ },
+ "دورك، اسحب 4 أو اعترض": {
+  "en": "Your turn, draw 4 or challenge",
+  "fr": "À vous, piochez 4 ou contestez"
+ },
+ "دورك، الأكة 1 أو 11": {
+  "en": "Your turn, ace 1 or 11",
+  "fr": "À vous, as 1 ou 11"
+ },
+ "دورك، الإكة 1 أو 11": {
+  "en": "Your turn, ace 1 or 11",
+  "fr": "À vous, as 1 ou 11"
+ },
+ "دورك، العب اللي سحبتها أو مرّر": {
+  "en": "Your turn, play the card you drew or pass",
+  "fr": "À vous, jouez la carte piochée ou passez"
+ },
+ "دورك، العشرة زايد أو ناقص": {
+  "en": "Your turn, ten plus or minus",
+  "fr": "À vous, dix plus ou moins"
+ },
+ "دورك، رد باسحب 2 أو اسحب {0}": {
+  "en": "Your turn, answer with a draw 2 or draw {0}",
+  "fr": "À vous, répondez avec un +2 ou piochez {0}"
+ },
+ "دورك، لازم تاكل": {
+  "en": "Your turn, you must capture",
+  "fr": "À vous, vous devez prendre"
+ },
+ "رجع الإنترنت": {
+  "en": "Internet is back",
+  "fr": "Internet est revenu"
+ },
+ "رمى": {
+  "en": "Rolled",
+  "fr": "A lancé"
+ },
+ "رمى {0} {1}": {
+  "en": "Rolled {0} {1}",
+  "fr": "A lancé {0} {1}"
+ },
+ "روبوت مكانه": {
+  "en": "Bot in their place",
+  "fr": "Robot à sa place"
+ },
+ "روح {0}{1}{2}": {
+  "en": "Go to {0}{1}{2}",
+  "fr": "Aller en {0}{1}{2}"
+ },
+ "زرقاء": {
+  "en": "Blue",
+  "fr": "Bleue"
+ },
+ "ساعة الشطرنج: {0} دقيقة لكل لاعب": {
+  "en": "Chess clock: {0} minutes per player",
+  "fr": "Pendule : {0} minutes par joueur"
+ },
+ "ساعة الشطرنج: {0} ▾": {
+  "en": "Chess clock: {0} ▾",
+  "fr": "Pendule : {0} ▾"
+ },
+ "ساعة الشطرنج، {0}": {
+  "en": "Chess clock, {0}",
+  "fr": "Pendule, {0}"
+ },
+ "ساعة الشطرنج، {0}، قائمة": {
+  "en": "Chess clock, {0}, menu",
+  "fr": "Pendule, {0}, menu"
+ },
+ "سبعة الديمن:{0}": {
+  "en": "Seven of diamonds:{0}",
+  "fr": "Sept de carreau :{0}"
+ },
+ "سجّل دخولك مرة وحدة وأنت متصل، وبعدها تقدر تلعب مع الروبوتات بدون نت.": {
+  "en": "Sign in once while connected, then you can play with bots offline.",
+  "fr": "Connectez-vous une fois en ligne, ensuite vous pourrez jouer hors ligne avec les robots."
+ },
+ "سحب 4": {
+  "en": "Drew 4",
+  "fr": "A pioché 4"
+ },
+ "سحب {0}": {
+  "en": "Drew {0}",
+  "fr": "A pioché {0}"
+ },
+ "سحب ورقة": {
+  "en": "Drew a card",
+  "fr": "A pioché une carte"
+ },
+ "سكوبا": {
+  "en": "Scopa",
+  "fr": "Scopa"
+ },
+ "سكوبا ×{0}:{1}": {
+  "en": "Scopa ×{0}:{1}",
+  "fr": "Scopa ×{0} :{1}"
+ },
+ "سكوبا الإسبانية": {
+  "en": "Spanish Scopa",
+  "fr": "Scopa espagnole"
+ },
+ "سكوبا من 2 إلى 4 لاعبين": {
+  "en": "Scopa is for 2 to 4 players",
+  "fr": "La scopa se joue de 2 à 4 joueurs"
+ },
+ "سهل": {
+  "en": "Easy",
+  "fr": "Facile"
+ },
+ "شطرنج": {
+  "en": "Chess",
+  "fr": "Échecs"
+ },
+ "صعب": {
+  "en": "Hard",
+  "fr": "Difficile"
+ },
+ "صفراء": {
+  "en": "Yellow",
+  "fr": "Jaune"
+ },
+ "طاولة بدون نت: مع الروبوتات، ومجانية.": {
+  "en": "Offline table: with bots, and free.",
+  "fr": "Table hors ligne : avec des robots, et gratuite."
+ },
+ "طلع": {
+  "en": "Out",
+  "fr": "Éliminé"
+ },
+ "عدد اللاعبين لا يناسب هذه اللعبة": {
+  "en": "The number of players doesn't fit this game",
+  "fr": "Le nombre de joueurs ne convient pas à ce jeu"
+ },
+ "عكس {0}": {
+  "en": "Reverse {0}",
+  "fr": "Inversion {0}"
+ },
+ "عكس عقارب الساعة": {
+  "en": "Counterclockwise",
+  "fr": "Sens antihoraire"
+ },
+ "غيّرت اللعبة إلى {0}": {
+  "en": "You changed the game to {0}",
+  "fr": "Vous avez changé le jeu pour {0}"
+ },
+ "فاركل": {
+  "en": "Farkle",
+  "fr": "Farkle"
+ },
+ "فاركل للمرة الثالثة، نقص 1000": {
+  "en": "Third farkle, lost 1000",
+  "fr": "Troisième farkle, perd 1000"
+ },
+ "فاركل من 2 إلى 6 لاعبين": {
+  "en": "Farkle is for 2 to 6 players",
+  "fr": "Le Farkle se joue de 2 à 6 joueurs"
+ },
+ "فاركل!": {
+  "en": "Farkle!",
+  "fr": "Farkle !"
+ },
+ "فاركل! {0} خسر نقاط الدور": {
+  "en": "Farkle! {0} lost the turn points",
+  "fr": "Farkle ! {0} perd les points du tour"
+ },
+ "فرق الثلاثة لازم ستة لاعبين": {
+  "en": "Teams of three need six players",
+  "fr": "Les équipes de trois demandent six joueurs"
+ },
+ "فيل": {
+  "en": "Bishop",
+  "fr": "Fou"
+ },
+ "فيه أحد أعلن قبلك": {
+  "en": "Someone declared before you",
+  "fr": "Quelqu'un a annoncé avant vous"
+ },
+ "قال لونو!": {
+  "en": "Said Lono!",
+  "fr": "A dit Lono !"
+ },
+ "قطع {0}: {1}": {
+  "en": "{0} pieces: {1}",
+  "fr": "Pièces de {0} : {1}"
+ },
+ "قطع الخصم ({0}): {1}": {
+  "en": "Opponent's pieces ({0}): {1}",
+  "fr": "Pièces adverses ({0}) : {1}"
+ },
+ "قطعك ({0}): {1}": {
+  "en": "Your pieces ({0}): {1}",
+  "fr": "Vos pièces ({0}) : {1}"
+ },
+ "قلعة": {
+  "en": "Rook",
+  "fr": "Tour"
+ },
+ "كش": {
+  "en": "Check",
+  "fr": "Échec"
+ },
+ "كش مات": {
+  "en": "Checkmate",
+  "fr": "Échec et mat"
+ },
+ "كشف": {
+  "en": "Called out",
+  "fr": "A dénoncé"
+ },
+ "كشف %{0} وسحّبه ورقتين": {
+  "en": "Called out %{0} and made them draw two",
+  "fr": "A dénoncé %{0} qui pioche deux cartes"
+ },
+ "كشف توقعه {0} ويده": {
+  "en": "Revealed their prediction {0} and hand",
+  "fr": "A révélé sa prédiction {0} et sa main"
+ },
+ "كل فريق لازم يكون فيه لاعبين": {
+  "en": "Each team needs two players",
+  "fr": "Chaque équipe doit avoir deux joueurs"
+ },
+ "كل لاعب له نفس الوقت، وساعته تمشي بس وقت دوره. اللي يخلص وقته يخسر، إلا لو خصمه ما معه إلا الملك فتصير تعادل.": {
+  "en": "Each player has the same time, and their clock runs only on their turn. Whoever runs out of time loses, unless the opponent has only the king left, then it's a draw.",
+  "fr": "Chaque joueur a le même temps, et sa pendule ne tourne que pendant son tour. Celui qui n'a plus de temps perd, sauf si l'adversaire n'a plus que le roi : alors c'est nulle."
+ },
+ "كيفية اللعب": {
+  "en": "How to play",
+  "fr": "Comment jouer"
+ },
+ "لازم تاكل": {
+  "en": "You must capture",
+  "fr": "Vous devez prendre"
+ },
+ "لازم تلعب من نفس النقش": {
+  "en": "You must follow suit",
+  "fr": "Vous devez fournir la couleur"
+ },
+ "لعب {0}": {
+  "en": "Played {0}",
+  "fr": "A joué {0}"
+ },
+ "لغيت الاختيار": {
+  "en": "Selection cancelled",
+  "fr": "Sélection annulée"
+ },
+ "لون النرد": {
+  "en": "Dice color",
+  "fr": "Couleur des dés"
+ },
+ "لونو": {
+  "en": "Lono",
+  "fr": "Lono"
+ },
+ "لونو فرق": {
+  "en": "Lono teams",
+  "fr": "Lono en équipes"
+ },
+ "لونو من 2 إلى 6 لاعبين": {
+  "en": "Lono is for 2 to 6 players",
+  "fr": "Lono se joue de 2 à 6 joueurs"
+ },
+ "لونو!": {
+  "en": "Lono!",
+  "fr": "Lono !"
+ },
+ "م": {
+  "en": "M",
+  "fr": "M"
+ },
+ "مأخوذ من {0}: {1}": {
+  "en": "Captured from {0}: {1}",
+  "fr": "Prises à {0} : {1}"
+ },
+ "ما انأخذ شي من {0}": {
+  "en": "Nothing captured from {0}",
+  "fr": "Rien de pris à {0}"
+ },
+ "ما تقدر الحين": {
+  "en": "You can't now",
+  "fr": "Impossible maintenant"
+ },
+ "ما تقدر تحفظ الحين": {
+  "en": "You can't bank now",
+  "fr": "Impossible d'encaisser maintenant"
+ },
+ "ما تقدر ترمي الحين": {
+  "en": "You can't roll now",
+  "fr": "Impossible de lancer maintenant"
+ },
+ "ما تقدر تسحب الحين": {
+  "en": "You can't draw now",
+  "fr": "Impossible de piocher maintenant"
+ },
+ "ما تقدر تلعب الحين": {
+  "en": "You can't play now",
+  "fr": "Impossible de jouer maintenant"
+ },
+ "ما تقدر تمرّر": {
+  "en": "You can't pass",
+  "fr": "Impossible de passer"
+ },
+ "ما تنلعب": {
+  "en": "Not playable",
+  "fr": "Injouable"
+ },
+ "ما دخل": {
+  "en": "Not entered",
+  "fr": "Pas entré"
+ },
+ "ما فيه أحد تكشفه": {
+  "en": "There's no one to call out",
+  "fr": "Personne à dénoncer"
+ },
+ "ما فيه إنترنت: تلعب مع الروبوتات، والطاولة مجانية (بدون عملات ولا نقاط).": {
+  "en": "No internet: you play with bots, and the table is free (no coins or points).",
+  "fr": "Pas d'internet : vous jouez avec des robots, et la table est gratuite (sans pièces ni points)."
+ },
+ "ما فيه رمية بعد": {
+  "en": "No roll yet",
+  "fr": "Pas encore de lancer"
+ },
+ "ما فيه نقلات بعد": {
+  "en": "No moves yet",
+  "fr": "Pas encore de coups"
+ },
+ "ما فيها نقاط": {
+  "en": "No points",
+  "fr": "Aucun point"
+ },
+ "ما قال لونو": {
+  "en": "Didn't say Lono",
+  "fr": "N'a pas dit Lono"
+ },
+ "متوسط": {
+  "en": "Medium",
+  "fr": "Moyen"
+ },
+ "محدد، الأماكن في الإجراءات: اسحب لفوق أو لتحت": {
+  "en": "Selected, squares in the actions: swipe up or down",
+  "fr": "Sélectionnée, cases dans les actions : balayez vers le haut ou le bas"
+ },
+ "مرّر": {
+  "en": "Pass",
+  "fr": "Passer"
+ },
+ "مستوى الروبوت": {
+  "en": "Bot level",
+  "fr": "Niveau du robot"
+ },
+ "مستوى الروبوت {0}{1}": {
+  "en": "Bot level {0}{1}",
+  "fr": "Niveau du robot {0}{1}"
+ },
+ "مطفي": {
+  "en": "Off",
+  "fr": "Désactivé"
+ },
+ "مع عقارب الساعة": {
+  "en": "Clockwise",
+  "fr": "Sens horaire"
+ },
+ "معاينة أوراق لونو": {
+  "en": "Lono cards preview",
+  "fr": "Aperçu des cartes Lono"
+ },
+ "مكشوف": {
+  "en": "In check",
+  "fr": "En échec"
+ },
+ "ملك": {
+  "en": "King",
+  "fr": "Roi"
+ },
+ "مو لاعب": {
+  "en": "Not a player",
+  "fr": "Pas un joueur"
+ },
+ "ناقص 10": {
+  "en": "Minus 10",
+  "fr": "Moins 10"
+ },
+ "نجح {0}. {1}": {
+  "en": "{0} succeeded. {1}",
+  "fr": "{0} a réussi. {1}"
+ },
+ "نرد": {
+  "en": "Die",
+  "fr": "Dé"
+ },
+ "نرد {0}": {
+  "en": "Die {0}",
+  "fr": "Dé {0}"
+ },
+ "نرد {0}: {1}. {2}": {
+  "en": "Dice {0}: {1}. {2}",
+  "fr": "Dés {0} : {1}. {2}"
+ },
+ "نرد {0}{1}{2}": {
+  "en": "Die {0}{1}{2}",
+  "fr": "Dé {0}{1}{2}"
+ },
+ "نرد حار": {
+  "en": "Hot dice",
+  "fr": "Dés chauds"
+ },
+ "نرد حار!": {
+  "en": "Hot dice!",
+  "fr": "Dés chauds !"
+ },
+ "نردك": {
+  "en": "Your dice",
+  "fr": "Vos dés"
+ },
+ "نزّل {0} على الأرض": {
+  "en": "Put {0} on the table",
+  "fr": "A posé {0} sur la table"
+ },
+ "نعم، أستسلم": {
+  "en": "Yes, I resign",
+  "fr": "Oui, j'abandonne"
+ },
+ "نقاط الدور {0}{1}": {
+  "en": "Turn points {0}{1}",
+  "fr": "Points du tour {0}{1}"
+ },
+ "نقاط الدور {0}{1}، باقي {2} نرد. {3}": {
+  "en": "Turn points {0}{1}, {2} dice left. {3}",
+  "fr": "Points du tour {0}{1}, il reste {2} dés. {3}"
+ },
+ "ودخل": {
+  "en": "and entered",
+  "fr": "et est entré"
+ },
+ "وزير": {
+  "en": "Queen",
+  "fr": "Dame"
+ },
+ "وصل الهدف": {
+  "en": "Reached the target",
+  "fr": "Objectif atteint"
+ },
+ "وقت خصمك": {
+  "en": "Opponent's time",
+  "fr": "Temps de l'adversaire"
+ },
+ "وقتك": {
+  "en": "Your time",
+  "fr": "Votre temps"
+ },
+ "ياخذ": {
+  "en": "captures",
+  "fr": "prend"
+ },
+ "يترقى": {
+  "en": "promotes",
+  "fr": "promu"
+ },
+ "يحتاج إنترنت": {
+  "en": "Needs internet",
+  "fr": "Nécessite internet"
+ },
+ "يد {0} المكشوفة": {
+  "en": "{0}'s revealed hand",
+  "fr": "Main révélée de {0}"
+ },
+ "يصير {0}": {
+  "en": "Becomes {0}",
+  "fr": "Devient {0}"
+ },
+ "يصير {0} أو {1}": {
+  "en": "Becomes {0} or {1}",
+  "fr": "Devient {0} ou {1}"
+ },
+ "يصير {0}، تمرير": {
+  "en": "Becomes {0}, pass",
+  "fr": "Devient {0}, passe"
+ },
+ "يصير {0}، وتعكس": {
+  "en": "Becomes {0}, and you reverse",
+  "fr": "Devient {0}, et vous inversez"
+ },
+ "ينتظر التوقعات": {
+  "en": "Waiting for predictions",
+  "fr": "En attente des prédictions"
+ },
+ "↺ عكس عقارب الساعة": {
+  "en": "↺ Counterclockwise",
+  "fr": "↺ Sens antihoraire"
+ },
+ "↻ مع عقارب الساعة": {
+  "en": "↻ Clockwise",
+  "fr": "↻ Sens horaire"
+ },
+ "🎤 المحادثة الصوتية": {
+  "en": "🎤 Voice chat",
+  "fr": "🎤 Chat vocal"
+ },
+ "نقطة": {
+  "en": "point",
+  "fr": "point"
+ },
+ "نقطتين": {
+  "en": "2 points",
+  "fr": "2 points"
+ },
+ "{0} نقاط": {
+  "en": "{0} points",
+  "fr": "{0} points"
+ },
+ "نقاط": {
+  "en": "points",
+  "fr": "points"
+ },
+ "بـ{0}": {
+  "en": "with {0}",
+  "fr": "avec {0}"
  }
 }

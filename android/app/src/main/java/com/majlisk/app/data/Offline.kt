@@ -71,11 +71,15 @@ object LocalEngine {
         val w = WebView(Prefs.app)
         w.settings.javaScriptEnabled = true
         web = w
-        val src = Prefs.app.assets.open("local/engine.js").bufferedReader().use { it.readText() }
-        w.evaluateJavascript(src) {
-            ready = true
-            val q = ArrayList(queue); queue.clear(); q.forEach { it() }
+        // صفحة فاضية فيها ملف المحرك (من ملفات التطبيق)، وأول ما تخلص تحميل ننفّذ النداءات اللي تنتظر
+        w.webViewClient = object : android.webkit.WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                if (ready) return
+                ready = true
+                val q = ArrayList(queue); queue.clear(); q.forEach { it() }
+            }
         }
+        w.loadDataWithBaseURL("file:///android_asset/local/", "<!doctype html><html><head><script src=\"engine.js\"></script></head><body></body></html>", "text/html", "utf-8", null)
     }
 
     /** ينفّذ نداء على المحرك: يرجع الرسائل (نصوص بنفس شكل الخادم) وكم ملي ثانية للنداء الجاي (-1 = ما فيه) */
