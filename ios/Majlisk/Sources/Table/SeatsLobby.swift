@@ -448,7 +448,7 @@ struct StartMatchSheet: View {
     @State private var twos: Bool
     /// مفاتيح اللعبة (المضاعفات في السكوبا الإسبانية، ثلاث فاركل): هنا مع المؤقت بدل صفحة المقاعد
     @State private var tog: [String: Bool]
-    private var toggles: [OptControl] { v.optControls.filter { $0.kind == "toggle" } }
+    private var toggles: [TableView.OptControl] { v.optControls.filter { $0.kind == "toggle" } }
     private var pro: Bool { session.profile?.isPro == true }
 
     init(v: TableView, conn: TableConnection, close: @escaping () -> Void) {
