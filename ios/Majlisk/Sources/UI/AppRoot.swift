@@ -8,6 +8,7 @@ struct AppRoot: View {
     @StateObject private var hub = Hub.shared
     @ObservedObject private var push = Push.shared
     @ObservedObject private var announce = Announce.shared
+    @ObservedObject private var players = Players.shared
     @State private var route: Route = .splash
     @State private var tableId: String?
     @State private var busyInvite = false
@@ -56,6 +57,13 @@ struct AppRoot: View {
             }
             // الخادم التجريبي: شريط صغير فوق طول ما أنت فيه
             .overlay(alignment: .top) { StagingBadge() }
+            // إعلان الرقم القياسي فوق أي شاشة
+            .overlay(alignment: .top) { RecordNotice() }
+            // الملف الشخصي للاعب ولوحة المتصدرين: فوق أي شاشة
+            .fullScreenCover(item: $players.open) { t in PlayerProfileView(target: t) { players.open = nil } }
+            .background(Color.clear.fullScreenCover(isPresented: $players.board) { LeaderboardView { players.board = false } })
+            .onChange(of: route) { _ in players.tableId = route == .table && !inLocal ? tableId : nil }
+            .onChange(of: tableId) { _ in players.tableId = route == .table && !inLocal ? tableId : nil }
             // فتحت التطبيق أو رجعت له: هالجهاز ياخذ الحساب والجهاز الثاني يتقفل
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 UIApplication.shared.isIdleTimerDisabled = true

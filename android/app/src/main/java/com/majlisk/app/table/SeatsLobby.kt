@@ -171,7 +171,10 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             ItemRow {
                 // مكان الصورة محجوز (المقعد الفاضي مكانها فاضي) والاسم سطر واحد: لما يجلس أحد أو يقوم ما يتحرك شي
                 v.seats.getOrNull(i)?.let { com.majlisk.app.ui.Avatar(v.seatUids.getOrNull(i), it.username, 32.dp) } ?: Box(Modifier.size(32.dp))
-                Text("${seatName(v, i)}: ${occupantLabel(v, i)}", color = Palette.text, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                // الضغط على اسم اللاعب (شخص): يفتح ملفه الشخصي
+                val who = v.seats.getOrNull(i)?.takeIf { it.isBot != true }?.let { v.seatUids.getOrNull(i) }?.takeIf { it.isNotEmpty() }
+                Text("${seatName(v, i)}: ${occupantLabel(v, i)}", color = Palette.text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).then(if (who != null && !conn.local) Modifier.clickable(onClickLabel = com.majlisk.app.i18n.tr("فتح ملفه")) { com.majlisk.app.ui.Players.show(who, v.seats.getOrNull(i)?.username) } else Modifier))
                 if (isOwner) {
                     if (v.seats.getOrNull(i) == null) {
                         SmallButton("دعوة صديق", { panel = SeatPanel.Invite(i) }, enabled = !conn.local, description = "دعوة صديق للمقعد ${i + 1}${if (conn.local) "، ${com.majlisk.app.ui.NEEDS_NET}" else ""}")

@@ -21,6 +21,11 @@ struct TableScreen: View {
     /// اللعبة الحالية في الطاولة: لما تتغير يشتغل صوت تغيير اللعبة
     @State private var lastKind: String?
     @State private var lastOwner: String?
+    /// يتغير لما يتغير الجالسين أو اللعبة: نجيب ميداليات الشهر من جديد
+    private var medalKey: String {
+        guard let v = conn.view else { return "" }
+        return v.kind + "|" + v.seatUids.joined(separator: ",") + "|" + v.seats.map { $0 == nil ? "-" : $0!.isBot ? "b" : "h" }.joined()
+    }
     @State private var chatOpen = false
     @ObservedObject private var chatSettings = ChatSettings.shared
     /// شكل الدردشة (من الإعدادات): inline على الشاشة مباشرة، bubble فقاعة
@@ -99,6 +104,13 @@ struct TableScreen: View {
             if let old = lastKind, old != k { Sounds.shared.gameChange() }
             lastKind = k
         }
+        // ميداليات الشهر للاعبين الجالسين في لعبة الطاولة (تطلع على صورهم)
+        .task(id: medalKey) {
+            guard let v = conn.view else { return }
+            let uids = v.seats.indices.compactMap { i -> String? in (v.seats[i].map { !$0.isBot } ?? false) && !v.seatUid(i).isEmpty ? v.seatUid(i) : nil }
+            await Players.shared.refreshTableMedals(uids, kind: v.kind, local: LocalTable.isLocal(tableId))
+        }
+        .onDisappear { Players.shared.tableMedals = [:] }
         // انتقلت ملكية الطاولة (مو أول ما تدخل)
         .onChange(of: conn.view?.ownerUid) { o in
             guard let o, !o.isEmpty else { return }
@@ -926,6 +938,8 @@ private struct PlayerTag: View {
             else { Announcer.announceNow("ما عنده أوراق مكشوفة") }
         }
         .modifier(PlayerPeopleActions(v: v, seat: seat, conn: conn, me: me))
+        // ميدالية الشهر في هاللعبة: VoiceOver يقرأها بعد الاسم
+        .accessibilityValue(Players.shared.medalLabel(v.seatUid(seat)).map { tr($0) } ?? "")
         Group {
             // فوق وتحت: مشروعه عند اسمه. اللي فوق: تحت اسمه مباشرة (مثل اللي على الجنب)، واللي تحت: فوق صورته (بينها وبين الطاولة).
             // ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
@@ -983,6 +997,7 @@ private struct PlayerPeopleActions: ViewModifier {
     private func options(_ content: Content, _ target: String) -> some View {
         content.contentShape(Rectangle())
             .onTapGesture { PlayerMenu.shared.open = target }
+            .accessibilityAction(named: Text(trSpoken("الملف الشخصي"))) { Players.shared.show(target, v.seat(seat)?.username) }
             .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { PlayerMenu.shared.open = target }
     }
 

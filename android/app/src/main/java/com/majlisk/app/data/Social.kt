@@ -157,6 +157,8 @@ object Hub {
                                 if (!current) lock()
                             }
                             "notice" -> { Sounds.notifyTone(); Announcer.announce(msg.optString("text")) }
+                            // رقم قياسي جديد في الشهر: يطلع فوق الشاشة شوي ويقراه قارئ الشاشة
+                            "record" -> { Sounds.notifyTone(); com.majlisk.app.ui.Players.notice.value = msg.optString("text"); Announcer.announce(msg.optString("text")) }
                             "invite" -> { Sounds.inviteIn(); val inv = msg.optJSONObject("invite"); val g = inv?.optString("game").orEmpty(); val from = inv?.optString("fromName")
                                 Announcer.announce(when {
                                     g.isNotEmpty() -> "$from دعاك لطاولة $g"

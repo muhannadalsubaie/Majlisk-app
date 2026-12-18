@@ -43,6 +43,7 @@ struct Avatar: View {
     let name: String
     var size: CGFloat = 36
     @ObservedObject private var avatars = Avatars.shared
+    @ObservedObject private var players = Players.shared
     @State private var img: UIImage?
 
     private var bot: Bool { (uid ?? "").isEmpty || uid!.hasPrefix("bot-") }
@@ -56,6 +57,10 @@ struct Avatar: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().stroke(Palette.gold, lineWidth: 1.5))
+        // ميدالية الشهر في لعبة الطاولة (داخل الطاولة بس): شارة صغيرة على طرف الصورة
+        .overlay(alignment: .bottomTrailing) {
+            if let uid, let m = players.tableMedals[uid], (1...3).contains(m) { Text(MEDAL_ICONS[m]).font(.system(size: max(11, size * 0.36))) }
+        }
         .accessibilityHidden(true)
         .task(id: "\(uid ?? "")|\(avatars.versions[uid ?? ""] ?? 0)") {
             img = bot ? nil : await avatars.load(uid!)
@@ -86,6 +91,8 @@ struct ProfileScreen: View {
                 Title(profile?.username ?? "")
             }
             .frame(maxWidth: .infinity)
+            // ملفك الشخصي مثل ما يشوفه غيرك: النبذة والإحصائيات والميداليات
+            MButton("👤 ملفي الشخصي والإحصائيات", .primary, enabled: Net.shared.online) { Players.shared.show(session.uid, profile?.username) }
             PhotosPicker(selection: $pick, matching: .images) {
                 Text(trSpoken("تغيير الصورة")).font(.system(size: 18, weight: .bold)).frame(maxWidth: .infinity, minHeight: 50)
             }

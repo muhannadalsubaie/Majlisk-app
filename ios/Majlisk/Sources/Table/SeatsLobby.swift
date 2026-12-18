@@ -192,7 +192,13 @@ struct SeatsLobby: View {
                     ItemRow {
                         // مكان الصورة محجوز (المقعد الفاضي مكانها فاضي) والاسم سطر واحد: لما يجلس أحد أو يقوم ما يتحرك شي
                         if let m = v.seat(i) { Avatar(uid: v.seatUid(i), name: m.username, size: 32) } else { Color.clear.frame(width: 32, height: 32).accessibilityHidden(true) }
+                        // الضغط على اسم اللاعب (شخص): يفتح ملفه الشخصي
+                        let who: String? = (v.seat(i).map { !$0.isBot } ?? false) && !v.seatUid(i).isEmpty && !conn.local ? v.seatUid(i) : nil
                         Text(trSpoken("\(seatName(v, i)): \(occupantLabel(v, i))")).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .onTapGesture { if let who { Players.shared.show(who, v.seat(i)?.username) } }
+                            .accessibilityAddTraits(who != nil ? .isButton : [])
+                            .accessibilityHint(who != nil ? tr("فتح ملفه") : "")
                         if isOwner {
                             if v.seat(i) == nil {
                                 SmallButton("دعوة صديق", label: "دعوة صديق للمقعد \(i + 1)") { panel = .invite(i) }.needsNet(conn.local, "دعوة صديق للمقعد \(i + 1)")

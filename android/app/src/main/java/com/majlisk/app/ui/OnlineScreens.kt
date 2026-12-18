@@ -187,7 +187,7 @@ private fun OnlineDialog(onClose: () -> Unit, openTable: (String) -> Unit) {
                     val relation = when { p.me -> "أنت"; friend -> "صديقك"; p.uid in sent -> "أُرسل طلب الصداقة"; else -> null }
                     ItemRow(
                         Modifier.combinedClickable(
-                            onClickLabel = com.majlisk.app.i18n.tr("فتح ملفه"), onClick = { player = p },
+                            onClickLabel = com.majlisk.app.i18n.tr("فتح ملفه"), onClick = { Players.show(p.uid, p.username) },
                             onLongClickLabel = if (p.tableId != null && !p.me) (if (p.tablePrivate) "طلب انضمام لطاولته" else "دخول طاولته") else null,
                             onLongClick = { if (!p.me) enter(p) },
                         ).semantics(mergeDescendants = true) {

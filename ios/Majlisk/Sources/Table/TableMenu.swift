@@ -62,6 +62,7 @@ struct TableMenu: View {
         if let name = nameOf(u) {
             let seat = view.seatUids.firstIndex(of: u) ?? -1
             let blocked = view.voiceBlocked.contains(u)
+            Button(tr("الملف الشخصي")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Players.shared.show(u, name) } }
             Button(tr("إضافة صديق")) {
                 Task { @MainActor in
                     do { let became = try await Social.requestFriend(name); Announcer.announce(became ? "أصبح \(name) صديقك" : "أُرسل طلب صداقة إلى \(name)") }
@@ -249,6 +250,8 @@ struct TableMenu: View {
             let blocked = view.voiceBlocked.contains(u)
             Sheet(title: name ?? "لم يعد على الطاولة", onBack: { go(.players) }) {
                 if let name {
+                    // الملف الشخصي: نقفل القائمة أول (ما تنفتح نافذة فوق نافذة)
+                    MButton("👤 الملف الشخصي") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Players.shared.show(u, name) } }
                     switch friendState[u] ?? "" {
                     case "friend": Note("صديقك")
                     case "sent": Note("أُرسل طلب الصداقة")

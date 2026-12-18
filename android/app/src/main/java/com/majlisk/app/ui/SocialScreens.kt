@@ -130,7 +130,7 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                     val status = friendStatus(f)
                     ItemRow(
                         Modifier.combinedClickable(
-                            onClickLabel = com.majlisk.app.i18n.tr("فتح ملفه"), onClick = { profileOf = f },
+                            onClickLabel = com.majlisk.app.i18n.tr("فتح ملفه"), onClick = { Players.show(f.uid, f.username) },
                             onLongClickLabel = if (f.tableId != null) "دخول طاولته" else null,
                             onLongClick = { joinFriend(f) },
                         ).semantics(mergeDescendants = true) {

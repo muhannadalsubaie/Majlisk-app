@@ -135,6 +135,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 if (seat >= 0 && v.seats.getOrNull(seat)?.away == true) add(com.majlisk.app.i18n.A11yAction("روبوت مكانه الآن") { conn.send("botNow", "seat" to seat); true })
                 if (seat >= 0) add(com.majlisk.app.i18n.A11yAction("استبداله بمشاهد") { go(Page.Replace(seat)); true })
             }
+            add(com.majlisk.app.i18n.A11yAction("الملف الشخصي") { onClose(); com.majlisk.app.ui.Players.show(u, nameOf(u)); true })
             add(com.majlisk.app.i18n.A11yAction("إبلاغ عن اللاعب") { go(Page.Report(u)); true })
         }
     }
@@ -279,6 +280,8 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             }
             MajliskDialog(name ?: "لم يعد على الطاولة", { go(Page.Players) }, onBack = { go(Page.Players) }) {
                 if (name != null) {
+                    // الملف الشخصي: الإحصائيات والميداليات والنبذة
+                    SecondaryButton("👤 الملف الشخصي", { onClose(); com.majlisk.app.ui.Players.show(u, name) }, fill = true)
                     when (friendState) {
                         "friend" -> Note("صديقك")
                         "sent" -> Note("أُرسل طلب الصداقة")

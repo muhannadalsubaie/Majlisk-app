@@ -150,8 +150,9 @@ struct MainMenuScreen: View {
                     CoinsPill(profile: profile) { if net.online { getCoins = true } else { Announcer.announce(NEEDS_NET) } }
                 }
                 Spacer(minLength: 6)
-                if net.online { OnlinePill(openTable: openTable) }
+                if net.online { VStack(spacing: 6) { OnlinePill(openTable: openTable); LeadersButton() } }
             }
+            if net.online { HomeChampions() }
             // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
             FeltLogo().frame(maxHeight: .infinity).accessibilityHidden(true)
             Big3D(text: "➕ إنشاء طاولة", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20) { navigate(.createTable) }

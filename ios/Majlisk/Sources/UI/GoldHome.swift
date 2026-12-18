@@ -122,6 +122,7 @@ struct GoldMenuScreen: View {
                             Text(trSpoken("👑 عضو ذهبي")).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Pro.goldLight)
                         }
                         Spacer()
+                        VStack(spacing: 6) {
                         Button { if net.online { getCoins = true } else { Announcer.announce(NEEDS_NET) } } label: {
                             Text(trSpoken(profile?.unlimited == true ? "🪙 ∞" : "🪙 \(profile?.coins.map(String.init) ?? "…")"))
                                 .font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Pro.cream)
@@ -131,6 +132,9 @@ struct GoldMenuScreen: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(spokenText("رصيدك \(profile?.coins.map(String.init) ?? "") عملة، الحصول على عملات"))
+                        // المتصدرين: تحت العملات
+                        if net.online { LeadersButton() }
+                        }
                     }
                     // المتصلون (مباشر): الضغط يوديك للطاولات
                     Group {
@@ -140,6 +144,8 @@ struct GoldMenuScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                         .background(UiTheme.card).clipShape(RoundedRectangle(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
+                    // أبطال الشهر الماضي (أول ٣ أيام من الشهر)
+                    if net.online { HomeChampions() }
                     // الألعاب
                     HStack {
                         Text(trSpoken("الألعاب")).font(.system(size: fsT(17), weight: .heavy)).foregroundColor(Pro.cream).padding(.vertical, 8).accessibilityAddTraits(.isHeader)

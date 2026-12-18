@@ -239,6 +239,10 @@ fun AppRoot() {
     }
     if (offer) ProOfferDialog(onSubscribe = { offer = false; screen = Route.Pro }, onDismiss = { offer = false })
 
+    // الملف الشخصي للاعب ولوحة المتصدرين وإعلان الرقم القياسي: فوق أي شاشة
+    Players.tableId = if (screen == Route.Table && !com.majlisk.app.data.LocalTable.isLocal(tableId)) tableId else null
+    if (signedIn && !gated) PlayersOverlay()
+
     if (confirmExit) {
         ConfirmDialog(
             title = "الخروج من مجلسك", message = "هل تريد الخروج من مجلسك؟", confirm = "خروج",

@@ -2001,7 +2001,7 @@
  },
  "تعذّر الإرسال، حاول مرة ثانية": {
   "en": "Couldn't send, try again",
-  "fr": "Envoi impossible, réessayez"
+  "fr": "Impossible d'envoyer, réessayez"
  },
  "تعذّر الإهداء الآن، لو انخصم منك توصل الهدية تلقائياً عند الفتح التالي": {
   "en": "Couldn't gift now; if you were charged, the gift arrives automatically next time you open the app",
@@ -2376,8 +2376,8 @@
   "fr": "Mon compte"
  },
  "حظر": {
-  "en": "Block",
-  "fr": "Bloquer"
+  "en": "Ban",
+  "fr": "Bannir"
  },
  "حظر {0}؟": {
   "en": "Block {0}?",
@@ -8856,8 +8856,8 @@
   "fr": "Promotion"
  },
  "تعادل": {
-  "en": "Draw",
-  "fr": "Nulle"
+  "en": "Draws",
+  "fr": "Nuls"
  },
  "تعادل {0}": {
   "en": "Draw {0}",
@@ -9642,5 +9642,265 @@
  "%n وقف على 99، جولة جديدة": {
   "en": "%n landed on 99, new round",
   "fr": "%n est tombé sur 99, nouvelle manche"
+ },
+ "المتصدرين": {
+  "en": "Leaderboard",
+  "fr": "Classement"
+ },
+ "🏆 المتصدرين": {
+  "en": "🏆 Leaderboard",
+  "fr": "🏆 Classement"
+ },
+ "👤 الملف الشخصي": {
+  "en": "👤 Profile",
+  "fr": "👤 Profil"
+ },
+ "👤 ملفي الشخصي والإحصائيات": {
+  "en": "👤 My profile and stats",
+  "fr": "👤 Mon profil et statistiques"
+ },
+ "المزيد من الخيارات": {
+  "en": "More options",
+  "fr": "Plus d'options"
+ },
+ "دعوة للطاولة": {
+  "en": "Invite to table",
+  "fr": "Inviter à la table"
+ },
+ "إلغاء الصداقة": {
+  "en": "Unfriend",
+  "fr": "Retirer des amis"
+ },
+ "إلغاء طلب الصداقة": {
+  "en": "Cancel friend request",
+  "fr": "Annuler la demande d'ami"
+ },
+ "إلغاء الحظر": {
+  "en": "Unban",
+  "fr": "Débannir"
+ },
+ "بلاغ": {
+  "en": "Report",
+  "fr": "Signaler"
+ },
+ "✏️ تعديل": {
+  "en": "✏️ Edit",
+  "fr": "✏️ Modifier"
+ },
+ "تعديل النبذة": {
+  "en": "Edit bio",
+  "fr": "Modifier la bio"
+ },
+ "تعذّر فتح الملف، حاول مرة ثانية": {
+  "en": "Couldn't open the profile, try again",
+  "fr": "Impossible d'ouvrir le profil, réessayez"
+ },
+ "ما كتبت نبذة عنك، اضغط تعديل": {
+  "en": "You haven't written a bio, tap Edit",
+  "fr": "Vous n'avez pas écrit de bio, touchez Modifier"
+ },
+ "إحصائيات الشهر": {
+  "en": "This month's stats",
+  "fr": "Statistiques du mois"
+ },
+ "الميداليات": {
+  "en": "Medals",
+  "fr": "Médailles"
+ },
+ "ما لعب مباريات أونلاين هذا الشهر": {
+  "en": "No online matches this month",
+  "fr": "Aucune partie en ligne ce mois-ci"
+ },
+ "ما عنده ميداليات للحين": {
+  "en": "No medals yet",
+  "fr": "Pas encore de médailles"
+ },
+ "مباراة": {
+  "en": "Matches",
+  "fr": "Parties"
+ },
+ "فوز": {
+  "en": "Wins",
+  "fr": "Victoires"
+ },
+ "خسارة": {
+  "en": "Losses",
+  "fr": "Défaites"
+ },
+ "نسبة الفوز": {
+  "en": "Win rate",
+  "fr": "Taux de victoire"
+ },
+ "أطول فوز متتالي": {
+  "en": "Longest win streak",
+  "fr": "Plus longue série"
+ },
+ "متتالي الحين": {
+  "en": "Current streak",
+  "fr": "Série actuelle"
+ },
+ "النبذة": {
+  "en": "Bio",
+  "fr": "Bio"
+ },
+ "اكتب نبذة عنك (150 حرف)": {
+  "en": "Write a bio (150 characters)",
+  "fr": "Écrivez une bio (150 caractères)"
+ },
+ "انحفظت النبذة": {
+  "en": "Bio saved",
+  "fr": "Bio enregistrée"
+ },
+ "النبذة فيها كلمة غير مسموحة": {
+  "en": "The bio has a word that isn't allowed",
+  "fr": "La bio contient un mot interdit"
+ },
+ "تعذّر الحفظ، حاول مرة ثانية": {
+  "en": "Couldn't save, try again",
+  "fr": "Impossible d'enregistrer, réessayez"
+ },
+ "وصل بلاغك، وراح يوصلك الرد في المساعدة والدعم": {
+  "en": "Your report was received; the reply will come in Help & Support",
+  "fr": "Votre signalement est reçu ; la réponse arrivera dans Aide et support"
+ },
+ "عندك رسائل كثيرة مفتوحة، انتظر الرد عليها": {
+  "en": "You have too many open messages, wait for a reply",
+  "fr": "Vous avez trop de messages ouverts, attendez une réponse"
+ },
+ "انلغى الطلب": {
+  "en": "Request cancelled",
+  "fr": "Demande annulée"
+ },
+ "انلغى الحظر": {
+  "en": "Ban removed",
+  "fr": "Bannissement levé"
+ },
+ "تعذّر التحميل، حاول مرة ثانية": {
+  "en": "Couldn't load, try again",
+  "fr": "Chargement impossible, réessayez"
+ },
+ "ما فيه متصدرين للحين هذا الشهر": {
+  "en": "No leaders yet this month",
+  "fr": "Pas encore de leaders ce mois-ci"
+ },
+ "برونزية": {
+  "en": "bronze",
+  "fr": "de bronze"
+ },
+ "فضية": {
+  "en": "silver",
+  "fr": "d'argent"
+ },
+ "ذهبية": {
+  "en": "gold",
+  "fr": "d'or"
+ },
+ "بطل الشهر": {
+  "en": "Champion of the month",
+  "fr": "Champion du mois"
+ },
+ "ميدالية {0}": {
+  "en": "{0} medal",
+  "fr": "Médaille {0}"
+ },
+ "ميدالية {0} في {1}": {
+  "en": "{0} medal in {1}",
+  "fr": "Médaille {0} en {1}"
+ },
+ "{0} فوز متتالي": {
+  "en": "{0} wins in a row",
+  "fr": "{0} victoires d'affilée"
+ },
+ "أطول فوز متتالي في {0}": {
+  "en": "Longest win streak in {0}",
+  "fr": "Plus longue série en {0}"
+ },
+ "👑 أبطال {0}": {
+  "en": "👑 Champions of {0}",
+  "fr": "👑 Champions de {0}"
+ },
+ "بطل {0}": {
+  "en": "{0} champion",
+  "fr": "Champion de {0}"
+ },
+ "بلاغ على {0}": {
+  "en": "Report {0}",
+  "fr": "Signaler {0}"
+ },
+ "انحظر {0} من طاولاتك": {
+  "en": "{0} is banned from your tables",
+  "fr": "{0} est banni de vos tables"
+ },
+ "انشال {0} من أصدقائك": {
+  "en": "{0} was removed from your friends",
+  "fr": "{0} a été retiré de vos amis"
+ },
+ "تبغى تشيل {0} من أصدقائك؟": {
+  "en": "Remove {0} from your friends?",
+  "fr": "Retirer {0} de vos amis ?"
+ },
+ "انرسلت الدعوة لـ{0}": {
+  "en": "Invite sent to {0}",
+  "fr": "Invitation envoyée à {0}"
+ },
+ "{0} من 150": {
+  "en": "{0} of 150",
+  "fr": "{0} sur 150"
+ },
+ "{0} كسر الرقم القياسي في {1}": {
+  "en": "{0} broke the record in {1}",
+  "fr": "{0} a battu le record en {1}"
+ },
+ "وأخذ الميدالية الذهبية": {
+  "en": "and won the gold medal",
+  "fr": "et a gagné la médaille d'or"
+ },
+ "يناير {0}": {
+  "en": "January {0}",
+  "fr": "janvier {0}"
+ },
+ "فبراير {0}": {
+  "en": "February {0}",
+  "fr": "février {0}"
+ },
+ "مارس {0}": {
+  "en": "March {0}",
+  "fr": "mars {0}"
+ },
+ "أبريل {0}": {
+  "en": "April {0}",
+  "fr": "avril {0}"
+ },
+ "مايو {0}": {
+  "en": "May {0}",
+  "fr": "mai {0}"
+ },
+ "يونيو {0}": {
+  "en": "June {0}",
+  "fr": "juin {0}"
+ },
+ "يوليو {0}": {
+  "en": "July {0}",
+  "fr": "juillet {0}"
+ },
+ "أغسطس {0}": {
+  "en": "August {0}",
+  "fr": "août {0}"
+ },
+ "سبتمبر {0}": {
+  "en": "September {0}",
+  "fr": "septembre {0}"
+ },
+ "أكتوبر {0}": {
+  "en": "October {0}",
+  "fr": "octobre {0}"
+ },
+ "نوفمبر {0}": {
+  "en": "November {0}",
+  "fr": "novembre {0}"
+ },
+ "ديسمبر {0}": {
+  "en": "December {0}",
+  "fr": "décembre {0}"
  }
 }

@@ -187,8 +187,13 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                 CoinsPill(profile, netClick(off) { getCoins = true })
             }
-            if (!off) OnlinePill(openTable)
+            if (!off) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OnlinePill(openTable)
+                // المتصدرين: أطول فوز متتالي في الشهر لكل لعبة
+                LeadersButton()
+            }
         }
+        if (!off) HomeChampions()
         // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
         Box(Modifier.fillMaxWidth().weight(1f).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { FeltLogo() }
         Big3D("➕ إنشاء طاولة", Raised.gold, Raised.goldEdge, Palette.green900, 20) { navigate(Route.CreateTable) }

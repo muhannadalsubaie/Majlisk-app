@@ -153,6 +153,7 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                     Text(profile?.username.orEmpty(), color = Color(0xFFF4EFE2), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
                     Text("👑 عضو ذهبي", color = Pro.goldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     if (profile?.unlimited == true) "🪙 ∞" else "🪙 ${profile?.coins ?: "…"}",
                     color = Color(0xFFF4EFE2), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
@@ -160,12 +161,17 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                         .clickable(role = Role.Button, onClick = netClick(isOffline()) { getCoins = true }).padding(horizontal = 14.dp, vertical = 8.dp)
                         .semantics { contentDescription = com.majlisk.app.i18n.tr("رصيدك ${profile?.coins ?: ""} عملة، الحصول على عملات") },
                 )
+                // المتصدرين: تحت العملات
+                if (!isOffline()) LeadersButton()
+                }
             }
             // المتصلون (مباشر): الضغط يوديك للطاولات
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(UiTheme.card).border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).padding(14.dp)) {
                 if (isOffline()) Text(NEEDS_NET, color = Pro.dim, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 else OnlineLine(openTable) { navigate(Route.JoinTable) }
             }
+            // أبطال الشهر الماضي (أول ٣ أيام من الشهر)
+            if (!isOffline()) HomeChampions()
             // الألعاب
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // «انضمام إلى طاولة» انشال: تبويب «الطاولات» تحت يكفي

@@ -196,6 +196,15 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     com.majlisk.app.data.Look.current = kindNow
     var lastKind by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(kindNow) { if (lastKind != null && lastKind != kindNow) Sounds.gameChange(); lastKind = kindNow }
+    // ميداليات الشهر للاعبين الجالسين في لعبة الطاولة (تطلع على صورهم)
+    val medalUids = v.seats.mapIndexedNotNull { i, s -> if (s != null && s.isBot != true) v.seatUids.getOrNull(i) else null }.filter { it.isNotEmpty() }
+    LaunchedEffect(medalUids, kindNow) {
+        if (com.majlisk.app.data.LocalTable.isLocal(v.id) || medalUids.isEmpty()) { com.majlisk.app.ui.TableMedals.map.clear(); return@LaunchedEffect }
+        runCatching { com.majlisk.app.ui.Players.tableMedals(medalUids, kindNow) }.onSuccess { m ->
+            com.majlisk.app.ui.TableMedals.map.clear(); com.majlisk.app.ui.TableMedals.map.putAll(m)
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.majlisk.app.ui.TableMedals.map.clear() } }
     // انتقلت ملكية الطاولة (مو أول ما تدخل)
     val ownerNow = v.ownerUid
     var lastOwner by remember { mutableStateOf<String?>(null) }
@@ -745,6 +754,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
                 }
                 true
             })
+            add(com.majlisk.app.i18n.A11yAction("الملف الشخصي") { com.majlisk.app.ui.Players.show(target, s.username); true })
             add(com.majlisk.app.i18n.A11yAction("إبلاغ عن اللاعب") { PlayerMenu.open.value = target; true })
             if (conn != null && v.ownerUid == me) {
                 val blocked = target in v.voiceBlocked
@@ -768,6 +778,8 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         Column(
             Modifier
                 .then(if (playerActions.isNotEmpty()) Modifier.semantics(mergeDescendants = true) { customActions = playerActions } else Modifier)
+                // ميدالية الشهر في هاللعبة: قارئ الشاشة يقرأها بعد الاسم
+                .then(com.majlisk.app.ui.TableMedals.label(target)?.let { m -> Modifier.semantics { stateDescription = com.majlisk.app.i18n.tr(m) } } ?: Modifier)
                 // الضغط على اسم لاعب حقيقي (غيرك): تنفتح خياراته (صداقة، إبلاغ، وللمالك الطرد والكتم)
                 .then(if (s != null && s.isBot != true && target != null && target != me) Modifier.clickable(onClickLabel = com.majlisk.app.i18n.tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
                 .border(1.dp, Color.Transparent, RoundedCornerShape(14.dp))

@@ -60,6 +60,8 @@ private struct OnlineSheet: View {
     @ObservedObject private var online = Online.shared
     @ObservedObject private var hub = Hub.shared
     @State private var player: OnlinePlayer?
+    /// الملف الشخصي (القائمة نفسها نافذة، فيفتح منها هي)
+    @State private var profile: PlayerTarget?
     @State private var sent: Set<String> = []
     @State private var joining = false
 
@@ -113,6 +115,7 @@ private struct OnlineSheet: View {
         // السحب لتحت: تنجاب كاملة من جديد (مع طاولة كل واحد)
         .refreshable { await online.loadList(); say("تحدّثت القائمة") }
         .sheet(item: $player) { p in card(p) }
+        .fullScreenCover(item: $profile) { t in PlayerProfileView(target: t) { profile = nil } }
     }
 
     @ViewBuilder private func row(_ p: OnlinePlayer) -> some View {
@@ -126,7 +129,7 @@ private struct OnlineSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .onTapGesture { player = p }
+            .onTapGesture { profile = PlayerTarget(uid: p.uid, username: p.username) }
             .onLongPressGesture { enter(p) }
             if p.me { EmptyView() }
             else if friend { Text(trSpoken("صديقك")).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
@@ -137,7 +140,7 @@ private struct OnlineSheet: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText([p.username, placeText(p), relation].compactMap { $0 }.joined(separator: "، ")))
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { player = p }
+        .accessibilityAction { profile = PlayerTarget(uid: p.uid, username: p.username) }
         .accessibilityActions {
             if !p.me && !friend && !sent.contains(p.uid) {
                 Button(req ? "قبول طلب الصداقة" : "إضافة صديق") { req ? acceptFriend(p) : addFriend(p) }

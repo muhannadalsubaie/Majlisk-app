@@ -80,14 +80,25 @@ fun Avatar(uid: String?, name: String, size: Dp = 36.dp, modifier: Modifier = Mo
     val bot = uid.isNullOrEmpty() || uid.startsWith("bot-")
     val version = uid?.let { Avatars.versions[it] } ?: 0
     val img by produceState<ImageBitmap?>(null, uid, version) { value = if (bot) null else Avatars.load(uid!!) }
-    Box(
-        modifier.size(size).clip(CircleShape).background(Palette.green700).border(1.5.dp, Palette.gold, CircleShape).clearAndSetSemantics { },
-        contentAlignment = Alignment.Center,
-    ) {
-        val i = img
-        if (i != null) Image(i, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
-        else Text(if (bot) "🤖" else name.trim().take(1), color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
+    // ميدالية الشهر في لعبة الطاولة (داخل الطاولة بس): شارة صغيرة على طرف الصورة
+    val medal = uid?.let { TableMedals.map[it] } ?: 0
+    Box(modifier.size(size).clearAndSetSemantics { }) {
+        Box(
+            Modifier.size(size).clip(CircleShape).background(Palette.green700).border(1.5.dp, Palette.gold, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            val i = img
+            if (i != null) Image(i, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+            else Text(if (bot) "🤖" else name.trim().take(1), color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
+        }
+        if (medal in 1..3) Text(MEDAL_ICONS[medal], fontSize = (size.value * 0.36f).coerceAtLeast(11f).sp, modifier = Modifier.align(Alignment.BottomEnd))
     }
+}
+
+/** ميداليات الشهر للاعبين الطاولة الحالية في لعبتها (uid ← ١ برونزية، ٢ فضية، ٣ ذهبية) */
+object TableMedals {
+    val map = androidx.compose.runtime.mutableStateMapOf<String, Int>()
+    fun label(uid: String?): String? = (uid?.let { map[it] } ?: 0).takeIf { it in 1..3 }?.let { "ميدالية ${MEDAL_LABELS[it]}" }
 }
 
 /** الملف الشخصي: صورتك الدائرية واسمك، وتغيير الصورة أو حذفها */
@@ -124,6 +135,8 @@ fun ProfileScreen(profile: com.majlisk.app.data.Profile?, onBack: () -> Unit) {
             Avatar(uid, profile?.username.orEmpty(), 140.dp)
             Title(profile?.username.orEmpty(), focus = false)
         }
+        // ملفك الشخصي مثل ما يشوفه غيرك: النبذة والإحصائيات والميداليات
+        PrimaryButton("👤 ملفي الشخصي والإحصائيات", { Players.show(uid, profile?.username) }, enabled = !isOffline())
         PrimaryButton("تغيير الصورة", {
             picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
         }, enabled = !busy)

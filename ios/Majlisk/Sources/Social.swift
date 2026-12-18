@@ -159,6 +159,8 @@ final class Hub: ObservableObject {
                 self.lock()
             }
         case "notice": Sounds.shared.notify(); Announcer.announce(msg.str("text"))
+        // رقم قياسي جديد في الشهر: يطلع فوق الشاشة شوي ويقراه VoiceOver
+        case "record": Sounds.shared.notify(); Players.shared.notice = msg.str("text"); Announcer.announce(msg.str("text"))
         case "invite":
             Sounds.shared.inviteIn()
             let inv = msg.obj("invite"), g = inv?.str("game") ?? ""

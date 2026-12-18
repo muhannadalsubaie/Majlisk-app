@@ -106,12 +106,12 @@ struct FriendsScreen: View {
                         Text(trSpoken("\(f.online ? "🟢" : "⚪") \(f.username)، \(status(f))")).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .contentShape(Rectangle())
-                    .onTapGesture { profileOf = f }
+                    .onTapGesture { Players.shared.show(f.uid, f.username) }
                     .onLongPressGesture { joinFriend(f) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(spokenText("\(f.username)، \(status(f))"))
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { profileOf = f }
+                    .accessibilityAction { Players.shared.show(f.uid, f.username) }
                     .accessibilityAction(named: tr("دخول طاولته")) { joinFriend(f) }
                 }
             case 1:
