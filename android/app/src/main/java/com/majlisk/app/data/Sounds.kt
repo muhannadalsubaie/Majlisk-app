@@ -45,7 +45,7 @@ object Sounds {
         "c-shuffle", "c-deal", "c-card", "c-collect", "c-round", "c-win", "c-lose", "c-bid", "c-pass", "c-cut", "c-kaboot", "c-contract", "c-row", "c-draw", "c-take", "c-meld", "c-layoff", "c-open", "c-hand", "c-pair", "c-shayeb", "c-trump", "c-undo", "c-trix-king", "c-trix-queen", "c-trix-jack", "c-trix-finish", "c-konkan-3", "c-konkan-2", "c-konkan-1",
         // لونو و99 وفاركل وسكوبا والشطرنج (اختارها صاحب التطبيق)
         "lono-play", "lono-draw", "lono-skip", "lono-reverse", "lono-penalty", "lono-wild", "lono-call", "lono-caught", "lono-challenge",
-        "n99-play", "n99-danger", "n99-king", "n99-pass", "n99-minus", "n99-bust", "n99-out", "n99-reverse",
+        "n99-play", "n99-danger", "n99-king", "n99-pass", "n99-minus", "n99-bust", "n99-out", "n99-reverse", "n99-st-hit", "n99-st-lose", "n99-st-pass",
         "fk-roll", "fk-select", "fk-bank", "fk-farkle", "fk-hot", "fk-combo", "fk-entry", "fk-final",
         "sc-deal", "sc-scopa", "sc-play", "sc-capture", "sc-settebello", "sc-score",
         "ch-check", "ch-time", "ch-move", "ch-capture", "ch-mate", "ch-castle", "ch-promote", "new-win", "new-lose",
