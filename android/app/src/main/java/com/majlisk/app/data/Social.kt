@@ -21,8 +21,9 @@ data class Friend(val uid: String, val username: String, val online: Boolean = f
 data class TableInvite(val tableId: String, val code: String, val fromUid: String, val fromName: String, val game: String = "", val watch: Boolean = false)
 data class HubState(val friends: List<Friend> = emptyList(), val requests: List<Friend> = emptyList(), val invites: List<TableInvite> = emptyList())
 
+// قائمة الأصدقاء: اسم اللعبة بس بدون النوع الفرعي («طاولة تريكس» مو «تريكس كمبلكس»)
 private fun friends(o: JSONObject, key: String) = o.optJSONArray(key).objects().map { Friend(it.optString("uid"), it.optString("username"), it.optBoolean("online"), it.optString("tableId").ifEmpty { null }, it.optBoolean("tablePrivate"),
-    if (it.has("tableKind")) gameTitle(it.optString("tableKind"), it.optString("tableVariant")) else "") }
+    if (it.has("tableKind")) GAME_NAMES[it.optString("tableKind")] ?: "بلوت" else "") }
 private fun invites(o: JSONObject) = o.optJSONArray("invites").objects().map {
     TableInvite(it.optString("tableId"), it.optString("code"), it.optString("fromUid"), it.optString("fromName"), it.optString("game"), it.optBoolean("watch"))
 }
