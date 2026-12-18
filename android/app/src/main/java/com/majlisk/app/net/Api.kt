@@ -20,7 +20,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** خطأ من الخادم: code هو رمز الخطأ (مثل not-enough-coins) */
-class ApiError(val code: String) : Exception(code)
+/** خطأ من الخادم: الرمز، والرسالة (لو الخادم أرسل نص يوضح السبب) */
+class ApiError(val code: String, val serverMessage: String = "") : Exception(code)
 
 object Api {
     /** الخادم الحالي: الأساسي أو التجريبي السري (يتغير من الإعدادات) */
@@ -73,7 +74,7 @@ object Api {
         res.use {
             val text = it.body?.string().orEmpty()
             val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
-            if (!it.isSuccessful) throw ApiError(json.optString("error").ifEmpty { "http-${it.code}" })
+            if (!it.isSuccessful) throw ApiError(json.optString("error").ifEmpty { "http-${it.code}" }, json.optString("message"))
             json
         }
     }
