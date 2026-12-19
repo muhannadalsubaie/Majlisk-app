@@ -412,7 +412,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // المجموعات (تنزيلات الكنكان، صفوف التركس): تنضغط في الكنكان للصق المحدد عليها
         // التنزيلات تتمرر داخل مكانها الثابت (ما تكبر وتدفع الطاولة)
         // مكانها محجوز في الكنكان بس (وأي لعبة فيها مجموعات): الألعاب الثانية ما تحجز مكان فاضي ياخذ من الطاولة
-        if (hasRows) Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).clipToBounds().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (hasRows) Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = if (c.game == "konkan") 0.dp else 120.dp).clipToBounds().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             var lastGroup = ""
             c.piles.filter { it.id != "stack" }.forEach { p ->
                 // الكنكان: تنزيلات كل لاعب تحت اسمه
@@ -495,10 +495,11 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             // أكبر حجم يخلي اليد في سطرين (عشان ما تنزل تحت الشاشة وتنقص)، ولو ما صار ففي ٣ أسطر
             val smaller = HAND_SLOTS.filter { it <= slotW }
             val fit = smaller.firstOrNull { w -> handRowsCount(sizes, planned, avail, w) <= 2 }
-                ?: smaller.firstOrNull { w -> handRowsCount(sizes, planned, avail, w) <= 3 } ?: HAND_SLOTS.last()
+                ?: (if (c.game == "konkan") null else smaller.firstOrNull { w -> handRowsCount(sizes, planned, avail, w) <= 3 }) ?: HAND_SLOTS.last()
             if (fit < slotW) slotW = fit
             val rows = packHand(handGroups, avail, slotW)
-            val need = maxOf(rows.size, handRowsCount(sizes, planned, avail, slotW))
+            // الكنكان: صفين بس دايماً (لو كثرت الأوراق تصغر)، ومكانها محجوز صفين من أول اللعبة
+            val need = maxOf(rows.size, handRowsCount(sizes, planned, avail, slotW), if (c.game == "konkan") 2 else 1)
             if (need > keptRows) keptRows = need
             val cardH = slotW * 1.4f
             val height = if (watcher && c.hand.isEmpty()) 0.dp else cardH * keptRows + HAND_ROW_GAP * (keptRows - 1)

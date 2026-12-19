@@ -283,10 +283,12 @@ struct CardsBoard: View {
         let planned = c.hand.count + (c.game == "konkan" ? 1 : 0)
         // أكبر حجم يخلي اليد في سطرين (عشان ما تنزل تحت الشاشة وتنقص)، ولو ما صار ففي ٣ أسطر
         let smaller = HAND_SLOTS.filter { $0 <= slotW }
+        // الكنكان: صفين بس دايماً (لو كثرت الأوراق تصغر)، ومكانها محجوز صفين من أول اللعبة فما يتحرك شي
+        let konkan = c.game == "konkan"
         let fit = smaller.first { handRowsCount(sizes, planned: planned, avail: handWidth, slot: $0) <= 2 }
-            ?? smaller.first { handRowsCount(sizes, planned: planned, avail: handWidth, slot: $0) <= 3 } ?? HAND_SLOTS[HAND_SLOTS.count - 1]
+            ?? (konkan ? nil : smaller.first { handRowsCount(sizes, planned: planned, avail: handWidth, slot: $0) <= 3 }) ?? HAND_SLOTS[HAND_SLOTS.count - 1]
         if fit < slotW { slotW = fit }
-        keptRows = max(keptRows, handRowsCount(sizes, planned: planned, avail: handWidth, slot: slotW))
+        keptRows = max(keptRows, konkan ? 2 : 1, handRowsCount(sizes, planned: planned, avail: handWidth, slot: slotW))
     }
     /// ورقة في يدك: مربوطة بمكانها (المؤشر ما يقفز بعد ما تلعب)
     @ViewBuilder private func handCard(_ slot: CardsSlot) -> some View {
@@ -481,8 +483,8 @@ struct CardsBoard: View {
                 }
             }
             // التنزيلات تتمرر داخل مكانها (ما تكبر وتدفع الطاولة): ارتفاع ثابت في الكنكان
-            // أقل حجم صغير (فاضي = صفر): كان ١٢٠ محجوزة حتى بدون تنزيلات، فتدف اليد تحت أزرار الدردشة والميكروفون في الجوالات القصيرة
-            .frame(minHeight: c.piles.contains { $0.id != "stack" } ? 56 : 0, idealHeight: 150, maxHeight: c.game == "konkan" ? 170 : .infinity)
+            // الكنكان (مثل الأندرويد): التنزيلات تاخذ المكان الباقي في النص وتتمرر داخله، وكل شي غيرها ثابت
+            .frame(minHeight: c.game == "konkan" ? 0 : 120, idealHeight: 150, maxHeight: .infinity)
             .layoutPriority(-1)
             }
             // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
