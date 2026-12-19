@@ -326,7 +326,8 @@ struct JoinTableScreen: View {
                 let closed = r.isPrivate || r.locked
                 let priv = r.isPrivate && !r.locked
                 let tag = r.locked ? "مقفلة بكلمة مرور" : "خاصة"
-                let spoken = closed ? "\(r.label)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
+                let spoken = r.isTour ? "\(r.label)، \(game)\(r.tourVs.isEmpty ? "" : "، \(r.tourVs)")، \(STATUS[r.status] ?? "")، اضغط للتفرج"
+                    : closed ? "\(r.label)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
                     : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")\(freeSeatsText(r))"
 TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled: busy != r.id || priv) {
                     if longPressed == r.id { longPressed = nil; return }
@@ -341,8 +342,8 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
                 }
                 // قارئ الشاشة: «طلب الانضمام» إجراء على الطاولة الخاصة (يرسل على طول)
                 .accessibilityAction(named: tr("طلب الانضمام")) { if priv { sendJoinRequest(r) } }
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in if !closed { longPressed = r.id; showing = r } })
-                .accessibilityAction(named: tr("عرض الموجودين")) { if !closed { showing = r } }
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in if !closed && !r.isTour { longPressed = r.id; showing = r } })
+                .accessibilityAction(named: tr("عرض الموجودين")) { if !closed && !r.isTour { showing = r } }
             }
         }
         .onChange(of: showing?.id) { id in if id == nil { longPressed = nil } }
@@ -488,8 +489,8 @@ struct TableRowCard: View {
     let action: () -> Void
     var body: some View {
         let waiting = r.status != "playing"
-        let label = r.locked ? "دخول" : r.isPrivate ? "طلب" : waiting ? "انضمام" : "دخول"
-        let primary = !closed && waiting
+        let label = r.isTour ? "تفرج" : r.locked ? "دخول" : r.isPrivate ? "طلب" : waiting ? "انضمام" : "دخول"
+        let primary = !closed && waiting && !r.isTour
         let chip = waiting ? Color(red: 0.525, green: 0.89, blue: 0.604) : Color(red: 0.949, green: 0.714, blue: 0.353)
         Button(action: action) {
             HStack(spacing: 12) {
@@ -498,13 +499,13 @@ struct TableRowCard: View {
                     Text(trSpoken("\(r.locked ? "👑🔑 " : r.isPrivate ? "🔒 " : "")\(r.label)"))
                         .font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Palette.text).lineLimit(1)
                     HStack(spacing: 6) {
-                        Text(trSpoken(closed ? "\(game) · \(tag)" : game)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1)
+                        Text(trSpoken(r.isTour && !r.tourVs.isEmpty ? "\(game) · \(r.tourVs)" : closed ? "\(game) · \(tag)" : game)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1)
                         Text(trSpoken(STATUS[r.status] ?? "")).font(.system(size: fsT(11), weight: .bold)).foregroundColor(chip).lineLimit(1)
                             .padding(.horizontal, 8).padding(.vertical, 2).background(chip.opacity(0.16)).clipShape(Capsule())
-                        if !closed && !(waiting && r.seats > 0) { Text("👤 \(r.people)").font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1) }
+                        if !closed && !r.isTour && !(waiting && r.seats > 0) { Text("👤 \(r.people)").font(.system(size: fsT(12))).foregroundColor(Palette.textDim).lineLimit(1) }
                     }
                     // الكراسي: المليانة خضراء، والفاضية محفورة (للطاولة العامة اللي تنتظر)
-                    if !closed && waiting && (1...8).contains(r.seats) {
+                    if !closed && !r.isTour && waiting && (1...8).contains(r.seats) {
                         HStack(spacing: 4) {
                             ForEach(0..<r.seats, id: \.self) { i in
                                 if i < r.players {

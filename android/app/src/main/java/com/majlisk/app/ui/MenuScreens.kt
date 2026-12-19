@@ -369,7 +369,8 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             // الخاصة والمقفلة بكلمة مرور: اسم اللعبة وصاحبها وحالتها بس (بدون عدد ولا أسماء الموجودين)
             val closed = r.isPrivate || r.locked
             val tag = if (r.locked) "مقفلة بكلمة مرور" else "خاصة"
-            val spoken = if (closed) "${r.label}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
+            val spoken = if (r.isTour) "${r.label}، $game${if (r.tourVs.isNotEmpty()) "، ${r.tourVs}" else ""}، ${STATUS[r.status].orEmpty()}، اضغط للتفرج"
+                else if (closed) "${r.label}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
                 else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}${freeSeatsText(r)}"
             TableRowCard(
                 r, game, closed, tag,
@@ -393,7 +394,7 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
                 } else Modifier,
                 enabled = busy != r.id || r.isPrivate,
                 spoken = spoken,
-                onLongClick = if (closed) null else ({ showing = r }),
+                onLongClick = if (closed || r.isTour) null else ({ showing = r }),
             )
         } }
     }
@@ -500,6 +501,7 @@ private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed:
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
     val waiting = r.status != "playing"
     val action = when {
+        r.isTour -> "تفرج"
         r.locked -> "دخول"
         r.isPrivate -> "طلب"
         waiting -> "انضمام"
@@ -522,14 +524,14 @@ private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed:
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text("${if (r.locked) "👑🔑 " else if (r.isPrivate) "🔒 " else ""}${r.label}", color = Palette.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                Text(if (closed) "$game · $tag" else game, color = Palette.textDim, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(if (r.isTour && r.tourVs.isNotEmpty()) "$game · ${r.tourVs}" else if (closed) "$game · $tag" else game, color = Palette.textDim, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 val c = if (waiting) Color(0xFF86E39A) else Color(0xFFF2B65A)
                 Text(STATUS[r.status].orEmpty(), color = c, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     modifier = Modifier.background(c.copy(alpha = 0.16f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
-                if (!closed && !(waiting && r.seats > 0)) Text("👤 ${r.people}", color = Palette.textDim, fontSize = 12.sp, maxLines = 1)
+                if (!closed && !r.isTour && !(waiting && r.seats > 0)) Text("👤 ${r.people}", color = Palette.textDim, fontSize = 12.sp, maxLines = 1)
             }
             // الكراسي: المليانة خضراء، والفاضية محفورة (للطاولة العامة اللي تنتظر)
-            if (!closed && waiting && r.seats in 1..8) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
+            if (!closed && !r.isTour && waiting && r.seats in 1..8) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
                 repeat(r.seats) { i ->
                     val full = i < r.players
                     Box(Modifier.size(15.dp).then(
@@ -538,7 +540,7 @@ private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed:
                 }
             }
         }
-        val primary = !closed && waiting
+        val primary = !closed && waiting && !r.isTour
         Text(action, color = if (primary) Palette.green900 else Palette.goldSoft, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
             modifier = Modifier.clearAndSetSemantics { }
                 .then(when {

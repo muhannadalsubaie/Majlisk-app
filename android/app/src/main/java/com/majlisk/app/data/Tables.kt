@@ -41,7 +41,7 @@ val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
  * - وفي كل وحدة منهم: الأقرب للاكتمال أول (أقل كراسي ناقصة)، والتعادل بترتيب القائمة
  */
 fun randomTable(rows: List<TableRow>, kind: String): TableRow? {
-    val open = rows.filter { !it.isPrivate && !it.locked && it.kind == kind && it.seats > 0 }
+    val open = rows.filter { !it.isPrivate && !it.isTour && !it.locked && it.kind == kind && it.seats > 0 }
     val playing = open.filter { it.status == "playing" && it.members.isNotEmpty() && it.members.none { m -> m.second == "spectator" } }
         .map { it to it.members.count { m -> m.second == "bot" } + (it.seats - it.players) }
     val waiting = open.filter { it.status == "waiting" }.map { it to it.seats - it.players }
@@ -76,9 +76,13 @@ data class TableRow(
     val title: String = "",
     /** عدد كراسي الطاولة (0 = ما وصل من الخادم) */
     val seats: Int = 0,
+    /** طاولة بطولة (للتفرج بس): «البطولة · الدور» و«فلان ضد فلان» */
+    val tourTitle: String = "",
+    val tourVs: String = "",
 ) {
+    val isTour: Boolean get() = tourTitle.isNotEmpty()
     /** اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان» */
-    val label: String get() = title.ifBlank { "طاولة $ownerName" }
+    val label: String get() = if (isTour) tourTitle else title.ifBlank { "طاولة $ownerName" }
     /** قائمة الموجودين مقروءة: اللاعبين ثم المشاهدين */
     val membersText: String get() {
         if (members.isEmpty()) return "القائمة غير متوفرة الحين"
@@ -147,7 +151,14 @@ object Tables {
         locked = g("locked") == true,
         title = (g("title") as? String).orEmpty(),
         seats = (g("seats") as? Number)?.toInt() ?: 0,
-    )
+    ).let { r ->
+        // طاولة بطولة: ما فيها طلب انضمام، الضغط عليها تفرج
+        val t = runCatching { org.json.JSONObject(g("tour") as? String ?: return@let r) }.getOrNull() ?: return@let r
+        val sides = t.optJSONArray("sides")
+        r.copy(isPrivate = false,
+            tourTitle = "🏆 ${t.optString("name")}${t.optString("label").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}",
+            tourVs = if (sides != null && sides.length() == 2) "${sides.optString(0)} ضد ${sides.optString(1)}" else "")
+    }
 
     /**
      * الطاولات النشطة (أحدث 50) — تتحدث مباشرة. والطاولات الثابتة (برقم سري) مخفية عن القائمة العامة:

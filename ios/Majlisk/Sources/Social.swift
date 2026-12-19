@@ -390,7 +390,7 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
 /// - بعدها اللي في الانتظار وفيها كرسي فاضي
 /// - وفي كل وحدة منهم: الأقرب للاكتمال أول (أقل كراسي ناقصة)، والتعادل بترتيب القائمة
 func randomTable(_ rows: [TableRow], kind: String) -> TableRow? {
-    let open = rows.filter { !$0.isPrivate && !$0.locked && $0.kind == kind && $0.seats > 0 }
+    let open = rows.filter { !$0.isPrivate && !$0.isTour && !$0.locked && $0.kind == kind && $0.seats > 0 }
     let playing = open.filter { $0.status == "playing" && !$0.members.isEmpty && !$0.members.contains { $0.role == "spectator" } }
         .map { ($0, $0.members.filter { $0.role == "bot" }.count + ($0.seats - $0.players)) }
     let waiting = open.filter { $0.status == "waiting" }.map { ($0, $0.seats - $0.players) }
@@ -410,8 +410,12 @@ struct TableRow: Identifiable {
     var tableName = ""
     /// عدد كراسي الطاولة (0 = ما وصل من الخادم)
     var seats = 0
+    /// طاولة بطولة (للتفرج بس): «البطولة · الدور» و«فلان ضد فلان»
+    var tourTitle = ""
+    var tourVs = ""
+    var isTour: Bool { !tourTitle.isEmpty }
     /// اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان»
-    var label: String { tableName.isEmpty ? "طاولة \(ownerName)" : tableName }
+    var label: String { isTour ? tourTitle : tableName.isEmpty ? "طاولة \(ownerName)" : tableName }
 
     /// قائمة الموجودين مقروءة: اللاعبين ثم المشاهدين
     var membersText: String {
@@ -468,10 +472,14 @@ enum Tables {
     static func deleteAccount() async throws { try await Api.post("/me/delete") }
 
     private static func row(_ id: String, _ x: [String: Any]) -> TableRow {
-        TableRow(
+        // طاولة بطولة: ما فيها طلب انضمام، الضغط عليها تفرج
+        let tour = (x["tour"] as? String).flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let tourName = tour?["name"] as? String ?? "", tourLabel = tour?["label"] as? String ?? ""
+        let sides = tour?["sides"] as? [String] ?? []
+        return TableRow(
             id: id,
             ownerName: x["ownerName"] as? String ?? "",
-            isPrivate: x["isPrivate"] as? Bool == true,
+            isPrivate: x["isPrivate"] as? Bool == true && tour == nil,
             players: (x["players"] as? NSNumber)?.intValue ?? 0,
             people: (x["people"] as? NSNumber)?.intValue ?? 0,
             status: x["status"] as? String ?? "",
@@ -483,7 +491,9 @@ enum Tables {
             score: x["score"] as? String ?? "",
             locked: x["locked"] as? Bool == true,
             tableName: x["title"] as? String ?? "",
-            seats: (x["seats"] as? NSNumber)?.intValue ?? 0
+            seats: (x["seats"] as? NSNumber)?.intValue ?? 0,
+            tourTitle: tour == nil ? "" : "🏆 \(tourName)\(tourLabel.isEmpty ? "" : " · \(tourLabel)")",
+            tourVs: sides.count == 2 ? "\(sides[0]) ضد \(sides[1])" : ""
         )
     }
 
