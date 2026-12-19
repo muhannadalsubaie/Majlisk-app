@@ -481,7 +481,8 @@ struct CardsBoard: View {
                 }
             }
             // التنزيلات تتمرر داخل مكانها (ما تكبر وتدفع الطاولة): ارتفاع ثابت في الكنكان
-            .frame(minHeight: 120, idealHeight: 150, maxHeight: c.game == "konkan" ? 170 : .infinity)
+            // أقل حجم صغير (فاضي = صفر): كان ١٢٠ محجوزة حتى بدون تنزيلات، فتدف اليد تحت أزرار الدردشة والميكروفون في الجوالات القصيرة
+            .frame(minHeight: c.piles.contains { $0.id != "stack" } ? 56 : 0, idealHeight: 150, maxHeight: c.game == "konkan" ? 170 : .infinity)
             .layoutPriority(-1)
             }
             // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)

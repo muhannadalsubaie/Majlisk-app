@@ -7,9 +7,12 @@ struct ChatButton: View {
     var body: some View {
         Button(action: open) {
             Text(trSpoken(conn.unread > 0 ? "💬 الدردشة (\(conn.unread))" : "💬 الدردشة"))
-                .font(.system(size: fsT(13), weight: .bold))
+                // زي الأندرويد: على قد الكلام (كان maxWidth يمدّه لين ٢٠٠)، وخط عادي مو عريض
+                .font(.system(size: fsT(13)))
+                .lineLimit(1)
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .frame(maxWidth: 200, minHeight: 40)
+                .frame(minHeight: 40)
+                .fixedSize()
                 .foregroundColor(Palette.green900)
                 .background(Palette.gold)
                 .clipShape(RoundedRectangle(cornerRadius: 20))
