@@ -4,6 +4,7 @@ import com.majlisk.app.model.objects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -182,6 +183,12 @@ private fun GameStatCard(kind: String, s: GameStat) {
 
 @Composable
 fun PlayerProfileDialog(uid: String?, username: String?, onClose: () -> Unit) {
+    FullDialog(onClose) { Screen { PlayerProfileBody(uid, username, onClose) } }
+}
+
+/** الملف الشخصي (للاعب أي أحد، أو «حسابي» لك). page: صفحة «حسابي» بعنوانها، وselfMenu: إعدادات ملفك في النقاط الثلاث */
+@Composable
+fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -> Unit, page: Boolean = false, selfMenu: (@Composable (close: () -> Unit) -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     var info by remember(uid, username) { mutableStateOf<PlayerInfo?>(null) }
     var failed by remember(uid, username) { mutableStateOf(false) }
@@ -199,13 +206,24 @@ fun PlayerProfileDialog(uid: String?, username: String?, onClose: () -> Unit) {
     val act: (suspend () -> Unit, String) -> Unit = { f, done ->
         scope.launch { runCatching { f() }.onSuccess { Announcer.announce(done); reload++ }.onFailure { Announcer.announce(Social.error(it)) } }
     }
-    FullDialog(onClose) {
-        Screen {
+    run {
+        run {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 BackArrow(onClose)
                 Spacer(Modifier.weight(1f))
+                if (page) Text("حسابي", color = Palette.gold, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
+                if (page) Spacer(Modifier.weight(1f))
                 val p = info
-                if (p != null && p.self) SmallButton("✏️ تعديل", { editBio = true }, description = "تعديل النبذة")
+                if (selfMenu != null && (p == null || p.self)) Box {
+                    Text("⋮", color = Palette.gold, fontSize = 28.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.size(48.dp).clickable(role = Role.Button) { menu = true }.padding(top = 4.dp)
+                            .semantics { contentDescription = tr("إعدادات الملف الشخصي") }, textAlign = TextAlign.Center)
+                    DropdownMenu(menu, { menu = false }) {
+                        selfMenu { menu = false }
+                        if (p != null) DropdownMenuItem({ Text("✍️ تعديل النبذة") }, { menu = false; editBio = true })
+                    }
+                }
+                else if (p != null && p.self) SmallButton("✏️ تعديل", { editBio = true }, description = "تعديل النبذة")
                 else if (p != null) Box {
                     Text("⋮", color = Palette.gold, fontSize = 28.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.size(48.dp).clickable(role = Role.Button) { menu = true }.padding(top = 4.dp)
@@ -230,7 +248,7 @@ fun PlayerProfileDialog(uid: String?, username: String?, onClose: () -> Unit) {
             val p = info
             if (p == null) {
                 Note(if (failed) "تعذّر فتح الملف، حاول مرة ثانية" else "جارٍ التحميل…")
-                return@Screen
+                return@run
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(Modifier.border(3.dp, Palette.gold, androidx.compose.foundation.shape.CircleShape).padding(3.dp).clearAndSetSemantics { }) { Avatar(p.uid, p.username, 96.dp) }

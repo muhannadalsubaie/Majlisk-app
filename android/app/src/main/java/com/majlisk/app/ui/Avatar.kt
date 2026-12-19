@@ -124,81 +124,73 @@ fun ProfileScreen(profile: com.majlisk.app.data.Profile?, onBack: () -> Unit) {
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()?.let(upload)
     }
-    Screen {
-        TopBar("حسابي", onBack = onBack)
-        SectionTitle("الملف الشخصي")
-        androidx.compose.foundation.layout.Column(
-            androidx.compose.ui.Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-        ) {
-            Avatar(uid, profile?.username.orEmpty(), 140.dp)
-            Title(profile?.username.orEmpty(), focus = false)
+    val removePhoto = {
+        busy = true
+        scope.launch {
+            runCatching { Api.post("/profile/avatar", org.json.JSONObject().put("remove", true)) }
+                .onSuccess { Avatars.bump(uid); com.majlisk.app.a11y.Announcer.announce("تم حذف صورتك") }
+                .onFailure { com.majlisk.app.a11y.Announcer.announce("تعذّر حذف الصورة") }
+            busy = false
         }
-        // ملفك الشخصي مثل ما يشوفه غيرك: النبذة والإحصائيات والميداليات
-        PrimaryButton("👤 ملفي الشخصي والإحصائيات", { Players.show(uid, profile?.username) }, enabled = !isOffline())
-        PrimaryButton("تغيير الصورة", {
-            picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }, enabled = !busy)
-        SecondaryButton("حذف الصورة", {
-            busy = true
-            scope.launch {
-                runCatching { Api.post("/profile/avatar", org.json.JSONObject().put("remove", true)) }
-                    .onSuccess { Avatars.bump(uid); com.majlisk.app.a11y.Announcer.announce("تم حذف صورتك") }
-                    .onFailure { com.majlisk.app.a11y.Announcer.announce("تعذّر حذف الصورة") }
-                busy = false
-            }
-        }, enabled = !busy, fill = true)
-        RenameSection(profile?.username.orEmpty())
-        AccountSection()
     }
+    // متى يقدر يغيّر اسمه (0 = الحين)، null = ما وصل الرد بعد
+    var nextAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
+    var rename by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(profile?.username) {
+        runCatching { Api.post("/profile/rename", org.json.JSONObject().put("check", true)) }.onSuccess { nextAt = it.optLong("nextAt", 0L) }
+    }
+    val wait = nextAt?.let { it - System.currentTimeMillis() }?.takeIf { it > 0 }
+    // «حسابي» = ملفك الشخصي مثل ما يشوفه غيرك، وإعداداته في النقاط الثلاث فوق
+    Screen {
+        PlayerProfileBody(uid, profile?.username, onBack, page = true) { close ->
+            androidx.compose.material3.DropdownMenuItem({ Text("📷 تغيير الصورة") }, {
+                close(); picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, enabled = !busy)
+            androidx.compose.material3.DropdownMenuItem({ Text("🗑️ حذف الصورة") }, { close(); removePhoto() }, enabled = !busy)
+            androidx.compose.material3.DropdownMenuItem({
+                androidx.compose.foundation.layout.Column {
+                    Text("✏️ تغيير اسم المستخدم")
+                    Text(if (wait != null) "تقدر بعد ${(wait / 86_400_000L) + 1} يوم" else "مرة كل ستة أشهر", color = Palette.textDim, fontSize = 12.sp)
+                }
+            }, { close(); rename = true }, enabled = nextAt != null && wait == null)
+            androidx.compose.material3.DropdownMenuItem({ Text("🚪 تسجيل الخروج") }, { close(); com.majlisk.app.data.Session.signOut() })
+            androidx.compose.material3.DropdownMenuItem({ Text("⚠️ حذف الحساب", color = androidx.compose.ui.graphics.Color(0xFFFF8A80)) }, { close(); confirmDelete = true })
+        }
+    }
+    if (rename) RenameDialog(profile?.username.orEmpty(), onDone = { nextAt = it }) { rename = false }
+    if (confirmDelete) DeleteAccountDialog { confirmDelete = false }
 }
 
-/** «حسابي»: تسجيل الخروج، وحذف الحساب */
+/** تأكيد حذف الحساب */
 @Composable
-private fun AccountSection() {
+private fun DeleteAccountDialog(onClose: () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    SectionTitle("الحساب")
-    SecondaryButton("تسجيل الخروج", { com.majlisk.app.data.Session.signOut() }, fill = true)
-    DangerButton("حذف الحساب", { confirmDelete = true })
-    if (confirmDelete) {
-        ConfirmDialog(
-            "حذف الحساب",
-            "سيتم حذف حسابك نهائياً: اسم المستخدم، والعملات، وقائمة الأصدقاء، وبيانات الدخول. لا يمكن التراجع عن هذا الإجراء.",
-            "حذف نهائياً", danger = true,
-            onConfirm = {
-                confirmDelete = false
-                com.majlisk.app.a11y.Announcer.announce("جارٍ حذف الحساب…")
-                scope.launch {
-                    runCatching { com.majlisk.app.data.Tables.deleteAccount() }
-                        .onSuccess { com.majlisk.app.data.Session.signOut(); com.majlisk.app.a11y.Announcer.announce("تم حذف حسابك نهائياً") }
-                        .onFailure { com.majlisk.app.a11y.Announcer.announce("تعذّر حذف الحساب الآن، حاول مرة أخرى") }
-                }
-            },
-            onCancel = { confirmDelete = false },
-        )
-    }
+    ConfirmDialog(
+        "حذف الحساب",
+        "سيتم حذف حسابك نهائياً: اسم المستخدم، والعملات، وقائمة الأصدقاء، وبيانات الدخول. لا يمكن التراجع عن هذا الإجراء.",
+        "حذف نهائياً", danger = true,
+        onConfirm = {
+            onClose()
+            com.majlisk.app.a11y.Announcer.announce("جارٍ حذف الحساب…")
+            scope.launch {
+                runCatching { com.majlisk.app.data.Tables.deleteAccount() }
+                    .onSuccess { com.majlisk.app.data.Session.signOut(); com.majlisk.app.a11y.Announcer.announce("تم حذف حسابك نهائياً") }
+                    .onFailure { com.majlisk.app.a11y.Announcer.announce("تعذّر حذف الحساب الآن، حاول مرة أخرى") }
+            }
+        },
+        onCancel = onClose,
+    )
 }
 
 /** تغيير اسم المستخدم: مرة كل ستة أشهر، والاسم القديم يصير متاح لغيرك */
 @Composable
-private fun RenameSection(current: String) {
+private fun RenameDialog(current: String, onDone: (Long) -> Unit, onClose: () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // متى يقدر يغيّر (0 = الحين)، null = ما وصل الرد بعد
-    var nextAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
-    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var name by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     var error by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(current) {
-        runCatching { Api.post("/profile/rename", org.json.JSONObject().put("check", true)) }
-            .onSuccess { nextAt = it.optLong("nextAt", 0L) }
-    }
-    val wait = nextAt?.let { it - System.currentTimeMillis() }?.takeIf { it > 0 }
-    SecondaryButton("تغيير اسم المستخدم", { name = ""; error = ""; open = true }, enabled = nextAt != null && wait == null, fill = true)
-    Note(if (wait != null) "تقدر تغيّر اسمك بعد ${(wait / 86_400_000L) + 1} يوم." else "تقدر تغيّر اسم المستخدم مرة كل ستة أشهر، واسمك القديم يصير متاح لغيرك.")
-    if (open) MajliskDialog("تغيير اسم المستخدم", { if (!busy) open = false }, onBack = { if (!busy) open = false }) {
+    MajliskDialog("تغيير اسم المستخدم", { if (!busy) onClose() }, onBack = { if (!busy) onClose() }) {
         Text("اسمك الحالي: $current. بعد التغيير ما تقدر تغيّره مرة ثانية إلا بعد ستة أشهر، واسمك القديم يقدر ياخذه أي أحد.", color = Palette.text)
         UsernameField(name) { name = it }
         if (error.isNotEmpty()) Text(error, color = Palette.goldSoft)
@@ -209,7 +201,7 @@ private fun RenameSection(current: String) {
             scope.launch {
                 runCatching { Api.post("/profile/rename", org.json.JSONObject().put("username", name)) }
                     .onSuccess {
-                        nextAt = it.optLong("nextAt", 0L); open = false
+                        onDone(it.optLong("nextAt", 0L)); onClose()
                         com.majlisk.app.a11y.Announcer.announce("تم تغيير اسمك إلى ${it.optString("username", name)}")
                     }
                     .onFailure {
