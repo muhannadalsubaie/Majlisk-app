@@ -27,6 +27,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -574,9 +580,159 @@ private fun hourText(h: Int) = when {
 /** نرتب الوقت على أقرب نص ساعة */
 private fun roundHalf(t: Long) = (t + 1_799_999) / 1_800_000 * 1_800_000
 
+// ───── صفحة الإنشاء (البطاقات) ─────
+
+/** بطاقة قسم: عنوان ذهبي بأيقونة، والمحتوى تحته */
+@Composable
+private fun CreateCard(title: String, badge: String? = null, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().background(Palette.green800, shape).border(1.dp, Palette.gold.copy(alpha = 0.18f), shape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, color = Palette.gold, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
+            badge?.let { Text(it, color = Palette.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Palette.gold.copy(alpha = 0.15f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) }
+        }
+        content()
+    }
+}
+
+/** رقم بزر ناقص وزايد في كبسولة وحدة (قارئ الشاشة: عنصر قابل للتعديل بالسحب لفوق وتحت) */
+@Composable
+private fun NumberStepper(label: String, value: Int, min: Int, max: Int, step: Int, text: String = "$value", onChange: (Int) -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clearAndSetSemantics {
+            contentDescription = tr(label); stateDescription = tr(text)
+            setProgress { true }
+            customActions = listOf(
+                com.majlisk.app.i18n.A11yAction("زيادة") { onChange((value + step).coerceAtMost(max)); true },
+                com.majlisk.app.i18n.A11yAction("نقص") { onChange((value - step).coerceAtLeast(min)); true },
+            )
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = Palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Row(Modifier.background(Palette.green900, shape).border(1.dp, Palette.gold.copy(alpha = 0.2f), shape).clip(shape), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(Palette.green700).clickable(enabled = value > min) { onChange((value - step).coerceAtLeast(min)) }, contentAlignment = Alignment.Center) {
+                Text("−", color = if (value > min) Palette.gold else Palette.textDim, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(text, color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(84.dp))
+            Box(Modifier.size(40.dp).background(Palette.green700).clickable(enabled = value < max) { onChange((value + step).coerceAtMost(max)) }, contentAlignment = Alignment.Center) {
+                Text("+", color = if (value < max) Palette.gold else Palette.textDim, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** صف فيه عنوان وكبسولة تفتح اختيار (تاريخ ووقت، أو ساعة) */
+@Composable
+private fun PickRow(label: String, value: String, badge: String? = null, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = tr("$label: $value${badge?.let { "، $it" }.orEmpty()}، اضغط للتغيير"); onClick { onClick(); true } },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, color = Palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        badge?.let { Text(it, color = Palette.gold, fontSize = 11.sp, modifier = Modifier.background(Palette.gold.copy(alpha = 0.15f), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) }
+        Box(Modifier.weight(1f))
+        Text(value, color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            modifier = Modifier.background(Palette.green900, shape).border(1.dp, Palette.gold.copy(alpha = 0.2f), shape).padding(horizontal = 12.dp, vertical = 9.dp))
+    }
+}
+
+/** اختيار ساعة من قائمة (ساعات اللعب) */
+@Composable
+private fun HourDialog(title: String, value: Int, range: IntRange, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    MajliskDialog(title, onDismiss, onBack = onDismiss) {
+        range.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { h -> Box(Modifier.weight(1f)) { SmallButton(hourShort(h), { onPick(h) }, primary = h == value, compact = true, description = hourText(h)) } }
+                repeat(4 - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+private fun hourShort(h: Int) = when {
+    h == 0 || h == 24 -> "١٢ ص"
+    h == 12 -> "١٢ م"
+    h < 12 -> "$h ص"
+    else -> "${h - 12} م"
+}
+
+/** خيارات كل لعبة في البطولة (نفس حدود السيرفر) */
+private data class GameOpt(val key: String, val label: String, val min: Int, val max: Int, val step: Int, val def: Int, val toggle: Boolean = false, val choices: List<String>? = null)
+
+private fun gameOptsFor(kind: String, spanish: Boolean, o: Map<String, Int>): List<GameOpt> = when (kind) {
+    "lono" -> listOf(GameOpt("target", "الهدف", 50, 5000, 50, 500))
+    "n99" -> listOf(GameOpt("mode", "النوع", 0, 1, 1, 0, choices = listOf("99 كلاسيك", "99 الحركة"))) +
+        if ((o["mode"] ?: 0) == 0) listOf(GameOpt("points", "النقاط", 1, 50, 1, 10)) else listOf(GameOpt("lives", "الأرواح", 1, 50, 1, 3))
+    "farkle" -> listOf(
+        GameOpt("target", "الهدف", 1000, 100000, 1000, 10000),
+        GameOpt("entry", "أول دخول", 100, minOf(10000, o["target"] ?: 10000), 100, 500),
+        GameOpt("minBank", "أقل حفظ بعد الدخول", 0, 1000, 100, 0),
+        GameOpt("three", "ثلاث فاركل ورا بعض تنقص ١٠٠٠", 0, 1, 1, 0, toggle = true),
+    )
+    "scopa" -> listOf(GameOpt("target", "الفوز من", 11, 51, 1, if (spanish) 21 else 11)) +
+        if (spanish) listOf(GameOpt("doubles", "المضاعفات", 0, 1, 1, 0, toggle = true)) else emptyList()
+    "tarneeb" -> listOf(GameOpt("target", "الهدف", 5, 500, 1, 31))
+    "domino" -> listOf(GameOpt("target", "الهدف", 10, 1000, 10, 100))
+    "trix" -> listOf(GameOpt("twos", "كشف الثنينات", 0, 1, 1, 1, toggle = true))
+    else -> emptyList()
+}
+
+/** جولات البطولة المتوقعة (نفس مفاتيح السيرفر): K0 النهائي، K1 نصف النهائي…، L0 الجولة ١، G0 أول جولة مجموعات */
+private fun expectedRounds(format: Int, n: Int): List<Pair<String, String>> {
+    fun pow2(x: Int): Int { var p = 1; while (p < x) p *= 2; return p }
+    fun ko(teams: Int): List<Pair<String, String>> {
+        var k = 0; var p = pow2(maxOf(2, teams)); while (p > 1) { p /= 2; k++ }
+        return (0 until k).map { r ->
+            val left = k - 1 - r
+            "K$left" to when (left) { 0 -> "النهائي"; 1 -> "نصف النهائي"; 2 -> "ربع النهائي"; 3 -> "دور الـ16"; 4 -> "دور الـ32"; else -> "دور الـ64" }
+        }
+    }
+    val m = maxOf(n, 2)
+    if (format == 0 || m < 3) return (0 until (if (m % 2 == 0) m - 1 else m)).map { "L$it" to "الجولة ${it + 1}" }
+    if (format == 1) return ko(m)
+    val g = if (m <= 5) 1 else (m + 3) / 4
+    val size = (m + g - 1) / g
+    val gr = if (size % 2 == 0) size - 1 else size
+    return (0 until gr).map { "G$it" to "المجموعات، الجولة ${it + 1}" } + ko(if (g == 1) 2 else 2 * g)
+}
+
+private const val DAY_MS = 86_400_000L
+private const val RIYADH_MS = 3 * 3_600_000L
+
+/** أقرب وقت داخل ساعات اللعب (مثل السيرفر) */
+private fun alignTo(t: Long, from: Int, to: Int, slot: Int): Long {
+    val m = (((t + RIYADH_MS) % DAY_MS) / 60_000).toInt()
+    val start = t - ((t + RIYADH_MS) % DAY_MS)
+    return when {
+        m < from * 60 -> start + from * 3_600_000L
+        m > to * 60 - slot -> start + DAY_MS + from * 3_600_000L
+        else -> t
+    }
+}
+
+/** مواعيد الجولات: التلقائي، ومواعيد المنظّم تغلبه، والجولات اللي بعدها ما تصير قبلها */
+private fun roundTimes(keys: List<String>, start: Long, from: Int, to: Int, slot: Int, fixed: Map<String, Long>): List<Long> {
+    val out = mutableListOf<Long>()
+    var t = alignTo(start, from, to, slot)
+    keys.forEachIndexed { i, k ->
+        val v = fixed[k] ?: if (i > 0 && t <= out[i - 1]) alignTo(out[i - 1] + slot * 60_000L, from, to, slot) else t
+        out.add(v)
+        t = alignTo(v + slot * 60_000L, from, to, slot)
+    }
+    return out
+}
+
 @Composable
 private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (String) -> Unit) {
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val hub by com.majlisk.app.data.Hub.state.collectAsState()
     var name by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf("baloot") }
@@ -591,17 +747,22 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     var qaid by rememberSaveable { mutableStateOf(false) }
     var sawa by rememberSaveable { mutableStateOf(true) }
     var autoLast by rememberSaveable { mutableStateOf(true) }
+    var voice by rememberSaveable { mutableStateOf(false) }
+    var chat by rememberSaveable { mutableStateOf(false) }
     var timed by rememberSaveable { mutableStateOf(open) }
     var startAt by rememberSaveable { mutableLongStateOf(roundHalf(System.currentTimeMillis() + (if (open) 26 else 2) * 3_600_000L)) }
     var closeAt by rememberSaveable { mutableLongStateOf(roundHalf(System.currentTimeMillis() + 24 * 3_600_000L)) }
     var dayFrom by rememberSaveable { mutableIntStateOf(20) }
     var dayTo by rememberSaveable { mutableIntStateOf(24) }
-    var slot by rememberSaveable { mutableIntStateOf(3) }
+    var slot by rememberSaveable { mutableIntStateOf(2) }
     var postpone by rememberSaveable { mutableStateOf(true) }
     var play by rememberSaveable { mutableStateOf(true) }
     var draw by rememberSaveable { mutableStateOf(false) }
     var max by rememberSaveable { mutableIntStateOf(32) }
     val invited = remember { mutableStateListOf<String>() }
+    val roundAt = remember { androidx.compose.runtime.mutableStateMapOf<String, Long>() }
+    val opts = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    var hourPick by remember { mutableIntStateOf(0) } // ١ من، ٢ إلى
     var busy by remember { mutableStateOf(false) }
     var quota by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(open) {
@@ -609,90 +770,157 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     }
     val canTeams = kind in Tours.TEAMS; val canSolo = kind in Tours.SOLO
     val teamSize = if (canTeams && (teams || !canSolo)) 2 else 1
-    val slots = listOf(20, 30, 45, 60, 90, 120)
+    val slots = listOf(30, 45, 60, 90, 120)
+    val slotNames = listOf("٣٠د", "٤٥د", "ساعة", "ساعة ونص", "ساعتين")
     val timers = if (kind == "chess") listOf(5, 10, 15, 30) else listOf(0, 10, 15, 20, 30)
+    val me = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    val all = (if (play) listOf(me) else emptyList()) + invited
+    val count = if (open) max else all.size / teamSize
+    val unit = if (teamSize == 2) "فرق" else "لاعبين"
     Screen {
         TopBar(if (open) "بطولة عامة" else "إنشاء بطولة", onBack = onBack)
         quota?.let { Note(it) }
-        Field("اسم البطولة", name, { name = it.take(24) })
-        SectionTitle("اللعبة")
-        Tours.KINDS.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { (k, n) ->
-                    Box(Modifier.weight(1f)) { SmallButton(n, { kind = k; timer = 0 }, primary = kind == k, description = if (kind == k) "$n، محددة" else n, compact = true) }
+        CreateCard("🏆 اسم البطولة") { Field("اسم البطولة", name, { name = it.take(24) }) }
+
+        CreateCard("🎴 اللعبة") {
+            Tours.KINDS.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (k, n) ->
+                        val on = kind == k
+                        val shape = RoundedCornerShape(14.dp)
+                        Column(
+                            Modifier.weight(1f).background(if (on) Palette.green700 else Palette.green900, shape)
+                                .border(2.dp, if (on) Palette.gold else Color.Transparent, shape)
+                                .clickable(role = Role.Button) { if (!on) { kind = k; timer = 0; opts.clear() } }
+                                .clearAndSetSemantics { contentDescription = tr(if (on) "$n، محددة" else n); if (!on) onClick { kind = k; timer = 0; opts.clear(); true } }
+                                .padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            GameThumb(k, 40.dp)
+                            Text(n, color = if (on) Palette.goldSoft else Palette.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    repeat(4 - row.size) { Box(Modifier.weight(1f)) }
                 }
-                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+            }
+            if (canTeams && canSolo) Segmented("طريقة اللعب", listOf("فرق ٢ ضد ٢", "فردي"), if (teamSize == 2) 0 else 1, true) { teams = it == 0 }
+            if (kind == "trix" || kind == "jackaroo") SwitchRow("كمبلكس", complex, { complex = it })
+            if (kind == "scopa") SwitchRow("سكوبا إسبانية", spanish, { spanish = it; opts.remove("target"); opts.remove("doubles") })
+        }
+
+        val gopts = gameOptsFor(kind, spanish, opts)
+        if (gopts.isNotEmpty()) CreateCard("🎯 خيارات ${Tours.KINDS.firstOrNull { it.first == kind }?.second.orEmpty()}") {
+            gopts.forEach { o ->
+                val v = (opts[o.key] ?: o.def).coerceIn(o.min, o.max)
+                when {
+                    o.choices != null -> Segmented(o.label, o.choices, v, true) { opts[o.key] = it }
+                    o.toggle -> SwitchRow(o.label, v == 1, { opts[o.key] = if (it) 1 else 0 })
+                    else -> NumberStepper(o.label, v, o.min, o.max, o.step, text = if (o.key == "minBank" && v == 0) "بدون" else "%,d".format(v)) {
+                        opts[o.key] = it
+                        if (kind == "farkle" && o.key == "target" && (opts["entry"] ?: 500) > it) opts["entry"] = it
+                    }
+                }
             }
         }
-        if (canTeams && canSolo) Segmented("اللعب", listOf("فرق", "فردي"), if (teamSize == 2) 0 else 1, true) { teams = it == 0 }
-        if (kind == "trix" || kind == "jackaroo") SwitchRow("كمبلكس", complex, { complex = it })
-        if (kind == "scopa") SwitchRow("سكوبا إسبانية", spanish, { spanish = it })
-        Segmented("النظام", listOf("دوري", "خروج المغلوب", "مجموعات"), format, true) { format = it }
-        Segmented("المباراة", listOf("وحدة", "أفضل ٢ من ٣"), bestOf, true) { bestOf = it; if (it == 1) finalBestOf = 1 }
-        if (format != 0) Segmented("النهائي", listOf("وحدة", "أفضل ٢ من ٣"), finalBestOf, true) { finalBestOf = it }
-        Segmented(if (kind == "chess") "ساعة كل لاعب (دقايق)" else "مؤقت الدور (ثواني)", timers.map { if (it == 0) "بدون" else "$it" }, timers.indexOf(timer).coerceAtLeast(0), true) { timer = timers[it] }
-        if (kind == "baloot") {
-            SectionTitle("خيارات المشتركين")
-            Note("تتفعل بس إذا كل المشاركين مشتركين في الباقة.")
-            SwitchRow("المشاريع يدوي", manualProjects, { manualProjects = it })
-            SwitchRow("القيد والقطع", qaid, { qaid = it })
-            SwitchRow("سوا", sawa, { sawa = it })
-            SwitchRow("آخر أكلة تلقائي", autoLast, { autoLast = it })
-        }
-        SectionTitle("المواعيد (بتوقيت السعودية)")
-        if (open) {
-            TimeStepper("قفل التسجيل", closeAt) { closeAt = it.coerceAtLeast(roundHalf(System.currentTimeMillis() + 600_000)) }
-            TimeStepper("البداية", startAt) { startAt = it.coerceAtLeast(closeAt + 600_000) }
-        } else {
-            SwitchRow("موعد محدد للبداية", timed, { timed = it }, description = if (timed) null else "بدونه تبدأ أول ما يوافق الكل")
-            if (timed) TimeStepper("البداية", startAt) { startAt = it.coerceAtLeast(roundHalf(System.currentTimeMillis() + 600_000)) }
-        }
-        HourStepper("اللعب من", dayFrom, 0, 23) { dayFrom = it; if (dayTo <= it) dayTo = it + 1 }
-        HourStepper("إلى", dayTo, 1, 24) { dayTo = it; if (dayFrom >= it) dayFrom = it - 1 }
-        Segmented("وقت كل مباراة (دقايق)", slots.map { "$it" }, slot, true) { slot = it }
-        SwitchRow("السماح بالتأجيل", postpone, { postpone = it }, description = "تأجيل وحدة لكل فريق في البطولة إذا وافق الفريق الثاني")
-        if (open) {
-            SectionTitle("العدد الأقصى")
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("$max ${if (teamSize == 2) "فريق" else "لاعب"}", color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                SmallButton("−", { max = (max - 1).coerceAtLeast(4) }, compact = true, description = "أقل")
-                SmallButton("+", { max = (max + 1).coerceAtMost(64) }, compact = true, description = "أكثر")
+
+        CreateCard("📋 النظام") {
+            Segmented("", listOf("دوري", "خروج المغلوب", "مجموعات"), format, true) { format = it; roundAt.clear() }
+            Segmented("كل مباراة", listOf("صكة وحدة", "أفضل ٢ من ٣"), bestOf, true) { bestOf = it; if (it == 1) finalBestOf = 1 }
+            if (format != 0) Segmented("النهائي", listOf("صكة وحدة", "أفضل ٢ من ٣"), finalBestOf, true) { finalBestOf = it }
+            Segmented(if (kind == "chess") "ساعة كل لاعب" else "مؤقت الدور", timers.map { if (it == 0) "بدون" else if (kind == "chess") "${it}د" else "${it}ث" }, timers.indexOf(timer).coerceAtLeast(0), true) { timer = timers[it] }
+            if (kind == "baloot") {
+                Note("خيارات المشتركين: تتفعل بس إذا كل المشاركين مشتركين في الباقة.")
+                SwitchRow("المشاريع يدوي", manualProjects, { manualProjects = it })
+                SwitchRow("القيد والقطع", qaid, { qaid = it })
+                SwitchRow("سوا", sawa, { sawa = it })
+                SwitchRow("آخر أكلة تلقائي", autoLast, { autoLast = it })
             }
+        }
+
+        CreateCard("🎙️ المحادثة بين اللاعبين") {
+            SwitchRow("الصوت", voice, { voice = it }, description = "اللاعبين يسمعون بعض، والمتفرجين يسمعونهم")
+            Note(if (voice) "اللاعبين يسمعون بعض، والمتفرجين يسمعونهم." else "اللاعبين بدون صوت.")
+            SwitchRow("الكتابة", chat, { chat = it }, description = "اللاعبين يكتبون، والمتفرجين يقرون")
+            Note(if (chat) "اللاعبين يكتبون، والمتفرجين يقرون." else "اللاعبين بدون كتابة.")
+            Note("المتفرجين لهم صوت خاص بينهم دايم، واللاعبين ما يسمعونهم.")
+        }
+
+        CreateCard("🗓️ المواعيد (بتوقيت السعودية)") {
+            val minStart = roundHalf(System.currentTimeMillis() + 600_000)
+            if (open) {
+                PickRow("قفل التسجيل", Tours.whenText(closeAt)) { pickDateTime(ctx, closeAt) { closeAt = it.coerceAtLeast(minStart); if (startAt < closeAt + 600_000) startAt = closeAt + 600_000 } }
+                PickRow("البداية", Tours.whenText(startAt)) { pickDateTime(ctx, startAt) { startAt = it.coerceAtLeast(closeAt + 600_000) } }
+            } else {
+                SwitchRow("موعد محدد للبداية", timed, { timed = it })
+                if (timed) PickRow("البداية", Tours.whenText(startAt)) { pickDateTime(ctx, startAt) { startAt = it.coerceAtLeast(minStart) } }
+                else Note("بدون موعد تبدأ أول ما يوافق الكل.")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { PickRow("اللعب من", hourShort(dayFrom)) { hourPick = 1 } }
+                Box(Modifier.weight(1f)) { PickRow("إلى", hourShort(dayTo)) { hourPick = 2 } }
+            }
+            Segmented("المسافة بين الجولات", slotNames, slot, true) { slot = it }
+            val rounds = expectedRounds(format, count)
+            val keys = rounds.map { it.first }
+            roundAt.keys.filter { it !in keys }.forEach { roundAt.remove(it) }
+            val start = if (timed || open) startAt else roundHalf(System.currentTimeMillis() + 2 * 3_600_000L)
+            val times = roundTimes(keys, start, dayFrom, dayTo, slots[slot], roundAt)
+            Note("مواعيد الجولات ${if (timed || open) "" else "(تقريبية لين يوافق الكل) "}على $count $unit. اضغط على أي جولة تغيّر يومها ووقتها.")
+            rounds.forEachIndexed { i, (key, label) ->
+                PickRow(label, Tours.whenText(times[i]), badge = if (key in roundAt) "معدّل" else null) {
+                    pickDateTime(ctx, times[i]) { roundAt[key] = it.coerceAtLeast(minStart) }
+                }
+            }
+            if (roundAt.isNotEmpty()) SmallButton("رجّع المواعيد التلقائية", { roundAt.clear() }, compact = true)
+            SwitchRow("السماح بالتأجيل", postpone, { postpone = it }, description = "مرة وحدة لكل فريق إذا وافق الثاني")
+        }
+        if (hourPick != 0) HourDialog(if (hourPick == 1) "اللعب من" else "إلى", if (hourPick == 1) dayFrom else dayTo, if (hourPick == 1) 0..23 else 1..24,
+            onPick = { h -> if (hourPick == 1) { dayFrom = h; if (dayTo <= h) dayTo = h + 1 } else { dayTo = h; if (dayFrom >= h) dayFrom = h - 1 }; hourPick = 0 }, onDismiss = { hourPick = 0 })
+
+        if (open) CreateCard("👥 العدد الأقصى", badge = "$max ${if (teamSize == 2) "فريق" else "لاعب"}") {
+            NumberStepper("العدد الأقصى", max, 4, 64, 1) { max = it }
             Note("من ٤ إلى ٦٤. يوصل إشعار لكل اللاعبين، واللي يسجل لحاله في ألعاب الفرق ينحط مع شريك بالقرعة.")
-        } else {
-            SectionTitle("المشاركين")
+        } else CreateCard("👥 المشاركين", badge = "$count $unit") {
             SwitchRow("أشارك فيها", play, { play = it })
             if (teamSize == 2) SwitchRow("الفرق بالقرعة", draw, { draw = it }, description = if (draw) null else "الفرق حسب ترتيب اختيارك: كل اثنين ورا بعض فريق")
             val friends = hub.friends
             if (friends.isEmpty()) Note("أضف أخوياك أول عشان تدعوهم.")
             friends.forEach { f ->
                 val on = f.uid in invited
-                SwitchRow(f.username, on, { if (it) invited.add(f.uid) else invited.remove(f.uid) })
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        .toggleable(on, role = Role.Checkbox) { if (it) invited.add(f.uid) else invited.remove(f.uid) }
+                        .semantics(mergeDescendants = true) { },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Avatar(f.uid, f.username, 36.dp)
+                    Text(f.username, color = Palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Checkbox(on, null, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Palette.gold, uncheckedColor = Palette.gold, checkmarkColor = Palette.green900))
+                }
             }
-            val me = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
-            val all = (if (play) listOf(me) else emptyList()) + invited
-            val n = all.size / teamSize
-            Note("${if (teamSize == 2) "الفرق" else "اللاعبين"}: $n (من ٤ إلى ١٦)" + if (teamSize == 2 && all.size % 2 == 1) "، العدد لازم يكون زوجي" else "")
+            Note("${if (teamSize == 2) "الفرق" else "اللاعبين"}: $count (من ٤ إلى ١٦)" + if (teamSize == 2 && all.size % 2 == 1) "، العدد لازم يكون زوجي" else "")
             if (teamSize == 2 && !draw && all.size >= 2) {
                 val nameOf = { u: String -> if (u == me) "أنت" else friends.firstOrNull { it.uid == u }?.username.orEmpty() }
-                all.chunked(2).filter { it.size == 2 }.forEachIndexed { i, p -> Note("الفريق ${i + 1}: ${nameOf(p[0])} و${nameOf(p[1])}") }
+                Note(all.chunked(2).filter { it.size == 2 }.mapIndexed { i, p -> "الفريق ${i + 1}: ${nameOf(p[0])} و${nameOf(p[1])}" }.joinToString(" · "))
             }
         }
         PrimaryButton(if (open) "إنشاء ونشر" else "إنشاء وإرسال الدعوات", {
             busy = true
             scope.launch {
+                val keys = expectedRounds(format, count).map { it.first }.toSet()
+                val go = gameOptsFor(kind, spanish, opts).associate { it.key to (opts[it.key] ?: it.def).coerceIn(it.min, it.max) }
                 val spec = jsonOf(
                     "name" to name.trim(), "kind" to kind, "teamSize" to teamSize, "complex" to complex, "spanish" to spanish,
                     "format" to listOf("league", "knockout", "groups")[format], "bestOf" to (if (bestOf == 1) 3 else 1), "finalBestOf" to (if (finalBestOf == 1 || bestOf == 1) 3 else 1),
                     "turnLimit" to timer, "pro" to jsonOf("manualProjects" to manualProjects, "qaid" to qaid, "sawa" to sawa, "autoLast" to autoLast),
                     "startAt" to (if (timed || open) startAt else 0L), "dayFrom" to dayFrom, "dayTo" to dayTo, "slotMins" to slots[slot],
-                    "postpone" to postpone, "draw" to draw,
+                    "postpone" to postpone, "draw" to draw, "voice" to voice, "chat" to chat,
+                    "roundAt" to JSONObject(roundAt.filterKeys { it in keys }.toMap()),
+                    "gameOpts" to JSONObject(go),
                 )
-                val me = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
                 val r = runCatching {
                     if (open) com.majlisk.app.net.Api.post("/tours/create-open", jsonOf("spec" to spec, "max" to max, "closeAt" to closeAt))
                     else {
-                        val all = (if (play) listOf(me) else emptyList()) + invited
                         val pairs = JSONArray().apply { all.chunked(2).filter { it.size == 2 }.forEach { put(JSONArray(it)) } }
                         com.majlisk.app.net.Api.post("/tours/create", jsonOf("spec" to spec, "invite" to JSONArray(invited.toList()), "play" to play, "teams" to pairs))
                     }
