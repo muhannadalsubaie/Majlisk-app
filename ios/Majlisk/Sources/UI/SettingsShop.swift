@@ -11,6 +11,7 @@ struct SettingsScreen: View {
     @State private var annText = ""
     @State private var annMsg = ""
     @ObservedObject private var chatSettings = ChatSettings.shared
+    @ObservedObject private var mutes = Mutes.shared
     @State private var support = false
     @State private var guideOpen = false
     @State private var open: String?
@@ -43,6 +44,17 @@ struct SettingsScreen: View {
                 // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
                 ForEach(ChatMode.allCases, id: \.self) { m in
                     SwitchRow(label: m.label, isOn: chatSettings.mode == m, onChange: { if $0 { chatSettings.set(m) } })
+                }
+            }
+            FoldSection(icon: "🔇", title: "المكتومين عندك", open: open == "mutes", onToggle: { toggle("mutes") }) {
+                // الكتم الشخصي: ما تسمعهم ولا تشوف كتابتهم في أي طاولة، والباقين عادي
+                Note(mutes.list.isEmpty ? "ما كتمت أحد. تكتم أي شخص من قائمته في الطاولة (اضغط اسمه)." : "ما تسمعهم ولا تشوف كتابتهم في أي طاولة، وهم ما يدرون.")
+                ForEach(mutes.list.keys.sorted(), id: \.self) { u in
+                    let n = mutes.list[u] ?? ""
+                    HStack {
+                        Text(n.isEmpty ? "لاعب" : n).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
+                        SmallButton("إلغاء الكتم", label: "إلغاء كتم \(n.isEmpty ? "اللاعب" : n)") { Mutes.shared.set(u, name: n, on: false) }
+                    }
                 }
             }
             FoldSection(icon: "🃏", title: "شكل الورق", open: open == "hand", onToggle: { toggle("hand") }) {

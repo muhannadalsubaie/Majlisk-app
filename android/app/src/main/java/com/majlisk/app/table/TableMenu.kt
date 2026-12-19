@@ -113,6 +113,17 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
     fun nameOf(u: String) = v.seats.getOrNull(v.seatUids.indexOf(u))?.username ?: v.spectators.find { it.uid == u }?.username
     // أي حاضر حقيقي غيرك: تضغطه فتظهر خياراته
     fun canManage(u: String?) = !u.isNullOrEmpty() && u != uid && !u.startsWith("bot-")
+    /** الكتم الشخصي (صوته وكتابته عندك بس، في كل الطاولات). البطولات: المتفرجين يكتمون بعض بس، واللاعبين ما يكتمون أحد */
+    val mutes by com.majlisk.app.data.Mutes.list.collectAsState()
+    fun canMute(u: String) = canManage(u) && v.tour.let { t -> t == null || (!t.player && u !in t.seats) }
+    fun muteLabel(u: String) = if (u in mutes) "🔈 إلغاء كتمه عندي" else "🔇 كتمه عندي (صوته وكتابته)"
+    fun toggleMute(u: String) {
+        val on = u !in mutes
+        val n = nameOf(u) ?: mutes[u].orEmpty()
+        com.majlisk.app.data.Mutes.set(u, n, on)
+        Announcer.announce(if (on) "كتمت $n عندك، ما تسمعه ولا تشوف كتابته" else "رجّعت $n، تسمعه وتشوف كتابته")
+    }
+    fun myMuteTag(u: String?) = if (u != null && u in mutes) "، مكتوم عندك" else ""
     /** قارئ الشاشة على اسم اللاعب في قائمة اللاعبين: كل خياراته بالإجراءات (حسب صلاحيتك) بدون ما تفتح صفحته */
     fun memberActions(u: String): List<androidx.compose.ui.semantics.CustomAccessibilityAction> {
         val name = nameOf(u) ?: return emptyList()
@@ -135,6 +146,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 if (seat >= 0 && v.seats.getOrNull(seat)?.away == true) add(com.majlisk.app.i18n.A11yAction("روبوت مكانه الآن") { conn.send("botNow", "seat" to seat); true })
                 if (seat >= 0) add(com.majlisk.app.i18n.A11yAction("استبداله بمشاهد") { go(Page.Replace(seat)); true })
             }
+            if (canMute(u)) add(com.majlisk.app.i18n.A11yAction(muteLabel(u)) { toggleMute(u); true })
             add(com.majlisk.app.i18n.A11yAction("الملف الشخصي") { onClose(); com.majlisk.app.ui.Players.show(u, nameOf(u)); true })
             add(com.majlisk.app.i18n.A11yAction("إبلاغ عن اللاعب") { go(Page.Report(u)); true })
         }
@@ -253,7 +265,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                 // انقطع اتصاله: ما نكتب حالة المحادثة
                 val vt = if (s == null || s.isBot || s.away) "" else voiceTag(u)
                 ItemRow {
-                    if (canManage(u)) SecondaryButton(seatLabel(i) + vt + muted, { go(Page.Member(u!!)) }, modifier = Modifier.weight(1f).semantics { customActions = memberActions(u!!) })
+                    if (canManage(u)) SecondaryButton(seatLabel(i) + vt + muted + myMuteTag(u), { go(Page.Member(u!!)) }, modifier = Modifier.weight(1f).semantics { customActions = memberActions(u!!) })
                     else Text(seatLabel(i) + vt, color = Palette.text, modifier = Modifier.weight(1f))
                     // المالك يستبدل المقعد الفاضي أو الروبوت، أو نفسه (حتى أثناء اللعب: يصير مشاهد ويبقى المالك)
                     if (isOwner && !canManage(u) && (s == null || s.isBot || i == v.mySeat)) {
@@ -265,7 +277,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             Text("المشاهدون", color = Palette.goldSoft)
             if (v.spectators.isEmpty()) Note("لا يوجد مشاهدون")
             v.spectators.forEach { s ->
-                if (canManage(s.uid)) SecondaryButton("${s.username}${voiceTag(s.uid)}${if (s.uid in v.voiceBlocked) "، مكتوم" else ""}", { go(Page.Member(s.uid)) }, modifier = Modifier.semantics { customActions = memberActions(s.uid) }, fill = true)
+                if (canManage(s.uid)) SecondaryButton("${s.username}${voiceTag(s.uid)}${if (s.uid in v.voiceBlocked) "، مكتوم" else ""}${myMuteTag(s.uid)}", { go(Page.Member(s.uid)) }, modifier = Modifier.semantics { customActions = memberActions(s.uid) }, fill = true)
                 else Body("${s.username}${voiceTag(s.uid)}")
             }
         }
@@ -293,6 +305,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
                             }
                         })
                     }
+                    if (canMute(u)) SecondaryButton(muteLabel(u), { toggleMute(u) }, fill = true)
                     if (isOwner) {
                         SecondaryButton("تعيينه مالكاً للطاولة", { conn.send("setOwner", "uid" to u); onClose() }, fill = true)
                         SecondaryButton(if (blocked) "إلغاء الكتم في المحادثة الصوتية" else "كتم في المحادثة الصوتية", {

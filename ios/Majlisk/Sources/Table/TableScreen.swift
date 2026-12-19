@@ -97,7 +97,12 @@ struct TableScreen: View {
         // لا نمسح آخر طاولة هنا: إغلاق التطبيق من مبدّل التطبيقات (والمحادثة الصوتية شغالة بالخلفية)
         // يهدم الشاشات فيستدعي onDisappear. نمسحها فقط عند الخروج من الطاولة بنفسك
         // الشاشة تبقى شغالة بعد ما تطلع من الطاولة (طول ما التطبيق مفتوح)
-        .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil }
+        .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil; Mutes.shared.setExempt([]) }
+        // البطولات: لاعبين المباراة ما يكتمون بعض (لو كاتم واحد منهم من قبل، يسمعه في المباراة)
+        .onChange(of: conn.view?.tour?.seats ?? []) { _ in
+            let t = conn.view?.tour
+            Mutes.shared.setExempt(t?.player == true ? Set(t?.seats ?? []) : [])
+        }
         // تغيّرت اللعبة داخل الطاولة (مو أول ما تدخل)
         .onChange(of: conn.view?.kind) { k in
             guard let k else { return }

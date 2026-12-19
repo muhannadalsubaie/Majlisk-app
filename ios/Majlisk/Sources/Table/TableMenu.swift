@@ -29,6 +29,7 @@ struct TableMenu: View {
     var onTimer: (() -> Void)? = nil
     @ObservedObject private var voice = Voice.shared
     @ObservedObject private var hub = Hub.shared
+    @ObservedObject private var mutes = Mutes.shared
     @State private var page: Page = .main
     @State private var newPass = ""
     @State private var newTitle = ""
@@ -63,6 +64,7 @@ struct TableMenu: View {
             let seat = view.seatUids.firstIndex(of: u) ?? -1
             let blocked = view.voiceBlocked.contains(u)
             Button(tr("الملف الشخصي")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Players.shared.show(u, name) } }
+            if canMute(u) { Button(tr(muteLabel(u))) { toggleMute(u) } }
             Button(tr("إضافة صديق")) {
                 Task { @MainActor in
                     do { let became = try await Social.requestFriend(name); Announcer.announce(became ? "أصبح \(name) صديقك" : "أُرسل طلب صداقة إلى \(name)") }
@@ -83,6 +85,21 @@ struct TableMenu: View {
 
     /// أي حاضر حقيقي غيرك: تضغطه فتظهر خياراته
     private func canManage(_ u: String?) -> Bool { guard let u, !u.isEmpty else { return false }; return u != uid && !u.hasPrefix("bot-") }
+    /// الكتم الشخصي (صوته وكتابته عندك بس، في كل الطاولات). البطولات: المتفرجين يكتمون بعض بس، واللاعبين ما يكتمون أحد
+    private func canMute(_ u: String) -> Bool {
+        guard canManage(u) else { return false }
+        guard let t = view.tour else { return true }
+        return !t.player && !t.seats.contains(u)
+    }
+    private func muteLabel(_ u: String) -> String { mutes.list[u] != nil ? "🔈 إلغاء كتمه عندي" : "🔇 كتمه عندي (صوته وكتابته)" }
+    private func toggleMute(_ u: String) {
+        let on = mutes.list[u] == nil
+        let n = nameOf(u) ?? mutes.list[u] ?? ""
+        Mutes.shared.set(u, name: n, on: on)
+        if on { conn.dropChat(from: u) }
+        Announcer.announce(on ? "كتمت \(n) عندك، ما تسمعه ولا تشوف كتابته" : "رجّعت \(n)، تسمعه وتشوف كتابته")
+    }
+    private func myMuteTag(_ u: String) -> String { !u.isEmpty && mutes.list[u] != nil ? "، مكتوم عندك" : "" }
 
     /// مستوى الصفحة: القائمة، ثم صفحاتها (اللاعبون…)، ثم لاعب، ثم إجراء عليه
     private func level(_ p: Page) -> Int {
@@ -228,7 +245,7 @@ struct TableMenu: View {
                     // انقطع اتصاله: ما نكتب حالة المحادثة
                     let vt = view.seat(i).map { $0.isBot || $0.away ? "" : voiceTag(u) } ?? ""
                     ItemRow {
-                        if canManage(u) { MButton(seatLabel(i) + vt + muted) { go(.member(u)) }.accessibilityActions { memberActions(u) } }
+                        if canManage(u) { MButton(seatLabel(i) + vt + muted + myMuteTag(u)) { go(.member(u)) }.accessibilityActions { memberActions(u) } }
                         else { Text(trSpoken(seatLabel(i) + vt)).frame(maxWidth: .infinity, alignment: .leading) }
                         let s = view.seat(i)
                         // المالك يستبدل المقعد الفاضي أو الروبوت، أو نفسه (حتى أثناء اللعب: يصير مشاهد ويبقى المالك)
@@ -240,7 +257,7 @@ struct TableMenu: View {
                 SectionTitle("المشاهدون")
                 if view.spectators.isEmpty { Note("لا يوجد مشاهدون") }
                 ForEach(view.spectators, id: \.uid) { s in
-                    if canManage(s.uid) { MButton("\(s.username)\(voiceTag(s.uid))\(view.voiceBlocked.contains(s.uid) ? "، مكتوم" : "")") { go(.member(s.uid)) }.accessibilityActions { memberActions(s.uid) } }
+                    if canManage(s.uid) { MButton("\(s.username)\(voiceTag(s.uid))\(view.voiceBlocked.contains(s.uid) ? "، مكتوم" : "")\(myMuteTag(s.uid))") { go(.member(s.uid)) }.accessibilityActions { memberActions(s.uid) } }
                     else { BodyText("\(s.username)\(voiceTag(s.uid))") }
                 }
             }
@@ -267,6 +284,7 @@ struct TableMenu: View {
                         }
                     default: EmptyView()
                     }
+                    if canMute(u) { MButton(muteLabel(u)) { toggleMute(u) } }
                     if isOwner {
                         MButton("تعيينه مالكاً للطاولة") { conn.send("setOwner", ["uid": u]); onClose() }
                         MButton(blocked ? "إلغاء الكتم في المحادثة الصوتية" : "كتم في المحادثة الصوتية") {

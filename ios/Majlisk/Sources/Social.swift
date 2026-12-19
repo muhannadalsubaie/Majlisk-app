@@ -624,6 +624,8 @@ final class TableConnection: ObservableObject {
     /// نافذة الدردشة مفتوحة الآن (فلا نزيد عدد غير المقروء)
     var chatOpen = false { didSet { if chatOpen { unread = 0; toast = nil } } }
     @Published private(set) var chat: [ChatMessage] = []
+    /// كتمته عندك: نشيل كتابته اللي قبل بعد
+    func dropChat(from uid: String) { chat.removeAll { $0.uid == uid } }
     @Published private(set) var unread = 0
     /// آخر رسالة وصلت (تظهر لحظات في زاوية الشاشة)
     @Published private(set) var toast: TableToast?
@@ -878,6 +880,8 @@ final class TableConnection: ObservableObject {
         case "chat":
             let mode = ChatSettings.shared.mode
             guard mode != .off else { return }
+            // كتمته عندك: ما تشوف كتابته
+            if Mutes.shared.isMuted(msg.str("uid")) { return }
             let m = ChatMessage(uid: msg.str("uid"), name: msg.str("name"), text: msg.str("text"), mine: msg.str("uid") == myUid)
             // سطر من الطاولة نفسها (مثل الدعوات): ينكتب في الدردشة بس، لأن قارئ الشاشة قرأه من الإعلان
             if m.uid == "system" { DispatchQueue.main.async { self.chat = Array((self.chat + [m]).suffix(100)) }; return }

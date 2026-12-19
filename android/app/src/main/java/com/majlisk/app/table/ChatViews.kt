@@ -95,7 +95,10 @@ fun ChatToast(conn: TableConnection, modifier: Modifier) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ChatDialog(conn: TableConnection, onClose: () -> Unit) {
-    val messages by conn.chat.collectAsState()
+    val allMessages by conn.chat.collectAsState()
+    // اللي كتمتهم عندك: ما تشوف كتابتهم (حتى اللي قبل الكتم)
+    val mutes by com.majlisk.app.data.Mutes.list.collectAsState()
+    val messages = remember(allMessages, mutes) { allMessages.filter { !com.majlisk.app.data.Mutes.isMuted(it.uid) } }
     var text by remember { mutableStateOf("") }
     // أول ما تنفتح: تنزل لآخر الرسائل، ومؤشر قارئ الشاشة يروح لخانة الكتابة (بعد أحدث رسالة على طول) بدون لوحة المفاتيح
     val inputFocus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -155,7 +158,10 @@ fun ChatDialog(conn: TableConnection, onClose: () -> Unit) {
  */
 @Composable
 fun ChatBar(conn: TableConnection, mic: @Composable () -> Unit) {
-    val messages by conn.chat.collectAsState()
+    val allMessages by conn.chat.collectAsState()
+    // اللي كتمتهم عندك: ما تشوف كتابتهم (حتى اللي قبل الكتم)
+    val mutes by com.majlisk.app.data.Mutes.list.collectAsState()
+    val messages = remember(allMessages, mutes) { allMessages.filter { !com.majlisk.app.data.Mutes.isMuted(it.uid) } }
     var text by remember { mutableStateOf("") }
     // الرسائل ظاهرة دائماً: ما فيه «غير مقروءة»
     androidx.compose.runtime.DisposableEffect(Unit) {

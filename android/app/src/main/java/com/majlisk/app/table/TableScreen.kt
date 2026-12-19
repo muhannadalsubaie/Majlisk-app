@@ -152,6 +152,12 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     val voiceState by Voice.state.collectAsState()
     val proNow = com.majlisk.app.data.Session.profile.collectAsState().value?.isPro == true
     val tappedPlayer by PlayerMenu.open
+    // البطولات: لاعبين المباراة ما يكتمون بعض (لو كاتم واحد منهم من قبل، يسمعه في المباراة)
+    val tourNow = view?.tour
+    LaunchedEffect(tourNow?.player, tourNow?.seats) {
+        com.majlisk.app.data.Mutes.exempt = if (tourNow?.player == true) tourNow.seats.toSet() else emptySet()
+    }
+    DisposableEffect(Unit) { onDispose { com.majlisk.app.data.Mutes.exempt = emptySet() } }
     LaunchedEffect(tappedPlayer) { tappedPlayer?.let { menuMember = it; menuOpen = true; PlayerMenu.open.value = null } }
     var historyOpen by remember { mutableStateOf(false) }
     var timerOpen by remember { mutableStateOf(false) }

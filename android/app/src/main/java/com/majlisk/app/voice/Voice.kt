@@ -317,6 +317,9 @@ object Voice {
         }
     }
 
+    /** تغيّر الكتم الشخصي: نسكّر صوت المكتوم أو نرجع نسحبه */
+    fun refreshMutes() { sync(members) }
+
     /** يطابق الأصوات المسحوبة مع قائمة المنضمين: يسحب الجدد ويغلق من غادر */
     fun sync(list: List<VoiceMember>, table: String? = null) {
         if (table != null && table != tableId) return
@@ -349,7 +352,7 @@ object Voice {
                 val conn = pc ?: return@launch
                 if (sessionId == null) return@launch
                 // المفتاح uid + الجلسة: من أعاد الانضمام بجلسة جديدة نسحب صوته من جديد
-                val others = members.filter { it.uid != myUid && it.mic && !it.blocked }.associateBy { "${it.uid}:${it.sessionId}" }
+                val others = members.filter { it.uid != myUid && it.mic && !it.blocked && !com.majlisk.app.data.Mutes.isMuted(it.uid) }.associateBy { "${it.uid}:${it.sessionId}" }
                 val gone = pulled.keys.filter { it !in others }
                 if (gone.isNotEmpty()) {
                     val mids = gone.mapNotNull { pulled.remove(it) }

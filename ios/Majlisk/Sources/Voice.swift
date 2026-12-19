@@ -302,6 +302,9 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
         }
     }
 
+    /// تغيّر الكتم الشخصي: نسكّر صوت المكتوم أو نرجع نسحبه
+    func refreshMutes() { guard isJoined, !isBusy else { return }; syncNow() }
+
     /// يطابق الأصوات المسحوبة مع قائمة المنضمين: يسحب الجدد ويغلق من غادر
     func sync(_ list: [VoiceMember], table: String? = nil) {
         if let table, table != tableId { return }
@@ -336,7 +339,7 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
             guard let conn = pc, sessionId != nil else { return }
             // المفتاح uid + الجلسة: من أعاد الانضمام بجلسة جديدة نسحب صوته من جديد
             var others: [String: VoiceMember] = [:]
-            for m in members where m.uid != myUid && m.mic && !m.blocked { others["\(m.uid):\(m.sessionId)"] = m }
+            for m in members where m.uid != myUid && m.mic && !m.blocked && !Mutes.shared.isMuted(m.uid) { others["\(m.uid):\(m.sessionId)"] = m }
             let gone = pulled.keys.filter { others[$0] == nil }
             if !gone.isEmpty {
                 let mids = gone.compactMap { pulled.removeValue(forKey: $0) }

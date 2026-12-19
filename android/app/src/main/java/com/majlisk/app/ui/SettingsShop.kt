@@ -73,6 +73,18 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
                 SwitchRow(m.label, chatMode == m, { if (it) com.majlisk.app.data.ChatSettings.set(m) })
             }
         }
+        FoldSection("🔇", "المكتومين عندك", open == "mutes", { toggle("mutes") }) {
+            // الكتم الشخصي: ما تسمعهم ولا تشوف كتابتهم في أي طاولة، والباقين عادي
+            val mutes by com.majlisk.app.data.Mutes.list.collectAsState()
+            if (mutes.isEmpty()) Note("ما كتمت أحد. تكتم أي شخص من قائمته في الطاولة (اضغط اسمه).")
+            else Note("ما تسمعهم ولا تشوف كتابتهم في أي طاولة، وهم ما يدرون.")
+            mutes.forEach { (u, n) ->
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(n.ifEmpty { "لاعب" }, color = Palette.text, modifier = Modifier.weight(1f))
+                    SmallButton("إلغاء الكتم", { com.majlisk.app.data.Mutes.set(u, n, false) }, description = "إلغاء كتم ${n.ifEmpty { "اللاعب" }}")
+                }
+            }
+        }
         FoldSection("🃏", "شكل الورق", open == "hand", { toggle("hand") }) {
             // اختيارك أنت فقط ويتحفظ على جوالك
             SwitchRow("مروحة (الأوراق فوق بعض)", Prefs.handStyle.value == "fan", { if (it) Prefs.setHandStyle("fan") })

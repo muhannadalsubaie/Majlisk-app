@@ -502,6 +502,8 @@ class TableConnection(val tableId: String) {
             "chat" -> {
                 val mode = ChatSettings.mode.value
                 if (mode == ChatMode.OFF) return
+                // كتمته عندك: ما تشوف كتابته
+                if (Mutes.isMuted(msg.optString("uid"))) return
                 val m = ChatMessage(msg.optString("uid"), msg.optString("name"), msg.optString("text"), msg.optString("uid") == myUid)
                 _chat.value = (_chat.value + m).takeLast(100)
                 // سطر من الطاولة نفسها (مثل الدعوات): ينكتب في الدردشة بس، لأن قارئ الشاشة قرأه من الإعلان
