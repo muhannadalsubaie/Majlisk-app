@@ -53,6 +53,7 @@ struct LookScreen: View {
     }
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
     @State private var game = "ui"
+    @State private var menuOpen = false
     static let items = [("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو"),
                         ("tarneeb", "طرنيب"), ("trix", "تريكس"), ("konkan", "كنكان"), ("shayeb", "شايب")]
 
@@ -61,21 +62,37 @@ struct LookScreen: View {
             TopBar("المظهر", onBack: onBack)
             // خيار واحد: تختار منه (الواجهة أو اللعبة)، والصفحة تحته تتغير حسب اختيارك
             let label = items.first { $0.0 == game }?.1 ?? ""
-            Menu {
-                ForEach(items, id: \.0) { id, n in
-                    Button(id == game ? "✓ \(tr(n))" : tr(n)) { game = id }
-                }
-            } label: {
-                Text(trSpoken("تخصيص المظهر: \(label) ▾"))
+            // القائمة بعرض الزر كامل، تنزل تحته، والأسماء في النص
+            Button { withAnimation(.easeOut(duration: 0.2)) { menuOpen.toggle() } } label: {
+                Text(trSpoken("تخصيص المظهر: \(label) \(menuOpen ? "▴" : "▾")"))
                     .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.text)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.6), lineWidth: 1))
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(spokenText("تخصيص المظهر، \(label)"))
+            .accessibilityValue(Text(trSpoken(menuOpen ? "مفتوحة" : "مغلقة")))
+            if menuOpen {
+                VStack(spacing: 0) {
+                    ForEach(items, id: \.0) { id, n in
+                        Button { game = id; withAnimation(.easeOut(duration: 0.2)) { menuOpen = false } } label: {
+                            Text(trSpoken(id == game ? "✓ \(n)" : n)).font(.system(size: fsT(17), weight: id == game ? .bold : .regular))
+                                .foregroundColor(id == game ? Pro.goldLight : Palette.text)
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(id == game ? .isSelected : [])
+                        if id != items.last?.0 { Divider().background(Palette.gold.opacity(0.15)) }
+                    }
+                }
+                .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold.opacity(0.4), lineWidth: 1))
+            }
             preview
                 .frame(maxWidth: .infinity).frame(height: 170)
-                .background(LinearGradient(colors: [Color(red: 0.137, green: 0.188, blue: 0.24), Pro.night], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(previewBg)
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .accessibilityHidden(true)
             switch game {
@@ -152,6 +169,16 @@ struct LookScreen: View {
                     }
                 }
             case let g where Look.cardGames.contains(g):
+                if Look.wideLook.contains(g) {
+                    LookRow(title: "شكل الطاولة") {
+                        ForEach(Look.wideShapes.indices, id: \.self) { i in
+                            let sh = Look.wideShapeOf(i)
+                            Choice(name: Look.wideShapes[i], selected: (look.gameShape[g] ?? 0) == i, pick: { look.gameShape[g] = i }) {
+                                sh.fill(Look.feltColors(g, any: true)[1]).overlay(sh.stroke(Look.rimColors(g, any: true)[1], lineWidth: 3)).frame(width: 40, height: 44)
+                            }
+                        }
+                    }
+                }
                 LookRow(title: "لون الطاولة") {
                     ForEach(Look.felts.indices, id: \.self) { i in
                         Choice(name: Look.felts[i].name, selected: (look.gameFelt[g] ?? 0) == i, pick: { look.gameFelt[g] = i }) {
@@ -213,6 +240,21 @@ struct LookScreen: View {
                     }
                 }
             }
+            // خلفية شاشة الطاولة: لكل لعبة لحالها، ومستقلة عن لون الطاولة
+            if Look.bgGames.contains(game) {
+                LookRow(title: "خلفية الشاشة") {
+                    ForEach(Look.bgs.indices, id: \.self) { i in
+                        let o = Look.bgs[i]
+                        Choice(name: o.name, selected: (look.gameBg[game] ?? 0) == i, pick: { look.gameBg[game] = i }) {
+                            ZStack {
+                                if o.colors.isEmpty { GoldBackdrop() } else { RadialGradient(colors: o.colors, center: .center, startRadius: 0, endRadius: 30) }
+                            }
+                            .frame(width: 48, height: 40).clipShape(RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.2), lineWidth: 1))
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -235,6 +277,15 @@ struct LookScreen: View {
                     RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[i].colors[0], lineWidth: 2)).frame(width: 28, height: 40)
                 }
             }
+        }
+    }
+
+    /// المعاينة على خلفية الشاشة المختارة لهاللعبة
+    @ViewBuilder private var previewBg: some View {
+        if Look.bgGames.contains(game), let c = Look.bgColors(game, any: true) {
+            RadialGradient(colors: c, center: .center, startRadius: 0, endRadius: 220)
+        } else {
+            LinearGradient(colors: [Color(red: 0.137, green: 0.188, blue: 0.24), Pro.night], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }
 
@@ -304,6 +355,27 @@ struct LookScreen: View {
             .frame(width: 230, height: 130)
             .background(shape.fill(felt))
             .overlay(shape.stroke(rim, lineWidth: 3))
+        case let g where Look.wideLook.contains(g):
+            // ٩٩ وسكوبا وفاركل: الطاولة المجسّمة بشكلها وحافتها ولونها
+            let sh = Look.wideShape(g, any: true)
+            ZStack {
+                if g == "farkle" {
+                    let d = Look.dice[Look.dice.indices.contains(look.farkleDice) ? look.farkleDice : 0].colors
+                    HStack(spacing: 6) {
+                        ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 6).fill(d[0]).overlay(Circle().fill(d[1]).frame(width: 6, height: 6)).frame(width: 26, height: 26) }
+                    }
+                } else {
+                    RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[look.edgeOf(g)].colors[0], lineWidth: 2)).frame(width: 30, height: 42)
+                }
+            }
+            .frame(width: 136, height: 126)
+            .background(RadialGradient(colors: Look.feltColors(g, any: true), center: .center, startRadius: 0, endRadius: 90))
+            .clipShape(sh)
+            .padding(7)
+            .background(sh.fill(LinearGradient(colors: Look.rimColors(g, any: true), startPoint: .top, endPoint: .bottom)))
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.5), radius: 8, y: 6)
+            .rotation3DEffect(.degrees(26), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
         case "farkle":
             let felt = Look.felts[Look.felts.indices.contains(look.gameFelt["farkle"] ?? 0) ? (look.gameFelt["farkle"] ?? 0) : 0].colors[1]
             let rim = Look.rims[Look.rims.indices.contains(look.gameRim["farkle"] ?? 0) ? (look.gameRim["farkle"] ?? 0) : 0].colors[1]

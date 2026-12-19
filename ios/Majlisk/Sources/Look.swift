@@ -21,6 +21,21 @@ final class Look: ObservableObject {
         LookOption(name: "رملي", colors: [rgb(0xD9C08A), rgb(0xB09460), rgb(0x8A6F3A)]),
     ]
     static let shapes = ["دائرية", "مستطيلة", "ثمانية", "مربعة"]
+    /// خلفية شاشة الطاولة (لكل لعبة لحالها، مستقلة عن لون الطاولة): [وسط، أطراف]. الأول = خلفية التطبيق نفسها
+    static let bgs = [
+        LookOption(name: "خلفية التطبيق", colors: []),
+        LookOption(name: "أسود", colors: [rgb(0x1A1A1C), rgb(0x000000)]),
+        LookOption(name: "ليلي", colors: [rgb(0x1E2C38), rgb(0x0A1016)]),
+        LookOption(name: "كحلي", colors: [rgb(0x1C2A4A), rgb(0x070C18)]),
+        LookOption(name: "بني", colors: [rgb(0x33261A), rgb(0x110B06)]),
+        LookOption(name: "زيتي", colors: [rgb(0x223326), rgb(0x0A120C)]),
+        LookOption(name: "عنابي", colors: [rgb(0x361820), rgb(0x120609)]),
+    ]
+    /// الألعاب اللي لها خلفية تتغير
+    static let bgGames = ["baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa"]
+    /// الطاولة المجسّمة للألعاب الجديدة (٩٩ وسكوبا وفاركل): شكلها
+    static let wideLook = ["n99", "scopa", "farkle"]
+    static let wideShapes = ["بيضاوية", "مستديرة", "ثمانية", "مربعة"]
     static let rims = [
         LookOption(name: "خشب", colors: [rgb(0x8A5A2B), rgb(0x5C3A1A), rgb(0x3B2410)]),
         LookOption(name: "ذهب", colors: [rgb(0xF1DDA0), rgb(0xD9B45A), rgb(0x8A6A22)]),
@@ -95,6 +110,13 @@ final class Look: ObservableObject {
         didSet { gameRim.forEach { save("\($0.key)Rim", $0.value) } }
     }
 
+    @Published var gameBg: [String: Int] = Dictionary(uniqueKeysWithValues: Look.bgGames.map { ($0, Look.saved("\($0)Bg")) }) {
+        didSet { gameBg.forEach { save("\($0.key)Bg", $0.value) } }
+    }
+    @Published var gameShape: [String: Int] = Dictionary(uniqueKeysWithValues: Look.wideLook.map { ($0, Look.saved("\($0)Shape")) }) {
+        didSet { gameShape.forEach { save("\($0.key)Shape", $0.value) } }
+    }
+
     /// المشترك يشوف اختياره، وغيره الشكل العادي
     /// يتحدث من ملف اللاعب (Session) كل ما تغيّر
     static var pro = false
@@ -117,6 +139,34 @@ final class Look: ObservableObject {
     /// طاولة لعبة ورق: لونها (وسطها) وحافتها
     static func cardsFelt(_ game: String) -> Color { pick(felts, shared.gameFelt[game] ?? 0)[1] }
     static func cardsRim(_ game: String) -> Color { pick(rims, shared.gameRim[game] ?? 0)[1] }
+
+    /// خلفية شاشة الطاولة: nil = خلفية التطبيق. any: للمعاينة
+    static func bgColors(_ game: String, any: Bool = false) -> [Color]? {
+        let i = shared.gameBg[game] ?? 0
+        let c = any ? (bgs.indices.contains(i) ? bgs[i] : bgs[0]).colors : pick(bgs, i)
+        return c.isEmpty ? nil : c
+    }
+    /// ألوان الطاولة المجسّمة كاملة (المفرش والحافة)
+    static func feltColors(_ game: String, any: Bool = false) -> [Color] {
+        let i = shared.gameFelt[game] ?? 0
+        return any ? (felts.indices.contains(i) ? felts[i] : felts[0]).colors : pick(felts, i)
+    }
+    static func rimColors(_ game: String, any: Bool = false) -> [Color] {
+        let i = shared.gameRim[game] ?? 0
+        return any ? (rims.indices.contains(i) ? rims[i] : rims[0]).colors : pick(rims, i)
+    }
+    /// شكل الطاولة المجسّمة (٩٩ وسكوبا وفاركل)
+    static func wideShape(_ game: String, any: Bool = false) -> AnyShape {
+        wideShapeOf(any || pro ? shared.gameShape[game] ?? 0 : 0)
+    }
+    static func wideShapeOf(_ i: Int) -> AnyShape {
+        switch i {
+        case 1: return AnyShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        case 2: return AnyShape(CutCornerShape(cut: 24))
+        case 3: return AnyShape(RoundedRectangle(cornerRadius: 8))
+        default: return AnyShape(RoundedRectangle(cornerRadius: 120, style: .continuous))
+        }
+    }
 
     /// شكل طاولة التريكس: يتغير شكل الزوايا بس، والمقاس والمسافات داخلها نفسها (الأوراق ما تتغطى ولا تنقص).
     /// oval: طاولة عقود الأكلات (الأصلية بحواف دائرية كبيرة)، وإلا لوحة صفوف التركس. any: للمعاينة (حتى لغير المشترك)

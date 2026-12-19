@@ -128,13 +128,16 @@ struct Screen<Content: View>: View {
     var fill = false
     /// الشاشة ما تتمرر (الطاولة مع VoiceOver): فسحب الأصابع الثلاث يوصل دائماً لإيماءات اللعبة بدل ما يمرر الشاشة
     var lockScroll = false
+    /// خلفية الطاولة المختارة من «المظهر» بدل خلفية التطبيق
+    var backdrop: [Color]? = nil
     @ViewBuilder let content: () -> Content
     /// تغيّر لون الواجهة: الصفحة تتلون على طول
     @ObservedObject private var theme = UiTheme.shared
     var body: some View {
         ZStack {
             // خلفية بعمق: أفتح قليلاً في الوسط وأغمق عند الأطراف
-            if Palette.goldMode { GoldBackdrop().ignoresSafeArea() }
+            if let backdrop { RadialGradient(colors: backdrop, center: UnitPoint(x: 0.5, y: 0.45), startRadius: 0, endRadius: 700).ignoresSafeArea() }
+            else if Palette.goldMode { GoldBackdrop().ignoresSafeArea() }
             else { RadialGradient(colors: [Palette.green800, Palette.green900], center: .center, startRadius: 0, endRadius: 600).ignoresSafeArea() }
             if fill {
                 GeometryReader { geo in

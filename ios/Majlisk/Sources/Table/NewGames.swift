@@ -98,18 +98,35 @@ struct WideTable: View {
         if c.game == "farkle", let d = c.board?.dice {
             FarkleTray(d: d, mine: d.seat == v.mySeat, press: press)
         } else if c.game == "scopa", let b = c.board {
-            felt { ScopaTable(v: v, c: c, b: b) }.frame(minHeight: 240, maxHeight: .infinity)
+            Table3D(game: c.game) { ScopaTable(v: v, c: c, b: b) }.frame(minHeight: 240, maxHeight: .infinity)
         } else if c.game == "n99", let b = c.board, b.total != nil {
-            felt { N99CountView(b: b) }.frame(height: 190)
+            Table3D(game: c.game) { N99CountView(b: b) }.frame(minHeight: 260, maxHeight: .infinity)
         } else {
-            felt { TricksTable(c: c, center: center) }.frame(height: 200)
+            Table3D(game: c.game) { TricksTable(c: c, center: center) }.frame(minHeight: 220, maxHeight: .infinity)
         }
     }
-    private func felt<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+}
+
+/// طاولة مجسّمة مثل البلوت: مايلة كأنك جالس عليها، بحافة ومفرش وشكل من «المظهر» (لكل لعبة لحالها).
+/// اللعب كله داخلها في النص
+struct Table3D<Content: View>: View {
+    let game: String
+    var tilt: Double = 22
+    @ViewBuilder let content: () -> Content
+    @ObservedObject private var look = Look.shared
+    var body: some View {
+        let shape = Look.wideShape(game)
         content()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 28).fill(Look.cardsFelt(c.game)))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Look.cardsRim(c.game), lineWidth: 3))
+            .background(RadialGradient(colors: Look.feltColors(game), center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360))
+            .clipShape(shape)
+            .overlay(shape.stroke(Color(red: 0.83, green: 0.69, blue: 0.22).opacity(0.33), lineWidth: 1))
+            .padding(9)
+            .background(shape.fill(LinearGradient(colors: Look.rimColors(game), startPoint: .top, endPoint: .bottom)))
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.55), radius: 12, y: 10)
+            .rotation3DEffect(.degrees(tilt), axis: (x: 1, y: 0, z: 0), anchor: .center, perspective: 0.45)
+            .padding(.horizontal, 2)
     }
 }
 
@@ -126,30 +143,39 @@ struct CardBackView: View {
     }
 }
 
-/// 99 الحركة (العدّ): المجموع كبير في النص، والسحب وآخر ورقة على الجنبين
+/// 99 الحركة والكلاسيك (العدّ): المجموع في دائرة بارزة في نص الطاولة، والسحب وآخر ورقة تحتها
 private struct N99CountView: View {
     let b: CardsBoardInfo
     var body: some View {
         let t = b.total!
-        HStack {
-            VStack(spacing: 2) {
-                CardBackView(w: 48)
-                Text(verbatim: "\(b.stock?.count ?? 0)").font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft)
+        let danger = t.value >= 90
+        let red = Color(red: 1, green: 0.42, blue: 0.36)
+        VStack(spacing: 14) {
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Color.white.opacity(0.2), Color.black.opacity(0.4)], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 80))
+                Circle().stroke(danger ? red : Palette.gold, lineWidth: 3)
+                VStack(spacing: 0) {
+                    Text(verbatim: "\(t.value)").font(.system(size: 58, weight: .black)).foregroundColor(danger ? red : .white)
+                        .shadow(color: .black.opacity(0.65), radius: 4, y: 4)
+                    Text(trSpoken("المجموع")).font(.system(size: fsT(13))).foregroundColor(Palette.goldSoft)
+                }
             }
-            Spacer()
-            VStack(spacing: 0) {
-                Text(trSpoken("المجموع")).font(.system(size: fsT(13))).foregroundColor(Palette.textDim)
-                Text(verbatim: "\(t.value)").font(.system(size: 58, weight: .black)).foregroundColor(t.value >= 90 ? Color(red: 1, green: 0.42, blue: 0.36) : Palette.gold)
-                Text(trSpoken(t.dir == 1 ? "↻ مع عقارب الساعة" : "↺ عكس عقارب الساعة")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft)
-            }
-            Spacer()
-            VStack(spacing: 2) {
-                if let card = b.discard?.card { CardsFace(c: card, w: 52, h: 74) }
-                else { RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.33), lineWidth: 1).frame(width: 52, height: 74) }
-                Text(trSpoken("آخر ورقة")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
+            .frame(width: 150, height: 150)
+            .shadow(color: .black.opacity(0.5), radius: 8, y: 6)
+            Text(trSpoken(t.dir == 1 ? "↻ مع عقارب الساعة" : "↺ عكس عقارب الساعة")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft)
+            HStack(alignment: .bottom, spacing: 28) {
+                VStack(spacing: 2) {
+                    CardBackView(w: 46)
+                    Text(verbatim: "\(b.stock?.count ?? 0)").font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft)
+                }
+                VStack(spacing: 2) {
+                    if let card = b.discard?.card { CardsFace(c: card, w: 52, h: 74) }
+                    else { RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.33), lineWidth: 1).frame(width: 52, height: 74) }
+                    Text(trSpoken("آخر ورقة")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
+                }
             }
         }
-        .padding(.horizontal, 16)
+        .padding(16)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText(b.read))
     }
@@ -352,7 +378,6 @@ private struct FarkleTray: View {
     let press: (String) -> Void
     @State private var shown: [Int] = []
     @State private var rolling = false
-    private let wood = LinearGradient(colors: [Color(red: 0.54, green: 0.35, blue: 0.17), Color(red: 0.37, green: 0.23, blue: 0.09)], startPoint: .top, endPoint: .bottom)
     private let edge = Color(red: 0.23, green: 0.14, blue: 0.05)
 
     var body: some View {
@@ -363,7 +388,7 @@ private struct FarkleTray: View {
             Text(trSpoken(mine ? "نردك" : "نرد \(d.name)")).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Color(red: 0.95, green: 0.89, blue: 0.75))
                 .accessibilityHidden(true)
             ZStack {
-                RoundedRectangle(cornerRadius: 18).fill(Look.cardsFelt("farkle"))
+                RoundedRectangle(cornerRadius: 18).fill(RadialGradient(colors: Look.feltColors("farkle"), center: .center, startRadius: 0, endRadius: 220))
                 RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.33), lineWidth: 2)
                 VStack(spacing: 10) {
                     ForEach(Array(stride(from: 0, to: faces.count, by: 3)), id: \.self) { r in
@@ -400,9 +425,13 @@ private struct FarkleTray: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText("نقاط الدور \(d.turnPts + d.sel)\(d.sel > 0 ? "، منها المحدد \(d.sel)" : "")"))
         }
-        .padding(9)
-        .background(RoundedRectangle(cornerRadius: 26).fill(wood))
-        .overlay(RoundedRectangle(cornerRadius: 26).stroke(edge, lineWidth: 3))
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        // صينية مجسّمة: حافتها وشكلها ومفرشها من «المظهر» (فاركل)
+        .background(Look.wideShape("farkle").fill(LinearGradient(colors: Look.rimColors("farkle"), startPoint: .top, endPoint: .bottom)))
+        .overlay(Look.wideShape("farkle").stroke(edge, lineWidth: 2))
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.5), radius: 10, y: 8)
+        .rotation3DEffect(.degrees(14), axis: (x: 1, y: 0, z: 0), anchor: .center, perspective: 0.45)
         // الرمي: النرد يتقلب لحظة قبل ما يوقف على الأرقام
         .task(id: "\(d.seat)-\(d.rolls)") {
             guard !d.values.isEmpty else { shown = []; return }
