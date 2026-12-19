@@ -590,7 +590,7 @@ private struct NumberStepper: View {
         }
         .frame(minHeight: 48)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(trSpoken(label)).accessibilityValue(trSpoken(t))
+        .accessibilityLabel(Text(trSpoken(label))).accessibilityValue(Text(trSpoken(t)))
         .accessibilityAdjustableAction { d in
             switch d {
             case .increment: onChange(Swift.min(max, value + step))
@@ -623,8 +623,8 @@ private struct PickRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(trSpoken("\(label): \(value)\(badge.map { "، \($0)" } ?? "")"))
-        .accessibilityHint(trSpoken("اضغط للتغيير"))
+        .accessibilityLabel(Text(trSpoken("\(label): \(value)\(badge.map { "، \($0)" } ?? "")")))
+        .accessibilityHint(Text(trSpoken("اضغط للتغيير")))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -773,7 +773,7 @@ struct TourCreateScreen: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(trSpoken(on ? "\(n)، محددة" : n)).accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(Text(trSpoken(on ? "\(n)، محددة" : n))).accessibilityAddTraits(.isButton)
                     }
                 }
                 if Tours.teamKinds.contains(kind) && Tours.soloKinds.contains(kind) {
@@ -883,7 +883,7 @@ struct TourCreateScreen: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(f.username).accessibilityValue(trSpoken(on ? "مختار" : "غير مختار")).accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(f.username).accessibilityValue(Text(trSpoken(on ? "مختار" : "غير مختار"))).accessibilityAddTraits(.isButton)
                     }
                     Note("\(teamSize == 2 ? "الفرق" : "اللاعبين"): \(count) (من ٤ إلى ١٦)" + (teamSize == 2 && all.count % 2 == 1 ? "، العدد لازم يكون زوجي" : ""))
                     if teamSize == 2 && !draw && all.count >= 2 {
