@@ -48,7 +48,7 @@ final class Sounds {
     /// كل ملفات الأصوات المحمّلة (لتحويلها مسبقاً في جهاز صوت المحادثة)
     func allFiles() -> [(String, URL)] { urls.map { ($0.key, $0.value) } }
 
-    private func play(_ name: String, at: Double = 0, gain: Float = 0.8, vary: Bool = true) {
+    private func play(_ name: String, at: Double = 0, gain: Float = 1, vary: Bool = true) {
         if Prefs.muted { return }
         // مجموعة الصوت (الإعدادات): مطفية = ما يطلع، وإلا بمستواها
         let group = SoundGroup.of(name)
@@ -100,8 +100,8 @@ final class Sounds {
     func appOpen() { play("app-open", vary: false) }
 
     /// لاعب انضم للطاولة أو رجع اتصاله (هارب يطلع) / غادرها أو انقطع اتصاله (فقاعتان تنزلان)
-    func tableJoin() { play("table-join", gain: 0.7, vary: false) }
-    func tableLeave() { play("table-leave", gain: 0.7, vary: false) }
+    func tableJoin() { play("table-join", gain: 1, vary: false) }
+    func tableLeave() { play("table-leave", gain: 1, vary: false) }
 
     /// كلمات المزايدة والدبل منطوقة بالترتيب (من الخادم): حكم، صن، بس، ولا، دبل، مقفل...
     func voices(_ keys: [String]) {
@@ -136,41 +136,41 @@ final class Sounds {
     /// الدومينو: لاعب لعب القطعة اللي قبل الأخيرة (بقت معه قطعة وحدة)
     func dominoLast(at: Double = 0) { play("domino-last", at: at, gain: 1, vary: false) }
     /// تغيّرت اللعبة داخل الطاولة
-    func gameChange() { play("game-change", gain: 0.9, vary: false) }
+    func gameChange() { play("game-change", gain: 1, vary: false) }
     /// انتقلت ملكية الطاولة لأحد ثاني
-    func ownerChange() { play("owner-change", gain: 0.9, vary: false) }
+    func ownerChange() { play("owner-change", gain: 1, vary: false) }
     /// القيد: التسجيلة صحيحة أو غلط
-    func qaid(_ correct: Bool) { play(correct ? "qaid-right" : "qaid-wrong", gain: 0.9, vary: false) }
+    func qaid(_ correct: Bool) { play(correct ? "qaid-right" : "qaid-wrong", gain: 1, vary: false) }
     /// نهاية الصكة في الدومينو: هارب هادئ
     func dominoEnd(at: Double = 0) { play("domino-end", at: at, gain: 1, vary: false) }
     /// الجاكارو: صوت وضع الورقة
     func jackarooCard() { play("jackaroo-card", gain: 1) }
     /// لودو: رمي النرد
-    func dice() { play("dice", gain: 0.9) }
+    func dice() { play("dice", gain: 1) }
     /// مشي الحجر في اللودو: نقرة لكل خطوة
     func steps(_ n: Int, at: Double = 0) {
-        for i in 0..<min(max(n, 1), 13) { play(i % 2 == 0 ? "step1" : "step2", at: at + Double(i) * Sounds.stepGap, gain: 0.9) }
+        for i in 0..<min(max(n, 1), 13) { play(i % 2 == 0 ? "step1" : "step2", at: at + Double(i) * Sounds.stepGap, gain: 1) }
     }
     /// مشي حجر الجاكارو: نقرة خفيفة لكل خطوة (غير صوت اللودو)
     func marbleSteps(_ n: Int, at: Double = 0) {
-        for i in 0..<min(max(n, 1), 13) { play(i % 2 == 0 ? "marble1" : "marble2", at: at + Double(i) * Sounds.stepGap, gain: 0.9) }
+        for i in 0..<min(max(n, 1), 13) { play(i % 2 == 0 ? "marble1" : "marble2", at: at + Double(i) * Sounds.stepGap, gain: 1) }
     }
 
     /// جرس خفيف لك أنت لما تفتح الميكروفون أو تسكّره
-    func micToggle(_ open: Bool) { play(open ? "mic-on" : "mic-off", gain: 0.8, vary: false) }
-    func voiceJoin() { play("voice-join", gain: 0.7, vary: false) }
-    func voiceLeave() { play("voice-leave", gain: 0.7, vary: false) }
+    func micToggle(_ open: Bool) { play(open ? "mic-on" : "mic-off", gain: 1, vary: false) }
+    func voiceJoin() { play("voice-join", gain: 1, vary: false) }
+    func voiceLeave() { play("voice-leave", gain: 1, vary: false) }
 
     /// ضغطت ورقة ما يصلح تلعبها
-    func illegal() { play("illegal", gain: 0.9, vary: false) }
+    func illegal() { play("illegal", gain: 1, vary: false) }
     /// وصلتك دعوة وأنت في التطبيق
     func inviteIn() { play("invite-in", gain: 1, vary: false) }
     /// إشعار عام (طلب صداقة، قبول، تنبيه)
-    func notify() { play("notify", gain: 0.9, vary: false) }
+    func notify() { play("notify", gain: 1, vary: false) }
     /// أحد طلب يدخل طاولتك
     func joinRequest() { play("join-request", gain: 1, vary: false) }
     /// وصلت رسالة دردشة
-    func chat() { play("chat-msg", gain: 0.8, vary: false) }
+    func chat() { play("chat-msg", gain: 1, vary: false) }
     /// دخل حجر منطقة الأمان (الجاكارو) أو المنزل (اللودو)
     func jackarooHome(at: Double = 0) { play("jk-home", at: at, gain: 1, vary: false) }
     func ludoHome(at: Double = 0) { play("ludo-home", at: at, gain: 1, vary: false) }
@@ -193,8 +193,8 @@ final class Sounds {
             play(name, at: at, gain: 1, vary: name == "c-card")
         }
         // الشايب: اللي بقى معه الشايب يكفيه صوته، ما نزيد عليه صوت خسارة
-        if won == true { play(fresh ? "new-win" : "c-win", at: last + 1.2, gain: 0.9, vary: false) }
-        else if won == false && !keys.contains(where: { $0.hasPrefix("c-shayeb") }) { play(fresh ? "new-lose" : "c-lose", at: last + 1.2, gain: 0.9, vary: false) }
+        if won == true { play(fresh ? "new-win" : "c-win", at: last + 1.2, gain: 1, vary: false) }
+        else if won == false && !keys.contains(where: { $0.hasPrefix("c-shayeb") }) { play(fresh ? "new-lose" : "c-lose", at: last + 1.2, gain: 1, vary: false) }
     }
 
     func collect() { play("trick-collect", gain: 1, vary: false) }
@@ -222,10 +222,10 @@ final class Sounds {
             return
         }
         // نهاية كل جولة: صوت هادئ (أجراس صغيرة)
-        play("hand-end", gain: 0.9, vary: false)
+        play("hand-end", gain: 1, vary: false)
     }
 
-    func matchEnd(won: Bool) { play(won ? "match-win" : "match-lose", gain: 0.8, vary: false) }
+    func matchEnd(won: Bool) { play(won ? "match-win" : "match-lose", gain: 1, vary: false) }
     func card() { play(pick("card1", "card2", "card3", "card4"), gain: 1) }
     /// ألعاب الورق الجديدة: صوت ورقتك وقت الضغط
     func cardsCard() { play("c-card", gain: 1) }
@@ -234,28 +234,28 @@ final class Sounds {
     func cut() { play("trump-cut", gain: 1, vary: false) }
     /// المشاريع: لكل مشروع صوته (أكبر مشروع في الإعلان)، أصوات ورق وفيش مسجّلة تكبر مع المشروع
     func project(_ kinds: [String]) {
-        if kinds.contains("أربعمية") { play("proj-400", gain: 0.8, vary: false) }
-        else if kinds.contains("مية") { play("proj-hundred", gain: 0.8, vary: false) }
-        else if kinds.contains("خمسين") { play("proj-fifty", gain: 0.8, vary: false) }
-        else { play("proj-sira", gain: 0.8, vary: false) }
+        if kinds.contains("أربعمية") { play("proj-400", gain: 1, vary: false) }
+        else if kinds.contains("مية") { play("proj-hundred", gain: 1, vary: false) }
+        else if kinds.contains("خمسين") { play("proj-fifty", gain: 1, vary: false) }
+        else { play("proj-sira", gain: 1, vary: false) }
     }
     /// اللفة الثانية: انكشفت أوراق المشروع (صوت واحد لكل المشاريع، اختاره صاحب التطبيق)
     func projectReveal() { play("proj-reveal", gain: 1, vary: false) }
     /// مشروع البلوت: تسجيلك «بلوت»
-    func baloot() { play("proj-baloot", gain: 0.8, vary: false) }
-    func hokm() { if once("hokm") { play("bid", gain: 0.8, vary: false) } }
+    func baloot() { play("proj-baloot", gain: 1, vary: false) }
+    func hokm() { if once("hokm") { play("bid", gain: 1, vary: false) } }
     /// الصن صوته غير الحكم: نقرة خفيفة
-    func sun() { if once("sun") { play("bid-sun", gain: 0.8, vary: false) } }
-    func confirmHokm() { if once("confirm") { play("bid", gain: 0.7, vary: false) } }
+    func sun() { if once("sun") { play("bid-sun", gain: 1, vary: false) } }
+    func confirmHokm() { if once("confirm") { play("bid", gain: 1, vary: false) } }
     /// دبل/ثري/فور: الصوت يتكرر بعدد مستواه
     func double(_ level: Int) {
         guard once("double\(level)") else { return }
-        for i in 0..<min(level, 4) { play("bid", at: Double(i) * 0.2, gain: 0.9, vary: false) }
+        for i in 0..<min(level, 4) { play("bid", at: Double(i) * 0.2, gain: 1, vary: false) }
     }
     func gahwa() {
         guard once("gahwa") else { return }
-        for i in 0..<3 { play("bid", at: Double(i) * 0.2, gain: 0.9, vary: false) }
-        play("cup1", at: 0.7, gain: 0.9)
+        for i in 0..<3 { play("bid", at: Double(i) * 0.2, gain: 1, vary: false) }
+        play("cup1", at: 0.7, gain: 1)
     }
 }
 

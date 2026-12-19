@@ -66,7 +66,7 @@ object Sounds {
         pool.setOnLoadCompleteListener { p, id, status ->
             if (status != 0) return@setOnLoadCompleteListener
             loaded += id
-            if (openPending && id == ids["app-open"]) { openPending = false; if (!Prefs.muted && Prefs.soundOn(SoundGroup.GAME)) { val g = 0.8f * level(SoundGroup.GAME); p.play(id, g, g, 1, 0, 1f) } }
+            if (openPending && id == ids["app-open"]) { openPending = false; if (!Prefs.muted && Prefs.soundOn(SoundGroup.GAME)) { val g = level(SoundGroup.GAME); p.play(id, g, g, 1, 0, 1f) } }
         }
         for (name in FILES) {
             runCatching { c.assets.openFd("sounds/$name.mp3").use { ids[name] = pool.load(it, 1) } }
@@ -74,7 +74,7 @@ object Sounds {
         }
     }
 
-    private fun play(name: String, at: Double = 0.0, gain: Float = 0.8f, rate: Float = 1f, vary: Boolean = true) {
+    private fun play(name: String, at: Double = 0.0, gain: Float = 1f, rate: Float = 1f, vary: Boolean = true) {
         if (Prefs.muted) return
         // مجموعة الصوت (الإعدادات): مطفية = ما يطلع، وإلا بمستواها
         val group = SoundGroup.of(name)
@@ -118,8 +118,8 @@ object Sounds {
     }
 
     /** لاعب انضم للطاولة أو رجع اتصاله (هارب يطلع) / غادرها أو انقطع اتصاله (فقاعتان تنزلان) */
-    fun tableJoin() = play("table-join", gain = 0.7f, vary = false)
-    fun tableLeave() = play("table-leave", gain = 0.7f, vary = false)
+    fun tableJoin() = play("table-join", gain = 1f, vary = false)
+    fun tableLeave() = play("table-leave", gain = 1f, vary = false)
 
     /** كلمات المزايدة والدبل منطوقة بالترتيب (من الخادم): حكم، صن، بس، ولا، دبل، مقفل... */
     fun voices(keys: List<String>) {
@@ -151,42 +151,42 @@ object Sounds {
     /** الدومينو: لاعب لعب القطعة اللي قبل الأخيرة (بقت معه قطعة وحدة) */
     fun dominoLast(at: Double = 0.0) = play("domino-last", at = at, gain = 1f, vary = false)
     /** تغيّرت اللعبة داخل الطاولة */
-    fun gameChange() = play("game-change", gain = 0.9f, vary = false)
+    fun gameChange() = play("game-change", gain = 1f, vary = false)
     /** انتقلت ملكية الطاولة لأحد ثاني */
-    fun ownerChange() = play("owner-change", gain = 0.9f, vary = false)
+    fun ownerChange() = play("owner-change", gain = 1f, vary = false)
     /** القيد: التسجيلة صحيحة أو غلط */
-    fun qaid(correct: Boolean) = play(if (correct) "qaid-right" else "qaid-wrong", gain = 0.9f, vary = false)
+    fun qaid(correct: Boolean) = play(if (correct) "qaid-right" else "qaid-wrong", gain = 1f, vary = false)
     /** نهاية الصكة في الدومينو: هارب هادئ */
     fun dominoEnd(at: Double = 0.0) = play("domino-end", at = at, gain = 1f, vary = false)
     /** الجاكارو: صوت وضع الورقة */
     fun jackarooCard() = play("jackaroo-card", gain = 1f)
     /** لودو: رمي النرد */
-    fun dice() = play("dice", gain = 0.9f)
+    fun dice() = play("dice", gain = 1f)
 
     /** مشي الحجر في اللودو: نقرة لكل خطوة */
     // النقرة الوحدة قصيرة جداً (٥٠ جزء من الألف من الثانية): تشغيلها نقرة نقرة كان يضيّع أغلبها في أندرويد
     // (تنسمع نقرة وحدة أو ولا شي). الحين كل عدد خطوات ملف واحد جاهز فيه النقرات كلها بنفس التوقيت
-    fun steps(n: Int, at: Double = 0.0) = play("steps-${n.coerceIn(1, 13)}", at = at, gain = 0.9f, vary = false)
+    fun steps(n: Int, at: Double = 0.0) = play("steps-${n.coerceIn(1, 13)}", at = at, gain = 1f, vary = false)
     /** مشي حجر الجاكارو: نقرة خفيفة لكل خطوة (غير صوت اللودو) */
-    fun marbleSteps(n: Int, at: Double = 0.0) = play("marbles-${n.coerceIn(1, 13)}", at = at, gain = 0.9f, vary = false)
+    fun marbleSteps(n: Int, at: Double = 0.0) = play("marbles-${n.coerceIn(1, 13)}", at = at, gain = 1f, vary = false)
 
     /** جرس خفيف لك أنت لما تفتح الميكروفون أو تسكّره */
-    fun micToggle(open: Boolean) = play(if (open) "mic-on" else "mic-off", gain = 0.8f, vary = false)
+    fun micToggle(open: Boolean) = play(if (open) "mic-on" else "mic-off", gain = 1f, vary = false)
 
     /** أحد انضم للمحادثة الصوتية / غادرها */
-    fun voiceJoin() = play("voice-join", gain = 0.7f, vary = false)
-    fun voiceLeave() = play("voice-leave", gain = 0.7f, vary = false)
+    fun voiceJoin() = play("voice-join", gain = 1f, vary = false)
+    fun voiceLeave() = play("voice-leave", gain = 1f, vary = false)
 
     /** ضغطت ورقة ما يصلح تلعبها */
-    fun illegal() = play("illegal", gain = 0.9f, vary = false)
+    fun illegal() = play("illegal", gain = 1f, vary = false)
     /** وصلتك دعوة وأنت في التطبيق */
     fun inviteIn() = play("invite-in", gain = 1f, vary = false)
     /** إشعار عام (طلب صداقة، قبول، تنبيه) */
-    fun notifyTone() = play("notify", gain = 0.9f, vary = false)
+    fun notifyTone() = play("notify", gain = 1f, vary = false)
     /** أحد طلب يدخل طاولتك */
     fun joinRequest() = play("join-request", gain = 1f, vary = false)
     /** وصلت رسالة دردشة */
-    fun chat() = play("chat-msg", gain = 0.8f, vary = false)
+    fun chat() = play("chat-msg", gain = 1f, vary = false)
     /** دخل حجر منطقة الأمان (الجاكارو) أو المنزل (اللودو) */
     fun jackarooHome(at: Double = 0.0) = play("jk-home", at = at, gain = 1f, vary = false)
     fun ludoHome(at: Double = 0.0) = play("ludo-home", at = at, gain = 1f, vary = false)
@@ -208,8 +208,8 @@ object Sounds {
             play(name, at = at, gain = 1f, vary = name == "c-card")
         }
         // الشايب: اللي بقى معه الشايب يكفيه صوته، ما نزيد عليه صوت خسارة
-        if (won == true) play(if (fresh) "new-win" else "c-win", at = last + 1.2, gain = 0.9f, vary = false)
-        else if (won == false && keys.none { it.startsWith("c-shayeb") }) play(if (fresh) "new-lose" else "c-lose", at = last + 1.2, gain = 0.9f, vary = false)
+        if (won == true) play(if (fresh) "new-win" else "c-win", at = last + 1.2, gain = 1f, vary = false)
+        else if (won == false && keys.none { it.startsWith("c-shayeb") }) play(if (fresh) "new-lose" else "c-lose", at = last + 1.2, gain = 1f, vary = false)
     }
 
     /** الألعاب الجديدة لها صوت فوز وخسارة خاص */
@@ -230,10 +230,10 @@ object Sounds {
             return
         }
         // نهاية كل جولة: صوت هادئ (أجراس صغيرة)
-        play("hand-end", gain = 0.9f, vary = false)
+        play("hand-end", gain = 1f, vary = false)
     }
 
-    fun matchEnd(won: Boolean) = play(if (won) "match-win" else "match-lose", gain = 0.8f, vary = false)
+    fun matchEnd(won: Boolean) = play(if (won) "match-win" else "match-lose", gain = 1f, vary = false)
 
     fun card() = play(pick("card1", "card2", "card3", "card4"), gain = 1f)
     /** ألعاب الورق الجديدة: صوت ورقتك وقت الضغط */
@@ -244,31 +244,31 @@ object Sounds {
 
     /** المشاريع: لكل مشروع صوته (أكبر مشروع في الإعلان)، أصوات ورق وفيش مسجّلة تكبر مع المشروع */
     fun project(kinds: List<String>) = when {
-        kinds.contains("أربعمية") -> play("proj-400", gain = 0.8f, vary = false)
-        kinds.contains("مية") -> play("proj-hundred", gain = 0.8f, vary = false)
-        kinds.contains("خمسين") -> play("proj-fifty", gain = 0.8f, vary = false)
-        else -> play("proj-sira", gain = 0.8f, vary = false)
+        kinds.contains("أربعمية") -> play("proj-400", gain = 1f, vary = false)
+        kinds.contains("مية") -> play("proj-hundred", gain = 1f, vary = false)
+        kinds.contains("خمسين") -> play("proj-fifty", gain = 1f, vary = false)
+        else -> play("proj-sira", gain = 1f, vary = false)
     }
     /** اللفة الثانية: انكشفت أوراق المشروع (صوت واحد لكل المشاريع، اختاره صاحب التطبيق) */
     fun projectReveal() = play("proj-reveal", gain = 1f, vary = false)
     /** مشروع البلوت: تسجيلك «بلوت» */
-    fun baloot() = play("proj-baloot", gain = 0.8f, vary = false)
+    fun baloot() = play("proj-baloot", gain = 1f, vary = false)
 
-    fun hokm() { if (once("hokm")) play("bid", gain = 0.8f, vary = false) }
+    fun hokm() { if (once("hokm")) play("bid", gain = 1f, vary = false) }
     /** الصن صوته غير الحكم: نقرة خفيفة */
-    fun sun() { if (once("sun")) play("bid-sun", gain = 0.8f, vary = false) }
-    fun confirmHokm() { if (once("confirm")) play("bid", gain = 0.7f, vary = false) }
+    fun sun() { if (once("sun")) play("bid-sun", gain = 1f, vary = false) }
+    fun confirmHokm() { if (once("confirm")) play("bid", gain = 1f, vary = false) }
 
     /** دبل/ثري/فور: الصوت يتكرر بعدد مستواه */
     fun double(level: Int) {
         if (!once("double$level")) return
-        repeat(level.coerceAtMost(4)) { play("bid", at = it * 0.2, gain = 0.9f, vary = false) }
+        repeat(level.coerceAtMost(4)) { play("bid", at = it * 0.2, gain = 1f, vary = false) }
     }
 
     fun gahwa() {
         if (!once("gahwa")) return
-        repeat(3) { play("bid", at = it * 0.2, gain = 0.9f, vary = false) }
-        play("cup1", at = 0.7, gain = 0.9f)
+        repeat(3) { play("bid", at = it * 0.2, gain = 1f, vary = false) }
+        play("cup1", at = 0.7, gain = 1f)
     }
 }
 
