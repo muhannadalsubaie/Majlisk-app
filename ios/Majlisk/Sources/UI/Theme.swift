@@ -504,9 +504,12 @@ struct UiColors {
     /// اللون المميز: فاتح، وسط، غامق، والكتابة فوقه
     let light, mid, dark, ink: Color
     var panel: Color, line: Color, night: Color, night2: Color, gameA: Color, gameB: Color
+    /// أسود زجاجي: البطاقات شفافة مثل الزجاج، والأيقونات رمادي فاتح
+    var glassy = false
     init(_ name: String, _ deep: UInt32, _ glow: UInt32, _ card: UInt32, _ card2: UInt32, _ light: UInt32, _ mid: UInt32, _ dark: UInt32, _ ink: UInt32,
-         panel: UInt32? = nil, line: UInt32? = nil, night: UInt32? = nil, night2: UInt32? = nil, gameA: UInt32? = nil, gameB: UInt32? = nil) {
+         panel: UInt32? = nil, line: UInt32? = nil, night: UInt32? = nil, night2: UInt32? = nil, gameA: UInt32? = nil, gameB: UInt32? = nil, glassy: Bool = false) {
         self.name = name
+        self.glassy = glassy
         self.deep = hex(deep); self.glow = hex(glow); self.card = hex(card); self.card2 = hex(card2)
         self.light = hex(light); self.mid = hex(mid); self.dark = hex(dark); self.ink = hex(ink)
         self.panel = panel.map(hex) ?? mix(hex(card), hex(card2), 0.3)
@@ -530,6 +533,8 @@ final class UiTheme: ObservableObject {
         UiColors("صحراوي", 0x1C130B, 0x4A3420, 0x2B1E13, 0x3D2B1B, 0xF2C98A, 0xD08A45, 0x8A5222, 0x2A1405),
         UiColors("أسود فضي", 0x08090B, 0x23262B, 0x16181C, 0x24272D, 0xE8ECF1, 0xB4BCC8, 0x6B7380, 0x111418),
         UiColors("فيروزي", 0x04191C, 0x0E4248, 0x0B2C30, 0x124449, 0xA6F0EC, 0x35C9C1, 0x13827C, 0x03211F),
+        UiColors("أسود زجاجي", 0x000000, 0x1C1C1F, 0x141416, 0x202124, 0xF2F3F5, 0xC9CDD3, 0x80868F, 0x0B0B0C,
+                 panel: 0x17181A, line: 0x2B2D31, night: 0x0C0C0E, night2: 0x1D1E21, gameA: 0x26272B, gameB: 0x111113, glassy: true),
     ]
     /// خلفيات الواجهة الذهبية (فوق أي لون)
     static let backgrounds = ["سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج"]
@@ -541,7 +546,7 @@ final class UiTheme: ObservableObject {
     static var cur: UiColors { Look.pro && colors.indices.contains(shared.color) ? colors[shared.color] : colors[0] }
     static var bg: Int { Look.pro && backgrounds.indices.contains(shared.background) ? shared.background : 0 }
     /// البطاقات في الخلفية الزجاجية شفافة
-    static var glass: Bool { bg == 3 }
+    static var glass: Bool { bg == 3 || cur.glassy }
     static var card: Color { glass ? Color.white.opacity(0.08) : cur.card }
     static var card2: Color { glass ? Color.white.opacity(0.12) : cur.card2 }
 }
@@ -588,3 +593,12 @@ struct GoldBackdrop: View {
         .accessibilityHidden(true)
     }
 }
+
+
+/// أسود زجاجي: الأيقونات (الرموز الملونة) تطلع رمادي فاتح. باقي الألوان ما تتغير
+struct GlassIcon: ViewModifier {
+    func body(content: Content) -> some View {
+        if UiTheme.cur.glassy { content.saturation(0).opacity(0.85) } else { content }
+    }
+}
+extension View { func glassIcon() -> some View { modifier(GlassIcon()) } }

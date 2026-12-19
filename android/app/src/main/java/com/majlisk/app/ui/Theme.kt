@@ -1,5 +1,8 @@
 package com.majlisk.app.ui
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -83,6 +86,8 @@ data class UiColors(
     /** بطاقات الألعاب العادية (غير المميزة) في الرئيسية الذهبية: فوق وتحت */
     val gameA: Color = androidx.compose.ui.graphics.lerp(card2, Color.White, 0.06f),
     val gameB: Color = androidx.compose.ui.graphics.lerp(card, glow, 0.25f),
+    /** أسود زجاجي: البطاقات شفافة مثل الزجاج، والأيقونات رمادي فاتح */
+    val glassy: Boolean = false,
 )
 
 object UiTheme {
@@ -98,6 +103,10 @@ object UiTheme {
         UiColors("صحراوي", Color(0xFF1C130B), Color(0xFF4A3420), Color(0xFF2B1E13), Color(0xFF3D2B1B), Color(0xFFF2C98A), Color(0xFFD08A45), Color(0xFF8A5222), Color(0xFF2A1405)),
         UiColors("أسود فضي", Color(0xFF08090B), Color(0xFF23262B), Color(0xFF16181C), Color(0xFF24272D), Color(0xFFE8ECF1), Color(0xFFB4BCC8), Color(0xFF6B7380), Color(0xFF111418)),
         UiColors("فيروزي", Color(0xFF04191C), Color(0xFF0E4248), Color(0xFF0B2C30), Color(0xFF124449), Color(0xFFA6F0EC), Color(0xFF35C9C1), Color(0xFF13827C), Color(0xFF03211F)),
+        UiColors("أسود زجاجي", Color(0xFF000000), Color(0xFF1C1C1F), Color(0xFF141416), Color(0xFF202124),
+            Color(0xFFF2F3F5), Color(0xFFC9CDD3), Color(0xFF80868F), Color(0xFF0B0B0C),
+            panel = Color(0xFF17181A), line = Color(0xFF2B2D31), night = Color(0xFF0C0C0E), night2 = Color(0xFF1D1E21),
+            gameA = Color(0xFF26272B), gameB = Color(0xFF111113), glassy = true),
     )
     /** خلفيات الواجهة الذهبية (فوق أي لون) */
     val BACKGROUNDS = listOf("سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج")
@@ -111,7 +120,7 @@ object UiTheme {
     val cur: UiColors get() = if (pro) COLORS.getOrElse(color) { COLORS[0] } else COLORS[0]
     val bg: Int get() = if (pro) background.coerceIn(0, BACKGROUNDS.lastIndex) else 0
     /** البطاقات في الخلفية الزجاجية شفافة */
-    val glass get() = bg == 3
+    val glass get() = bg == 3 || cur.glassy
     val card get() = if (glass) Color.White.copy(alpha = 0.08f) else cur.card
     val card2 get() = if (glass) Color.White.copy(alpha = 0.12f) else cur.card2
 }
@@ -145,5 +154,19 @@ fun Modifier.goldBackdrop(t: UiColors = UiTheme.cur, bg: Int = UiTheme.bg): Modi
             drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(t.dark.copy(alpha = 0.45f), Color.Transparent), androidx.compose.ui.geometry.Offset(size.width * 0.9f, size.height * 0.7f), size.width * 0.7f),
                 size.width * 0.7f, androidx.compose.ui.geometry.Offset(size.width * 0.9f, size.height * 0.7f))
         }
+    }
+}
+
+
+/** أسود زجاجي: الأيقونات (الرموز الملونة) تطلع رمادي فاتح. باقي الألوان ما تتغير */
+fun Modifier.glassIcon(): Modifier = if (!UiTheme.cur.glassy) this else this.drawWithContent {
+    val paint = androidx.compose.ui.graphics.Paint().apply {
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+        alpha = 0.85f
+    }
+    drawIntoCanvas { c ->
+        c.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), paint)
+        drawContent()
+        c.restore()
     }
 }

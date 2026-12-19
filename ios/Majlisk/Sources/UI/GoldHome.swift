@@ -41,16 +41,16 @@ private struct GameCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading) {
-                if let fan { CardFan(cards: fan, scale: 0.42).frame(width: 64, height: 46) }
+                if let fan { CardFan(cards: fan, scale: 0.42).frame(width: 64, height: 46).glassIcon() }
                 else if let image, let path = Bundle.main.path(forResource: image, ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
-                    Image(uiImage: img).resizable().scaledToFit().frame(height: 46).accessibilityHidden(true)
+                    Image(uiImage: img).resizable().scaledToFit().frame(height: 46).glassIcon().accessibilityHidden(true)
                 }
-                else { Text(trSpoken(icon)).font(.system(size: fsT(28))) }
+                else { Text(trSpoken(icon)).font(.system(size: fsT(28))).glassIcon() }
                 Spacer()
                 Text(trSpoken(name)).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(Pro.cream)
             }
             .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading).padding(14)
-            .background(LinearGradient(colors: featured ? [Color(red: 0.12, green: 0.48, blue: 0.35), Color(red: 0.07, green: 0.28, blue: 0.21)] : (UiTheme.glass ? [UiTheme.card2, UiTheme.card] : [UiTheme.cur.gameA, UiTheme.cur.gameB]), startPoint: .topLeading, endPoint: .bottomTrailing))
+            .background(LinearGradient(colors: featured && UiTheme.cur.glassy ? [Color.white.opacity(0.22), Color.white.opacity(0.08)] : featured ? [Color(red: 0.12, green: 0.48, blue: 0.35), Color(red: 0.07, green: 0.28, blue: 0.21)] : (UiTheme.glass ? [UiTheme.card2, UiTheme.card] : [UiTheme.cur.gameA, UiTheme.cur.gameB]), startPoint: .topLeading, endPoint: .bottomTrailing))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Pro.goldLight.opacity(0.22), lineWidth: 1))
             .shadow(color: .black.opacity(0.5), radius: 10, y: 8)
@@ -73,7 +73,7 @@ private struct NavItem: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 3) {
-                Text(trSpoken(icon)).font(.system(size: fsT(20))).padding(.horizontal, 10)
+                Text(trSpoken(icon)).font(.system(size: fsT(20))).glassIcon().padding(.horizontal, 10)
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             Text(badge > 99 ? "99+" : "\(badge)").font(.system(size: fsT(10), weight: .heavy)).foregroundColor(.white).lineLimit(1)

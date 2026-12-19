@@ -91,7 +91,7 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.height(104.dp).shadow(10.dp, shape)
-            .background(Brush.linearGradient(if (featured) listOf(Color(0xFF1F7A5A), Color(0xFF124836)) else if (UiTheme.glass) listOf(UiTheme.card2, UiTheme.card) else listOf(UiTheme.cur.gameA, UiTheme.cur.gameB)), shape)
+            .background(Brush.linearGradient(if (featured && UiTheme.cur.glassy) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f)) else if (featured) listOf(Color(0xFF1F7A5A), Color(0xFF124836)) else if (UiTheme.glass) listOf(UiTheme.card2, UiTheme.card) else listOf(UiTheme.cur.gameA, UiTheme.cur.gameB)), shape)
             .border(1.dp, Pro.goldLight.copy(alpha = 0.22f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr("طاولة $name") }
@@ -99,11 +99,11 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         // ألعاب الورق: نفس مروحة الأوراق اللي في القائمة العادية (مصغّرة)
-        if (fan != null) CardFan(fan, Modifier.size(64.dp, 46.dp).clearAndSetSemantics { }, scale = 0.42f)
+        if (fan != null) CardFan(fan, Modifier.size(64.dp, 46.dp).glassIcon().clearAndSetSemantics { }, scale = 0.42f)
         // البلوت والدومينو والجاكارو واللودو: نفس صورة الطاولة اللي في القائمة العادية (مصغّرة)
         else if (image != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image), contentDescription = null,
-            modifier = Modifier.height(46.dp).clearAndSetSemantics { }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-        else Text(icon, fontSize = 28.sp, modifier = Modifier.clearAndSetSemantics { })
+            modifier = Modifier.height(46.dp).glassIcon().clearAndSetSemantics { }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        else Text(icon, fontSize = 28.sp, modifier = Modifier.glassIcon().clearAndSetSemantics { })
         Text(name, color = Color(0xFFF4EFE2), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.clearAndSetSemantics { })
     }
 }
@@ -117,7 +117,7 @@ private fun NavItem(icon: String, label: String, active: Boolean, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Box(Modifier.clearAndSetSemantics { }) {
-            Text(icon, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 10.dp))
+            Text(icon, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 10.dp).glassIcon())
             if (badge > 0) Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).background(Color(0xFF2FA84F), RoundedCornerShape(9.dp)).border(1.5.dp, UiTheme.cur.card, RoundedCornerShape(9.dp))
                     .heightIn(min = 18.dp).widthIn(min = 18.dp).padding(horizontal = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -240,6 +240,8 @@ fun GoldTabs(current: Route, navigate: (Route) -> Unit, content: @Composable () 
         Row(
             Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(UiTheme.cur.card2, UiTheme.cur.card)), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                // أسود زجاجي: خط فاتح رفيع فوق الشريط مثل حافة الزجاج
+                .then(if (UiTheme.cur.glassy) Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) else Modifier)
                 .navigationBarsPadding().padding(vertical = 4.dp)
                 .semantics { isTraversalGroup = true },
         ) {
