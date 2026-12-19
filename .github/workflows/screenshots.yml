@@ -31,7 +31,7 @@ env:
 
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -64,6 +64,13 @@ jobs:
         with:
           name: android-shots
           path: shots/android
+      - name: Upload to release (table check)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd shots && zip -qr ../table-android.zip android && cd ..
+          gh release upload bowling-ci-shots table-android.zip --clobber -R ${{ github.repository }}
 
   ios:
     runs-on: macos-15
@@ -93,4 +100,11 @@ jobs:
         with:
           name: ios-shots
           path: shots/ios
+      - name: Upload to release (table check)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd shots && zip -qr ../table-ios.zip ios && cd ..
+          gh release upload bowling-ci-shots table-ios.zip --clobber -R ${{ github.repository }}
 
