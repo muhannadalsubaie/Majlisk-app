@@ -13,6 +13,7 @@ permissions:
 
 # كل صورة: الاسم|الشاشة|لون الواجهة|الخلفية|مجاني(1)
 env:
+  TABLES: "baloot domino jackaroo ludo tarneeb trix konkan shayeb z-lono z-lono-teams z-n99 z-n99move z-farkle z-scopa z-scopa-es z-chess z-konkan6 z-konkan-teams z-trixc z-shayeb6 z-ludo-teams z-jackaroo-c z-domino4 z-tarneeb z-baloot"
   SHOTS: >-
     01-home|home|0|1|0
     02-baloot|baloot|0|0|0
@@ -57,7 +58,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/shots-android.sh
+          script: bash .github/shots-tables-android.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -86,44 +87,10 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | head -n 80
       - name: Screenshots in the simulator
-        run: bash .github/shots-ios.sh
+        run: bash .github/shots-tables-ios.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ios-shots
           path: shots/ios
 
-  collect:
-    needs: [android, ios]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: store-assets
-      - uses: actions/download-artifact@v4
-        with:
-          path: dl
-      - name: Push to the screenshots branch
-        run: |
-          mkdir -p out
-          [ -d dl/android-shots ] && cp -r dl/android-shots out/android || true
-          [ -d dl/ios-shots ] && cp -r dl/ios-shots out/ios || true
-          # جاهز للرفع: كل متجر وكل جهاز في مجلد، بالترتيب المختار
-          pick() { mkdir -p "out/store/$1"; i=1; for n in $3; do f="out/$2/$n.png"; [ -f "$f" ] && cp "$f" "out/store/$1/$(printf %02d $i)-$n.png" && i=$((i+1)); done; }
-          IOS="01-home 02-baloot 03-domino 04-jackaroo 05-ludo 06-tarneeb 07-trix 10-look 11-home-navy 12-pro"
-          pick app-store/iphone-6.9 ios/iphone-6.9 "$IOS"
-          pick app-store/ipad-13 ios/ipad-13 "$IOS"
-          pick google-play/phone android/phone "01-home 02-baloot 03-domino 04-jackaroo 10-look 12-pro"
-          pick google-play/tablet-7 android/tablet-7 "01-home 05-ludo 03-domino 04-jackaroo 10-look 12-pro"
-          pick google-play/tablet-10 android/tablet-10 "01-home 02-baloot 03-domino 04-jackaroo 10-look 12-pro"
-          mkdir -p out/store/google-play/graphics
-          cp store-assets/play-feature-1024x500.png store-assets/play-icon-512.png out/store/google-play/graphics/ 2>/dev/null || true
-          find out -type f | sort
-          cd out
-          git init -q -b screenshots
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A
-          git commit -qm "Screenshots ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots

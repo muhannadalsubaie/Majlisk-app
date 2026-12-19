@@ -122,7 +122,7 @@ struct TableScreen: View {
 
     @ViewBuilder private func table(_ v: TableView) -> some View {
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: UIAccessibility.isVoiceOverRunning) {
+        Screen(fill: true, lockScroll: true) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول

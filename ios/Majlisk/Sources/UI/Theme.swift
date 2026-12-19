@@ -138,13 +138,19 @@ struct Screen<Content: View>: View {
             else { RadialGradient(colors: [Palette.green800, Palette.green900], center: .center, startRadius: 0, endRadius: 600).ignoresSafeArea() }
             if fill {
                 GeometryReader { geo in
-                    ScrollView {
+                    if lockScroll {
+                        // الطاولة: مقاس ثابت على قد الشاشة بالضبط، ما تنسحب لا فوق ولا تحت
                         VStack(alignment: .leading, spacing: 14) { content() }.padding(16)
-                            .frame(minHeight: geo.size.height, alignment: .top)
+                            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                            .clipped()
+                    } else {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 14) { content() }.padding(16)
+                                .frame(minHeight: geo.size.height, alignment: .top)
+                        }
+                        // ما ترتد ولا تنسحب لو المحتوى قد الشاشة (كانت الطاولة تتحرك كأنها صفحتين)
+                        .modifier(BounceOnlyWhenScrolls())
                     }
-                    .scrollDisabled(lockScroll)
-                    // ما ترتد ولا تنسحب لو المحتوى قد الشاشة (كانت الطاولة تتحرك كأنها صفحتين)
-                    .modifier(BounceOnlyWhenScrolls())
                 }
             } else if scroll {
                 ScrollView { VStack(alignment: .leading, spacing: 14) { content() }.padding(16) }
