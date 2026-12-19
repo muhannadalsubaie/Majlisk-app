@@ -320,7 +320,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         } else board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
         // فاركل (ما فيه يد): الطاولة والأزرار في نص الشاشة
         if (c.game == "farkle") Spacer(Modifier.weight(1f))
-        if (wide) WideTable(v, c, centerShown, { press(it, false) }, if (c.game == "scopa") Modifier.weight(10f) else if (!hasRows && c.game != "farkle") Modifier.weight(10f, fill = false) else Modifier)
+        if (wide) WideTable(v, c, centerShown, { press(it, false) }, if (c.game != "farkle") Modifier.weight(10f) else Modifier)
         else Column(
             Modifier.fillMaxWidth()
                 // الشاشة ما كفّت: الطاولة هي اللي تصغر شوي (مو أوراقك)، فصفوف اليد تبان كاملة دايماً

@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -136,37 +141,67 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
 @Composable
 fun WideTable(v: TableView, c: CardsView, center: List<Pair<Int, CardFace>>, press: (String) -> Unit, modifier: Modifier = Modifier) {
     val b = c.board
-    val shape = RoundedCornerShape(28.dp)
-    val felt = Modifier.fillMaxWidth().background(Look.cardsFelt(c.game), shape).border(3.dp, Look.cardsRim(c.game), shape)
     when {
         c.game == "farkle" && b?.dice != null -> FarkleTray(b.dice, v, press, modifier)
-        c.game == "scopa" && b != null -> ScopaTable(v, c, b, felt.then(modifier))
-        c.game == "n99" && b?.total != null -> N99Count(b, felt.then(modifier))
-        else -> TricksTable(c, center, felt.then(modifier))
+        c.game == "scopa" && b != null -> Table3D(c.game, modifier) { ScopaTable(v, c, b, Modifier.fillMaxSize()) }
+        c.game == "n99" && b?.total != null -> Table3D(c.game, modifier) { N99Count(b) }
+        else -> Table3D(c.game, modifier) { TricksTable(c, center, Modifier.fillMaxWidth()) }
     }
 }
 
-/** 99 الحركة (العدّ): المجموع كبير في النص، والسحب يمين وآخر ورقة يسار */
+/**
+ * طاولة مجسّمة مثل البلوت: مايلة كأنك جالس عليها، بحافة ومفرش وشكل من «المظهر» (لكل لعبة لحالها).
+ * اللعب كله داخلها في النص.
+ */
 @Composable
-private fun N99Count(b: CardsBoardInfo, modifier: Modifier) {
+fun Table3D(game: String, modifier: Modifier = Modifier, tilt: Float = 24f, content: @Composable BoxScope.() -> Unit) {
+    val shape = Look.wideShape(game)
+    val felt = Look.feltColors(game)
+    Box(
+        modifier.fillMaxWidth().padding(horizontal = 2.dp)
+            .graphicsLayer { rotationX = tilt; cameraDistance = 0.02f * size.height.coerceAtLeast(size.width) }
+            .shadow(14.dp, shape)
+            .background(Brush.verticalGradient(Look.rimColors(game)), shape)
+            .padding(9.dp)
+            .clip(shape)
+            .drawBehind { drawRect(Brush.radialGradient(felt, Offset(size.width / 2, size.height * 0.42f), size.maxDimension * 0.7f)) }
+            .border(1.dp, Color(0x55D4AF37), shape),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+/** 99 الحركة والكلاسيك (العدّ): المجموع في دائرة بارزة في نص الطاولة، والسحب وآخر ورقة تحتها */
+@Composable
+private fun N99Count(b: CardsBoardInfo) {
     val t = b.total!!
-    Row(
-        modifier.height(190.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) { contentDescription = tr(b.read) },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+    Column(
+        Modifier.padding(16.dp).semantics(mergeDescendants = true) { contentDescription = tr(b.read) },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
-            CardBack(48.dp)
-            Text("${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp)
+        val danger = t.value >= 90
+        Box(
+            Modifier.size(150.dp).clearAndSetSemantics { }.shadow(10.dp, CircleShape)
+                .background(Brush.radialGradient(listOf(Color(0x33FFFFFF), Color(0x66000000))), CircleShape)
+                .border(3.dp, if (danger) Color(0xFFFF6B5B) else Palette.gold, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${t.value}", color = if (danger) Color(0xFFFF6B5B) else Color.White, fontSize = 58.sp, fontWeight = FontWeight.Black,
+                    style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0xAA000000), Offset(0f, 6f), 8f)))
+                Text("المجموع", color = Palette.goldSoft, fontSize = 13.sp)
+            }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
-            Text("المجموع", color = Palette.textDim, fontSize = 13.sp)
-            val danger = t.value >= 90
-            Text("${t.value}", color = if (danger) Color(0xFFFF6B5B) else Palette.gold, fontSize = 58.sp, fontWeight = FontWeight.Black)
-            Text(if (t.dir == 1) "↻ مع عقارب الساعة" else "↺ عكس عقارب الساعة", color = Palette.goldSoft, fontSize = 12.sp)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
-            b.discard?.card?.let { CardsFace(it, 52, 74) } ?: Box(Modifier.size(52.dp, 74.dp).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(6.dp)))
-            Text("آخر ورقة", color = Palette.textDim, fontSize = 11.sp)
+        Text(if (t.dir == 1) "↻ مع عقارب الساعة" else "↺ عكس عقارب الساعة", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.clearAndSetSemantics { })
+        Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CardBack(46.dp)
+                Text("${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                b.discard?.card?.let { CardsFace(it, 52, 74) } ?: Box(Modifier.size(52.dp, 74.dp).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(6.dp)))
+                Text("آخر ورقة", color = Palette.textDim, fontSize = 11.sp)
+            }
         }
     }
 }
@@ -187,7 +222,7 @@ fun CardBack(w: Dp) {
 private fun TricksTable(c: CardsView, center: List<Pair<Int, CardFace>>, modifier: Modifier) {
     val names = c.seats.associate { it.seat to it.name }
     Column(
-        modifier.height(200.dp).padding(10.dp).semantics(mergeDescendants = true) { contentDescription = tr(c.readLeft) },
+        modifier.padding(10.dp).semantics(mergeDescendants = true) { contentDescription = tr(c.readLeft) },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.clearAndSetSemantics { }) {
@@ -333,7 +368,6 @@ private fun ScopaTable(v: TableView, c: CardsView, b: CardsBoardInfo, modifier: 
 }
 
 // ───── فاركل: صينية نرد خشبية ─────
-private val WOOD = Brush.verticalGradient(listOf(Color(0xFF8A5A2B), Color(0xFF5E3A17)))
 private val WOOD_EDGE = Color(0xFF3B230C)
 
 @Composable
@@ -356,14 +390,18 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
     // دورك وما رميت: نردك الست قدامك. دور غيرك وما رمى: الصينية فاضية
     val faces = if (waiting) (if (mine) List(6) { 0 } else emptyList()) else shown
     Column(
-        modifier.fillMaxWidth().background(WOOD, RoundedCornerShape(26.dp)).border(3.dp, WOOD_EDGE, RoundedCornerShape(26.dp)).padding(9.dp),
+        // صينية مجسّمة: حافتها وشكلها ومفرشها من «المظهر» (فاركل)
+        modifier.fillMaxWidth().graphicsLayer { rotationX = 16f; cameraDistance = 0.02f * size.width }
+            .shadow(12.dp, Look.wideShape("farkle")).background(Brush.verticalGradient(Look.rimColors("farkle")), Look.wideShape("farkle"))
+            .border(2.dp, WOOD_EDGE, Look.wideShape("farkle")).padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(if (mine) "نردك" else "نرد ${d.name}", color = Color(0xFFF3E2BF), fontSize = 14.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clearAndSetSemantics { })
         Spacer(Modifier.height(4.dp))
         Box(
-            Modifier.fillMaxWidth().height(170.dp).background(Look.cardsFelt("farkle"), RoundedCornerShape(18.dp))
+            Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(18.dp))
+                .drawBehind { drawRect(Brush.radialGradient(Look.feltColors("farkle"), Offset(size.width / 2, size.height / 2), size.maxDimension * 0.7f)) }
                 .border(2.dp, Color(0x55000000), RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {

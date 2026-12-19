@@ -97,19 +97,25 @@ fun LookScreen(onBack: () -> Unit) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val label = (items.firstOrNull { it.first == game } ?: items[0]).second
         var open by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxWidth()) {
+        // القائمة بعرض الزر كامل، تنزل تحته، والأسماء في النص
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val w = maxWidth
             SecondaryButton("تخصيص المظهر: $label ▾", { open = true }, fill = true, description = "تخصيص المظهر، $label، قائمة")
-            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Palette.green800) {
+            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Palette.green800,
+                modifier = Modifier.width(w), shape = RoundedCornerShape(18.dp)) {
                 items.forEach { (id, n) ->
                     androidx.compose.material3.DropdownMenuItem(
-                        text = { Text(if (id == game) "✓ $n" else n, color = Palette.text, fontSize = 17.sp) },
+                        text = { Text(if (id == game) "✓ $n" else n, color = if (id == game) Pro.goldLight else Palette.text, fontSize = 17.sp,
+                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                         onClick = { game = id; open = false },
                     )
                 }
             }
         }
         // معاينة
-        Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF23303D), Pro.night))).clearAndSetSemantics { },
+        // المعاينة على خلفية الشاشة المختارة لهاللعبة
+        val previewBg = if (game in Look.BG_GAMES) Look.bgColors(game, any = true) else null
+        Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(22.dp)).background(previewBg?.let { Brush.radialGradient(it) } ?: Brush.linearGradient(listOf(Color(0xFF23303D), Pro.night))).clearAndSetSemantics { },
             contentAlignment = Alignment.Center) {
             when (game) {
                 // الواجهة: الرئيسية مصغّرة باللون والخلفية المختارة
@@ -153,7 +159,21 @@ fun LookScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-                // فاركل: نرد على طاولته باللون المختار
+                // ٩٩ وسكوبا وفاركل: الطاولة المجسّمة بشكلها وحافتها ولونها، على الخلفية المختارة
+                in Look.WIDE_LOOK -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val sh = Look.wideShape(game, any = true)
+                    Box(Modifier.size(150.dp, 140.dp).graphicsLayer { rotationX = 26f; cameraDistance = 6f * density }
+                        .shadow(10.dp, sh).background(Brush.verticalGradient(Look.rimColors(game, any = true)), sh).padding(7.dp)
+                        .clip(sh).background(Brush.radialGradient(Look.feltColors(game, any = true))), contentAlignment = Alignment.Center) {
+                        if (game == "farkle") {
+                            val d = Look.DICE.getOrElse(Look.farkleDice) { Look.DICE[0] }.colors
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                repeat(3) { Box(Modifier.size(26.dp).background(d[0], RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) { Box(Modifier.size(6.dp).background(d[1], CircleShape)) } }
+                            }
+                        } else Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.edgeOf(game)].colors[0], RoundedCornerShape(5.dp)))
+                    }
+                }
+                // فاركل (قديم): نرد على طاولته باللون المختار
                 "farkle" -> Box(Modifier.size(230.dp, 130.dp).background(Look.cardsFeltAny(game), RoundedCornerShape(65.dp))
                     .border(3.dp, Look.cardsRimAny(game), RoundedCornerShape(65.dp)), contentAlignment = Alignment.Center) {
                     val d = Look.DICE.getOrElse(Look.farkleDice) { Look.DICE[0] }.colors
@@ -234,6 +254,12 @@ fun LookScreen(onBack: () -> Unit) {
                 }
             }
             in Look.CARD_GAMES -> {
+                if (game in Look.WIDE_LOOK) Section("شكل الطاولة") {
+                    Look.WIDE_SHAPES.forEachIndexed { i, n -> Choice(n, (Look.gameShape[game] ?: 0) == i, { pick { Look.gameShape[game] = i } }) {
+                        val sh = when (i) { 1 -> RoundedCornerShape(16); 2 -> CutCornerShape(14); 3 -> RoundedCornerShape(4); else -> RoundedCornerShape(42) }
+                        Box(Modifier.size(40.dp, 44.dp).background(Look.cardsFeltAny(game), sh).border(3.dp, Look.cardsRimAny(game), sh))
+                    } }
+                }
                 Section("لون الطاولة") {
                     Look.FELTS.forEachIndexed { i, o -> Choice(o.name, (Look.gameFelt[game] ?: 0) == i, { pick { Look.gameFelt[game] = i } }) {
                         Box(Modifier.size(40.dp).background(Brush.radialGradient(o.colors), RoundedCornerShape(12.dp)))
@@ -276,6 +302,14 @@ fun LookScreen(onBack: () -> Unit) {
                     }
                 } }
             }
+        }
+        // خلفية شاشة الطاولة: لكل لعبة لحالها، ومستقلة عن لون الطاولة
+        if (game in Look.BG_GAMES) Section("خلفية الشاشة") {
+            Look.BGS.forEachIndexed { i, o -> Choice(o.name, (Look.gameBg[game] ?: 0) == i, { pick { Look.gameBg[game] = i } }) {
+                Box(Modifier.size(48.dp, 40.dp).clip(RoundedCornerShape(10.dp)).then(
+                    if (o.colors.isEmpty()) Modifier.goldBackdrop() else Modifier.background(Brush.radialGradient(o.colors))
+                ).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(10.dp)))
+            } }
         }
     }
 }

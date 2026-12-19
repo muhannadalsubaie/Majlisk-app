@@ -68,9 +68,11 @@ import androidx.compose.ui.window.DialogProperties
 
 /** شاشة كاملة قابلة للتمرير بخلفية التطبيق */
 @Composable
-fun Screen(modifier: Modifier = Modifier, scroll: Boolean = true, fill: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    // خلفية بعمق: أفتح قليلاً في الوسط وأغمق عند الأطراف
-    Box(Modifier.fillMaxSize().then(if (Palette.goldMode) Modifier.goldBackdrop() else Modifier.background(Brush.radialGradient(listOf(Palette.green800, Palette.green900), radius = 1400f)))) {
+fun Screen(modifier: Modifier = Modifier, scroll: Boolean = true, fill: Boolean = false, backdrop: List<androidx.compose.ui.graphics.Color>? = null, content: @Composable ColumnScope.() -> Unit) {
+    // خلفية بعمق: أفتح قليلاً في الوسط وأغمق عند الأطراف. backdrop: خلفية الطاولة المختارة من «المظهر» بدل خلفية التطبيق
+    Box(Modifier.fillMaxSize().then(if (backdrop != null) Modifier.drawBehind {
+        drawRect(Brush.radialGradient(backdrop, androidx.compose.ui.geometry.Offset(size.width / 2, size.height * 0.45f), size.maxDimension * 0.75f))
+    } else if (Palette.goldMode) Modifier.goldBackdrop() else Modifier.background(Brush.radialGradient(listOf(Palette.green800, Palette.green900), radius = 1400f)))) {
         // fill: المحتوى يملأ طول الشاشة على الأقل، فيقدر Spacer(weight) يدفع ما بعده لأسفلها
         if (fill) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {

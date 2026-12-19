@@ -26,6 +26,21 @@ object Look {
         LookOption("رمادي فحمي", listOf(Color(0xFF4A525C), Color(0xFF2B3036), Color(0xFF15181C))),
         LookOption("رملي", listOf(Color(0xFFD9C08A), Color(0xFFB09460), Color(0xFF8A6F3A))),
     )
+    /** خلفية شاشة الطاولة (لكل لعبة لحالها، مستقلة عن لون الطاولة): [وسط، أطراف]. الأول = خلفية التطبيق نفسها */
+    val BGS = listOf(
+        LookOption("خلفية التطبيق", emptyList()),
+        LookOption("أسود", listOf(Color(0xFF1A1A1C), Color(0xFF000000))),
+        LookOption("ليلي", listOf(Color(0xFF1E2C38), Color(0xFF0A1016))),
+        LookOption("كحلي", listOf(Color(0xFF1C2A4A), Color(0xFF070C18))),
+        LookOption("بني", listOf(Color(0xFF33261A), Color(0xFF110B06))),
+        LookOption("زيتي", listOf(Color(0xFF223326), Color(0xFF0A120C))),
+        LookOption("عنابي", listOf(Color(0xFF361820), Color(0xFF120609))),
+    )
+    /** الألعاب اللي لها خلفية تتغير */
+    val BG_GAMES = listOf("baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa")
+    /** الطاولة المجسّمة للألعاب الجديدة (٩٩ وسكوبا وفاركل): شكلها */
+    val WIDE_LOOK = listOf("n99", "scopa", "farkle")
+    val WIDE_SHAPES = listOf("بيضاوية", "مستديرة", "ثمانية", "مربعة")
     /** شكل طاولة البلوت */
     val SHAPES = listOf("دائرية", "مستطيلة", "ثمانية", "مربعة")
     /** حافة الطاولة: [فاتح، وسط، غامق] */
@@ -90,6 +105,8 @@ object Look {
     /** وجه الورق وإطاره لكل لعبة ورق لحالها (البلوت: cardFace/cardEdge). أول مرة: نفس اختيار البلوت */
     val gameFace = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Face")) saved("${it}Face") else saved("cardFace")) } }
     val gameEdge = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Edge")) saved("${it}Edge") else saved("cardEdge")) } }
+    val gameBg = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { BG_GAMES.forEach { put(it, saved("${it}Bg")) } }
+    val gameShape = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { WIDE_LOOK.forEach { put(it, saved("${it}Shape")) } }
     /** اللعبة اللي على الطاولة الحين (الطاولة تحدده): ورقها يتبع اختيارها */
     var current = "baloot"
     fun faceOf(game: String) = if (game == "baloot") cardFace else gameFace[game] ?: cardFace
@@ -101,6 +118,8 @@ object Look {
         mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
             "dominoFelt" to dominoFelt, "dominoRim" to dominoRim, "dominoTile" to dominoTile, "dominoSize" to dominoSize,
             "jkBoard" to jkBoard, "ludoDice" to ludoDice, "farkleDice" to farkleDice, "trixShape" to trixShape).forEach { (k, v) -> Prefs.lookSet(k, v) }
+        BG_GAMES.forEach { g -> Prefs.lookSet("${g}Bg", gameBg[g] ?: 0) }
+        WIDE_LOOK.forEach { g -> Prefs.lookSet("${g}Shape", gameShape[g] ?: 0) }
         CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0)
             Prefs.lookSet("${g}Face", faceOf(g)); Prefs.lookSet("${g}Edge", edgeOf(g)) }
     }
@@ -133,6 +152,19 @@ object Look {
         2 -> CutCornerShape(10.dp)
         3 -> RoundedCornerShape(4.dp)
         else -> RoundedCornerShape(if (oval) 70.dp else 22.dp)
+    }
+    /** خلفية شاشة الطاولة: null = خلفية التطبيق. any: للمعاينة */
+    fun bgColors(game: String, any: Boolean = false): List<Color>? =
+        (if (any) BGS.getOrElse(gameBg[game] ?: 0) { BGS[0] } else pick(BGS, gameBg[game] ?: 0)).colors.takeIf { it.isNotEmpty() }
+    /** ألوان طاولة لعبة ورق كاملة (المفرش والحافة): للطاولة المجسّمة */
+    fun feltColors(game: String, any: Boolean = false) = (if (any) FELTS.getOrElse(gameFelt[game] ?: 0) { FELTS[0] } else pick(FELTS, gameFelt[game] ?: 0)).colors
+    fun rimColors(game: String, any: Boolean = false) = (if (any) RIMS.getOrElse(gameRim[game] ?: 0) { RIMS[0] } else pick(RIMS, gameRim[game] ?: 0)).colors
+    /** شكل الطاولة المجسّمة (٩٩ وسكوبا وفاركل). الزوايا بنسبة من العرض، فتبان بيضاوية في الطاولة الطويلة */
+    fun wideShape(game: String, any: Boolean = false): Shape = when (if (any || pro) gameShape[game] ?: 0 else 0) {
+        1 -> RoundedCornerShape(16)
+        2 -> CutCornerShape(14)
+        3 -> RoundedCornerShape(4)
+        else -> RoundedCornerShape(42)
     }
     /** للمعاينة في «تخصيص الشكل»: اختيارك حتى لو ما أنت مشترك */
     fun cardsFeltAny(game: String) = FELTS.getOrElse(gameFelt[game] ?: 0) { FELTS[0] }.colors[1]
