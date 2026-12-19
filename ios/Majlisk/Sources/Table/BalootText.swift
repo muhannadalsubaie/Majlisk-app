@@ -14,6 +14,12 @@ struct BalootText {
     var revealing: Bool { g.phase == "playing" && shownTrickNo == 1 }
     /// أوراق مشروع هذا المقعد المكشوفة (في اللفة الثانية فقط)
     func faces(_ seat: Int) -> [Card] { revealing ? g.declared.filter { $0.seat == seat }.flatMap(\.faces) : [] }
+    /// اسم مشروع هذا المقعد المكشوف (سرا، خمسين…) للشريط الذهبي فوق صورته
+    func kinds(_ seat: Int) -> String? {
+        guard revealing else { return nil }
+        let k = g.declared.filter { $0.seat == seat }.flatMap(\.kinds)
+        return k.isEmpty ? nil : k.joined(separator: " + ")
+    }
 
     func name(_ s: Int) -> String { view.seat(s)?.username ?? "مقعد \(s + 1)" }
     private func teamWord(_ s: Int) -> String { mySeat == nil ? "فريق \(name(s))" : teamOf(s) == teamOf(me) ? "فريقك" : "الخصم" }

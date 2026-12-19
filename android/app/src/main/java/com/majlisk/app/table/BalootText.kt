@@ -94,6 +94,9 @@ class BalootText(private val view: TableView, private val g: GameView, private v
         return "الأكلات: لنا $mine، لهم $theirs"
     }
 
+    /** اسم مشروع هذا المقعد المكشوف (سرا، خمسين…) للشريط الذهبي فوق صورته */
+    fun kinds(seat: Int): String? = if (!revealing) null else g.declared.filter { it.seat == seat }.flatMap { it.kinds }.takeIf { it.isNotEmpty() }?.joinToString(" + ")
+
     /** أوراق مشروع هذا المقعد المكشوفة (في اللفة الثانية فقط) */
     fun faces(seat: Int): List<com.majlisk.app.model.Card> = if (!revealing) emptyList() else g.declared.filter { it.seat == seat }.flatMap { it.faces }
 

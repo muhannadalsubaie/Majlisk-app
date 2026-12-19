@@ -4,6 +4,8 @@ lono-play.mp3: Mixkit sound effect #2002 "Poker card flick", Mixkit Sound Effect
 lono-draw.mp3: "draw_card.mp3" by eggdeng, Freesound https://freesound.org/s/502659/, CC0 1.0
 lono-skip.mp3: Mixkit sound effect #1490 "Fast whoosh transition", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 lono-reverse.mp3: "Backwards Whoosh" by SlavicMagic, Freesound https://freesound.org/s/446010/, CC0 1.0
+lono-d2.mp3: "Slap - Cartoony" by AdminMP, Freesound https://freesound.org/s/383201/, CC0 1.0
+lono-d4.mp3: "hit, punch, crash, cartoon" by FALL-E, Freesound https://freesound.org/s/712550/, CC0 1.0
 lono-penalty.mp3: Mixkit sound effect #948 "Wrong answer bass buzzer", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 lono-wild.mp3: Mixkit sound effect #2350 "Magic sparkle whoosh", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 lono-call.mp3: Mixkit sound effect #2039 "Game success alert", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
