@@ -135,6 +135,9 @@ private struct GameStatCard: View {
 struct PlayerProfileView: View {
     let target: PlayerTarget
     let onClose: () -> Void
+    /// صفحة «حسابي» (بعنوانها)، وإعدادات ملفك في النقاط الثلاث
+    var page = false
+    var selfItems: (() -> AnyView)? = nil
     @State private var info: PlayerInfo?
     @State private var failed = false
     @State private var reload = 0
@@ -179,7 +182,16 @@ struct PlayerProfileView: View {
             HStack {
                 TopBarBack(tabRoot: false, action: onClose)
                 Spacer()
-                if let p = info {
+                if page { Text(trSpoken("حسابي")).font(.system(size: 24, weight: .heavy)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader); Spacer() }
+                if let selfItems, info == nil || info?.me == true {
+                    Menu {
+                        selfItems()
+                        if let p = info { Button(tr("✍️ تعديل النبذة")) { bioText = p.bio; bioErr = ""; editBio = true } }
+                    } label: {
+                        Text("⋮").font(.system(size: 28, weight: .bold)).foregroundColor(Palette.gold).frame(width: 48, height: 48)
+                    }
+                    .accessibilityLabel(tr("إعدادات الملف الشخصي"))
+                } else if let p = info {
                     if p.me { SmallButton("✏️ تعديل", label: "تعديل النبذة") { bioText = p.bio; bioErr = ""; editBio = true } }
                     else { menu(p) }
                 }

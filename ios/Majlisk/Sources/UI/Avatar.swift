@@ -82,31 +82,22 @@ struct ProfileScreen: View {
     @State private var renameError = ""
     @State private var confirmDelete = false
 
+    @State private var picking = false
+
     var body: some View {
-        Screen {
-            TopBar("حسابي", onBack: onBack)
-            SectionTitle("الملف الشخصي")
-            VStack(spacing: 12) {
-                Avatar(uid: session.uid, name: profile?.username ?? "", size: 140)
-                Title(profile?.username ?? "")
-            }
-            .frame(maxWidth: .infinity)
-            // ملفك الشخصي مثل ما يشوفه غيرك: النبذة والإحصائيات والميداليات
-            MButton("👤 ملفي الشخصي والإحصائيات", .primary, enabled: Net.shared.online) { Players.shared.show(session.uid, profile?.username) }
-            PhotosPicker(selection: $pick, matching: .images) {
-                Text(trSpoken("تغيير الصورة")).font(.system(size: 18, weight: .bold)).frame(maxWidth: .infinity, minHeight: 50)
-            }
-            .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.green900, border: nil))
-            .disabled(busy)
-            MButton("حذف الصورة", enabled: !busy) { Task { await send(["remove": true], ok: "تم حذف صورتك", fail: "تعذّر حذف الصورة") } }
-            // تغيير اسم المستخدم: مرة كل ستة أشهر، والاسم القديم يصير متاح لغيرك
-            let wait = nextAt.map { $0 / 1000 - Date().timeIntervalSince1970 }.flatMap { $0 > 0 ? $0 : nil }
-            MButton("تغيير اسم المستخدم", enabled: nextAt != nil && wait == nil) { newName = ""; renameError = ""; renaming = true }
-            Note(wait.map { "تقدر تغيّر اسمك بعد \(Int($0 / 86400) + 1) يوم." } ?? "تقدر تغيّر اسم المستخدم مرة كل ستة أشهر، واسمك القديم يصير متاح لغيرك.")
-            SectionTitle("الحساب")
-            MButton("تسجيل الخروج") { Session.shared.signOut() }
-            MButton("حذف الحساب", .danger) { confirmDelete = true }
-        }
+        // «حسابي» = ملفك الشخصي مثل ما يشوفه غيرك، وإعداداته في النقاط الثلاث فوق
+        let wait = nextAt.map { $0 / 1000 - Date().timeIntervalSince1970 }.flatMap { $0 > 0 ? $0 : nil }
+        PlayerProfileView(target: PlayerTarget(uid: session.uid, username: profile?.username), onClose: onBack, page: true, selfItems: {
+            AnyView(Group {
+                Button(tr("📷 تغيير الصورة")) { picking = true }.disabled(busy)
+                Button(tr("🗑️ حذف الصورة")) { Task { await send(["remove": true], ok: "تم حذف صورتك", fail: "تعذّر حذف الصورة") } }.disabled(busy)
+                Button(tr(wait.map { "✏️ تغيير اسم المستخدم (بعد \(Int($0 / 86400) + 1) يوم)" } ?? "✏️ تغيير اسم المستخدم")) { newName = ""; renameError = ""; renaming = true }
+                    .disabled(nextAt == nil || wait != nil)
+                Button(tr("🚪 تسجيل الخروج")) { Session.shared.signOut() }
+                Button(tr("⚠️ حذف الحساب"), role: .destructive) { confirmDelete = true }
+            })
+        })
+        .photosPicker(isPresented: $picking, selection: $pick, matching: .images)
         .confirm("حذف الحساب", isPresented: $confirmDelete,
                  message: "سيتم حذف حسابك نهائياً: اسم المستخدم، والعملات، وقائمة الأصدقاء، وبيانات الدخول. لا يمكن التراجع عن هذا الإجراء.",
                  confirm: "حذف نهائياً", destructive: true) {
