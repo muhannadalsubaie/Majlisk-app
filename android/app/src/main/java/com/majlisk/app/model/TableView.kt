@@ -349,6 +349,12 @@ data class TourInfo(
     val id: String, val match: String, val name: String, val label: String, val sides: List<String>,
     val seats: List<String>, val sideOf: List<Int>, val ready: List<String>, val at: Long, val deadline: Long,
     val bestOf: Int, val wins: List<Int>, val started: Boolean, val done: Boolean, val nextAt: Long?, val watchers: Int, val player: Boolean,
+    /** المنظّم سمح للاعبين بالصوت / الكتابة (المتفرجين يسمعون ويقرون، ولهم صوت بينهم دايم) */
+    val voice: Boolean = false, val chat: Boolean = false,
+    /** انفتحت بدري: «تبدون الحين؟» واللي قالوا «لا، في الموعد» */
+    val early: Boolean = false, val no: List<String> = emptyList(),
+    /** خلصت والفايز ينتظر هنا المباراة الجاية (موعدها) */
+    val waitNext: Long? = null, val cancelled: Boolean = false,
 ) {
     companion object {
         private fun strs(a: org.json.JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
@@ -358,6 +364,8 @@ data class TourInfo(
             strs(o.optJSONArray("seats")), ints(o.optJSONArray("sideOf")), strs(o.optJSONArray("ready")), o.optLong("at"), o.optLong("deadline"),
             o.optInt("bestOf", 1), ints(o.optJSONArray("wins")), o.optBoolean("started"), o.optBoolean("done"),
             if (o.isNull("nextAt")) null else o.optLong("nextAt"), o.optInt("watchers"), o.optBoolean("player"),
+            o.optBoolean("voice"), o.optBoolean("chat"), o.optBoolean("early"), strs(o.optJSONArray("no")),
+            if (o.isNull("waitNext") || !o.has("waitNext")) null else o.optLong("waitNext"), o.optBoolean("cancelled"),
         )
     }
 }

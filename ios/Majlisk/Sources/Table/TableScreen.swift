@@ -136,6 +136,9 @@ struct TableScreen: View {
                             if owner { Button(tr("دعوة صديق")) { menuSheet = .invite } }
                             Button(tr("الأصدقاء")) { menuSheet = .friends }
                             Button(tr("مشاهدة إعلان")) { Ads.watch() }
+                        }
+                        // البطولة: المتفرج دايم، واللاعب لو سمح المنظّم
+                        if !conn.local && (v.tour == nil || v.tour?.player == false || v.tour?.voice == true) {
                             Button(tr(Voice.shared.joined ? "مغادرة المحادثة الصوتية" : "الانضمام للمحادثة الصوتية")) {
                                 if Voice.shared.joined { Voice.shared.leave() } else { Voice.shared.join(v.id, uid: uid) }
                             }
@@ -193,8 +196,11 @@ struct TableScreen: View {
                 Spacer()
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
                 if let t = v.tour {
-                    // طاولة البطولة: بدون دردشة ولا صوت، والمتفرجين عدد بس
+                    // طاولة البطولة: عدد المتفرجين، والكتابة والصوت للاعبين لو سمح المنظّم.
+                    // المتفرج: يقرا كتابة اللاعبين ويسمعهم، وله صوت مع المتفرجين بس (اللاعبين ما يسمعونه)
                     Text("👁 \(t.watchers)").font(.system(size: 14)).foregroundColor(Palette.textDim).accessibilityLabel(spokenText("المتفرجين \(t.watchers)"))
+                    if t.chat && chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
+                    if !t.player || t.voice { VoiceButton(tableId: v.id, uid: uid) }
                 } else if conn.local {
                     // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
                     NetPill(label: "💬 الدردشة")

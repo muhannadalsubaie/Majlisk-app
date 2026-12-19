@@ -148,6 +148,8 @@ struct TourPage: View {
     @State private var tab: Int?
     @State private var confirmCancel = false
     @State private var partner = ""
+    /// المنظّم يغيّر موعد جولة
+    @State private var roundEdit: RoundEdit?
 
     var body: some View {
         Screen {
@@ -163,7 +165,8 @@ struct TourPage: View {
         .alert(tr("إلغاء البطولة"), isPresented: $confirmCancel) {
             Button(tr("إلغاء البطولة"), role: .destructive) { act("cancel", [:], "انلغت البطولة") }
             Button(tr("رجوع"), role: .cancel) {}
-        } message: { Text(tr("تلغي «\(t?.str("name") ?? "")»؟ يوصل إشعار لكل المدعوين.")) }
+        } message: { Text(tr("تلغي «\(t?.str("name") ?? "")»؟ يوصل إشعار للكل\(t?.str("phase") == "run" ? "، والطاولات المفتوحة تنقفل بدون نتايج" : "").")) }
+        .sheet(item: $roundEdit) { r in RoundTimeSheet(edit: r) { at in roundEdit = nil; act("round-time", ["key": r.id, "at": at], "تغيّر موعد الجولة ووصل إشعار للاعبين") } onCancel: { roundEdit = nil } }
     }
 
     private func act(_ path: String, _ extra: JSON, _ done: String?) {
@@ -199,12 +202,13 @@ struct TourPage: View {
             let matches = v.objs("matches")
             switch cur {
             case 0: myMatches(v, matches, entrants, spec)
-            case 1: schedule(matches, entrants)
+            case 1: schedule(matches, entrants, owner: v.bool("isOwner") && phase == "run")
             case 2: standings(v, entrants)
             default: stats(v)
             }
         }
-        if v.bool("isOwner") && phase == "invite" { MButton("إلغاء البطولة", .danger) { confirmCancel = true } }
+        // المنظّم يلغيها أي وقت قبل ما تخلص (حتى بعد ما وافق الكل)
+        if v.bool("canCancel") { MButton("إلغاء البطولة", .danger) { confirmCancel = true } }
     }
 
     @ViewBuilder private func invitePhase(_ v: JSON, _ teamGame: Bool) -> some View {
@@ -285,7 +289,7 @@ struct TourPage: View {
         }
     }
 
-    @ViewBuilder private func schedule(_ matches: [JSON], _ entrants: [String: Entrant]) -> some View {
+    @ViewBuilder private func schedule(_ matches: [JSON], _ entrants: [String: Entrant], owner: Bool = false) -> some View {
         let sorted = matches.sorted { x, y in
             let kx = (x.str("stage") != "G" && x.str("stage") != "L") ? 1 : 0, ky = (y.str("stage") != "G" && y.str("stage") != "L") ? 1 : 0
             if kx != ky { return kx < ky }
@@ -299,6 +303,11 @@ struct TourPage: View {
         }
         ForEach(keys, id: \.self) { k in
             SectionTitle(k)
+            // المنظّم: يغيّر يوم ووقت الجولة (لو ما بدأت مبارياتها)
+            let list = sorted.filter { $0.str("label").components(separatedBy: "،").first!.trimmingCharacters(in: .whitespaces) == k }
+            if owner, let first = list.first, !first.str("key").isEmpty, list.allSatisfy({ $0.str("st") == "wait" }), Set(list.map { $0.str("key") }).count == 1 {
+                MButton("🗓️ تغيير موعد \(k)", enabled: !busy) { roundEdit = RoundEdit(id: first.str("key"), title: k, at: first.num("at")) }
+            }
             ForEach(Array(sorted.filter { $0.str("label").components(separatedBy: "،").first!.trimmingCharacters(in: .whitespaces) == k }.enumerated()), id: \.offset) { _, m in
                 MatchCard(m: m, entrants: entrants, watch: watch)
             }
@@ -670,5 +679,27 @@ struct TourCreateScreen: View {
             } catch { Announcer.announce(Tours.error(error)) }
             busy = false
         }
+    }
+}
+
+/// جولة يغيّر المنظّم موعدها
+struct RoundEdit: Identifiable { let id: String; let title: String; let at: Double }
+
+/// اختيار يوم ووقت الجولة (بتوقيت السعودية)
+private struct RoundTimeSheet: View {
+    let edit: RoundEdit
+    let onSave: (Double) -> Void
+    let onCancel: () -> Void
+    @State private var date = Date()
+    var body: some View {
+        Sheet(title: "موعد \(edit.title)", onBack: onCancel) {
+            DatePicker(tr("اليوم والوقت"), selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
+                .datePickerStyle(.graphical)
+                .environment(\.timeZone, TimeZone(identifier: "Asia/Riyadh") ?? .current)
+                .tint(Palette.gold)
+            Note("بتوقيت السعودية. يوصل إشعار للاعبين بالموعد الجديد.")
+            MButton("حفظ", .primary) { onSave((date.timeIntervalSince1970 * 1000).rounded()) }
+        }
+        .onAppear { date = Date(timeIntervalSince1970: edit.at / 1000) }
     }
 }

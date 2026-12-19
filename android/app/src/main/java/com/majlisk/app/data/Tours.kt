@@ -15,6 +15,8 @@ object Tours {
     val openNotice = MutableStateFlow<Pair<String, String>?>(null)
     /** فتح صفحة بطولة من أي مكان (إشعار أو دعوة) */
     val openId = MutableStateFlow<String?>(null)
+    /** طاولة مباراتك في البطولة انفتحت: التطبيق ينقلك لمقعدك على طول */
+    val seat = MutableStateFlow<String?>(null)
 
     val KINDS = listOf(
         "baloot" to "بلوت", "tarneeb" to "طرنيب", "trix" to "تركس", "domino" to "دومينو", "jackaroo" to "جاكارو",

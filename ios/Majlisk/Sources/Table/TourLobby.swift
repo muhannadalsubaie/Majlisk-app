@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// «١ س و٢٠ د»
+private func hm(_ ms: Double) -> String {
+    let m = Int((max(ms, 0) + 59_999) / 60_000)
+    return m >= 60 ? "\(m / 60) س\(m % 60 > 0 ? " و\(m % 60) د" : "")" : "\(m) د"
+}
+
 /// «٣ د ١٠ ث»
 private func mmss(_ ms: Double) -> String {
     let s = Int((max(ms, 0) + 999) / 1000)
@@ -25,16 +31,26 @@ struct TourLobby: View {
                         Text(tr("ضد")).font(.system(size: fs(16), weight: .heavy)).foregroundColor(Palette.gold).frame(width: 44)
                         side(t, 1)
                     }
-                    if t.done { BodyText("خلصت المباراة.") }
+                    let waiting = t.early && t.wins.reduce(0, +) == 0 && !t.done
+                    if t.cancelled { BodyText("المنظّم لغى البطولة.") }
+                    else if t.done { BodyText("خلصت المباراة.") }
+                    else if waiting { BodyText("موعد مباراتكم \(Tours.whenText(t.at)) (بعد \(hm(t.at - now))). تبون تبدون الحين؟ إذا ضغطتوا «جاهز» كلكم تبدأ على طول، وإذا أحد قال «لا» ترجع لموعدها.") }
                     else if let n = t.nextAt { BodyText("المباراة الجاية تبدأ بعد \(mmss(n - now))") }
                     else if now < t.at { Note("الموعد بعد \(mmss(t.at - now)). لما يجهز الكل تبدأ على طول.") }
                     else { Note("اللي ما يجهز خلال \(mmss(t.deadline - now)) ينحسب غايب.") }
                     if t.player && !t.done && t.nextAt == nil {
                         if t.ready.contains(uid) { MButton("✓ جاهز (إلغاء)", label: "أنت جاهز، اضغط لإلغاء الجاهزية") { conn.send("tourReady", ["on": false]) } }
-                        else { MButton("جاهز", .primary) { conn.send("tourReady", ["on": true]) } }
+                        else { MButton(waiting ? "جاهز، نبدأ الحين" : "جاهز", .primary) { conn.send("tourReady", ["on": true]) } }
+                        if waiting {
+                            if t.no.contains(uid) { Note("قلت «لا»: تنتظر الباقين يردون.") }
+                            else { MButton("لا، في الموعد") { conn.send("tourReady", ["on": false, "no": true]) } }
+                        }
                     }
-                    if !t.player { Note("أنت تتفرج. اللاعبين ما يشوفون إلا عدد المتفرجين.") }
-                    Note("👁 المتفرجين: \(t.watchers). ما فيه دردشة ولا محادثة صوتية في طاولات البطولة.")
+                    if !t.player { Note("أنت تتفرج. اللاعبين ما يشوفون إلا عدد المتفرجين، وما يسمعون صوت المتفرجين.") }
+                    Note("👁 المتفرجين: \(t.watchers). " + (t.voice && t.chat ? "اللاعبين يتكلمون ويكتبون بينهم، والمتفرجين يسمعونهم ويقرون."
+                        : t.voice ? "اللاعبين يتكلمون بينهم، والمتفرجين يسمعونهم. ما فيه كتابة."
+                        : t.chat ? "اللاعبين يكتبون بينهم، والمتفرجين يقرون. ما فيه صوت للاعبين."
+                        : "المنظّم قفل الصوت والكتابة للاعبين."))
                 }
             }
         }

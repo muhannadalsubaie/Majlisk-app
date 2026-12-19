@@ -36,6 +36,12 @@ import com.majlisk.app.ui.PrimaryButton
 import com.majlisk.app.ui.SecondaryButton
 import kotlinx.coroutines.delay
 
+/** «ساعة و٢٠ د» */
+private fun hm(ms: Long): String {
+    val m = (ms.coerceAtLeast(0) + 59_999) / 60_000
+    return if (m >= 60) "${m / 60} س${if (m % 60 > 0) " و${m % 60} د" else ""}" else "$m د"
+}
+
 /** «٣ د ١٠ ث» */
 private fun mmss(ms: Long): String {
     val s = (ms.coerceAtLeast(0) + 999) / 1000
@@ -61,8 +67,11 @@ fun TourLobby(v: TableView, uid: String, conn: TableConnection) {
             Side(t, 1, v, Modifier.weight(1f))
         }
         val nextAt = t.nextAt
+        val waiting = t.early && t.wins.sum() == 0 && !t.done
         when {
+            t.cancelled -> Body("المنظّم لغى البطولة.")
             t.done -> Body("خلصت المباراة.")
+            waiting -> Body("موعد مباراتكم ${com.majlisk.app.data.Tours.whenText(t.at)} (بعد ${hm(t.at - now)}). تبون تبدون الحين؟ إذا ضغطتوا «جاهز» كلكم تبدأ على طول، وإذا أحد قال «لا» ترجع لموعدها.")
             nextAt != null -> Body("المباراة الجاية تبدأ بعد ${mmss(nextAt - now)}")
             now < t.at -> Note("الموعد بعد ${mmss(t.at - now)}. لما يجهز الكل تبدأ على طول.")
             else -> Note("اللي ما يجهز خلال ${mmss(t.deadline - now)} ينحسب غايب.")
@@ -70,10 +79,19 @@ fun TourLobby(v: TableView, uid: String, conn: TableConnection) {
         if (t.player && !t.done && nextAt == null) {
             val ready = uid in t.ready
             if (ready) SecondaryButton("✓ جاهز (إلغاء)", { conn.send("tourReady", "on" to false) }, fill = true, description = "أنت جاهز، اضغط لإلغاء الجاهزية")
-            else PrimaryButton("جاهز", { conn.send("tourReady", "on" to true) })
+            else PrimaryButton(if (waiting) "جاهز، نبدأ الحين" else "جاهز", { conn.send("tourReady", "on" to true) })
+            if (waiting) {
+                if (uid in t.no) Note("قلت «لا»: تنتظر الباقين يردون.")
+                else SecondaryButton("لا، في الموعد", { conn.send("tourReady", "on" to false, "no" to true) }, fill = true)
+            }
         }
-        if (!t.player) Note("أنت تتفرج. اللاعبين ما يشوفون إلا عدد المتفرجين.")
-        Note("👁 المتفرجين: ${t.watchers}. ما فيه دردشة ولا محادثة صوتية في طاولات البطولة.")
+        if (!t.player) Note("أنت تتفرج. اللاعبين ما يشوفون إلا عدد المتفرجين، وما يسمعون صوت المتفرجين.")
+        Note("👁 المتفرجين: ${t.watchers}. " + when {
+            t.voice && t.chat -> "اللاعبين يتكلمون ويكتبون بينهم، والمتفرجين يسمعونهم ويقرون."
+            t.voice -> "اللاعبين يتكلمون بينهم، والمتفرجين يسمعونهم. ما فيه كتابة."
+            t.chat -> "اللاعبين يكتبون بينهم، والمتفرجين يقرون. ما فيه صوت للاعبين."
+            else -> "المنظّم قفل الصوت والكتابة للاعبين."
+        })
     }
 }
 

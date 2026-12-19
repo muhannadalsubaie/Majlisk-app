@@ -214,6 +214,18 @@ fun AppRoot() {
     val tourGo by com.majlisk.app.data.Tours.openId.collectAsState()
     LaunchedEffect(tourGo, gated) { if (tourGo != null && !gated && screen != Route.Table) screen = Route.Tours }
 
+    // مباراة البطولة انفتحت: ينتقل لمقعده على طول بدون دعوة (من أي شاشة، حتى من طاولة ثانية)
+    val tourSeat by com.majlisk.app.data.Tours.seat.collectAsState()
+    LaunchedEffect(tourSeat, gated, verified) {
+        val id = tourSeat ?: return@LaunchedEffect
+        if (gated || !verified || user == null) return@LaunchedEffect
+        com.majlisk.app.data.Tours.seat.value = null
+        if (screen == Route.Table && tableId == id) return@LaunchedEffect
+        runCatching { Social.respondInvite(id, true) }
+        Hub.dropInvite(id)
+        openTable(id)
+    }
+
     // دعوة واردة لطاولة: تظهر فوق أي شاشة (إلا إن كنت في نفس الطاولة)
     val invite = hub.invites.firstOrNull { !(screen == Route.Table && tableId == it.tableId) }
     val ctx = androidx.compose.ui.platform.LocalContext.current

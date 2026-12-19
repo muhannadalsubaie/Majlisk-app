@@ -387,11 +387,19 @@ struct TourInfo: Equatable {
     let id: String; let match: String; let name: String; let label: String; let sides: [String]
     let seats: [String]; let sideOf: [Int]; let ready: [String]; let at: Double; let deadline: Double
     let bestOf: Int; let wins: [Int]; let started: Bool; let done: Bool; let nextAt: Double?; let watchers: Int; let player: Bool
+    /// المنظّم سمح للاعبين بالصوت / الكتابة (المتفرجين يسمعون ويقرون، ولهم صوت بينهم دايم)
+    let voice: Bool; let chat: Bool
+    /// انفتحت بدري: «تبدون الحين؟» واللي قالوا «لا، في الموعد»
+    let early: Bool; let no: [String]
+    /// خلصت والفايز ينتظر هنا المباراة الجاية (موعدها)
+    let waitNext: Double?; let cancelled: Bool
     init(_ o: JSON) {
         id = o.str("id"); match = o.str("match"); name = o.str("name"); label = o.str("label"); sides = o.strs("sides")
         seats = o.strs("seats"); sideOf = o.ints("sideOf"); ready = o.strs("ready")
         at = (o["at"] as? NSNumber)?.doubleValue ?? 0; deadline = (o["deadline"] as? NSNumber)?.doubleValue ?? 0
         bestOf = o.int("bestOf", 1); wins = o.ints("wins"); started = o.bool("started"); done = o.bool("done")
         nextAt = (o["nextAt"] as? NSNumber)?.doubleValue; watchers = o.int("watchers"); player = o.bool("player")
+        voice = o.bool("voice"); chat = o.bool("chat"); early = o.bool("early"); no = o.strs("no")
+        waitNext = (o["waitNext"] as? NSNumber)?.doubleValue; cancelled = o.bool("cancelled")
     }
 }

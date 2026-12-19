@@ -231,7 +231,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                         if (v.tour == null && owner && !conn.local) com.majlisk.app.i18n.A11yAction("دعوة صديق") { open(TableMenuStart.Invite) } else null,
                         if (!conn.local) com.majlisk.app.i18n.A11yAction("الأصدقاء") { open(TableMenuStart.Friends) } else null,
                         if (!conn.local) com.majlisk.app.i18n.A11yAction("مشاهدة إعلان") { com.majlisk.app.data.Ads.watch(); true } else null,
-                        if (v.tour == null && !conn.local) com.majlisk.app.i18n.A11yAction(if (voiceState.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية") {
+                        if ((v.tour == null || !v.tour.player || v.tour.voice) && !conn.local) com.majlisk.app.i18n.A11yAction(if (voiceState.joined) "مغادرة المحادثة الصوتية" else "الانضمام للمحادثة الصوتية") {
                             if (voiceState.joined) Voice.leave() else Voice.join(v.id, uid, Voice.Mode.Manual); true
                         } else null,
                         com.majlisk.app.i18n.A11yAction("الإعدادات") { open(TableMenuStart.Settings) },
@@ -293,8 +293,11 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
                 if (v.tour != null) {
-                    // طاولة البطولة: بدون دردشة ولا صوت، والمتفرجين عدد بس
+                    // طاولة البطولة: عدد المتفرجين، والكتابة والصوت للاعبين لو سمح المنظّم.
+                    // المتفرج: يقرا كتابة اللاعبين ويسمعهم، وله صوت مع المتفرجين بس (اللاعبين ما يسمعونه)
                     Text("👁 ${v.tour.watchers}", color = Palette.textDim, fontSize = 14.sp, modifier = Modifier.semantics { contentDescription = com.majlisk.app.i18n.tr("المتفرجين ${v.tour.watchers}") })
+                    if (v.tour.chat && chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn) { chatOpen = true; conn.chatOpen = true }
+                    if (!v.tour.player || v.tour.voice) VoiceButton(v.id, uid)
                 } else if (conn.local) {
                     // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
                     NetPill("💬 الدردشة")

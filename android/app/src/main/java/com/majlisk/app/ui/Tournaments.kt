@@ -210,15 +210,16 @@ fun TourPage(id: String, onBack: () -> Unit, openTable: (String) -> Unit) {
             val matches = v.optJSONArray("matches").objects()
             when (tab) {
                 0 -> MyMatches(v, matches, entrants, spec, busy, act, watch)
-                1 -> Schedule(matches, entrants, watch)
+                1 -> Schedule(matches, entrants, watch, owner = v.optBoolean("isOwner") && phase == "run", busy = busy) { key, at -> act("round-time", arrayOf("key" to key, "at" to at), "تغيّر موعد الجولة ووصل إشعار للاعبين") }
                 2 -> Standings(v, entrants)
                 else -> StatsView(v)
             }
         }
-        if (v.optBoolean("isOwner") && phase == "invite") {
+        // المنظّم يلغيها أي وقت قبل ما تخلص (حتى بعد ما وافق الكل)
+        if (v.optBoolean("canCancel")) {
             var confirm by remember { mutableStateOf(false) }
             DangerButton("إلغاء البطولة", { confirm = true })
-            if (confirm) ConfirmDialog("إلغاء البطولة", "تلغي «${v.optString("name")}»؟ يوصل إشعار لكل المدعوين.", "إلغاء البطولة", danger = true,
+            if (confirm) ConfirmDialog("إلغاء البطولة", "تلغي «${v.optString("name")}»؟ يوصل إشعار للكل${if (phase == "run") "، والطاولات المفتوحة تنقفل بدون نتايج" else ""}.", "إلغاء البطولة", danger = true,
                 onConfirm = { confirm = false; act("cancel", emptyArray(), "انلغت البطولة") }, onCancel = { confirm = false })
         }
     }
@@ -430,7 +431,8 @@ private fun PostponeBox(m: JSONObject, spec: JSONObject, busy: Boolean, act: (St
 }
 
 @Composable
-private fun Schedule(matches: List<JSONObject>, entrants: Map<String, Entrant>, watch: (String) -> Unit) {
+private fun Schedule(matches: List<JSONObject>, entrants: Map<String, Entrant>, watch: (String) -> Unit, owner: Boolean = false, busy: Boolean = false, setTime: (String, Long) -> Unit = { _, _ -> }) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     // أقسام حسب المرحلة (المجموعة أو الجولة أو الدور)
     val sections = linkedMapOf<String, MutableList<JSONObject>>()
     matches.sortedWith(compareBy({ it.optString("stage") != "G" && it.optString("stage") != "L" }, { it.optInt("round") }, { it.optInt("group") }, { it.optLong("at") })).forEach { m ->
@@ -439,6 +441,11 @@ private fun Schedule(matches: List<JSONObject>, entrants: Map<String, Entrant>, 
     }
     sections.forEach { (title, list) ->
         SectionTitle(title)
+        // المنظّم: يغيّر يوم ووقت الجولة (لو ما بدأت مبارياتها)
+        val key = list.first().optString("key")
+        if (owner && key.isNotEmpty() && list.all { it.optString("st") == "wait" } && list.map { it.optString("key") }.toSet().size == 1) {
+            SmallButton("🗓️ تغيير موعد $title", { pickDateTime(ctx, list.first().optLong("at")) { setTime(key, it) } }, enabled = !busy, compact = true)
+        }
         list.forEach { MatchCard(it, entrants, watch) }
     }
 }
@@ -519,6 +526,20 @@ private fun ChampionCard(v: JSONObject, entrants: Map<String, Entrant>) {
 }
 
 // ───── الإنشاء ─────
+
+/** يختار تاريخ ثم وقت (بتوقيت السعودية) من نوافذ النظام */
+fun pickDateTime(ctx: android.content.Context, initial: Long, onPick: (Long) -> Unit) {
+    val tz = java.util.TimeZone.getTimeZone("Asia/Riyadh")
+    val cal = java.util.Calendar.getInstance(tz).apply { timeInMillis = initial }
+    android.app.DatePickerDialog(ctx, { _, y, mo, d ->
+        android.app.TimePickerDialog(ctx, { _, h, mi ->
+            val out = java.util.Calendar.getInstance(tz).apply { clear(); set(y, mo, d, h, mi) }
+            onPick(out.timeInMillis)
+        }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), false).show()
+    }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).apply {
+        datePicker.minDate = System.currentTimeMillis() - 1000
+    }.show()
+}
 
 /** تاريخ ووقت بخطوات (بتوقيت السعودية): يوم ± وساعة ± نص ساعة */
 @Composable

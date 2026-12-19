@@ -161,6 +161,12 @@ final class Hub: ObservableObject {
         case "notice": Sounds.shared.notify(); Announcer.announce(msg.str("text")); Task { @MainActor in Tours.shared.bump += 1 }
         // البطولات: تحديث، ودعوة لبطولة
         case "tour": Task { @MainActor in Tours.shared.bump += 1 }
+        // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
+        case "tourSeat":
+            Sounds.shared.notify()
+            Announcer.announce(msg.str("text"))
+            let tableId = msg.str("tableId")
+            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.seat = tableId }
         case "tourInvite":
             Sounds.shared.inviteIn()
             Announcer.announce("\(msg.str("from")) دعاك لبطولة \(msg.str("name"))")

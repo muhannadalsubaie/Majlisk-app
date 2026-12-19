@@ -159,6 +159,8 @@ object Hub {
                             "notice" -> { Sounds.notifyTone(); Announcer.announce(msg.optString("text")); Tours.bump.value++ }
                             // البطولات: تحديث، ودعوة لبطولة
                             "tour" -> Tours.bump.value++
+                            // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
+                            "tourSeat" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce(msg.optString("text")); Tours.seat.value = msg.optString("tableId") }
                             "tourInvite" -> { Sounds.inviteIn(); Tours.bump.value++; Announcer.announce("${msg.optString("from")} دعاك لبطولة ${msg.optString("name")}"); Tours.openId.value = msg.optString("id") }
                             // رقم قياسي جديد في الشهر: يطلع فوق الشاشة شوي ويقراه قارئ الشاشة
                             "record" -> { Sounds.notifyTone(); com.majlisk.app.ui.Players.notice.value = msg.optString("text"); Announcer.announce(msg.optString("text")) }
