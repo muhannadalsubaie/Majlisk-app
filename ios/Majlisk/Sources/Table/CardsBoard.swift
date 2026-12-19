@@ -398,7 +398,7 @@ struct CardsBoard: View {
                 .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
             // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
             let wide = WIDE_GAMES.contains(c.game)
-            if c.game == "konkan" { KonkanPlayers(v: v, c: c) } else if wide && c.game != "scopa" { NewGamePlayers(v: v, c: c) }
+            if c.game == "konkan" { KonkanPlayers(v: v, c: c) } else if wide { NewGamePlayers(v: v, c: c) }
             // النقاط
             if c.game != "konkan" && !wide { HStack(spacing: 6) {
                 ForEach(Array(c.scores.enumerated()), id: \.offset) { _, s in

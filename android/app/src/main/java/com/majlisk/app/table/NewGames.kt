@@ -83,7 +83,10 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
     val big = seats.size <= 4
     val gold = Palette.gold
     val fmt = { x: Int -> if (c.game == "n99" && (c.board?.total?.lives ?: 0) > 0) "❤ $x" else "$x" }
+    // سكوبا: عدد السكوبات لكل جهة (فردي: لكل لاعب، فرق: للفريق)
+    val scopaOf = { i: Int -> if (c.game == "scopa") c.board?.taken?.getOrNull(if (teams) i % 2 else i)?.scopas else null }
     val box: @Composable (com.majlisk.app.model.CardsSeat, Int?, Modifier) -> Unit = { s, score, mod ->
+        val sc = if (teams) null else scopaOf(seats.indexOf(s))
         val me = s.seat == v.mySeat
         val target = v.seatUids.getOrNull(s.seat)
         val human = !me && target != null && !target.startsWith("bot-") && v.seats.getOrNull(s.seat)?.isBot != true
@@ -94,14 +97,14 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
                 .then(if (s.turn) Modifier.border(2.dp, gold, RoundedCornerShape(12.dp)) else Modifier)
                 .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
                 .clearAndSetSemantics {
-                    contentDescription = tr("$name، $countText${if (s.note.isNotEmpty()) "${s.note}، " else ""}${score?.let { if (c.game == "n99" && (c.board?.total?.lives ?: 0) > 0) "الأرواح $it" else "النقاط $it" } ?: ""}${if (s.turn) "، عليه الدور" else ""}")
+                    contentDescription = tr("$name، $countText${if (s.note.isNotEmpty()) "${s.note}، " else ""}${sc?.let { "سكوبا $it، " } ?: ""}${score?.let { if (c.game == "n99" && (c.board?.total?.lives ?: 0) > 0) "الأرواح $it" else "النقاط $it" } ?: ""}${if (s.turn) "، عليه الدور" else ""}")
                     if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
                 }
                 .padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(if (s.turn) "⏱ $name" else name, color = if (s.turn) gold else Palette.text, fontSize = if (big) 14.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val info = listOfNotNull(if (c.game == "farkle") null else "🂠 ${s.count}", s.note.takeIf { it.isNotEmpty() }).joinToString(" · ")
+            val info = listOfNotNull(if (c.game == "farkle") null else "🂠 ${s.count}", s.note.takeIf { it.isNotEmpty() }, sc?.let { "سكوبا $it" }).joinToString(" · ")
             Text(info.ifEmpty { " " }, color = Palette.textDim, fontSize = if (big) 11.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (score != null) Text(fmt(score), color = gold, fontSize = if (big) 18.sp else 15.sp, fontWeight = FontWeight.Bold)
         }
@@ -117,9 +120,15 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { pair.forEach { box(it, null, Modifier.weight(1f)) } }
                 val (tn, tv) = c.scores[t]
-                Text("$tv", color = gold, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { contentDescription = tr("$tn $tv") })
+                val tsc = scopaOf(t)
+                Text(if (tsc != null) "$tv · سكوبا $tsc" else "$tv", color = gold, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = tr("$tn $tv${tsc?.let { "، سكوبا $it" } ?: ""}") })
             }
         } else seats.forEachIndexed { i, s -> box(s, if (perSeat) c.scores.getOrNull(i)?.second else null, Modifier.weight(1f)) }
+    }
+    // سكوبا: كم باقي في الدك
+    if (c.game == "scopa") c.board?.stock?.let { st ->
+        Text("الدك: ${st.count} ${if (st.count in 3..10) "أوراق" else "ورقة"}", color = Palette.goldSoft, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -267,18 +276,6 @@ private fun ScopaTable(v: TableView, c: CardsView, b: CardsBoardInfo, modifier: 
         capShown = null
     }
     Column(modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        // فوق: الدك ونقاط الجهات (جهتك بإطار ذهبي)
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            Text("الدك ${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp, maxLines = 1,
-                modifier = Modifier.background(Color(0x66000000), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
-            c.scores.forEachIndexed { k, (name, value) ->
-                val sc = b.taken.getOrNull(k)?.scopas ?: 0
-                val label = if (k == mySide) (if (teams) "فريقك" else "أنت") else name
-                Text("$label $value${if (sc > 0) " · سكوبا $sc" else ""}", color = if (k == mySide) gold else Palette.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).background(Color(0x66000000), RoundedCornerShape(12.dp))
-                        .then(if (k == mySide) Modifier.border(1.5.dp, gold, RoundedCornerShape(12.dp)) else Modifier).padding(horizontal = 8.dp, vertical = 3.dp))
-            }
-        }
         Spacer(Modifier.height(6.dp))
         top?.let { opponent(it, false) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).heightIn(min = 170.dp), contentAlignment = Alignment.Center) {

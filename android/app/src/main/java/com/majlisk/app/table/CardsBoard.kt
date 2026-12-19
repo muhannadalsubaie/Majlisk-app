@@ -264,7 +264,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
         val wide = c.game in WIDE_GAMES
         val konkanBoxes = c.game == "konkan" || wide
-        if (c.game == "konkan") KonkanPlayers(v, c) else if (wide && c.game != "scopa") NewGamePlayers(v, c)
+        if (c.game == "konkan") KonkanPlayers(v, c) else if (wide) NewGamePlayers(v, c)
         // النقاط
         if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             c.scores.forEach { (name, value) ->

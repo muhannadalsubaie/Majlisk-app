@@ -23,10 +23,19 @@ struct NewGamePlayers: View {
     private var big: Bool { c.seats.count <= 4 }
     private var lives: Bool { c.game == "n99" && (c.board?.total?.lives ?? 0) > 0 }
 
+    /// سكوبا: عدد السكوبات لكل جهة (فردي: لكل لاعب، فرق: للفريق)
+    private func scopaOf(_ i: Int) -> Int? {
+        guard c.game == "scopa", let b = c.board, i >= 0 else { return nil }
+        let k = teams ? i % 2 : i
+        return k < b.taken.count ? b.taken[k].scopas : nil
+    }
+    private func seatScopas(_ s: CardsView.Seat) -> Int? { teams ? nil : scopaOf(c.seats.firstIndex { $0.seat == s.seat } ?? -1) }
+
     private func infoText(_ s: CardsView.Seat) -> String {
         var parts: [String] = []
         if c.game != "farkle" { parts.append("🂠 \(s.count)") }
         if !s.note.isEmpty { let n: String = tr(s.note); parts.append(n) }
+        if let sc = seatScopas(s) { parts.append("سكوبا \(sc)") }
         return parts.joined(separator: " · ")
     }
 
@@ -48,7 +57,7 @@ struct NewGamePlayers: View {
         .contentShape(Rectangle())
         .onTapGesture { if human { PlayerMenu.shared.open = target } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(name)، \(c.game == "farkle" ? "" : "\(s.count) \(s.count == 1 ? "ورقة" : "أوراق")، ")\(s.note.isEmpty ? "" : "\(s.note)، ")\(score.map { lives ? "الأرواح \($0)" : "النقاط \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(name)، \(c.game == "farkle" ? "" : "\(s.count) \(s.count == 1 ? "ورقة" : "أوراق")، ")\(s.note.isEmpty ? "" : "\(s.note)، ")\(seatScopas(s).map { "سكوبا \($0)، " } ?? "")\(score.map { lives ? "الأرواح \($0)" : "النقاط \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
         .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { if human { PlayerMenu.shared.open = target } }
     }
 
@@ -60,8 +69,9 @@ struct NewGamePlayers: View {
                     let turn = pair.contains { $0.turn }
                     VStack(spacing: 4) {
                         HStack(spacing: 5) { ForEach(pair, id: \.seat) { box($0, score: nil) } }
-                        Text(verbatim: "\(c.scores[t].1)").font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.gold)
-                            .accessibilityLabel(spokenText("\(c.scores[t].0) \(c.scores[t].1)"))
+                        let tsc = scopaOf(t)
+                        Text(verbatim: tsc.map { "\(c.scores[t].1) · سكوبا \($0)" } ?? "\(c.scores[t].1)").font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.gold)
+                            .accessibilityLabel(spokenText("\(c.scores[t].0) \(c.scores[t].1)\(tsc.map { "، سكوبا \($0)" } ?? "")"))
                     }
                     .padding(6).frame(maxWidth: .infinity)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Color(red: 0.07, green: 0.19, blue: 0.12)))
@@ -70,6 +80,10 @@ struct NewGamePlayers: View {
             } else {
                 ForEach(Array(c.seats.enumerated()), id: \.element.seat) { i, s in box(s, score: c.scores.count == c.seats.count ? c.scores[i].1 : nil) }
             }
+        }
+        // سكوبا: كم باقي في الدك
+        if c.game == "scopa", let st = c.board?.stock {
+            Text(trSpoken("الدك: \(st.count) \((3...10).contains(st.count) ? "أوراق" : "ورقة")")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).frame(maxWidth: .infinity)
         }
     }
 }
@@ -236,16 +250,6 @@ private struct ScopaTable: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            // فوق: الدك ونقاط الجهات (جهتك بإطار ذهبي)
-            HStack(spacing: 6) {
-                chip(trSpoken("الدك \(b.stock?.count ?? 0)"), mine: false, color: Palette.goldSoft)
-                ForEach(Array(c.scores.enumerated()), id: \.offset) { k, sc in
-                    let scopas = k < b.taken.count ? b.taken[k].scopas : 0
-                    let label = k == mySide ? (teams ? "فريقك" : "أنت") : sc.0
-                    chip(trSpoken("\(label) \(sc.1)\(scopas > 0 ? " · سكوبا \(scopas)" : "")"), mine: k == mySide, color: k == mySide ? Palette.gold : Palette.text)
-                }
-            }
-            .accessibilityHidden(true)
             if let t = top { opponent(t, vertical: false) }
             GeometryReader { geo in
                 let sideW: CGFloat = (side1 != nil || side2 != nil) ? 62 : 0
