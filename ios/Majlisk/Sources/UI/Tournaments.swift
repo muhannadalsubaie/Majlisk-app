@@ -544,6 +544,165 @@ private struct Stepper2: View {
     }
 }
 
+/// بطاقة قسم في صفحة الإنشاء: عنوان ذهبي، والمحتوى تحته
+private struct CreateCard<Content: View>: View {
+    let title: String
+    var badge: String? = nil
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text(tr(title)).font(.system(size: fs(14), weight: .heavy)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+                if let badge {
+                    Text(tr(badge)).font(.system(size: fs(12), weight: .bold)).foregroundColor(Palette.gold)
+                        .padding(.horizontal, 8).padding(.vertical, 2).background(Palette.gold.opacity(0.15)).clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+            }
+            content()
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold.opacity(0.18), lineWidth: 1))
+    }
+}
+
+/// رقم بزر ناقص وزايد في كبسولة وحدة (VoiceOver: عنصر قابل للتعديل بالسحب لفوق وتحت)
+private struct NumberStepper: View {
+    let label: String; let value: Int; let min: Int; let max: Int; let step: Int
+    var text: String? = nil
+    let onChange: (Int) -> Void
+    var body: some View {
+        let t = text ?? "\(value)"
+        HStack {
+            Text(tr(label)).font(.system(size: fs(15), weight: .bold)).foregroundColor(Palette.text)
+            Spacer()
+            HStack(spacing: 0) {
+                Button { onChange(Swift.max(min, value - step)) } label: {
+                    Text("−").font(.system(size: 20, weight: .bold)).foregroundColor(value > min ? Palette.gold : Palette.textDim).frame(width: 40, height: 40).background(Palette.green700)
+                }.disabled(value <= min)
+                Text(t).font(.system(size: fs(15), weight: .heavy)).foregroundColor(Palette.goldSoft).frame(width: 84)
+                Button { onChange(Swift.min(max, value + step)) } label: {
+                    Text("+").font(.system(size: 20, weight: .bold)).foregroundColor(value < max ? Palette.gold : Palette.textDim).frame(width: 40, height: 40).background(Palette.green700)
+                }.disabled(value >= max)
+            }
+            .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold.opacity(0.2), lineWidth: 1))
+        }
+        .frame(minHeight: 48)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(trSpoken(label)).accessibilityValue(trSpoken(t))
+        .accessibilityAdjustableAction { d in
+            switch d {
+            case .increment: onChange(Swift.min(max, value + step))
+            case .decrement: onChange(Swift.max(min, value - step))
+            @unknown default: break
+            }
+        }
+    }
+}
+
+/// صف فيه عنوان وكبسولة تفتح اختيار (تاريخ ووقت، أو ساعة)
+private struct PickRow: View {
+    let label: String; let value: String
+    var badge: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(tr(label)).font(.system(size: fs(15), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
+                if let badge {
+                    Text(tr(badge)).font(.system(size: fs(11))).foregroundColor(Palette.gold)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(Palette.gold.opacity(0.15)).clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+                Spacer(minLength: 4)
+                Text(trSpoken(value)).font(.system(size: fs(14), weight: .heavy)).foregroundColor(Palette.goldSoft).lineLimit(1)
+                    .padding(.horizontal, 12).padding(.vertical, 9).background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold.opacity(0.2), lineWidth: 1))
+            }
+            .frame(minHeight: 48)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(trSpoken("\(label): \(value)\(badge.map { "، \($0)" } ?? "")"))
+        .accessibilityHint(trSpoken("اضغط للتغيير"))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+private func hourShort(_ h: Int) -> String {
+    if h == 0 || h == 24 { return "١٢ ص" }
+    if h == 12 { return "١٢ م" }
+    return h < 12 ? "\(h) ص" : "\(h - 12) م"
+}
+
+/// خيارات كل لعبة في البطولة (نفس حدود السيرفر)
+private struct GameOpt { let key: String; let label: String; let min: Int; let max: Int; let step: Int; let def: Int; var toggle = false; var choices: [String]? = nil }
+
+private func gameOptsFor(_ kind: String, spanish: Bool, _ o: [String: Int]) -> [GameOpt] {
+    switch kind {
+    case "lono": return [GameOpt(key: "target", label: "الهدف", min: 50, max: 5000, step: 50, def: 500)]
+    case "n99":
+        return [GameOpt(key: "mode", label: "النوع", min: 0, max: 1, step: 1, def: 0, choices: ["99 كلاسيك", "99 الحركة"])]
+            + ((o["mode"] ?? 0) == 0 ? [GameOpt(key: "points", label: "النقاط", min: 1, max: 50, step: 1, def: 10)] : [GameOpt(key: "lives", label: "الأرواح", min: 1, max: 50, step: 1, def: 3)])
+    case "farkle":
+        return [
+            GameOpt(key: "target", label: "الهدف", min: 1000, max: 100000, step: 1000, def: 10000),
+            GameOpt(key: "entry", label: "أول دخول", min: 100, max: Swift.min(10000, o["target"] ?? 10000), step: 100, def: 500),
+            GameOpt(key: "minBank", label: "أقل حفظ بعد الدخول", min: 0, max: 1000, step: 100, def: 0),
+            GameOpt(key: "three", label: "ثلاث فاركل ورا بعض تنقص ١٠٠٠", min: 0, max: 1, step: 1, def: 0, toggle: true),
+        ]
+    case "scopa":
+        return [GameOpt(key: "target", label: "الفوز من", min: 11, max: 51, step: 1, def: spanish ? 21 : 11)]
+            + (spanish ? [GameOpt(key: "doubles", label: "المضاعفات", min: 0, max: 1, step: 1, def: 0, toggle: true)] : [])
+    case "tarneeb": return [GameOpt(key: "target", label: "الهدف", min: 5, max: 500, step: 1, def: 31)]
+    case "domino": return [GameOpt(key: "target", label: "الهدف", min: 10, max: 1000, step: 10, def: 100)]
+    case "trix": return [GameOpt(key: "twos", label: "كشف الثنينات", min: 0, max: 1, step: 1, def: 1, toggle: true)]
+    default: return []
+    }
+}
+
+/// جولات البطولة المتوقعة (نفس مفاتيح السيرفر): K0 النهائي، K1 نصف النهائي…، L0 الجولة ١، G0 أول جولة مجموعات
+private func expectedRounds(_ format: Int, _ n: Int) -> [(String, String)] {
+    func pow2(_ x: Int) -> Int { var p = 1; while p < x { p *= 2 }; return p }
+    func ko(_ teams: Int) -> [(String, String)] {
+        var k = 0; var p = pow2(Swift.max(2, teams)); while p > 1 { p /= 2; k += 1 }
+        let names = ["النهائي", "نصف النهائي", "ربع النهائي", "دور الـ16", "دور الـ32", "دور الـ64"]
+        return (0..<k).map { r in let left = k - 1 - r; return ("K\(left)", names[Swift.min(left, 5)]) }
+    }
+    let m = Swift.max(n, 2)
+    if format == 0 || m < 3 { return (0..<(m % 2 == 0 ? m - 1 : m)).map { ("L\($0)", "الجولة \($0 + 1)") } }
+    if format == 1 { return ko(m) }
+    let g = m <= 5 ? 1 : (m + 3) / 4
+    let size = (m + g - 1) / g
+    let gr = size % 2 == 0 ? size - 1 : size
+    return (0..<gr).map { ("G\($0)", "المجموعات، الجولة \($0 + 1)") } + ko(g == 1 ? 2 : 2 * g)
+}
+
+private let DAY_MS = 86_400_000.0
+private let RIYADH_MS = 3 * 3_600_000.0
+
+/// أقرب وقت داخل ساعات اللعب (مثل السيرفر)
+private func alignTo(_ t: Double, _ from: Int, _ to: Int, _ slot: Int) -> Double {
+    let off = (t + RIYADH_MS).truncatingRemainder(dividingBy: DAY_MS)
+    let m = Int(off / 60_000)
+    let start = t - off
+    if m < from * 60 { return start + Double(from) * 3_600_000 }
+    if m > to * 60 - slot { return start + DAY_MS + Double(from) * 3_600_000 }
+    return t
+}
+
+/// مواعيد الجولات: التلقائي، ومواعيد المنظّم تغلبه، والجولات اللي بعدها ما تصير قبلها
+private func roundTimes(_ keys: [String], _ start: Double, _ from: Int, _ to: Int, _ slot: Int, _ fixed: [String: Double]) -> [Double] {
+    var out: [Double] = []
+    var t = alignTo(start, from, to, slot)
+    for (i, k) in keys.enumerated() {
+        let v = fixed[k] ?? (i > 0 && t <= out[i - 1] ? alignTo(out[i - 1] + Double(slot) * 60_000, from, to, slot) : t)
+        out.append(v)
+        t = alignTo(v + Double(slot) * 60_000, from, to, slot)
+    }
+    return out
+}
+
 struct TourCreateScreen: View {
     let open: Bool
     let onBack: () -> Void
@@ -562,90 +721,188 @@ struct TourCreateScreen: View {
     @State private var qaid = false
     @State private var sawa = true
     @State private var autoLast = true
+    @State private var voice = false
+    @State private var chat = false
     @State private var timed = false
     @State private var startAt: Double = 0
     @State private var closeAt: Double = 0
     @State private var dayFrom = 20
     @State private var dayTo = 24
-    @State private var slot = 3
+    @State private var slot = 2
     @State private var postpone = true
     @State private var play = true
     @State private var draw = false
     @State private var maxN = 32
     @State private var invited: [String] = []
+    @State private var roundAt: [String: Double] = [:]
+    @State private var opts: [String: Int] = [:]
+    @State private var pick: RoundEdit?
+    @State private var hourPick = 0
     @State private var busy = false
     @State private var quota: String?
-    private let slots = [20, 30, 45, 60, 90, 120]
+    private let slots = [30, 45, 60, 90, 120]
+    private let slotNames = ["٣٠د", "٤٥د", "ساعة", "ساعة ونص", "ساعتين"]
 
     private var teamSize: Int { Tours.teamKinds.contains(kind) && (teams || !Tours.soloKinds.contains(kind)) ? 2 : 1 }
     private var me: String { Auth.auth().currentUser?.uid ?? "" }
     private var all: [String] { (play ? [me] : []) + invited }
+    private var count: Int { open ? maxN : all.count / teamSize }
+    private var minStart: Double { roundHalf(nowMs() + 600_000) }
 
     var body: some View {
         let timers = kind == "chess" ? [5, 10, 15, 30] : [0, 10, 15, 20, 30]
+        let gopts = gameOptsFor(kind, spanish: spanish, opts)
+        let gameName = Tours.kinds.first { $0.0 == kind }?.1 ?? ""
         Screen {
             TopBar(open ? "بطولة عامة" : "إنشاء بطولة", onBack: onBack)
             if let quota { Note(quota) }
-            Field(label: "اسم البطولة", text: $name)
-            SectionTitle("اللعبة")
-            ForEach(0..<4, id: \.self) { r in
-                HStack(spacing: 6) {
-                    ForEach(Array(Tours.kinds.dropFirst(r * 3).prefix(3)), id: \.0) { k, n in
-                        SmallButton(n, primary: kind == k, label: kind == k ? "\(n)، محددة" : n, compact: true) { kind = k; timer = 0 }.frame(maxWidth: .infinity)
+            CreateCard(title: "🏆 اسم البطولة") { Field(label: "اسم البطولة", text: $name) }
+
+            CreateCard(title: "🎴 اللعبة") {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                    ForEach(Tours.kinds, id: \.0) { k, n in
+                        let on = kind == k
+                        Button { if !on { kind = k; timer = 0; opts = [:] } } label: {
+                            VStack(spacing: 4) {
+                                GameThumb(kind: k, size: 40)
+                                Text(tr(n)).font(.system(size: fs(12), weight: .bold)).foregroundColor(on ? Palette.goldSoft : Palette.text).lineLimit(1).minimumScaleFactor(0.8)
+                            }
+                            .padding(.vertical, 8).frame(maxWidth: .infinity)
+                            .background(on ? Palette.green700 : Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? Palette.gold : .clear, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(trSpoken(on ? "\(n)، محددة" : n)).accessibilityAddTraits(.isButton)
+                    }
+                }
+                if Tours.teamKinds.contains(kind) && Tours.soloKinds.contains(kind) {
+                    Segmented(label: "طريقة اللعب", choices: ["فرق ٢ ضد ٢", "فردي"], value: teamSize == 2 ? 0 : 1, isOwner: true) { teams = $0 == 0 }
+                }
+                if kind == "trix" || kind == "jackaroo" { SwitchRow(label: "كمبلكس", isOn: complex) { complex = $0 } }
+                if kind == "scopa" { SwitchRow(label: "سكوبا إسبانية", isOn: spanish) { spanish = $0; opts["target"] = nil; opts["doubles"] = nil } }
+            }
+
+            if !gopts.isEmpty {
+                CreateCard(title: "🎯 خيارات \(gameName)") {
+                    ForEach(gopts, id: \.key) { o in
+                        let v = Swift.min(o.max, Swift.max(o.min, opts[o.key] ?? o.def))
+                        if let ch = o.choices {
+                            Segmented(label: o.label, choices: ch, value: v, isOwner: true) { opts[o.key] = $0 }
+                        } else if o.toggle {
+                            SwitchRow(label: o.label, isOn: v == 1) { opts[o.key] = $0 ? 1 : 0 }
+                        } else {
+                            NumberStepper(label: o.label, value: v, min: o.min, max: o.max, step: o.step,
+                                          text: o.key == "minBank" && v == 0 ? "بدون" : v.formatted()) { nv in
+                                opts[o.key] = nv
+                                if kind == "farkle" && o.key == "target" && (opts["entry"] ?? 500) > nv { opts["entry"] = nv }
+                            }
+                        }
                     }
                 }
             }
-            if Tours.teamKinds.contains(kind) && Tours.soloKinds.contains(kind) {
-                Segmented(label: "اللعب", choices: ["فرق", "فردي"], value: teamSize == 2 ? 0 : 1, isOwner: true) { teams = $0 == 0 }
-            }
-            if kind == "trix" || kind == "jackaroo" { SwitchRow(label: "كمبلكس", isOn: complex) { complex = $0 } }
-            if kind == "scopa" { SwitchRow(label: "سكوبا إسبانية", isOn: spanish) { spanish = $0 } }
-            Segmented(label: "النظام", choices: ["دوري", "خروج المغلوب", "مجموعات"], value: format, isOwner: true) { format = $0 }
-            Segmented(label: "المباراة", choices: ["وحدة", "أفضل ٢ من ٣"], value: bestOf, isOwner: true) { bestOf = $0; if $0 == 1 { finalBestOf = 1 } }
-            if format != 0 { Segmented(label: "النهائي", choices: ["وحدة", "أفضل ٢ من ٣"], value: finalBestOf, isOwner: true) { finalBestOf = $0 } }
-            Segmented(label: kind == "chess" ? "ساعة كل لاعب (دقايق)" : "مؤقت الدور (ثواني)", choices: timers.map { $0 == 0 ? "بدون" : "\($0)" }, value: timers.firstIndex(of: timer) ?? 0, isOwner: true) { timer = timers[$0] }
-            if kind == "baloot" {
-                SectionTitle("خيارات المشتركين")
-                Note("تتفعل بس إذا كل المشاركين مشتركين في الباقة.")
-                SwitchRow(label: "المشاريع يدوي", isOn: manualProjects) { manualProjects = $0 }
-                SwitchRow(label: "القيد والقطع", isOn: qaid) { qaid = $0 }
-                SwitchRow(label: "سوا", isOn: sawa) { sawa = $0 }
-                SwitchRow(label: "آخر أكلة تلقائي", isOn: autoLast) { autoLast = $0 }
-            }
-            SectionTitle("المواعيد (بتوقيت السعودية)")
-            if open {
-                TimeStepper(label: "قفل التسجيل", value: closeAt) { closeAt = max($0, roundHalf(nowMs() + 600_000)) }
-                TimeStepper(label: "البداية", value: startAt) { startAt = max($0, closeAt + 600_000) }
-            } else {
-                SwitchRow(label: "موعد محدد للبداية", isOn: timed, onChange: { timed = $0 }, description: timed ? nil : "بدونه تبدأ أول ما يوافق الكل")
-                if timed { TimeStepper(label: "البداية", value: startAt) { startAt = max($0, roundHalf(nowMs() + 600_000)) } }
-            }
-            Stepper2(text: "اللعب من: \(hourText(dayFrom))", less: "اللعب من أبكر", more: "اللعب من أخر",
-                     onLess: { if dayFrom > 0 { dayFrom -= 1 } }, onMore: { if dayFrom < 23 { dayFrom += 1; if dayTo <= dayFrom { dayTo = dayFrom + 1 } } })
-            Stepper2(text: "إلى: \(hourText(dayTo))", less: "إلى أبكر", more: "إلى أخر",
-                     onLess: { if dayTo > 1 { dayTo -= 1; if dayFrom >= dayTo { dayFrom = dayTo - 1 } } }, onMore: { if dayTo < 24 { dayTo += 1 } })
-            Segmented(label: "وقت كل مباراة (دقايق)", choices: slots.map { "\($0)" }, value: slot, isOwner: true) { slot = $0 }
-            SwitchRow(label: "السماح بالتأجيل", isOn: postpone, onChange: { postpone = $0 }, description: "تأجيل وحدة لكل فريق في البطولة إذا وافق الفريق الثاني")
-            if open {
-                SectionTitle("العدد الأقصى")
-                Stepper2(text: "\(maxN) \(teamSize == 2 ? "فريق" : "لاعب")", less: "أقل", more: "أكثر",
-                         onLess: { maxN = max(4, maxN - 1) }, onMore: { maxN = min(64, maxN + 1) })
-                Note("من ٤ إلى ٦٤. يوصل إشعار لكل اللاعبين، واللي يسجل لحاله في ألعاب الفرق ينحط مع شريك بالقرعة.")
-            } else {
-                SectionTitle("المشاركين")
-                SwitchRow(label: "أشارك فيها", isOn: play) { play = $0 }
-                if teamSize == 2 { SwitchRow(label: "الفرق بالقرعة", isOn: draw, onChange: { draw = $0 }, description: draw ? nil : "الفرق حسب ترتيب اختيارك: كل اثنين ورا بعض فريق") }
-                if hub.state.friends.isEmpty { Note("أضف أخوياك أول عشان تدعوهم.") }
-                ForEach(hub.state.friends) { f in
-                    SwitchRow(label: f.username, isOn: invited.contains(f.uid)) { on in if on { invited.append(f.uid) } else { invited.removeAll { $0 == f.uid } } }
+
+            CreateCard(title: "📋 النظام") {
+                Segmented(label: "", choices: ["دوري", "خروج المغلوب", "مجموعات"], value: format, isOwner: true) { format = $0; roundAt = [:] }
+                Segmented(label: "كل مباراة", choices: ["صكة وحدة", "أفضل ٢ من ٣"], value: bestOf, isOwner: true) { bestOf = $0; if $0 == 1 { finalBestOf = 1 } }
+                if format != 0 { Segmented(label: "النهائي", choices: ["صكة وحدة", "أفضل ٢ من ٣"], value: finalBestOf, isOwner: true) { finalBestOf = $0 } }
+                Segmented(label: kind == "chess" ? "ساعة كل لاعب" : "مؤقت الدور", choices: timers.map { $0 == 0 ? "بدون" : (kind == "chess" ? "\($0)د" : "\($0)ث") }, value: timers.firstIndex(of: timer) ?? 0, isOwner: true) { timer = timers[$0] }
+                if kind == "baloot" {
+                    Note("خيارات المشتركين: تتفعل بس إذا كل المشاركين مشتركين في الباقة.")
+                    SwitchRow(label: "المشاريع يدوي", isOn: manualProjects) { manualProjects = $0 }
+                    SwitchRow(label: "القيد والقطع", isOn: qaid) { qaid = $0 }
+                    SwitchRow(label: "سوا", isOn: sawa) { sawa = $0 }
+                    SwitchRow(label: "آخر أكلة تلقائي", isOn: autoLast) { autoLast = $0 }
                 }
-                Note("\(teamSize == 2 ? "الفرق" : "اللاعبين"): \(all.count / teamSize) (من ٤ إلى ١٦)" + (teamSize == 2 && all.count % 2 == 1 ? "، العدد لازم يكون زوجي" : ""))
-                if teamSize == 2 && !draw && all.count >= 2 {
-                    let pairs = stride(from: 0, to: all.count - 1, by: 2).map { [all[$0], all[$0 + 1]] }
-                    ForEach(Array(pairs.enumerated()), id: \.offset) { i, p in Note("الفريق \(i + 1): \(nameOf(p[0])) و\(nameOf(p[1]))") }
+            }
+
+            CreateCard(title: "🎙️ المحادثة بين اللاعبين") {
+                SwitchRow(label: "الصوت", isOn: voice, onChange: { voice = $0 }, description: voice ? "اللاعبين يسمعون بعض، والمتفرجين يسمعونهم." : "اللاعبين بدون صوت.")
+                SwitchRow(label: "الكتابة", isOn: chat, onChange: { chat = $0 }, description: chat ? "اللاعبين يكتبون، والمتفرجين يقرون." : "اللاعبين بدون كتابة.")
+                Note("المتفرجين لهم صوت خاص بينهم دايم، واللاعبين ما يسمعونهم.")
+            }
+
+            CreateCard(title: "🗓️ المواعيد (بتوقيت السعودية)") {
+                if open {
+                    PickRow(label: "قفل التسجيل", value: Tours.whenText(closeAt)) { pick = RoundEdit(id: "@close", title: "قفل التسجيل", at: closeAt) }
+                    PickRow(label: "البداية", value: Tours.whenText(startAt)) { pick = RoundEdit(id: "@start", title: "البداية", at: startAt) }
+                } else {
+                    SwitchRow(label: "موعد محدد للبداية", isOn: timed) { timed = $0 }
+                    if timed { PickRow(label: "البداية", value: Tours.whenText(startAt)) { pick = RoundEdit(id: "@start", title: "البداية", at: startAt) } }
+                    else { Note("بدون موعد تبدأ أول ما يوافق الكل.") }
+                }
+                HStack(spacing: 8) {
+                    PickRow(label: "اللعب من", value: hourShort(dayFrom)) { hourPick = 1 }
+                    PickRow(label: "إلى", value: hourShort(dayTo)) { hourPick = 2 }
+                }
+                if hourPick != 0 {
+                    let range = hourPick == 1 ? Array(0...23) : Array(1...24)
+                    let cur = hourPick == 1 ? dayFrom : dayTo
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
+                        ForEach(range, id: \.self) { h in
+                            SmallButton(hourShort(h), primary: h == cur, label: hourText(h), compact: true) {
+                                if hourPick == 1 { dayFrom = h; if dayTo <= h { dayTo = h + 1 } } else { dayTo = h; if dayFrom >= h { dayFrom = h - 1 } }
+                                hourPick = 0
+                            }
+                        }
+                    }
+                }
+                Segmented(label: "المسافة بين الجولات", choices: slotNames, value: slot, isOwner: true) { slot = $0 }
+                let rounds = expectedRounds(format, count)
+                let keys = rounds.map { $0.0 }
+                let start = (timed || open) ? startAt : roundHalf(nowMs() + 2 * 3_600_000)
+                let times = roundTimes(keys, start, dayFrom, dayTo, slots[slot], roundAt.filter { keys.contains($0.key) })
+                Note("مواعيد الجولات \((timed || open) ? "" : "(تقريبية لين يوافق الكل) ")على \(count) \(teamSize == 2 ? "فرق" : "لاعبين"). اضغط على أي جولة تغيّر يومها ووقتها.")
+                ForEach(Array(rounds.enumerated()), id: \.offset) { i, r in
+                    PickRow(label: r.1, value: Tours.whenText(times[i]), badge: roundAt[r.0] != nil ? "معدّل" : nil) { pick = RoundEdit(id: r.0, title: r.1, at: times[i]) }
+                }
+                if !roundAt.isEmpty { SmallButton("رجّع المواعيد التلقائية", compact: true) { roundAt = [:] } }
+                SwitchRow(label: "السماح بالتأجيل", isOn: postpone, onChange: { postpone = $0 }, description: "مرة وحدة لكل فريق إذا وافق الثاني")
+            }
+
+            if open {
+                CreateCard(title: "👥 العدد الأقصى", badge: "\(maxN) \(teamSize == 2 ? "فريق" : "لاعب")") {
+                    NumberStepper(label: "العدد الأقصى", value: maxN, min: 4, max: 64, step: 1) { maxN = $0 }
+                    Note("من ٤ إلى ٦٤. يوصل إشعار لكل اللاعبين، واللي يسجل لحاله في ألعاب الفرق ينحط مع شريك بالقرعة.")
+                }
+            } else {
+                CreateCard(title: "👥 المشاركين", badge: "\(count) \(teamSize == 2 ? "فرق" : "لاعبين")") {
+                    SwitchRow(label: "أشارك فيها", isOn: play) { play = $0 }
+                    if teamSize == 2 { SwitchRow(label: "الفرق بالقرعة", isOn: draw, onChange: { draw = $0 }, description: draw ? nil : "الفرق حسب ترتيب اختيارك: كل اثنين ورا بعض فريق") }
+                    if hub.state.friends.isEmpty { Note("أضف أخوياك أول عشان تدعوهم.") }
+                    ForEach(hub.state.friends) { f in
+                        let on = invited.contains(f.uid)
+                        Button { if on { invited.removeAll { $0 == f.uid } } else { invited.append(f.uid) } } label: {
+                            HStack(spacing: 10) {
+                                Avatar(uid: f.uid, name: f.username, size: 36)
+                                Text(f.username).font(.system(size: fs(15), weight: .bold)).foregroundColor(Palette.text)
+                                Spacer()
+                                Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 22)).foregroundColor(Palette.gold)
+                            }
+                            .frame(minHeight: 52)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(f.username).accessibilityValue(trSpoken(on ? "مختار" : "غير مختار")).accessibilityAddTraits(.isButton)
+                    }
+                    Note("\(teamSize == 2 ? "الفرق" : "اللاعبين"): \(count) (من ٤ إلى ١٦)" + (teamSize == 2 && all.count % 2 == 1 ? "، العدد لازم يكون زوجي" : ""))
+                    if teamSize == 2 && !draw && all.count >= 2 {
+                        let pairs = stride(from: 0, to: all.count - 1, by: 2).map { [all[$0], all[$0 + 1]] }
+                        Note(pairs.enumerated().map { "الفريق \($0.offset + 1): \(nameOf($0.element[0])) و\(nameOf($0.element[1]))" }.joined(separator: " · "))
+                    }
                 }
             }
             MButton(open ? "إنشاء ونشر" : "إنشاء وإرسال الدعوات", .primary, enabled: !busy && !name.trimmingCharacters(in: .whitespaces).isEmpty) { create() }
+        }
+        .sheet(item: $pick) { p in
+            RoundTimeSheet(edit: p, note: p.id.hasPrefix("@") ? "بتوقيت السعودية." : "بتوقيت السعودية. الجولات اللي بعدها تمشي بعدها.") { at in
+                pick = nil
+                switch p.id {
+                case "@close": closeAt = max(at, minStart); if startAt < closeAt + 600_000 { startAt = closeAt + 600_000 }
+                case "@start": startAt = max(at, open ? closeAt + 600_000 : minStart)
+                default: roundAt[p.id] = max(at, minStart)
+                }
+            } onCancel: { pick = nil }
         }
         .onAppear {
             if startAt == 0 { startAt = roundHalf(nowMs() + (open ? 26 : 2) * 3_600_000); closeAt = roundHalf(nowMs() + 24 * 3_600_000); timed = open }
@@ -661,11 +918,15 @@ struct TourCreateScreen: View {
 
     private func create() {
         busy = true
+        let keys = Set(expectedRounds(format, count).map { $0.0 })
+        var go: [String: Int] = [:]
+        for o in gameOptsFor(kind, spanish: spanish, opts) { go[o.key] = Swift.min(o.max, Swift.max(o.min, opts[o.key] ?? o.def)) }
         let spec: JSON = [
             "name": name.trimmingCharacters(in: .whitespaces), "kind": kind, "teamSize": teamSize, "complex": complex, "spanish": spanish,
             "format": ["league", "knockout", "groups"][format], "bestOf": bestOf == 1 ? 3 : 1, "finalBestOf": (finalBestOf == 1 || bestOf == 1) ? 3 : 1,
             "turnLimit": timer, "pro": ["manualProjects": manualProjects, "qaid": qaid, "sawa": sawa, "autoLast": autoLast],
             "startAt": (timed || open) ? startAt : 0, "dayFrom": dayFrom, "dayTo": dayTo, "slotMins": slots[slot], "postpone": postpone, "draw": draw,
+            "voice": voice, "chat": chat, "roundAt": roundAt.filter { keys.contains($0.key) }, "gameOpts": go,
         ]
         let pairs = stride(from: 0, to: max(all.count - 1, 0), by: 2).map { [all[$0], all[$0 + 1]] }
         Task { @MainActor in
@@ -688,6 +949,7 @@ struct RoundEdit: Identifiable { let id: String; let title: String; let at: Doub
 /// اختيار يوم ووقت الجولة (بتوقيت السعودية)
 private struct RoundTimeSheet: View {
     let edit: RoundEdit
+    var note = "بتوقيت السعودية. يوصل إشعار للاعبين بالموعد الجديد."
     let onSave: (Double) -> Void
     let onCancel: () -> Void
     @State private var date = Date()
@@ -697,7 +959,7 @@ private struct RoundTimeSheet: View {
                 .datePickerStyle(.graphical)
                 .environment(\.timeZone, TimeZone(identifier: "Asia/Riyadh") ?? .current)
                 .tint(Palette.gold)
-            Note("بتوقيت السعودية. يوصل إشعار للاعبين بالموعد الجديد.")
+            Note(note)
             MButton("حفظ", .primary) { onSave((date.timeIntervalSince1970 * 1000).rounded()) }
         }
         .onAppear { date = Date(timeIntervalSince1970: edit.at / 1000) }
