@@ -97,7 +97,6 @@ struct SeatsLobby: View {
         if (v.kind == "n99" || v.kind == "farkle") && v.seats.count >= 6 && n99Teams(v) == 1 {
             return [Team(id: "الفريق الأول", seats: [0, 3]), Team(id: "الفريق الثاني", seats: [1, 4])] + (thirdTeam ? [Team(id: "الفريق الثالث", seats: [2, 5])] : [])
         }
-        if v.kind == "n99" && v.seats.count >= 6 && n99Teams(v) == 2 { return [Team(id: "الفريق الأول", seats: [0, 2, 4]), Team(id: "الفريق الثاني", seats: [1, 3, 5])] }
         // فردي: «المقاعد» بالترتيب، وفرق: الفريقين
         if v.seats.count <= 4 && !teamsMode(v) { return [Team(id: "المقاعد", seats: Array(0..<v.seats.count))] }
         if v.seats.count <= 4 || v.optControls.contains(where: { $0.key == "teams" && $0.value == 1 }) { return [Team(id: "الفريق الأول", seats: [0, 2]), Team(id: "الفريق الثاني", seats: [1, 3])] }
@@ -187,7 +186,8 @@ struct SeatsLobby: View {
             }
             // الكنكان والشايب: حتى 7 مقاعد بدون فرق
             ForEach(groups) { team in
-                Text(trSpoken(team.id)).foregroundColor(Palette.goldSoft).accessibilityAddTraits(.isHeader)
+                // «المقاعد» مكتوبة فوق مرة وحدة، فما نكررها
+                if team.id != "المقاعد" { Text(trSpoken(team.id)).foregroundColor(Palette.goldSoft).accessibilityAddTraits(.isHeader) }
                 ForEach(team.seats, id: \.self) { i in
                     ItemRow {
                         // مكان الصورة محجوز (المقعد الفاضي مكانها فاضي) والاسم سطر واحد: لما يجلس أحد أو يقوم ما يتحرك شي

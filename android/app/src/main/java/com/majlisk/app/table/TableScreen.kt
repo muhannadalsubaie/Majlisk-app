@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -277,8 +279,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             val jkTall = JK_TALL && v.jackaroo != null
             if (v.hasGame && v.domino == null && (v.jackaroo != null || v.ludo != null) && !jkTall) Spacer(Modifier.weight(1f))
             when {
-                !v.hasGame && v.tour != null -> TourLobby(v, uid, conn)
-                !v.hasGame -> SeatsLobby(v, uid, conn)
+                // صفحة المقاعد تتمرر داخل مكانها، فشريط الدردشة والميكروفون يبقى ظاهر تحت
+                !v.hasGame -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (v.tour != null) TourLobby(v, uid, conn) else SeatsLobby(v, uid, conn)
+                }
                 // الدومينو: الطاولة تملأ المساحة الباقية بالضبط (صفحة وحدة بدون تمرير)
                 v.domino != null -> DominoBoard(v, v.domino, conn, v.ownerUid == uid, Modifier.weight(1f)) { dominoLogOpen = true }
                 v.jackaroo != null -> JackarooBoard(v, v.jackaroo, conn, v.ownerUid == uid, if (jkTall) Modifier.weight(1f) else Modifier)
@@ -290,7 +294,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // زر الميكروفون أسفل يسار الشاشة، بعد الأوراق مباشرة في ترتيب قارئ الشاشة
             // (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
             // للمشاهد (بلا أوراق) يبقى الزر في أسفل الشاشة
-            if (v.domino == null && v.cards == null && !jkTall) Spacer(Modifier.weight(1f))
+            if (v.hasGame && v.domino == null && v.cards == null && !jkTall) Spacer(Modifier.weight(1f))
             // الدومينو: قطعك تحت فوق الميكروفون
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
             // اللودو مع قارئ الشاشة: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)

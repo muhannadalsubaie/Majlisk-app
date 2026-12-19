@@ -169,10 +169,13 @@ struct TableScreen: View {
                     .font(.system(size: fsT(13))).lineLimit(1).minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
-            if !v.hasGame, v.tour != nil {
-                TourLobby(v: v, uid: uid, conn: conn)
-            } else if !v.hasGame {
-                SeatsLobby(v: v, uid: uid, conn: conn)
+            if !v.hasGame {
+                // صفحة المقاعد تتمرر داخل مكانها (الطاولة ثابتة)، فما ينقص منها شي
+                ScrollView {
+                    VStack(spacing: 12) {
+                        if v.tour != nil { TourLobby(v: v, uid: uid, conn: conn) } else { SeatsLobby(v: v, uid: uid, conn: conn) }
+                    }
+                }
             } else if let d = v.domino {
                 DominoBoard(v: v, d: d, conn: conn, isOwner: v.ownerUid == uid) { dominoLogOpen = true }
             } else if let j = v.jackaroo {
@@ -189,7 +192,7 @@ struct TableScreen: View {
             } else if let g = v.game {
                 BalootBoard(v: v, g: g, uid: uid, conn: conn)
             }
-            if v.cards == nil && v.kind != "bowling" { Spacer(minLength: 0) }
+            if v.hasGame && v.cards == nil && v.kind != "bowling" { Spacer(minLength: 0) }
             // الدومينو: قطعك تحت فوق الميكروفون
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
         }

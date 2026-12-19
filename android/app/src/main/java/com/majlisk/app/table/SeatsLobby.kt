@@ -152,7 +152,6 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
         // فرق الاثنين: فريقين، والثالث بزر «إضافة فريق» (أو لو أحد جالس فيه)
         (v.kind == "n99" || v.kind == "farkle") && n99Teams(v) == 1 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 3), "الفريق الثاني" to listOf(1, 4)) +
             (if (thirdTeam) listOf("الفريق الثالث" to listOf(2, 5)) else emptyList())
-        v.kind == "n99" && n99Teams(v) == 2 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 2, 4), "الفريق الثاني" to listOf(1, 3, 5))
         // فردي: «المقاعد» بالترتيب، وفرق: الفريقين
         v.seats.size <= 4 && !teamsMode(v) -> listOf("المقاعد" to (0 until v.seats.size).toList())
         v.seats.size <= 4 -> listOf("الفريق الأول" to listOf(0, 2), "الفريق الثاني" to listOf(1, 3))
@@ -166,7 +165,8 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
         else -> listOf("المقاعد" to (0 until shownSingles).toList())
     }
     groups.forEach { (title, seats) ->
-        Text(title, color = Palette.goldSoft)
+        // «المقاعد» مكتوبة فوق مرة وحدة، فما نكررها
+        if (title != "المقاعد") Text(title, color = Palette.goldSoft)
         seats.forEach { i ->
             ItemRow {
                 // مكان الصورة محجوز (المقعد الفاضي مكانها فاضي) والاسم سطر واحد: لما يجلس أحد أو يقوم ما يتحرك شي
