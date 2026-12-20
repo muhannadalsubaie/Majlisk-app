@@ -554,8 +554,8 @@ enum Tables {
                         box.hidden = r.objs("tables").map { row($0.str("id"), $0) }
                         emit()
                     }
-                    // كل ٢٠ ثانية، بس نتابع كل ٣ عشان التحويل للتجريبي يبان على طول
-                    for _ in 0..<7 where !Task.isCancelled && !Server.staging { try? await Task.sleep(nanoseconds: 3_000_000_000) }
+                    // كل ٦ ثواني (الطاولات الجديدة تجي من هنا)، بس نتابع كل ٣ عشان التحويل للتجريبي يبان على طول
+                    for _ in 0..<2 where !Task.isCancelled && !Server.staging { try? await Task.sleep(nanoseconds: 3_000_000_000) }
                 }
             }
         }

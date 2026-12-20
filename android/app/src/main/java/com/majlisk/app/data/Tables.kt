@@ -196,7 +196,7 @@ object Tables {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { fire = rows; hidden = emptyList(); fresh = true; emit() }
                     }
                 } else if (System.currentTimeMillis() >= nextVisible) {
-                    nextVisible = System.currentTimeMillis() + 20_000
+                    nextVisible = System.currentTimeMillis() + 6_000
                     runCatching {
                         val a = Api.post("/tables/visible").optJSONArray("tables") ?: org.json.JSONArray()
                         hidden = (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> rowOf(o.optString("id")) { k -> if (o.has(k)) o.get(k) else null } } }

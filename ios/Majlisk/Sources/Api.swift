@@ -52,7 +52,12 @@ enum Api {
         return try await execute(req)
     }
 
-    private static func execute(_ req: URLRequest) async throws -> JSON {
+    /// نسخة التطبيق: الخادم العام يفتح الأشياء الجديدة (الألعاب الجديدة والبطولات) لهالنسخة وما بعدها بس
+    static let appGen = "2"
+
+    private static func execute(_ req0: URLRequest) async throws -> JSON {
+        var req = req0
+        req.setValue(appGen, forHTTPHeaderField: "X-App-Gen")
         let data: Data, res: URLResponse
         do { (data, res) = try await URLSession.shared.data(for: req) } catch { throw ApiError(code: "network") }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? JSON ?? [:]
@@ -63,7 +68,7 @@ enum Api {
 
     static func wsURL(_ path: String, token: String) -> URL {
         let t = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token
-        return URL(string: base.replacingOccurrences(of: "https", with: "wss") + path + "?token=" + t)!
+        return URL(string: base.replacingOccurrences(of: "https", with: "wss") + path + "?token=" + t + "&gen=" + appGen)!
     }
 }
 

@@ -33,7 +33,11 @@ object Api {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .pingInterval(25, TimeUnit.SECONDS)
+        // نسخة التطبيق: الخادم العام يفتح الأشياء الجديدة (الألعاب الجديدة والبطولات) لهالنسخة وما بعدها بس
+        .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("X-App-Gen", APP_GEN).build()) }
         .build()
+
+    const val APP_GEN = "2"
 
     private val JSON = "application/json".toMediaType()
 
@@ -80,7 +84,7 @@ object Api {
     }
 
     fun wsUrl(path: String, token: String): String =
-        BASE.replaceFirst("http", "ws") + path + "?token=" + java.net.URLEncoder.encode(token, "UTF-8")
+        BASE.replaceFirst("http", "ws") + path + "?token=" + java.net.URLEncoder.encode(token, "UTF-8") + "&gen=" + APP_GEN
 }
 
 suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
