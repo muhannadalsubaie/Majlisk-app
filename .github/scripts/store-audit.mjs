@@ -1,5 +1,3 @@
-// سحب مؤقت من المراجعة بطلب صاحب التطبيق (2026-12-20) — يُشغَّل من Store listing بوضع audit ثم يُعاد الملف لأصله
-import './withdraw-review.mjs';
 // قراءة فقط: يطبع حالة صفحتي المتجرين (Google Play وApp Store) — ما يغيّر شي
 import { play, asc } from './store-lib.mjs';
 const log = (...a) => console.log(...a);
