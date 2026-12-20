@@ -165,7 +165,7 @@ struct TableScreen: View {
                 // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
                 // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
                 // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة
-                Text(trSpoken(v.tour.map { "🏆 \($0.name) — \($0.label) · 👁 \($0.watchers)" } ?? "\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
+                Text(trSpoken(v.wait.map { "🏆 \($0.name)" } ?? v.tour.map { "🏆 \($0.name) — \($0.label) · 👁 \($0.watchers)" } ?? "\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")")).foregroundColor(Palette.textDim)
                     .font(.system(size: fsT(13))).lineLimit(1).minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
             }
@@ -173,7 +173,7 @@ struct TableScreen: View {
                 // صفحة المقاعد تتمرر داخل مكانها (الطاولة ثابتة)، فما ينقص منها شي
                 ScrollView {
                     VStack(spacing: 12) {
-                        if v.tour != nil { TourLobby(v: v, uid: uid, conn: conn) } else { SeatsLobby(v: v, uid: uid, conn: conn) }
+                        if v.wait != nil { WaitRoom(v: v, uid: uid) } else if v.tour != nil { TourLobby(v: v, uid: uid, conn: conn) } else { SeatsLobby(v: v, uid: uid, conn: conn) }
                     }
                 }
             } else if let d = v.domino {
