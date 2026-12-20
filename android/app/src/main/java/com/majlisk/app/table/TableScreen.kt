@@ -259,7 +259,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 }
                 // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
                 // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
-                val headText = if (v.tour != null) "🏆 ${v.tour.name} — ${v.tour.label} · 👁 ${v.tour.watchers}" else "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
+                val headText = if (v.wait != null) "🏆 ${v.wait.name}" else if (v.tour != null) "🏆 ${v.tour.name} — ${v.tour.label} · 👁 ${v.tour.watchers}" else "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
                 // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة.
                 // يبدأ بـ13 ويصغر لين يكفي (ما يرسم إلا بعد ما يكفي، فما يرمش)
                 var headSize by remember(headText) { mutableStateOf(13f) }
@@ -281,7 +281,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             when {
                 // صفحة المقاعد تتمرر داخل مكانها، فشريط الدردشة والميكروفون يبقى ظاهر تحت
                 !v.hasGame -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (v.tour != null) TourLobby(v, uid, conn) else SeatsLobby(v, uid, conn)
+                    if (v.wait != null) WaitRoom(v, uid) else if (v.tour != null) TourLobby(v, uid, conn) else SeatsLobby(v, uid, conn)
                 }
                 // الدومينو: الطاولة تملأ المساحة الباقية بالضبط (صفحة وحدة بدون تمرير)
                 v.domino != null -> DominoBoard(v, v.domino, conn, v.ownerUid == uid, Modifier.weight(1f)) { dominoLogOpen = true }

@@ -19,6 +19,21 @@ object Tours {
     val seat = MutableStateFlow<String?>(null)
     /** الفورية: خلصت مباراتك، تنتقل لصفحة البطولة (تتفرج) */
     val watchGo = MutableStateFlow<String?>(null)
+    /** الفورية: خلصت مباراتك، ترجع لغرفة الانتظار بعد شوي */
+    val roomLater = MutableStateFlow<String?>(null)
+    /** غرفة انتظار البطولة: التطبيق يدخلها على طول */
+    val room = MutableStateFlow<String?>(null)
+    /** اختيار الشركاء: نافذة «عندي شريك / ما عندي شريك» (رقم البطولة، وتبدأ على القائمة؟) */
+    val pickFor = MutableStateFlow<Pair<String, Boolean>?>(null)
+    /** طلب شراكة وصلك: نافذة موافق / رفض */
+    data class PartnerReq(val tourId: String, val from: String, val text: String)
+    val partnerReq = MutableStateFlow<PartnerReq?>(null)
+
+    /** بعد القبول (أو الإنشاء وأنت مشارك): اختيار الشريك، أو غرفة الانتظار على طول */
+    fun afterJoin(id: String, r: JSONObject) {
+        if (r.optBoolean("pick")) pickFor.value = id to false
+        else r.optString("wait").takeIf { it.isNotEmpty() }?.let { room.value = it }
+    }
 
     val KINDS = listOf(
         "baloot" to "بلوت", "tarneeb" to "طرنيب", "trix" to "تركس", "domino" to "دومينو", "jackaroo" to "جاكارو",

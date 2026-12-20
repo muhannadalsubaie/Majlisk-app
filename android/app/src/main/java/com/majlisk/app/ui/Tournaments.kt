@@ -180,7 +180,7 @@ fun TourPage(id: String, onBack: () -> Unit, openTable: (String) -> Unit) {
         busy = true
         scope.launch {
             runCatching { Tours.act(path, id, *extra) }
-                .onSuccess { done?.let { Announcer.announce(it) }; reload++ }
+                .onSuccess { r -> done?.let { Announcer.announce(it) }; reload++; if (path == "respond" && extra.any { it.second == true }) Tours.afterJoin(id, r) }
                 .onFailure { Announcer.announce(Tours.error(it)) }
             busy = false
         }
@@ -206,6 +206,16 @@ fun TourPage(id: String, onBack: () -> Unit, openTable: (String) -> Unit) {
         Note(listOf(v.optString("game"), Tours.formatName(spec.optString("format")),
             if (spec.optInt("bestOf") == 3) "أفضل ٢ من ٣" else "مباراة وحدة", "المنظم ${v.optString("owner")}", phaseText(phase, open != null)).joinToString(" · "))
         if (phase == "done" && v.optString("champ").isNotEmpty()) ChampionCard(v, entrants)
+        // اختيار الشركاء: البطولة شغالة من البداية، فالمدعو يقبل من هنا لين ينتهي وقت الاختيار
+        if (phase == "run" && v.optJSONObject("pick")?.optBoolean("open") == true && v.optString("myInvite") == "p") {
+            Body("${v.optString("owner")} دعاك لبطولة «${v.optString("name")}».")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PrimaryButton("قبول", { act("respond", arrayOf("ok" to true), "قبلت الدعوة") }, Modifier.weight(1f), enabled = !busy)
+                SecondaryButton("رفض", { act("respond", arrayOf("ok" to false), "رفضت الدعوة") }, Modifier.weight(1f), enabled = !busy)
+            }
+        }
+        // غرفة الانتظار (للمشاركين)
+        v.optString("waitRoom").takeIf { it.isNotEmpty() && it != "null" }?.let { room -> PrimaryButton("غرفة الانتظار", { openTable(room) }) }
         if (phase == "cancel") Body("البطولة انلغت.")
         if (phase == "invite") {
             if (open != null) OpenRegistration(v, open, teamGame, busy, act)
@@ -788,6 +798,8 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     var postpone by rememberSaveable { mutableStateOf(true) }
     var play by rememberSaveable { mutableStateOf(true) }
     var draw by rememberSaveable { mutableStateOf(false) }
+    /** الفورية (فرق): الشركاء باختيار اللاعبين أو بالقرعة */
+    var pick by rememberSaveable { mutableStateOf(true) }
     var max by rememberSaveable { mutableIntStateOf(32) }
     // الفورية: تبدأ أول ما يكتمل العدد، بدون مواعيد
     val instant = !open // البطولة الفردية فورية دايماً
@@ -921,7 +933,8 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
         } else CreateCard("👥 المشاركين", badge = "$count $unit") {
             if (now0) {
                 Segmented("المقاعد", listOf("٤", "٨", "١٦"), listOf(4, 8, 16).indexOf(seats).coerceAtLeast(0), true) { seats = listOf(4, 8, 16)[it]; if (seats == 16 && format == 0) format = 1 }
-                Note("$seats $unit${if (teamSize == 2) "، والفرق بالقرعة واللي بدون شريك ياخذ روبوت" else ""}. ادعُ لين ${seats * teamSize} لاعب.")
+                if (teamSize == 2) Segmented("الشركاء", listOf("قرعة", "اختيار اللاعبين"), if (pick) 1 else 0, true) { pick = it == 1 }
+                Note("$seats $unit. ادعُ لين ${seats * teamSize} لاعب.")
             }
             SwitchRow("أشارك فيها", play, { play = it })
             if (teamSize == 2 && !now0) SwitchRow("الفرق بالقرعة", draw, { draw = it }, description = if (draw) null else "الفرق حسب ترتيب اختيارك: كل اثنين ورا بعض فريق")
@@ -957,7 +970,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                     "format" to listOf("league", "knockout", "groups")[format], "bestOf" to (if (bestOf == 1) 3 else 1), "finalBestOf" to (if (finalBestOf == 1 || bestOf == 1) 3 else 1),
                     "turnLimit" to (if (now0) 0 else timer), "instant" to now0, "seats" to seats, "pro" to jsonOf("manualProjects" to manualProjects, "qaid" to qaid, "sawa" to sawa, "autoLast" to autoLast),
                     "startAt" to (if (timed || open) startAt else 0L), "dayFrom" to dayFrom, "dayTo" to dayTo, "slotMins" to slots[slot],
-                    "postpone" to postpone, "draw" to draw, "voice" to voice, "chat" to chat,
+                    "postpone" to postpone, "draw" to draw, "voice" to voice, "chat" to chat, "pick" to (now0 && teamSize == 2 && pick),
                     "roundAt" to JSONObject(roundAt.filterKeys { it in keys }.toMap()),
                     "gameOpts" to JSONObject(go),
                 )
@@ -969,7 +982,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                     }
                 }
                 busy = false
-                r.onSuccess { Tours.bump.value++; Announcer.announce(if (open) "انشرت البطولة ووصل الإشعار للكل" else "انشأت البطولة ووصلت الدعوات"); onCreated(it.optString("id")) }
+                r.onSuccess { Tours.bump.value++; Announcer.announce(if (open) "انشرت البطولة ووصل الإشعار للكل" else "انشأت البطولة ووصلت الدعوات"); onCreated(it.optString("id")); Tours.afterJoin(it.optString("id"), it) }
                     .onFailure { Announcer.announce(Tours.error(it)) }
             }
         }, enabled = !busy && name.isNotBlank())

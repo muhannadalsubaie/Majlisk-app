@@ -123,6 +123,7 @@ fun NotesOverlay() {
     val inv by Notes.invite.collectAsState()
     if (open) NotesDialog { Notes.open.value = false }
     inv?.let { (id, text) -> TourInviteDialog(id, text) { Notes.invite.value = null } }
+    TourPickOverlay()
 }
 
 @Composable
@@ -169,7 +170,7 @@ private fun NoteRow(n: NoteItem, close: () -> Unit) {
 /** يرد على دعوة البطولة (من النافذة أو صفحة التنبيهات) */
 private suspend fun answerTour(id: String, ok: Boolean) {
     runCatching { Tours.act("respond", id, "ok" to ok) }
-        .onSuccess { Announcer.announceNow(if (ok) "انضميت للبطولة" else "رفضت الدعوة") }
+        .onSuccess { Announcer.announceNow(if (ok) "انضميت للبطولة" else "رفضت الدعوة"); if (ok) Tours.afterJoin(id, it) }
         .onFailure { Announcer.announceNow(Tours.error(it)) }
     Notes.refresh()
 }

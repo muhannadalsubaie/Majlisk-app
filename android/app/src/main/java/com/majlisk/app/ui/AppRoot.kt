@@ -227,6 +227,26 @@ fun AppRoot() {
         screen = Route.Tours
     }
 
+    // غرفة انتظار البطولة الفورية: يدخلها على طول (بعد القبول أو اختيار الشريك)
+    val tourRoom by com.majlisk.app.data.Tours.room.collectAsState()
+    LaunchedEffect(tourRoom, gated, verified) {
+        val id = tourRoom ?: return@LaunchedEffect
+        if (gated || !verified || user == null) return@LaunchedEffect
+        com.majlisk.app.data.Tours.room.value = null
+        if (screen == Route.Table && tableId == id) return@LaunchedEffect
+        openTable(id)
+    }
+    // خلصت مباراتك: بعد ٤ ثواني ترجع لغرفة الانتظار (لو ما انتقلت لمباراة ثانية)
+    val roomLater by com.majlisk.app.data.Tours.roomLater.collectAsState()
+    LaunchedEffect(roomLater) {
+        val id = roomLater ?: return@LaunchedEffect
+        val from = if (screen == Route.Table) tableId else null
+        kotlinx.coroutines.delay(4000)
+        com.majlisk.app.data.Tours.roomLater.value = null
+        if (gated || (screen == Route.Table && tableId != from)) return@LaunchedEffect
+        com.majlisk.app.data.Tours.room.value = id
+    }
+
     // مباراة البطولة انفتحت: ينتقل لمقعده على طول بدون دعوة (من أي شاشة، حتى من طاولة ثانية)
     val tourSeat by com.majlisk.app.data.Tours.seat.collectAsState()
     LaunchedEffect(tourSeat, gated, verified) {

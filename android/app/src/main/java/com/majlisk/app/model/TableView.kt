@@ -185,6 +185,8 @@ data class TableView(
     val bowlingBalls: List<String> = emptyList(),
     /** طاولة مباراة بطولة: بدون دردشة ولا صوت، وزر «جاهز»، والمتفرجين عدد بس */
     val tour: TourInfo? = null,
+    /** غرفة انتظار البطولة الفورية: رقم البطولة واسمها */
+    val wait: WaitInfo? = null,
 ) {
     val hasGame: Boolean get() = game != null || otherGame
     val playing: Boolean get() = (game != null && game.phase != "matchOver") ||
@@ -202,6 +204,7 @@ data class TableView(
             },
             seatUids = o.optJSONArray("seatUids").mapIndexed { a, i -> a.optString(i, "") },
             tour = o.optJSONObject("tour")?.let { TourInfo.parse(it) },
+            wait = o.optJSONObject("wait")?.let { WaitInfo(it.optString("id"), it.optString("name")) },
             spectators = o.optJSONArray("spectators").objects().map { Person(it.optString("uid"), it.optString("username")) },
             voice = parseVoice(o.optJSONArray("voice")),
             voiceBlocked = o.optJSONArray("voiceBlocked").mapIndexed { a, i -> a.optString(i) },
@@ -345,6 +348,8 @@ fun <T> JSONArray?.mapIndexed(f: (JSONArray, Int) -> T): List<T> = if (this == n
 data class OptControl(val key: String, val label: String, val kind: String, val choices: List<String>, val value: Int, val min: Int, val max: Int, val step: Int, val at: String = "")
 
 /** طاولة مباراة البطولة (من الخادم) */
+data class WaitInfo(val id: String, val name: String)
+
 data class TourInfo(
     val id: String, val match: String, val name: String, val label: String, val sides: List<String>,
     val seats: List<String>, val sideOf: List<Int>, val ready: List<String>, val at: Long, val deadline: Long,
