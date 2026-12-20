@@ -20,19 +20,66 @@ object Net {
     private val _online = MutableStateFlow(true)
     val online: StateFlow<Boolean> = _online
     private var started = false
+    private var cm: ConnectivityManager? = null
+    /** حالة الشبكة الافتراضية من نداءات النظام نفسها (مو من activeNetwork اللي ممكن يرجع فاضي غلط) */
+    @Volatile private var hasNet = true
+    @Volatile private var blocked = false
 
     fun start() {
         if (started) return
         started = true
-        val cm = Prefs.app.getSystemService(ConnectivityManager::class.java) ?: return
-        _online.value = check(cm)
+        val c = Prefs.app.getSystemService(ConnectivityManager::class.java) ?: return
+        cm = c
+        hasNet = check(c)
+        set(hasNet)
         runCatching {
-            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) { post { _online.value = check(cm) } }
-                override fun onLost(network: Network) { post { _online.value = check(cm) } }
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { post { _online.value = check(cm) } }
+            c.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) { hasNet = true; post { set(true) } }
+                override fun onLost(network: Network) { hasNet = false; post { recheck() } }
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    hasNet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET); post { set(hasNet) }
+                }
+                // النظام يحجب النت عن التطبيق وهو بالخلفية (توفير البطارية)، ويرجعه لما يرجع للواجهة
+                override fun onBlockedStatusChanged(network: Network, isBlocked: Boolean) { blocked = isBlocked; post { recheck() } }
             })
         }
+    }
+
+    /** فتحت التطبيق أو رجعت له: نعيد الفحص (ولو قال ما فيه نت نتأكد باتصال حقيقي بالخادم) */
+    fun recheck() {
+        val c = cm ?: return
+        val v = (hasNet || check(c)) && !blocked
+        set(v)
+    }
+
+    private fun set(v: Boolean) {
+        if (v) { _online.value = true; return }
+        // النظام قال ما فيه نت: نتأكد بطلب حقيقي قبل ما نحول للعب بدون نت
+        probe()
+    }
+
+    @Volatile private var probing = false
+    private fun probe() {
+        if (probing) return
+        probing = true
+        Thread {
+            var ok = false
+            for (i in 0 until 2) {
+                ok = runCatching {
+                    val u = java.net.URL(com.majlisk.app.net.Api.BASE + "/health").openConnection() as java.net.HttpURLConnection
+                    u.connectTimeout = 4000; u.readTimeout = 4000; u.useCaches = false
+                    val code = u.responseCode; u.disconnect(); code > 0
+                }.getOrDefault(false)
+                if (ok) break
+                Thread.sleep(1500)
+            }
+            probing = false
+            post {
+                _online.value = ok
+                // ما فيه نت فعلاً: نحاول كل ١٠ ثواني لين يرجع (لو النظام ما بلّغنا)
+                if (!ok) main.postDelayed({ if (!_online.value) probe() }, 10_000)
+            }
+        }.start()
     }
 
     private val main = Handler(Looper.getMainLooper())
