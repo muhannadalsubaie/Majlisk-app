@@ -204,6 +204,8 @@ struct TableView {
     var bowlingBalls: [String] = []
     /// طاولة مباراة بطولة: بدون دردشة ولا صوت، وزر «جاهز»، والمتفرجين عدد بس
     var tour: TourInfo?
+    /// غرفة انتظار البطولة الفورية
+    var wait: WaitInfo?
     /// كم لاعب يقدر يبدأ اللعبة
     let startCounts: [Int]
     /// مؤقت الدور: الثواني المختارة (٠ = بدون)، واللي عليه الوقت، ومتى يخلص وقته (بساعة الجوال)
@@ -267,6 +269,7 @@ struct TableView {
         bowling = o.obj("bowling").map(BowlingTableView.init)
         bowlingBalls = o.arr("bowlingBalls").map { $0 as? String ?? "" }
         tour = o.obj("tour").map(TourInfo.init)
+        wait = o.obj("wait").map { WaitInfo(id: $0.str("id"), name: $0.str("name")) }
         history = o.objs("history").map(TableView.parseRecord)
         let ui = o.obj("ui") ?? [:]
         domino = o.obj("domino").map { DominoView($0, ui, log: o.objs("dominoLog")) }
@@ -381,6 +384,9 @@ struct TableView {
 extension Array {
     subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
 }
+
+/// غرفة انتظار البطولة: رقم البطولة واسمها
+struct WaitInfo: Equatable { let id: String; let name: String }
 
 /// طاولة مباراة البطولة (من الخادم)
 struct TourInfo: Equatable {

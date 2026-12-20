@@ -1,6 +1,9 @@
 import Foundation
 
 struct TourNotice: Identifiable, Equatable { let id: String; let text: String }
+/// نافذة اختيار الشريك (list: تبدأ على قائمة المتاحين)
+struct PickTarget: Identifiable, Equatable { let id: String; let list: Bool }
+struct PartnerReq: Identifiable, Equatable { let id: String; let from: String; let text: String }
 
 /// البطولات (السيرفر التجريبي بس لين تنعتمد)
 @MainActor
@@ -16,6 +19,20 @@ final class Tours: ObservableObject {
     @Published var seat: String?
     /// الفورية: خلصت مباراتك، تنتقل لصفحة البطولة (تتفرج)
     @Published var watchGo: String?
+    /// الفورية: خلصت مباراتك، ترجع لغرفة الانتظار بعد شوي
+    @Published var roomLater: String?
+    /// غرفة انتظار البطولة: التطبيق يدخلها على طول
+    @Published var room: String?
+    /// اختيار الشركاء: نافذة «عندي شريك / ما عندي شريك»
+    @Published var pickFor: PickTarget?
+    /// طلب شراكة وصلك: نافذة موافق / رفض
+    @Published var partnerReq: PartnerReq?
+
+    /// بعد القبول (أو الإنشاء وأنت مشارك): اختيار الشريك، أو غرفة الانتظار على طول
+    func afterJoin(_ id: String, _ r: JSON) {
+        if r.bool("pick") { pickFor = PickTarget(id: id, list: false) }
+        else if !r.str("wait").isEmpty { room = r.str("wait") }
+    }
 
     nonisolated static let kinds: [(String, String)] = [
         ("baloot", "بلوت"), ("tarneeb", "طرنيب"), ("trix", "تركس"), ("domino", "دومينو"), ("jackaroo", "جاكارو"),

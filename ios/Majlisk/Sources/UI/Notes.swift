@@ -36,7 +36,11 @@ final class Notes: ObservableObject {
 
     /// يرد على دعوة البطولة (من النافذة أو صفحة التنبيهات)
     func answer(_ id: String, ok: Bool) async {
-        do { try await Tours.act("respond", id, ["ok": ok]); Announcer.announceNow(ok ? "انضميت للبطولة" : "رفضت الدعوة") }
+        do {
+            let r = try await Tours.act("respond", id, ["ok": ok])
+            Announcer.announceNow(ok ? "انضميت للبطولة" : "رفضت الدعوة")
+            if ok { Tours.shared.afterJoin(id, r) }
+        }
         catch { Announcer.announceNow(Tours.error(error)) }
         refresh()
     }

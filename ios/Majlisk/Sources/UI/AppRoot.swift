@@ -67,6 +67,9 @@ struct AppRoot: View {
             // التنبيهات (من الجرس) ودعوة البطولة: فوق أي شاشة، حتى الطاولة
             .background(Color.clear.fullScreenCover(isPresented: $notes.open) { NotesView { notes.open = false } })
             .background(Color.clear.sheet(item: Binding(get: { gated ? nil : notes.invite }, set: { notes.invite = $0 })) { n in TourInviteSheet(n: n) { notes.invite = nil } })
+            // البطولة الفورية: اختيار الشريك وطلب الشراكة (فوق أي شاشة)
+            .background(Color.clear.sheet(item: Binding(get: { gated ? nil : tours.pickFor }, set: { tours.pickFor = $0 })) { p in PickPartnerSheet(target: p) { tours.pickFor = nil } })
+            .background(Color.clear.sheet(item: Binding(get: { gated ? nil : tours.partnerReq }, set: { tours.partnerReq = $0 })) { r in PartnerRequestSheet(req: r) { tours.partnerReq = nil } })
             .onChange(of: route) { _ in players.tableId = route == .table && !inLocal ? tableId : nil }
             .onChange(of: tableId) { _ in players.tableId = route == .table && !inLocal ? tableId : nil }
             // فتحت التطبيق أو رجعت له: هالجهاز ياخذ الحساب والجهاز الثاني يتقفل
@@ -110,6 +113,24 @@ struct AppRoot: View {
                     if route == .table { Prefs.lastTable = nil }
                     tours.openId = id
                     route = .tours
+                }
+            }
+            // غرفة انتظار البطولة الفورية: يدخلها على طول
+            .onChange(of: tours.room) { id in
+                guard let id, signedIn, !session.needsVerify, !gated else { return }
+                tours.room = nil
+                if route == .table && tableId == id { return }
+                open(id)
+            }
+            // خلصت مباراتك: بعد ٤ ثواني ترجع لغرفة الانتظار (لو ما انتقلت لمباراة ثانية)
+            .onChange(of: tours.roomLater) { id in
+                guard let id else { return }
+                let from = route == .table ? tableId : nil
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    tours.roomLater = nil
+                    if gated || (route == .table && tableId != from) { return }
+                    tours.room = id
                 }
             }
             // مباراة البطولة انفتحت: ينتقل لمقعده على طول بدون دعوة (من أي شاشة، حتى من طاولة ثانية)

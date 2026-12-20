@@ -161,7 +161,23 @@ final class Hub: ObservableObject {
         case "notice": Sounds.shared.notify(); Announcer.announce(msg.str("text")); Task { @MainActor in Tours.shared.bump += 1 }
         // البطولات: تحديث، ودعوة لبطولة
         case "tour": Task { @MainActor in Tours.shared.bump += 1 }
-        case "tourWatch": let id = msg.str("id"); Task { @MainActor in Tours.shared.bump += 1; Tours.shared.watchGo = id }
+        case "tourWatch":
+            let id = msg.str("id"), tb = msg.str("table")
+            Task { @MainActor in Tours.shared.bump += 1; if tb.isEmpty { Tours.shared.watchGo = id } else { Tours.shared.roomLater = tb } }
+        // طلب شراكة في البطولة الفورية: نافذة فوق أي شاشة (موافق / رفض)
+        case "tourPartner":
+            Sounds.shared.inviteIn()
+            let game = msg.str("game")
+            let t = "\(msg.str("fromName")) يبغاك شريكه في «\(msg.str("name"))»\(game.isEmpty ? "" : " (\(game))")"
+            Announcer.announce(t)
+            let id = msg.str("id"), from = msg.str("from")
+            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.partnerReq = PartnerReq(id: id, from: from, text: t) }
+        // رفض الشراكة: ترجع لك قائمة المتاحين
+        case "tourPartnerNo":
+            Sounds.shared.notify()
+            Announcer.announce("\(msg.str("name")) رفض الشراكة")
+            let id = msg.str("id")
+            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.pickFor = PickTarget(id: id, list: true) }
         // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
         case "tourSeat":
             Sounds.shared.notify()
