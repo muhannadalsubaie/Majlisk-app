@@ -35,6 +35,9 @@ struct TourLobby: View {
                     if t.cancelled { BodyText("المنظّم لغى البطولة.") }
                     else if t.done { BodyText("خلصت المباراة.") }
                     else if waiting { BodyText("موعد مباراتكم \(Tours.whenText(t.at)) (بعد \(hm(t.at - now))). تبون تبدون الحين؟ إذا ضغطتوا «جاهز» كلكم تبدأ على طول، وإذا أحد قال «لا» ترجع لموعدها.") }
+                    else if let n = t.nextAt, t.instant, t.wins.reduce(0, +) == 0 {
+                        Text(tr("تبدأ بعد \(mmss(n - now))")).font(.system(size: fs(22), weight: .heavy)).foregroundColor(Palette.gold).frame(maxWidth: .infinity)
+                    }
                     else if let n = t.nextAt { BodyText("المباراة الجاية تبدأ بعد \(mmss(n - now))") }
                     else if now < t.at { Note("الموعد بعد \(mmss(t.at - now)). لما يجهز الكل تبدأ على طول.") }
                     else { Note("اللي ما يجهز خلال \(mmss(t.deadline - now)) ينحسب غايب.") }
@@ -53,6 +56,8 @@ struct TourLobby: View {
                         : "المنظّم قفل الصوت والكتابة للاعبين."))
                 }
             }
+            // الفورية: نغمة مع بداية العد
+            .task(id: "\(t.instant)-\(t.nextAt ?? 0)") { if t.instant && t.nextAt != nil && !t.done { Sounds.shared.notify() } }
         }
     }
 
@@ -60,15 +65,17 @@ struct TourLobby: View {
         let seats = t.sideOf.indices.filter { t.sideOf[$0] == s }
         let name = { (i: Int) in v.seats.indices.contains(i) ? v.seats[i]?.username ?? "" : "" }
         let spoken = (t.sides.indices.contains(s) ? t.sides[s] : "") + "، " + seats.map { i in
-            "\(name(i)) \(t.ready.contains(t.seats.indices.contains(i) ? t.seats[i] : "") ? "جاهز" : "ما جهز")"
+            t.instant ? name(i) : "\(name(i)) \(t.ready.contains(t.seats.indices.contains(i) ? t.seats[i] : "") ? "جاهز" : "ما جهز")"
         }.joined(separator: "، ")
         return VStack(spacing: 6) {
             ForEach(seats, id: \.self) { i in
                 let u = t.seats.indices.contains(i) ? t.seats[i] : ""
                 Avatar(uid: u, name: name(i), size: 44)
                 Text(name(i)).font(.system(size: fs(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
-                Text(tr(t.ready.contains(u) ? "✓ جاهز" : "ما جهز")).font(.system(size: fs(12)))
-                    .foregroundColor(t.ready.contains(u) ? Color(red: 0.18, green: 0.66, blue: 0.31) : Palette.textDim)
+                if !t.instant {
+                    Text(tr(t.ready.contains(u) ? "✓ جاهز" : "ما جهز")).font(.system(size: fs(12)))
+                        .foregroundColor(t.ready.contains(u) ? Color(red: 0.18, green: 0.66, blue: 0.31) : Palette.textDim)
+                }
             }
         }
         .padding(8).frame(maxWidth: .infinity)

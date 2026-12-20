@@ -99,6 +99,19 @@ struct AppRoot: View {
             }
             // بطولة عامة جديدة (من المطور)، وفتح صفحة بطولة من دعوة
             .onChange(of: tours.openId) { id in if id != nil, !gated, route != .table { route = .tours } }
+            // البطولة الفورية: خلصت مباراتك، بعد ٤ ثواني تنتقل لصفحة البطولة تتفرج (لو انفتحت مباراتك الجاية تنتقل لها)
+            .onChange(of: tours.watchGo) { id in
+                guard let id else { return }
+                let from = route == .table ? tableId : nil
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    tours.watchGo = nil
+                    if gated || (route == .table && tableId != from) { return }
+                    if route == .table { Prefs.lastTable = nil }
+                    tours.openId = id
+                    route = .tours
+                }
+            }
             // مباراة البطولة انفتحت: ينتقل لمقعده على طول بدون دعوة (من أي شاشة، حتى من طاولة ثانية)
             .onChange(of: tours.seat) { id in
                 guard let id, signedIn, !session.needsVerify, !gated else { return }

@@ -14,6 +14,8 @@ final class Tours: ObservableObject {
     @Published var openId: String?
     /// طاولة مباراتك في البطولة انفتحت: التطبيق ينقلك لمقعدك على طول
     @Published var seat: String?
+    /// الفورية: خلصت مباراتك، تنتقل لصفحة البطولة (تتفرج)
+    @Published var watchGo: String?
 
     nonisolated static let kinds: [(String, String)] = [
         ("baloot", "بلوت"), ("tarneeb", "طرنيب"), ("trix", "تركس"), ("domino", "دومينو"), ("jackaroo", "جاكارو"),

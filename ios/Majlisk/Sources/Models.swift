@@ -393,6 +393,8 @@ struct TourInfo: Equatable {
     let early: Bool; let no: [String]
     /// خلصت والفايز ينتظر هنا المباراة الجاية (موعدها)
     let waitNext: Double?; let cancelled: Bool
+    /// البطولة الفورية: تبدأ لحالها بعد العد
+    let instant: Bool
     init(_ o: JSON) {
         id = o.str("id"); match = o.str("match"); name = o.str("name"); label = o.str("label"); sides = o.strs("sides")
         seats = o.strs("seats"); sideOf = o.ints("sideOf"); ready = o.strs("ready")
@@ -400,6 +402,6 @@ struct TourInfo: Equatable {
         bestOf = o.int("bestOf", 1); wins = o.ints("wins"); started = o.bool("started"); done = o.bool("done")
         nextAt = (o["nextAt"] as? NSNumber)?.doubleValue; watchers = o.int("watchers"); player = o.bool("player")
         voice = o.bool("voice"); chat = o.bool("chat"); early = o.bool("early"); no = o.strs("no")
-        waitNext = (o["waitNext"] as? NSNumber)?.doubleValue; cancelled = o.bool("cancelled")
+        waitNext = (o["waitNext"] as? NSNumber)?.doubleValue; cancelled = o.bool("cancelled"); instant = o.bool("instant")
     }
 }
