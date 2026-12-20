@@ -150,7 +150,7 @@ fun PlayersOverlay() {
 }
 
 @Composable
-private fun FullDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun FullDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     androidx.compose.runtime.DisposableEffect(Unit) {
         com.majlisk.app.table.TableGestures.openDialogs++
         onDispose { com.majlisk.app.table.TableGestures.openDialogs-- }
@@ -384,8 +384,9 @@ fun ChampionsBanner(month: String, list: List<Champion>) {
 /** زر «المتصدرين» تحت العملات، وبنر الأبطال في الرئيسية */
 @Composable
 fun LeadersButton(modifier: Modifier = Modifier) {
-    Text("🏆 المتصدرين", color = Palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-        modifier = modifier.background(UiTheme.card, RoundedCornerShape(50)).clickable(role = Role.Button) { Players.board.value = true }.padding(horizontal = 12.dp, vertical = 6.dp))
+    Text("🏆 المتصدرين", color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+        modifier = modifier.padding(top = 6.dp).background(UiTheme.card, RoundedCornerShape(50)).border(1.dp, Palette.gold.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .clickable(role = Role.Button) { Players.board.value = true }.padding(horizontal = 16.dp, vertical = 9.dp))
 }
 
 @Composable

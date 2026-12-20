@@ -162,7 +162,7 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                         .semantics { contentDescription = com.majlisk.app.i18n.tr("رصيدك ${profile?.coins ?: ""} عملة، الحصول على عملات") },
                 )
                 // المتصدرين: تحت العملات
-                if (!isOffline()) LeadersButton()
+                if (!isOffline()) { LeadersButton(); NotesBell() }
                 }
             }
             // المتصلون (مباشر): الضغط يوديك للطاولات

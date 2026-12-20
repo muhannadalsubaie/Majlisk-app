@@ -204,10 +204,10 @@ fun AppRoot() {
     // بطولة عامة جديدة (من المطور): تطلع فوق أي شاشة، ومنها تفتح صفحة البطولة
     val tourOpen by com.majlisk.app.data.Tours.openNotice.collectAsState()
     tourOpen?.let { (id, text) ->
-        if (!gated && screen != Route.Table) MajliskDialog("🏆 بطولة جديدة", { com.majlisk.app.data.Tours.openNotice.value = null }) {
+        if (!gated) MajliskDialog("🏆 بطولة جديدة", { com.majlisk.app.data.Tours.openNotice.value = null }) {
             Body(text)
-            PrimaryButton("صفحة البطولة", { com.majlisk.app.data.Tours.openNotice.value = null; com.majlisk.app.data.Tours.openId.value = id; screen = Route.Tours })
-            SecondaryButton("لاحقاً", { com.majlisk.app.data.Tours.openNotice.value = null }, fill = true)
+            PrimaryButton("صفحة البطولة", { com.majlisk.app.data.Tours.openNotice.value = null; com.majlisk.app.data.Tours.openId.value = id; if (screen != Route.Table) screen = Route.Tours })
+            SecondaryButton("بعدين", { com.majlisk.app.data.Tours.openNotice.value = null }, fill = true)
         }
     }
     // فتح صفحة بطولة (من دعوة أو إشعار)
@@ -269,6 +269,8 @@ fun AppRoot() {
     // الملف الشخصي للاعب ولوحة المتصدرين وإعلان الرقم القياسي: فوق أي شاشة
     Players.tableId = if (screen == Route.Table && !com.majlisk.app.data.LocalTable.isLocal(tableId)) tableId else null
     if (signedIn && !gated) PlayersOverlay()
+    // التنبيهات (من الجرس) ودعوة البطولة: فوق أي شاشة، حتى الطاولة
+    if (signedIn && !gated) NotesOverlay()
 
     if (confirmExit) {
         ConfirmDialog(

@@ -191,6 +191,8 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                 OnlinePill(openTable)
                 // المتصدرين: أطول فوز متتالي في الشهر لكل لعبة
                 LeadersButton()
+                // التنبيهات: تحت المتصدرين
+                NotesBell()
             }
         }
         if (!off) HomeChampions()

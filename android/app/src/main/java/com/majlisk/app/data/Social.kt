@@ -161,7 +161,10 @@ object Hub {
                             "tour" -> Tours.bump.value++
                             // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
                             "tourSeat" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce(msg.optString("text")); Tours.seat.value = msg.optString("tableId") }
-                            "tourInvite" -> { Sounds.inviteIn(); Tours.bump.value++; Announcer.announce("${msg.optString("from")} دعاك لبطولة ${msg.optString("name")}"); Tours.openId.value = msg.optString("id") }
+                            // دعوة لبطولة: نافذة فوق أي شاشة (انضم، رفض، بعدين)، وتنحفظ في التنبيهات
+                            "tourInvite" -> { Sounds.inviteIn(); Tours.bump.value++; val t = "${msg.optString("from")} دعاك لبطولة «${msg.optString("name")}»${msg.optString("game").let { if (it.isEmpty()) "" else " ($it)" }}"; Announcer.announce(t); com.majlisk.app.ui.Notes.invite.value = msg.optString("id") to t }
+                            // تنبيه جديد في صفحة التنبيهات: الجرس يزيد
+                            "note" -> com.majlisk.app.ui.Notes.arrived()
                             // رقم قياسي جديد في الشهر: يطلع فوق الشاشة شوي ويقراه قارئ الشاشة
                             "record" -> { Sounds.notifyTone(); com.majlisk.app.ui.Players.notice.value = msg.optString("text"); Announcer.announce(msg.optString("text")) }
                             "invite" -> { Sounds.inviteIn(); val inv = msg.optJSONObject("invite"); val g = inv?.optString("game").orEmpty(); val from = inv?.optString("fromName")
@@ -242,6 +245,8 @@ object Online {
                             // إعلان المطور وصل الحين
                             "announce" -> Announce.offer(msg.optLong("id"), msg.optString("text"))
                             // بطولة عامة جديدة من المطور
+                            // تنبيه عام جديد (البطولة العامة، إشعار المطور)
+                            "note" -> com.majlisk.app.ui.Notes.arrived()
                             "tourOpen" -> { Sounds.notifyTone(); Tours.bump.value++; Tours.openNotice.value = msg.optString("id") to msg.optString("text") }
                         }
                     }
