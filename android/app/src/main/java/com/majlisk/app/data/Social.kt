@@ -159,6 +159,7 @@ object Hub {
                             "notice" -> { Sounds.notifyTone(); Announcer.announce(msg.optString("text")); Tours.bump.value++ }
                             // البطولات: تحديث، ودعوة لبطولة
                             "tour" -> Tours.bump.value++
+                            "tourWatch" -> { Tours.bump.value++; Tours.watchGo.value = msg.optString("id") }
                             // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
                             "tourSeat" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce(msg.optString("text")); Tours.seat.value = msg.optString("tableId") }
                             // دعوة لبطولة: نافذة فوق أي شاشة (انضم، رفض، بعدين)، وتنحفظ في التنبيهات

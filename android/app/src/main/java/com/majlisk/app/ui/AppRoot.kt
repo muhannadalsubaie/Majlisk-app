@@ -214,6 +214,19 @@ fun AppRoot() {
     val tourGo by com.majlisk.app.data.Tours.openId.collectAsState()
     LaunchedEffect(tourGo, gated) { if (tourGo != null && !gated && screen != Route.Table) screen = Route.Tours }
 
+    // البطولة الفورية: خلصت مباراتك، بعد ٤ ثواني تنتقل لصفحة البطولة تتفرج (لو انفتحت مباراتك الجاية تنتقل لها)
+    val watchGo by com.majlisk.app.data.Tours.watchGo.collectAsState()
+    LaunchedEffect(watchGo) {
+        val id = watchGo ?: return@LaunchedEffect
+        val from = if (screen == Route.Table) tableId else null
+        kotlinx.coroutines.delay(4000)
+        com.majlisk.app.data.Tours.watchGo.value = null
+        if (gated || (screen == Route.Table && tableId != from)) return@LaunchedEffect
+        if (screen == Route.Table) Prefs.lastTable = null
+        com.majlisk.app.data.Tours.openId.value = id
+        screen = Route.Tours
+    }
+
     // مباراة البطولة انفتحت: ينتقل لمقعده على طول بدون دعوة (من أي شاشة، حتى من طاولة ثانية)
     val tourSeat by com.majlisk.app.data.Tours.seat.collectAsState()
     LaunchedEffect(tourSeat, gated, verified) {

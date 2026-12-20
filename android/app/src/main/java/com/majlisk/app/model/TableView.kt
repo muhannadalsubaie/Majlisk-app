@@ -355,6 +355,8 @@ data class TourInfo(
     val early: Boolean = false, val no: List<String> = emptyList(),
     /** خلصت والفايز ينتظر هنا المباراة الجاية (موعدها) */
     val waitNext: Long? = null, val cancelled: Boolean = false,
+    /** البطولة الفورية: تبدأ لحالها بعد العد */
+    val instant: Boolean = false,
 ) {
     companion object {
         private fun strs(a: org.json.JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
@@ -365,7 +367,7 @@ data class TourInfo(
             o.optInt("bestOf", 1), ints(o.optJSONArray("wins")), o.optBoolean("started"), o.optBoolean("done"),
             if (o.isNull("nextAt")) null else o.optLong("nextAt"), o.optInt("watchers"), o.optBoolean("player"),
             o.optBoolean("voice"), o.optBoolean("chat"), o.optBoolean("early"), strs(o.optJSONArray("no")),
-            if (o.isNull("waitNext") || !o.has("waitNext")) null else o.optLong("waitNext"), o.optBoolean("cancelled"),
+            if (o.isNull("waitNext") || !o.has("waitNext")) null else o.optLong("waitNext"), o.optBoolean("cancelled"), o.optBoolean("instant"),
         )
     }
 }

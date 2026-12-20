@@ -67,11 +67,14 @@ fun TourLobby(v: TableView, uid: String, conn: TableConnection) {
             Side(t, 1, v, Modifier.weight(1f))
         }
         val nextAt = t.nextAt
+        // الفورية: نغمة مع بداية العد
+        LaunchedEffect(t.instant, nextAt) { if (t.instant && nextAt != null && !t.done) com.majlisk.app.data.Sounds.notifyTone() }
         val waiting = t.early && t.wins.sum() == 0 && !t.done
         when {
             t.cancelled -> Body("المنظّم لغى البطولة.")
             t.done -> Body("خلصت المباراة.")
             waiting -> Body("موعد مباراتكم ${com.majlisk.app.data.Tours.whenText(t.at)} (بعد ${hm(t.at - now)}). تبون تبدون الحين؟ إذا ضغطتوا «جاهز» كلكم تبدأ على طول، وإذا أحد قال «لا» ترجع لموعدها.")
+            nextAt != null && t.instant && t.wins.sum() == 0 -> Text("تبدأ بعد ${mmss(nextAt - now)}", color = Palette.gold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             nextAt != null -> Body("المباراة الجاية تبدأ بعد ${mmss(nextAt - now)}")
             now < t.at -> Note("الموعد بعد ${mmss(t.at - now)}. لما يجهز الكل تبدأ على طول.")
             else -> Note("اللي ما يجهز خلال ${mmss(t.deadline - now)} ينحسب غايب.")
@@ -100,7 +103,7 @@ private fun Side(t: com.majlisk.app.model.TourInfo, side: Int, v: TableView, mod
     val seats = t.sideOf.indices.filter { t.sideOf[it] == side }
     val spoken = t.sides.getOrElse(side) { "" } + "، " + seats.joinToString("، ") { s ->
         val u = t.seats.getOrElse(s) { "" }
-        "${v.seats.getOrNull(s)?.username.orEmpty()} ${if (u in t.ready) "جاهز" else "ما جهز"}"
+        "${v.seats.getOrNull(s)?.username.orEmpty()}${if (t.instant) "" else if (u in t.ready) " جاهز" else " ما جهز"}"
     }
     Column(
         modifier.background(Color(0xFF12392C), RoundedCornerShape(14.dp)).border(1.dp, Palette.gold.copy(alpha = 0.3f), RoundedCornerShape(14.dp)).padding(8.dp)
@@ -112,7 +115,7 @@ private fun Side(t: com.majlisk.app.model.TourInfo, side: Int, v: TableView, mod
             val name = v.seats.getOrNull(s)?.username.orEmpty()
             Avatar(u, name, 44.dp)
             Text(name, color = Palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(if (u in t.ready) "✓ جاهز" else "ما جهز", color = if (u in t.ready) Color(0xFF2FA84F) else Palette.textDim, fontSize = 12.sp)
+            if (!t.instant) Text(if (u in t.ready) "✓ جاهز" else "ما جهز", color = if (u in t.ready) Color(0xFF2FA84F) else Palette.textDim, fontSize = 12.sp)
         }
     }
 }

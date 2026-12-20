@@ -172,7 +172,8 @@ fun TourPage(id: String, onBack: () -> Unit, openTable: (String) -> Unit) {
     LaunchedEffect(id, bump, reload) {
         while (true) {
             runCatching { Tours.get(id) }.onSuccess { t = it; err = null }.onFailure { err = Tours.error(it) }
-            delay(20_000)
+            // الفورية تتحدث أسرع
+            delay(if (t?.optJSONObject("spec")?.optBoolean("instant") == true && t?.optString("phase") in setOf("invite", "run")) 5_000 else 20_000)
         }
     }
     val act: (String, Array<Pair<String, Any?>>, String?) -> Unit = { path, extra, done ->
@@ -242,6 +243,8 @@ private fun InvitePhase(v: JSONObject, teamGame: Boolean, busy: Boolean, act: (S
         }
     }
     val inviteBy = v.optLong("inviteBy")
+    val sp = v.optJSONObject("spec") ?: JSONObject()
+    if (sp.optBoolean("instant")) { InstantWait(v, sp, teamGame, busy, act) } else
     if (inviteBy > 0) Note("آخر وقت للموافقة ${Tours.whenText(inviteBy)}. البطولة تبدأ أول ما يوافق الكل${if (v.optJSONObject("spec")?.optLong("startAt", 0L) ?: 0L > 0) " وفي موعدها" else ""}.")
     SectionTitle("المدعوين")
     v.optJSONArray("players").objects().forEach { p ->
@@ -249,6 +252,33 @@ private fun InvitePhase(v: JSONObject, teamGame: Boolean, busy: Boolean, act: (S
         PlayerLine(p.optString("uid"), p.optString("name"), st)
     }
     if (teamGame && v.optJSONObject("spec")?.optBoolean("draw") == true) Note("الفرق بالقرعة أول ما تبدأ البطولة.")
+}
+
+/** الفورية: كم وافق من المقاعد، وبعد ٥ دقايق خيارات المنظّم */
+@Composable
+private fun InstantWait(v: JSONObject, sp: JSONObject, teamGame: Boolean, busy: Boolean, act: (String, Array<Pair<String, Any?>>, String?) -> Unit) {
+    val seats = sp.optInt("seats", 4)
+    val size = if (teamGame) 2 else 1
+    val ok = v.optJSONArray("players").objects().count { it.optString("st") == "a" } / size
+    // الساعة من السيرفر (عشان فرق ساعة الجوال)
+    val skew = remember(v) { v.optLong("now") - System.currentTimeMillis() }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis() + skew) }
+    LaunchedEffect(v) { while (true) { delay(1000); now = System.currentTimeMillis() + skew } }
+    val fillAt = v.optLong("created") + 5 * 60_000L
+    val unit = if (teamGame) "فرق" else "لاعبين"
+    Body("وافق $ok من $seats $unit. تبدأ أول ما يكتمل العدد.")
+    val cancelIn = ((v.optLong("inviteBy") - now) / 60_000L).coerceAtLeast(0) + 1
+    if (!v.optBoolean("isOwner")) { Note("إذا ما اكتمل العدد، المنظم يختار بعد ٥ دقايق. وتنلغي لحالها بعد $cancelIn دقيقة."); return }
+    if (now < fillAt) { val s = ((fillAt - now) / 1000).coerceAtLeast(0); Note("إذا ما اكتمل العدد، تطلع لك الخيارات بعد ${s / 60}:${"%02d".format(s % 60)}."); return }
+    SectionTitle("ما اكتمل العدد")
+    val min = if (teamGame) 2 else 4
+    val ko = sp.optString("format") == "knockout"
+    PrimaryButton("إضافة روبوتات", { act("fill", arrayOf("mode" to "bots"), "انضافت الروبوتات، البطولة تبدأ") }, enabled = !busy && ok >= 1)
+    Note("الروبوتات تكمل المقاعد الفاضية. إذا فاز روبوت ما تنحسب كأس لأحد.")
+    SecondaryButton(if (ko) "قرعة" else "ابدأ بالموجودين", { act("fill", arrayOf("mode" to if (ko) "draw" else "start"), "البطولة تبدأ") }, fill = true, enabled = !busy && ok >= min)
+    Note(if (ko) "ناس يتأهلون مباشرة بالقرعة والباقي يلعبون." else "تبدأ بالموافقين بس.")
+    if (ok < min) Note("تحتاج ${if (teamGame) "فريقين" else "٤ لاعبين"} على الأقل.")
+    Note("تنلغي لحالها بعد $cancelIn دقيقة إذا ما اخترت.")
 }
 
 @Composable
@@ -759,6 +789,10 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     var play by rememberSaveable { mutableStateOf(true) }
     var draw by rememberSaveable { mutableStateOf(false) }
     var max by rememberSaveable { mutableIntStateOf(32) }
+    // الفورية: تبدأ أول ما يكتمل العدد، بدون مواعيد
+    var instant by rememberSaveable { mutableStateOf(!open) }
+    var seats by rememberSaveable { mutableIntStateOf(4) }
+    val now0 = !open && instant
     val invited = remember { mutableStateListOf<String>() }
     val roundAt = remember { androidx.compose.runtime.mutableStateMapOf<String, Long>() }
     val opts = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
@@ -775,12 +809,17 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     val timers = if (kind == "chess") listOf(5, 10, 15, 30) else listOf(0, 10, 15, 20, 30)
     val me = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
     val all = (if (play) listOf(me) else emptyList()) + invited
-    val count = if (open) max else all.size / teamSize
+    val count = if (open) max else if (now0) seats else all.size / teamSize
     val unit = if (teamSize == 2) "فرق" else "لاعبين"
     Screen {
         TopBar(if (open) "بطولة عامة" else "إنشاء بطولة", onBack = onBack)
         quota?.let { Note(it) }
         CreateCard("🏆 اسم البطولة") { Field("اسم البطولة", name, { name = it.take(24) }) }
+        if (!open) CreateCard("⚡ البداية") {
+            Segmented("", listOf("فورية", "بمواعيد"), if (instant) 0 else 1, true) { instant = it == 0; if (instant && seats == 16 && format == 0) format = 1 }
+            Note(if (instant) "تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها."
+                else "لها مواعيد للجولات وتبدأ في موعدها أو أول ما يوافق الكل.")
+        }
 
         CreateCard("🎴 اللعبة") {
             Tours.KINDS.chunked(4).forEach { row ->
@@ -824,10 +863,11 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
         }
 
         CreateCard("📋 النظام") {
-            Segmented("", listOf("دوري", "خروج المغلوب", "مجموعات"), format, true) { format = it; roundAt.clear() }
+            Segmented("", listOf("دوري", "خروج المغلوب", "مجموعات"), format, true) { if (!(now0 && it == 0 && seats == 16)) { format = it; roundAt.clear() } }
+            if (now0 && seats == 16) Note("الدوري لـ٤ أو ٨ بس.")
             Segmented("كل مباراة", listOf("صكة وحدة", "أفضل ٢ من ٣"), bestOf, true) { bestOf = it; if (it == 1) finalBestOf = 1 }
             if (format != 0) Segmented("النهائي", listOf("صكة وحدة", "أفضل ٢ من ٣"), finalBestOf, true) { finalBestOf = it }
-            Segmented(if (kind == "chess") "ساعة كل لاعب" else "مؤقت الدور", timers.map { if (it == 0) "بدون" else if (kind == "chess") "${it}د" else "${it}ث" }, timers.indexOf(timer).coerceAtLeast(0), true) { timer = timers[it] }
+            if (!now0) Segmented(if (kind == "chess") "ساعة كل لاعب" else "مؤقت الدور", timers.map { if (it == 0) "بدون" else if (kind == "chess") "${it}د" else "${it}ث" }, timers.indexOf(timer).coerceAtLeast(0), true) { timer = timers[it] }
             if (kind == "baloot") {
                 Note("خيارات المشتركين: تتفعل بس إذا كل المشاركين مشتركين في الباقة.")
                 SwitchRow("المشاريع يدوي", manualProjects, { manualProjects = it })
@@ -845,7 +885,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
             Note("المتفرجين لهم صوت خاص بينهم دايم، واللاعبين ما يسمعونهم.")
         }
 
-        CreateCard("🗓️ المواعيد (بتوقيت السعودية)") {
+        if (!now0) CreateCard("🗓️ المواعيد (بتوقيت السعودية)") {
             val minStart = roundHalf(System.currentTimeMillis() + 600_000)
             if (open) {
                 PickRow("قفل التسجيل", Tours.whenText(closeAt)) { pickDateTime(ctx, closeAt) { closeAt = it.coerceAtLeast(minStart); if (startAt < closeAt + 600_000) startAt = closeAt + 600_000 } }
@@ -881,8 +921,12 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
             NumberStepper("العدد الأقصى", max, 4, 64, 1) { max = it }
             Note("من ٤ إلى ٦٤. يوصل إشعار لكل اللاعبين، واللي يسجل لحاله في ألعاب الفرق ينحط مع شريك بالقرعة.")
         } else CreateCard("👥 المشاركين", badge = "$count $unit") {
+            if (now0) {
+                Segmented("المقاعد", listOf("٤", "٨", "١٦"), listOf(4, 8, 16).indexOf(seats).coerceAtLeast(0), true) { seats = listOf(4, 8, 16)[it]; if (seats == 16 && format == 0) format = 1 }
+                Note("$seats $unit${if (teamSize == 2) "، والفرق بالقرعة واللي بدون شريك ياخذ روبوت" else ""}. ادعُ لين ${seats * teamSize} لاعب.")
+            }
             SwitchRow("أشارك فيها", play, { play = it })
-            if (teamSize == 2) SwitchRow("الفرق بالقرعة", draw, { draw = it }, description = if (draw) null else "الفرق حسب ترتيب اختيارك: كل اثنين ورا بعض فريق")
+            if (teamSize == 2 && !now0) SwitchRow("الفرق بالقرعة", draw, { draw = it }, description = if (draw) null else "الفرق حسب ترتيب اختيارك: كل اثنين ورا بعض فريق")
             val friends = hub.friends
             if (friends.isEmpty()) Note("أضف أخوياك أول عشان تدعوهم.")
             friends.forEach { f ->
@@ -898,8 +942,9 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                     androidx.compose.material3.Checkbox(on, null, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Palette.gold, uncheckedColor = Palette.gold, checkmarkColor = Palette.green900))
                 }
             }
-            Note("${if (teamSize == 2) "الفرق" else "اللاعبين"}: $count (من ٤ إلى ١٦)" + if (teamSize == 2 && all.size % 2 == 1) "، العدد لازم يكون زوجي" else "")
-            if (teamSize == 2 && !draw && all.size >= 2) {
+            if (now0) Note("المختارين: ${all.size} من ${seats * teamSize}" + if (all.size > seats * teamSize) "، أكثر من المقاعد" else "")
+            else Note("${if (teamSize == 2) "الفرق" else "اللاعبين"}: $count (من ٤ إلى ١٦)" + if (teamSize == 2 && all.size % 2 == 1) "، العدد لازم يكون زوجي" else "")
+            if (teamSize == 2 && !draw && !now0 && all.size >= 2) {
                 val nameOf = { u: String -> if (u == me) "أنت" else friends.firstOrNull { it.uid == u }?.username.orEmpty() }
                 Note(all.chunked(2).filter { it.size == 2 }.mapIndexed { i, p -> "الفريق ${i + 1}: ${nameOf(p[0])} و${nameOf(p[1])}" }.joinToString(" · "))
             }
@@ -912,7 +957,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                 val spec = jsonOf(
                     "name" to name.trim(), "kind" to kind, "teamSize" to teamSize, "complex" to complex, "spanish" to spanish,
                     "format" to listOf("league", "knockout", "groups")[format], "bestOf" to (if (bestOf == 1) 3 else 1), "finalBestOf" to (if (finalBestOf == 1 || bestOf == 1) 3 else 1),
-                    "turnLimit" to timer, "pro" to jsonOf("manualProjects" to manualProjects, "qaid" to qaid, "sawa" to sawa, "autoLast" to autoLast),
+                    "turnLimit" to (if (now0) 0 else timer), "instant" to now0, "seats" to seats, "pro" to jsonOf("manualProjects" to manualProjects, "qaid" to qaid, "sawa" to sawa, "autoLast" to autoLast),
                     "startAt" to (if (timed || open) startAt else 0L), "dayFrom" to dayFrom, "dayTo" to dayTo, "slotMins" to slots[slot],
                     "postpone" to postpone, "draw" to draw, "voice" to voice, "chat" to chat,
                     "roundAt" to JSONObject(roundAt.filterKeys { it in keys }.toMap()),
