@@ -10394,5 +10394,13 @@
  "بطولة «{0}» ما اكتمل عددها. افتحها واختر: تكمل بروبوتات، أو قرعة، أو تلغيها": {
   "en": "Tournament «{0}» isn't full. Open it and choose: fill with bots, a draw, or cancel",
   "fr": "Le tournoi «{0}» n'est pas complet. Ouvrez-le et choisissez : robots, tirage au sort ou annulation"
+ },
+ "➕ إنشاء بطولة فردية": {
+  "en": "➕ Create personal tournament",
+  "fr": "➕ Créer un tournoi personnel"
+ },
+ "إنشاء بطولة فردية": {
+  "en": "Create personal tournament",
+  "fr": "Créer un tournoi personnel"
  }
 }

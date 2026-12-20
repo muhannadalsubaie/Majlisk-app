@@ -54,7 +54,7 @@ private struct ToursList: View {
     var body: some View {
         Screen {
             TopBar("البطولات", onBack: { navigate(.menu) }, tabRoot: true)
-            if profile?.isPro == true { MButton("➕ إنشاء بطولة", .primary) { onCreate(1) } }
+            if profile?.isPro == true { MButton("➕ إنشاء بطولة فردية", .primary) { onCreate(1) } }
             else { Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.") }
             if profile?.dev == true { MButton("📣 بطولة عامة (للمطور)") { onCreate(2) } }
             if let err { Note(err) }
@@ -762,7 +762,7 @@ struct TourCreateScreen: View {
         let gopts = gameOptsFor(kind, spanish: spanish, opts)
         let gameName = Tours.kinds.first { $0.0 == kind }?.1 ?? ""
         Screen {
-            TopBar(open ? "بطولة عامة" : "إنشاء بطولة", onBack: onBack)
+            TopBar(open ? "بطولة عامة" : "إنشاء بطولة فردية", onBack: onBack)
             if let quota { Note(quota) }
             CreateCard(title: "🏆 اسم البطولة") { Field(label: "اسم البطولة", text: $name) }
             if !open {

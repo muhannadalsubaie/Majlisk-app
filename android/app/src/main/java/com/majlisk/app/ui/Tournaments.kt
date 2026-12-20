@@ -90,7 +90,7 @@ private fun ToursList(profile: Profile?, navigate: (Route) -> Unit, onOpen: (Str
     }
     Screen {
         TopBar("البطولات", onBack = { navigate(Route.Menu) }, tabRoot = true)
-        if (profile?.isPro == true) PrimaryButton("➕ إنشاء بطولة", { onCreate(1) })
+        if (profile?.isPro == true) PrimaryButton("➕ إنشاء بطولة فردية", { onCreate(1) })
         else Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.")
         if (profile?.dev == true) SecondaryButton("📣 بطولة عامة (للمطور)", { onCreate(2) }, fill = true)
         err?.let { Note(it) }
@@ -812,7 +812,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     val count = if (open) max else if (now0) seats else all.size / teamSize
     val unit = if (teamSize == 2) "فرق" else "لاعبين"
     Screen {
-        TopBar(if (open) "بطولة عامة" else "إنشاء بطولة", onBack = onBack)
+        TopBar(if (open) "بطولة عامة" else "إنشاء بطولة فردية", onBack = onBack)
         quota?.let { Note(it) }
         CreateCard("🏆 اسم البطولة") { Field("اسم البطولة", name, { name = it.take(24) }) }
         if (!open) CreateCard("⚡ البداية") {
