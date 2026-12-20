@@ -176,6 +176,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         LaunchedEffect(Unit) { Voice.leave(quiet = true); exit() }
         return
     }
+    if (closed && conn.closedHome) {
+        LaunchedEffect(Unit) { Voice.leave(quiet = true); com.majlisk.app.data.Prefs.lastTable = null; exit() }
+        return
+    }
     if (closed) {
         Screen {
             Title("أُغلقت الطاولة")

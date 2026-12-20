@@ -657,12 +657,13 @@ private func hourShort(_ h: Int) -> String {
 /// خيارات كل لعبة في البطولة (نفس حدود السيرفر)
 private struct GameOpt { let key: String; let label: String; let min: Int; let max: Int; let step: Int; let def: Int; var toggle = false; var choices: [String]? = nil }
 
-private func gameOptsFor(_ kind: String, spanish: Bool, _ o: [String: Int]) -> [GameOpt] {
+private func gameOptsFor(_ kind: String, spanish: Bool, _ o: [String: Int], teams: Bool = false) -> [GameOpt] {
     switch kind {
     case "lono": return [GameOpt(key: "target", label: "الهدف", min: 50, max: 5000, step: 50, def: 500)]
     case "n99":
-        return [GameOpt(key: "mode", label: "النوع", min: 0, max: 1, step: 1, def: 0, choices: ["99 كلاسيك", "99 الحركة"])]
-            + ((o["mode"] ?? 0) == 0 ? [GameOpt(key: "points", label: "النقاط", min: 1, max: 50, step: 1, def: 10)] : [GameOpt(key: "lives", label: "الأرواح", min: 1, max: 50, step: 1, def: 3)])
+        // فرق 99: الكلاسيك بس
+        return (teams ? [] : [GameOpt(key: "mode", label: "النوع", min: 0, max: 1, step: 1, def: 0, choices: ["99 كلاسيك", "99 الحركة"])])
+            + ((teams || (o["mode"] ?? 0) == 0) ? [GameOpt(key: "points", label: "النقاط", min: 1, max: 50, step: 1, def: 10)] : [GameOpt(key: "lives", label: "الأرواح", min: 1, max: 50, step: 1, def: 3)])
     case "farkle":
         return [
             GameOpt(key: "target", label: "الهدف", min: 1000, max: 100000, step: 1000, def: 10000),
@@ -775,8 +776,8 @@ struct TourCreateScreen: View {
     private var minStart: Double { roundHalf(nowMs() + 600_000) }
 
     var body: some View {
-        let timers = kind == "chess" ? [5, 10, 15, 30] : [0, 10, 15, 20, 30]
-        let gopts = gameOptsFor(kind, spanish: spanish, opts)
+        let timers = kind == "chess" ? [5, 10, 15, 30] : [0, 10, 15, 20, 30, 45, 60]
+        let gopts = gameOptsFor(kind, spanish: spanish, opts, teams: teamSize == 2)
         let gameName = Tours.kinds.first { $0.0 == kind }?.1 ?? ""
         Screen {
             TopBar(open ? "بطولة عامة" : "إنشاء بطولة فردية", onBack: onBack)
@@ -837,7 +838,7 @@ struct TourCreateScreen: View {
                 if now0 && seats == 16 { Note("الدوري لـ٤ أو ٨ بس.") }
                 Segmented(label: "كل مباراة", choices: ["صكة وحدة", "أفضل ٢ من ٣"], value: bestOf, isOwner: true) { bestOf = $0; if $0 == 1 { finalBestOf = 1 } }
                 if format != 0 { Segmented(label: "النهائي", choices: ["صكة وحدة", "أفضل ٢ من ٣"], value: finalBestOf, isOwner: true) { finalBestOf = $0 } }
-                if !now0 { Segmented(label: kind == "chess" ? "ساعة كل لاعب" : "مؤقت الدور", choices: timers.map { $0 == 0 ? "بدون" : (kind == "chess" ? "\($0)د" : "\($0)ث") }, value: timers.firstIndex(of: timer) ?? 0, isOwner: true) { timer = timers[$0] } }
+                Segmented(label: kind == "chess" ? "ساعة كل لاعب" : "مؤقت الدور", choices: timers.map { $0 == 0 ? "بدون" : (kind == "chess" ? "\($0)د" : $0 == 60 ? "دقيقة" : "\($0)ث") }, value: timers.firstIndex(of: timer) ?? 0, isOwner: true) { timer = timers[$0] }
                 if kind == "baloot" {
                     Note("خيارات المشتركين: تتفعل بس إذا كل المشاركين مشتركين في الباقة.")
                     SwitchRow(label: "المشاريع يدوي", isOn: manualProjects) { manualProjects = $0 }
@@ -908,7 +909,8 @@ struct TourCreateScreen: View {
                     if hub.state.friends.isEmpty { Note("أضف أخوياك أول عشان تدعوهم.") }
                     ForEach(hub.state.friends) { f in
                         let on = invited.contains(f.uid)
-                        Button { if on { invited.removeAll { $0 == f.uid } } else { invited.append(f.uid) } } label: {
+                        let flip = { if invited.contains(f.uid) { invited.removeAll { $0 == f.uid } } else { invited.append(f.uid) } }
+                        Button { flip() } label: {
                             HStack(spacing: 10) {
                                 Avatar(uid: f.uid, name: f.username, size: 36)
                                 Text(f.username).font(.system(size: fs(15), weight: .bold)).foregroundColor(Palette.text)
@@ -919,7 +921,9 @@ struct TourCreateScreen: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(f.username).accessibilityValue(Text(trSpoken(on ? "مختار" : "غير مختار"))).accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(f.username).accessibilityValue(Text(trSpoken(on ? "مختار" : "غير مختار")))
+                        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityAction { flip(); Announcer.announce(invited.contains(f.uid) ? "مختار" : "غير مختار") }
                     }
                     if now0 { Note("المختارين: \(all.count) من \(seats * teamSize)" + (all.count > seats * teamSize ? "، أكثر من المقاعد" : "")) }
                     else { Note("\(teamSize == 2 ? "الفرق" : "اللاعبين"): \(count) (من ٤ إلى ١٦)" + (teamSize == 2 && all.count % 2 == 1 ? "، العدد لازم يكون زوجي" : "")) }
@@ -957,11 +961,11 @@ struct TourCreateScreen: View {
         busy = true
         let keys = Set(expectedRounds(format, count).map { $0.0 })
         var go: [String: Int] = [:]
-        for o in gameOptsFor(kind, spanish: spanish, opts) { go[o.key] = Swift.min(o.max, Swift.max(o.min, opts[o.key] ?? o.def)) }
+        for o in gameOptsFor(kind, spanish: spanish, opts, teams: teamSize == 2) { go[o.key] = Swift.min(o.max, Swift.max(o.min, opts[o.key] ?? o.def)) }
         let spec: JSON = [
             "name": name.trimmingCharacters(in: .whitespaces), "kind": kind, "teamSize": teamSize, "complex": complex, "spanish": spanish,
             "format": ["league", "knockout", "groups"][format], "bestOf": bestOf == 1 ? 3 : 1, "finalBestOf": (finalBestOf == 1 || bestOf == 1) ? 3 : 1,
-            "turnLimit": now0 ? 0 : timer, "instant": now0, "seats": seats, "pro": ["manualProjects": manualProjects, "qaid": qaid, "sawa": sawa, "autoLast": autoLast],
+            "turnLimit": timer, "instant": now0, "seats": seats, "pro": ["manualProjects": manualProjects, "qaid": qaid, "sawa": sawa, "autoLast": autoLast],
             "startAt": (timed || open) ? startAt : 0, "dayFrom": dayFrom, "dayTo": dayTo, "slotMins": slots[slot], "postpone": postpone, "draw": draw, "pick": now0 && teamSize == 2 && pickPartners,
             "voice": voice, "chat": chat, "roundAt": roundAt.filter { keys.contains($0.key) }, "gameOpts": go,
         ]

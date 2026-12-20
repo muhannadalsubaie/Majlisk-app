@@ -635,6 +635,7 @@ final class TableConnection: ObservableObject {
     /** هل هذا الاتصال محسوب في إبقاء التطبيق شغّال بالخلفية (TableKeepAlive) */
     private var keepAliveOn = false
     @Published private(set) var closed = false
+    private(set) var closedHome = false
     /// أخرجه المالك أو حظره: لا نعيد الاتصال
     @Published private(set) var kicked: String?
     /// للمالك: صديق يطلب الانضمام لطاولته الخاصة (موافق / تجاهل)
@@ -947,8 +948,10 @@ final class TableConnection: ObservableObject {
             Announcer.announce(banned ? "حظرك مالك الطاولة" : "أخرجك مالك الطاولة")
         case "closed":
             stopped = true
-            DispatchQueue.main.async { self.closed = true }
-            Announcer.announce("أُغلقت الطاولة")
+            // غرفة انتظار البطولة أو طاولتها: يرجع للرئيسية على طول بدون شاشة «أُغلقت الطاولة»
+            let home = msg.bool("home")
+            DispatchQueue.main.async { self.closedHome = home; self.closed = true }
+            if !home { Announcer.announce("أُغلقت الطاولة") }
         default: break
         }
     }

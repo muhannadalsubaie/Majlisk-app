@@ -257,6 +257,8 @@ class TableConnection(val tableId: String) {
     val connected: StateFlow<Boolean> = _connected
     private val _closed = MutableStateFlow(false)
     val closed: StateFlow<Boolean> = _closed
+    /** انقفلت غرفة انتظار البطولة أو طاولتها: يرجع للرئيسية على طول بدون شاشة «أُغلقت الطاولة» */
+    @Volatile var closedHome = false
     /** أخرجه المالك أو حظره: لا نعيد الاتصال */
     private val _kicked = MutableStateFlow<String?>(null)
     val kicked: StateFlow<String?> = _kicked
@@ -536,8 +538,9 @@ class TableConnection(val tableId: String) {
             }
             "closed" -> {
                 stopped = true
+                closedHome = msg.optBoolean("home")
                 _closed.value = true
-                Announcer.announce("أُغلقت الطاولة")
+                if (!closedHome) Announcer.announce("أُغلقت الطاولة")
             }
         }
     }

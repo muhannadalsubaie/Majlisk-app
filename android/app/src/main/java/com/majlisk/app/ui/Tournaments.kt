@@ -706,10 +706,11 @@ private fun hourShort(h: Int) = when {
 /** خيارات كل لعبة في البطولة (نفس حدود السيرفر) */
 private data class GameOpt(val key: String, val label: String, val min: Int, val max: Int, val step: Int, val def: Int, val toggle: Boolean = false, val choices: List<String>? = null)
 
-private fun gameOptsFor(kind: String, spanish: Boolean, o: Map<String, Int>): List<GameOpt> = when (kind) {
+private fun gameOptsFor(kind: String, spanish: Boolean, o: Map<String, Int>, teams: Boolean = false): List<GameOpt> = when (kind) {
     "lono" -> listOf(GameOpt("target", "الهدف", 50, 5000, 50, 500))
-    "n99" -> listOf(GameOpt("mode", "النوع", 0, 1, 1, 0, choices = listOf("99 كلاسيك", "99 الحركة"))) +
-        if ((o["mode"] ?: 0) == 0) listOf(GameOpt("points", "النقاط", 1, 50, 1, 10)) else listOf(GameOpt("lives", "الأرواح", 1, 50, 1, 3))
+    // فرق 99: الكلاسيك بس
+    "n99" -> (if (teams) emptyList() else listOf(GameOpt("mode", "النوع", 0, 1, 1, 0, choices = listOf("99 كلاسيك", "99 الحركة")))) +
+        if (teams || (o["mode"] ?: 0) == 0) listOf(GameOpt("points", "النقاط", 1, 50, 1, 10)) else listOf(GameOpt("lives", "الأرواح", 1, 50, 1, 3))
     "farkle" -> listOf(
         GameOpt("target", "الهدف", 1000, 100000, 1000, 10000),
         GameOpt("entry", "أول دخول", 100, minOf(10000, o["target"] ?: 10000), 100, 500),
@@ -818,7 +819,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     val teamSize = if (canTeams && (teams || !canSolo)) 2 else 1
     val slots = listOf(30, 45, 60, 90, 120)
     val slotNames = listOf("٣٠د", "٤٥د", "ساعة", "ساعة ونص", "ساعتين")
-    val timers = if (kind == "chess") listOf(5, 10, 15, 30) else listOf(0, 10, 15, 20, 30)
+    val timers = if (kind == "chess") listOf(5, 10, 15, 30) else listOf(0, 10, 15, 20, 30, 45, 60)
     val me = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
     val all = (if (play) listOf(me) else emptyList()) + invited
     val count = if (open) max else if (now0) seats else all.size / teamSize
@@ -857,7 +858,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
             if (kind == "scopa") SwitchRow("سكوبا إسبانية", spanish, { spanish = it; opts.remove("target"); opts.remove("doubles") })
         }
 
-        val gopts = gameOptsFor(kind, spanish, opts)
+        val gopts = gameOptsFor(kind, spanish, opts, teamSize == 2)
         if (gopts.isNotEmpty()) CreateCard("🎯 خيارات ${Tours.KINDS.firstOrNull { it.first == kind }?.second.orEmpty()}") {
             gopts.forEach { o ->
                 val v = (opts[o.key] ?: o.def).coerceIn(o.min, o.max)
@@ -877,7 +878,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
             if (now0 && seats == 16) Note("الدوري لـ٤ أو ٨ بس.")
             Segmented("كل مباراة", listOf("صكة وحدة", "أفضل ٢ من ٣"), bestOf, true) { bestOf = it; if (it == 1) finalBestOf = 1 }
             if (format != 0) Segmented("النهائي", listOf("صكة وحدة", "أفضل ٢ من ٣"), finalBestOf, true) { finalBestOf = it }
-            if (!now0) Segmented(if (kind == "chess") "ساعة كل لاعب" else "مؤقت الدور", timers.map { if (it == 0) "بدون" else if (kind == "chess") "${it}د" else "${it}ث" }, timers.indexOf(timer).coerceAtLeast(0), true) { timer = timers[it] }
+            Segmented(if (kind == "chess") "ساعة كل لاعب" else "مؤقت الدور", timers.map { if (it == 0) "بدون" else if (kind == "chess") "${it}د" else if (it == 60) "دقيقة" else "${it}ث" }, timers.indexOf(timer).coerceAtLeast(0), true) { timer = timers[it] }
             if (kind == "baloot") {
                 Note("خيارات المشتركين: تتفعل بس إذا كل المشاركين مشتركين في الباقة.")
                 SwitchRow("المشاريع يدوي", manualProjects, { manualProjects = it })
@@ -964,11 +965,11 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
             busy = true
             scope.launch {
                 val keys = expectedRounds(format, count).map { it.first }.toSet()
-                val go = gameOptsFor(kind, spanish, opts).associate { it.key to (opts[it.key] ?: it.def).coerceIn(it.min, it.max) }
+                val go = gameOptsFor(kind, spanish, opts, teamSize == 2).associate { it.key to (opts[it.key] ?: it.def).coerceIn(it.min, it.max) }
                 val spec = jsonOf(
                     "name" to name.trim(), "kind" to kind, "teamSize" to teamSize, "complex" to complex, "spanish" to spanish,
                     "format" to listOf("league", "knockout", "groups")[format], "bestOf" to (if (bestOf == 1) 3 else 1), "finalBestOf" to (if (finalBestOf == 1 || bestOf == 1) 3 else 1),
-                    "turnLimit" to (if (now0) 0 else timer), "instant" to now0, "seats" to seats, "pro" to jsonOf("manualProjects" to manualProjects, "qaid" to qaid, "sawa" to sawa, "autoLast" to autoLast),
+                    "turnLimit" to timer, "instant" to now0, "seats" to seats, "pro" to jsonOf("manualProjects" to manualProjects, "qaid" to qaid, "sawa" to sawa, "autoLast" to autoLast),
                     "startAt" to (if (timed || open) startAt else 0L), "dayFrom" to dayFrom, "dayTo" to dayTo, "slotMins" to slots[slot],
                     "postpone" to postpone, "draw" to draw, "voice" to voice, "chat" to chat, "pick" to (now0 && teamSize == 2 && pick),
                     "roundAt" to JSONObject(roundAt.filterKeys { it in keys }.toMap()),

@@ -12142,5 +12142,9 @@
  "{0} {1} ادعُ لين {2} لاعب.": {
   "en": "{0} {1}. Invite up to {2} players.",
   "fr": "{0} {1}. Invitez jusqu'à {2} joueurs."
+ },
+ "انتهت البطولة{0}": {
+  "en": "The tournament is over{0}",
+  "fr": "Le tournoi est terminé{0}"
  }
 }

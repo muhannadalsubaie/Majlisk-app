@@ -40,7 +40,7 @@ object Tours {
         "ludo" to "لودو", "chess" to "شطرنج", "lono" to "لونو", "n99" to "٩٩ مجلسك", "farkle" to "فاركل", "scopa" to "سكوبا",
     )
     /** ألعاب الفرق والفردي */
-    val TEAMS = setOf("baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "scopa")
+    val TEAMS = setOf("baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "n99", "farkle", "scopa")
     val SOLO = setOf("domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa")
 
     suspend fun list(): JSONArray = Api.post("/tours/public").optJSONArray("tours") ?: JSONArray()

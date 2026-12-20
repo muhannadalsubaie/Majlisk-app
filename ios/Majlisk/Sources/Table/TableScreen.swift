@@ -60,6 +60,8 @@ struct TableScreen: View {
             // طردك المالك: تطلع على طول للصفحة الرئيسية (ومن المحادثة الصوتية) بدون أي نافذة
             if conn.kicked != nil {
                 Color.clear.onAppear { Voice.shared.leave(quiet: true); Prefs.lastTable = nil; exit() }
+            } else if conn.closed && conn.closedHome {
+                Color.clear.onAppear { Voice.shared.leave(quiet: true); Prefs.lastTable = nil; exit() }
             } else if conn.closed {
                 Screen {
                     Title("أُغلقت الطاولة")
