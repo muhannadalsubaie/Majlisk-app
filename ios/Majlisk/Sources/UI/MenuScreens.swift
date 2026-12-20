@@ -150,7 +150,7 @@ struct MainMenuScreen: View {
                     CoinsPill(profile: profile) { if net.online { getCoins = true } else { Announcer.announce(NEEDS_NET) } }
                 }
                 Spacer(minLength: 6)
-                if net.online { VStack(spacing: 6) { OnlinePill(openTable: openTable); LeadersButton() } }
+                if net.online { VStack(spacing: 6) { OnlinePill(openTable: openTable); LeadersButton().padding(.top, 6); NotesBell() } }
             }
             if net.online { HomeChampions() }
             // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)

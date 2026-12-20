@@ -133,7 +133,7 @@ struct GoldMenuScreen: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(spokenText("رصيدك \(profile?.coins.map(String.init) ?? "") عملة، الحصول على عملات"))
                         // المتصدرين: تحت العملات
-                        if net.online { LeadersButton() }
+                        if net.online { LeadersButton().padding(.top, 6); NotesBell() }
                         }
                     }
                     // المتصلون (مباشر): الضغط يوديك للطاولات

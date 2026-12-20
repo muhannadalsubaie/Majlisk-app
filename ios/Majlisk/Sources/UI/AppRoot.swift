@@ -9,6 +9,7 @@ struct AppRoot: View {
     @ObservedObject private var push = Push.shared
     @ObservedObject private var announce = Announce.shared
     @ObservedObject private var players = Players.shared
+    @ObservedObject private var notes = Notes.shared
     @ObservedObject private var tours = Tours.shared
     @State private var route: Route = .splash
     @State private var tableId: String?
@@ -63,6 +64,9 @@ struct AppRoot: View {
             // الملف الشخصي للاعب ولوحة المتصدرين: فوق أي شاشة
             .fullScreenCover(item: $players.open) { t in PlayerProfileView(target: t) { players.open = nil } }
             .background(Color.clear.fullScreenCover(isPresented: $players.board) { LeaderboardView { players.board = false } })
+            // التنبيهات (من الجرس) ودعوة البطولة: فوق أي شاشة، حتى الطاولة
+            .background(Color.clear.fullScreenCover(isPresented: $notes.open) { NotesView { notes.open = false } })
+            .background(Color.clear.sheet(item: Binding(get: { gated ? nil : notes.invite }, set: { notes.invite = $0 })) { n in TourInviteSheet(n: n) { notes.invite = nil } })
             .onChange(of: route) { _ in players.tableId = route == .table && !inLocal ? tableId : nil }
             .onChange(of: tableId) { _ in players.tableId = route == .table && !inLocal ? tableId : nil }
             // فتحت التطبيق أو رجعت له: هالجهاز ياخذ الحساب والجهاز الثاني يتقفل
@@ -106,11 +110,11 @@ struct AppRoot: View {
                     open(id)
                 }
             }
-            .sheet(item: Binding(get: { gated || route == .table ? nil : tours.openNotice }, set: { tours.openNotice = $0 })) { n in
+            .sheet(item: Binding(get: { gated ? nil : tours.openNotice }, set: { tours.openNotice = $0 })) { n in
                 Sheet(title: "🏆 بطولة جديدة") {
                     BodyText(n.text)
-                    MButton("صفحة البطولة", .primary) { tours.openNotice = nil; tours.openId = n.id; route = .tours }
-                    MButton("لاحقاً") { tours.openNotice = nil }
+                    MButton("صفحة البطولة", .primary) { tours.openNotice = nil; tours.openId = n.id; if route != .table { route = .tours } }
+                    MButton("بعدين") { tours.openNotice = nil }
                 }
             }
             .onChange(of: push.switchTable) { id in if let id, !gated { push.switchTable = nil; open(id) } }

@@ -169,9 +169,14 @@ final class Hub: ObservableObject {
             Task { @MainActor in Tours.shared.bump += 1; Tours.shared.seat = tableId }
         case "tourInvite":
             Sounds.shared.inviteIn()
-            Announcer.announce("\(msg.str("from")) دعاك لبطولة \(msg.str("name"))")
+            // نافذة فوق أي شاشة (انضم، رفض، بعدين)، وتنحفظ في التنبيهات
+            let game = msg.str("game")
+            let t = "\(msg.str("from")) دعاك لبطولة «\(msg.str("name"))»\(game.isEmpty ? "" : " (\(game))")"
+            Announcer.announce(t)
             let id = msg.str("id")
-            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.openId = id }
+            Task { @MainActor in Tours.shared.bump += 1; Notes.shared.invite = TourNotice(id: id, text: t) }
+        // تنبيه جديد في صفحة التنبيهات: الجرس يزيد
+        case "note": Task { @MainActor in Notes.shared.arrived() }
         // رقم قياسي جديد في الشهر: يطلع فوق الشاشة شوي ويقراه VoiceOver
         case "record": Sounds.shared.notify(); Players.shared.notice = msg.str("text"); Announcer.announce(msg.str("text"))
         case "invite":
@@ -264,6 +269,8 @@ final class Online: ObservableObject {
             let id = (msg["id"] as? NSNumber)?.int64Value ?? 0
             let t = msg.str("text")
             DispatchQueue.main.async { Announce.shared.offer(id, t) }
+        // تنبيه عام جديد (البطولة العامة، إشعار المطور)
+        case "note": Task { @MainActor in Notes.shared.arrived() }
         // بطولة عامة جديدة من المطور
         case "tourOpen":
             Sounds.shared.notify()

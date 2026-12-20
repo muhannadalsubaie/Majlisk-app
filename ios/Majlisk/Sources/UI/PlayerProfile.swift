@@ -360,8 +360,9 @@ struct ChampionsBanner: View {
 struct LeadersButton: View {
     var body: some View {
         Button { Players.shared.board = true } label: {
-            Text(trSpoken("🏆 المتصدرين")).font(.system(size: fs(13), weight: .bold)).foregroundColor(Palette.text)
-                .padding(.horizontal, 12).padding(.vertical, 6).background(Palette.green700).clipShape(Capsule())
+            Text(trSpoken("🏆 المتصدرين")).font(.system(size: fs(16), weight: .heavy)).foregroundColor(Palette.text)
+                .padding(.horizontal, 16).padding(.vertical, 9).background(Palette.green700).clipShape(Capsule())
+                .overlay(Capsule().stroke(Palette.gold.opacity(0.4), lineWidth: 1))
         }
     }
 }
