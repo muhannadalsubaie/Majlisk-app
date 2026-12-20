@@ -133,7 +133,7 @@ private struct NoteRow: View {
         .contentShape(Rectangle())
         .onTapGesture { if !n.tourId.isEmpty && !(live && !n.pub) { Tours.shared.openId = n.tourId; onClose() } }
         .accessibilityElement(children: live ? .contain : .combine)
-        .accessibilityLabel(live ? Text("") : Text(spokenText("\(n.text)، \(agoText(n.at))")))
+        .accessibilityLabel(live ? Text("") : spokenText("\(n.text)، \(agoText(n.at))"))
     }
 }
 
