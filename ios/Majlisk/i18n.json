@@ -6320,7 +6320,7 @@
   "fr": "La discussion est désactivée pour vous"
  },
  "قرعة": {
-  "en": "Draw lots",
+  "en": "Draw",
   "fr": "Tirage au sort"
  },
  "اختر اللاعبين (اثنين أو أكثر)، ويُختار منهم حتى أربعة عشوائياً ويتوزّعون على المقاعد.": {
@@ -10178,5 +10178,221 @@
  "أول نزول": {
   "en": "First meld",
   "fr": "Première pose"
+ },
+ "مشاريعك {0} من {1}": {
+  "en": "Your melds {0} of {1}",
+  "fr": "Vos poses {0} sur {1}"
+ },
+ "مشاريعك {0} من {1}، ولازم تنزّل {2} اللي أخذتها": {
+  "en": "Your melds {0} of {1}, and you must meld the {2} you took",
+  "fr": "Vos poses {0} sur {1}, et vous devez poser le {2} pris"
+ },
+ "مشاريعك {0}، لازم {1} أو أكثر (أو تراجع)": {
+  "en": "Your melds {0}, you need {1} or more (or undo)",
+  "fr": "Vos poses {0}, il faut {1} ou plus (ou annulez)"
+ },
+ "{0} رجّع المشروع": {
+  "en": "{0} took back the meld",
+  "fr": "{0} a repris la pose"
+ },
+ "بدأ الكنكان {0}، أول نزول {1}. يبدأ {2}، معه 15 ورقة ويرمي ورقة": {
+  "en": "Konkan started {0}, first meld {1}. {2} starts with 15 cards and discards one",
+  "fr": "Le Konkan a commencé {0}, première pose {1}. {2} commence avec 15 cartes et en jette une"
+ },
+ "أخذت الجوكر: سوّ فيه مشروع جديد، أو رجّعه مكانه": {
+  "en": "You took the joker: make a new meld with it, or put it back",
+  "fr": "Vous avez pris le joker : faites une nouvelle pose avec, ou remettez-le"
+ },
+ "اختر مشروع": {
+  "en": "Choose a meld",
+  "fr": "Choisissez une pose"
+ },
+ "الأوراق ما تركب على هالمشروع": {
+  "en": "These cards don't fit this meld",
+  "fr": "Ces cartes ne vont pas sur cette pose"
+ },
+ "الجوكر اللي أخذته لازم تسوي فيه مشروع جديد، أو رجّعه مكانه": {
+  "en": "The joker you took must go in a new meld, or back in its place",
+  "fr": "Le joker pris doit aller dans une nouvelle pose, ou reprendre sa place"
+ },
+ "الورقة ما عادت في المشروع": {
+  "en": "That card is no longer in the meld",
+  "fr": "Cette carte n'est plus dans la pose"
+ },
+ "جوكر واحد بس في كل مشروع": {
+  "en": "Only one joker per meld",
+  "fr": "Un seul joker par pose"
+ },
+ "هالمشروع فيه جوكر، جوكر واحد بس في كل مشروع": {
+  "en": "This meld already has a joker, only one joker per meld",
+  "fr": "Cette pose a déjà un joker, un seul joker par pose"
+ },
+ "رجّع المشروع": {
+  "en": "Take back meld",
+  "fr": "Reprendre la pose"
+ },
+ "نزّل المشروع": {
+  "en": "Meld",
+  "fr": "Poser"
+ },
+ "لا يوجد مشاريع على الأرض": {
+  "en": "No melds on the table",
+  "fr": "Aucune pose sur la table"
+ },
+ "التنبيهات": {
+  "en": "Notifications",
+  "fr": "Alertes"
+ },
+ "التنبيهات، {0} جديدة": {
+  "en": "Notifications, {0} new",
+  "fr": "Alertes, {0} nouvelles"
+ },
+ "ما فيه تنبيهات. التنبيهات تنمسح بعد ٢٤ ساعة": {
+  "en": "No notifications. Notifications are cleared after 24 hours",
+  "fr": "Aucune alerte. Les alertes sont effacées après 24 heures"
+ },
+ "انضم": {
+  "en": "Join",
+  "fr": "Rejoindre"
+ },
+ "انضميت للبطولة": {
+  "en": "You joined the tournament",
+  "fr": "Vous avez rejoint le tournoi"
+ },
+ "رفضت الدعوة": {
+  "en": "You declined the invite",
+  "fr": "Vous avez refusé l'invitation"
+ },
+ "بعدين": {
+  "en": "Later",
+  "fr": "Plus tard"
+ },
+ "📨 دعوة لبطولة": {
+  "en": "📨 Tournament invite",
+  "fr": "📨 Invitation à un tournoi"
+ },
+ "قبل دقيقة": {
+  "en": "a minute ago",
+  "fr": "il y a une minute"
+ },
+ "قبل دقيقتين": {
+  "en": "2 minutes ago",
+  "fr": "il y a 2 minutes"
+ },
+ "قبل {0} دقيقة": {
+  "en": "{0} minutes ago",
+  "fr": "il y a {0} minutes"
+ },
+ "قبل ساعة": {
+  "en": "an hour ago",
+  "fr": "il y a une heure"
+ },
+ "قبل ساعتين": {
+  "en": "2 hours ago",
+  "fr": "il y a 2 heures"
+ },
+ "قبل {0} ساعات": {
+  "en": "{0} hours ago",
+  "fr": "il y a {0} heures"
+ },
+ "{0} دعاك لطاولة{1}": {
+  "en": "{0} invited you to a table{1}",
+  "fr": "{0} vous a invité à une table{1}"
+ },
+ "فورية": {
+  "en": "Instant",
+  "fr": "Instantané"
+ },
+ "بمواعيد": {
+  "en": "Scheduled",
+  "fr": "Programmé"
+ },
+ "⚡ البداية": {
+  "en": "⚡ Start",
+  "fr": "⚡ Départ"
+ },
+ "تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.": {
+  "en": "Starts as soon as it's full, with matches back to back and no schedule. If it isn't full after 5 minutes you choose: bots, a draw, or cancel. After 15 minutes it cancels by itself.",
+  "fr": "Démarre dès qu'il est complet, les matchs s'enchaînent sans calendrier. S'il n'est pas complet après 5 minutes, vous choisissez : robots, tirage au sort ou annulation. Après 15 minutes, il s'annule tout seul."
+ },
+ "لها مواعيد للجولات وتبدأ في موعدها أو أول ما يوافق الكل.": {
+  "en": "Has round times and starts on time or as soon as everyone accepts.",
+  "fr": "A des horaires de tours et démarre à l'heure ou dès que tous acceptent."
+ },
+ "الدوري لـ٤ أو ٨ بس.": {
+  "en": "League is for 4 or 8 only.",
+  "fr": "Le championnat est pour 4 ou 8 seulement."
+ },
+ "، أكثر من المقاعد": {
+  "en": ", more than the seats",
+  "fr": ", plus que les places"
+ },
+ "المختارين: {0} من {1}": {
+  "en": "Selected: {0} of {1}",
+  "fr": "Sélectionnés : {0} sur {1}"
+ },
+ "إضافة روبوتات": {
+  "en": "Add bots",
+  "fr": "Ajouter des robots"
+ },
+ "ابدأ بالموجودين": {
+  "en": "Start with who's here",
+  "fr": "Commencer avec les présents"
+ },
+ "الروبوتات تكمل المقاعد الفاضية. إذا فاز روبوت ما تنحسب كأس لأحد.": {
+  "en": "Bots fill the empty seats. If a bot wins, no one gets a cup.",
+  "fr": "Les robots occupent les places vides. Si un robot gagne, personne n'a de coupe."
+ },
+ "انضافت الروبوتات، البطولة تبدأ": {
+  "en": "Bots added, the tournament is starting",
+  "fr": "Robots ajoutés, le tournoi commence"
+ },
+ "البطولة تبدأ": {
+  "en": "The tournament is starting",
+  "fr": "Le tournoi commence"
+ },
+ "ناس يتأهلون مباشرة بالقرعة والباقي يلعبون.": {
+  "en": "Some qualify directly by draw and the rest play.",
+  "fr": "Certains se qualifient directement par tirage, les autres jouent."
+ },
+ "تبدأ بالموافقين بس.": {
+  "en": "Starts with those who accepted only.",
+  "fr": "Démarre seulement avec ceux qui ont accepté."
+ },
+ "ما اكتمل العدد": {
+  "en": "Not full",
+  "fr": "Pas complet"
+ },
+ "تبدأ بعد {0}": {
+  "en": "Starts in {0}",
+  "fr": "Commence dans {0}"
+ },
+ "البطولة ما اكتملت": {
+  "en": "Tournament not full",
+  "fr": "Tournoi incomplet"
+ },
+ "ما فيه أحد وافق للحين": {
+  "en": "No one has accepted yet",
+  "fr": "Personne n'a encore accepté"
+ },
+ "أقل شي فريقين": {
+  "en": "At least 2 teams",
+  "fr": "Au moins 2 équipes"
+ },
+ "أقل شي ٤ لاعبين": {
+  "en": "At least 4 players",
+  "fr": "Au moins 4 joueurs"
+ },
+ "الخيارات تطلع بعد ٥ دقايق من إنشاء البطولة": {
+  "en": "Options appear 5 minutes after creating the tournament",
+  "fr": "Les choix apparaissent 5 minutes après la création du tournoi"
+ },
+ "ادعُ واحد من أخوياك على الأقل": {
+  "en": "Invite at least one friend",
+  "fr": "Invitez au moins un ami"
+ },
+ "بطولة «{0}» ما اكتمل عددها. افتحها واختر: تكمل بروبوتات، أو قرعة، أو تلغيها": {
+  "en": "Tournament «{0}» isn't full. Open it and choose: fill with bots, a draw, or cancel",
+  "fr": "Le tournoi «{0}» n'est pas complet. Ouvrez-le et choisissez : robots, tirage au sort ou annulation"
  }
 }
