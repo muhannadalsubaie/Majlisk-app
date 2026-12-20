@@ -13,7 +13,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIRS = [os.path.join(ROOT, 'android/app/src/main/assets/sounds'), os.path.join(ROOT, 'ios/Majlisk/Media/sounds')]
 # المستوى المرجعي: متوسط أصوات البلوت (ديسيبل)
-TARGET = -22.0
+TARGET = -22.0  # قديم: لا تستخدم apply (يخفض أصوات البلوت). الطريقة الحالية: رفع القمة لـ-1 بدون ضغط
 PEAK = -1.0  # أعلى قمة مسموحة
 SR = 44100
 
