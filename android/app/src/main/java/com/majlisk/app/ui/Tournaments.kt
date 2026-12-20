@@ -790,7 +790,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     var draw by rememberSaveable { mutableStateOf(false) }
     var max by rememberSaveable { mutableIntStateOf(32) }
     // الفورية: تبدأ أول ما يكتمل العدد، بدون مواعيد
-    var instant by rememberSaveable { mutableStateOf(!open) }
+    val instant = !open // البطولة الفردية فورية دايماً
     var seats by rememberSaveable { mutableIntStateOf(4) }
     val now0 = !open && instant
     val invited = remember { mutableStateListOf<String>() }
@@ -816,9 +816,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
         quota?.let { Note(it) }
         CreateCard("🏆 اسم البطولة") { Field("اسم البطولة", name, { name = it.take(24) }) }
         if (!open) CreateCard("⚡ البداية") {
-            Segmented("", listOf("فورية", "بمواعيد"), if (instant) 0 else 1, true) { instant = it == 0; if (instant && seats == 16 && format == 0) format = 1 }
-            Note(if (instant) "تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها."
-                else "لها مواعيد للجولات وتبدأ في موعدها أو أول ما يوافق الكل.")
+            Note("تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.")
         }
 
         CreateCard("🎴 اللعبة") {

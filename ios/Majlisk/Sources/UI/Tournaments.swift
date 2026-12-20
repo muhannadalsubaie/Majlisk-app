@@ -738,7 +738,6 @@ struct TourCreateScreen: View {
     @State private var draw = false
     @State private var maxN = 32
     // الفورية: تبدأ أول ما يكتمل العدد، بدون مواعيد
-    @State private var instant = true
     @State private var seats = 4
     @State private var invited: [String] = []
     @State private var roundAt: [String: Double] = [:]
@@ -753,7 +752,8 @@ struct TourCreateScreen: View {
     private var teamSize: Int { Tours.teamKinds.contains(kind) && (teams || !Tours.soloKinds.contains(kind)) ? 2 : 1 }
     private var me: String { Auth.auth().currentUser?.uid ?? "" }
     private var all: [String] { (play ? [me] : []) + invited }
-    private var now0: Bool { !open && instant }
+    /// البطولة الفردية فورية دايماً
+    private var now0: Bool { !open }
     private var count: Int { open ? maxN : now0 ? seats : all.count / teamSize }
     private var minStart: Double { roundHalf(nowMs() + 600_000) }
 
@@ -767,9 +767,7 @@ struct TourCreateScreen: View {
             CreateCard(title: "🏆 اسم البطولة") { Field(label: "اسم البطولة", text: $name) }
             if !open {
                 CreateCard(title: "⚡ البداية") {
-                    Segmented(label: "", choices: ["فورية", "بمواعيد"], value: instant ? 0 : 1, isOwner: true) { instant = $0 == 0; if instant && seats == 16 && format == 0 { format = 1 } }
-                    Note(instant ? "تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها."
-                         : "لها مواعيد للجولات وتبدأ في موعدها أو أول ما يوافق الكل.")
+                    Note("تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.")
                 }
             }
 
