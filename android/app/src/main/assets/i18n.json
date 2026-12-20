@@ -10404,8 +10404,8 @@
   "fr": "Créer un tournoi personnel"
  },
  " · أفضل ٢ من ٣ ({0} - {1})": {
-  "en": " · best of 3 ({0} - {1})",
-  "fr": " · meilleur des 3 ({0} - {1})"
+  "en": " · Best of 3 ({0} - {1})",
+  "fr": " · Meilleur des 3 ({0} - {1})"
  },
  " لغياب الخصم": {
   "en": " (opponent absent)",
@@ -11918,5 +11918,229 @@
  "👁 المتفرجين: {0}": {
   "en": "👁 Spectators: {0}",
   "fr": "👁 Spectateurs : {0}"
+ },
+ "{0} رفض الشراكة": {
+  "en": "{0} declined the partnership",
+  "fr": "{0} a refusé le partenariat"
+ },
+ "{0} رفض الشراكة في «{1}». اختر شريك ثاني": {
+  "en": "{0} declined the partnership in “{1}”. Pick another partner",
+  "fr": "{0} a refusé le partenariat dans « {1} ». Choisissez un autre partenaire"
+ },
+ "{0} رفض طلبك قبل": {
+  "en": "{0} already declined your request",
+  "fr": "{0} a déjà refusé votre demande"
+ },
+ "{0} صار عنده شريك": {
+  "en": "{0} already has a partner",
+  "fr": "{0} a déjà un partenaire"
+ },
+ "{0} صار عنده شريك في «{1}». اختر غيره": {
+  "en": "{0} now has a partner in “{1}”. Pick someone else",
+  "fr": "{0} a maintenant un partenaire dans « {1} ». Choisissez quelqu'un d'autre"
+ },
+ "{0} صاروا فريق في «{1}»": {
+  "en": "{0} are now a team in “{1}”",
+  "fr": "{0} forment maintenant une équipe dans « {1} »"
+ },
+ "{0} و{1} صاروا فريق في «{2}»": {
+  "en": "{0} and {1} are now a team in “{2}”",
+  "fr": "{0} et {1} forment maintenant une équipe dans « {2} »"
+ },
+ "{0} وافق، وصرتوا فريق في «{1}»": {
+  "en": "{0} accepted — you're a team in “{1}”",
+  "fr": "{0} a accepté — vous êtes une équipe dans « {1} »"
+ },
+ "{0} يبغاك شريكه في «{1}» ({2})": {
+  "en": "{0} wants you as a partner in “{1}” ({2})",
+  "fr": "{0} vous veut comme partenaire dans « {1} » ({2})"
+ },
+ "{0} يبغاك شريكه في «{1}»{2}": {
+  "en": "{0} wants you as a partner in “{1}”{2}",
+  "fr": "{0} vous veut comme partenaire dans « {1} »{2}"
+ },
+ "{0}القرعة بعد {1}:{2}": {
+  "en": "{0}Draw in {1}:{2}",
+  "fr": "{0}Tirage dans {1}:{2}"
+ },
+ "أرسل طلب لـ{0}": {
+  "en": "Sent a request to {0}",
+  "fr": "A envoyé une demande à {0}"
+ },
+ "أرسلت طلب لـ{0}": {
+  "en": "You sent a request to {0}",
+  "fr": "Vous avez envoyé une demande à {0}"
+ },
+ "أرسلت طلب لـ{0}، ننتظر رده.": {
+  "en": "You sent a request to {0}, waiting for their answer.",
+  "fr": "Vous avez envoyé une demande à {0}, en attente de sa réponse."
+ },
+ "ألغيت الطلب": {
+  "en": "Request cancelled",
+  "fr": "Demande annulée"
+ },
+ "اختر شريكك": {
+  "en": "Choose your partner",
+  "fr": "Choisissez votre partenaire"
+ },
+ "اختيار": {
+  "en": "Choose",
+  "fr": "Choisir"
+ },
+ "اختيار اللاعبين": {
+  "en": "Players choose",
+  "fr": "Choix des joueurs"
+ },
+ "اكتملت الفرق": {
+  "en": "The teams are full",
+  "fr": "Les équipes sont complètes"
+ },
+ "الشراكة": {
+  "en": "Partnership",
+  "fr": "Partenariat"
+ },
+ "الشركاء": {
+  "en": "Partners",
+  "fr": "Partenaires"
+ },
+ "الطلب انلغى": {
+  "en": "The request was cancelled",
+  "fr": "La demande a été annulée"
+ },
+ "الفرق ({0} من {1})": {
+  "en": "Teams ({0} of {1})",
+  "fr": "Équipes ({0} sur {1})"
+ },
+ "المنظّم لغى البطولة. الغرفة تنقفل بعد ١٠ ثواني": {
+  "en": "The organizer cancelled the tournament. The room closes in 10 seconds",
+  "fr": "L'organisateur a annulé le tournoi. La salle se ferme dans 10 secondes"
+ },
+ "انتهت البطولة{0}. الغرفة تنقفل بعد ١٠ ثواني": {
+  "en": "The tournament is over{0}. The room closes in 10 seconds",
+  "fr": "Le tournoi est terminé{0}. La salle se ferme dans 10 secondes"
+ },
+ "انتهى وقت اختيار الشركاء": {
+  "en": "Partner choice time is over",
+  "fr": "Le temps de choix des partenaires est écoulé"
+ },
+ "انتهى وقت اختيار الشركاء.": {
+  "en": "Partner choice time is over.",
+  "fr": "Le temps de choix des partenaires est écoulé."
+ },
+ "انتهى وقت اختيار الشركاء: فريقك {0}": {
+  "en": "Partner choice time is over: your team is {0}",
+  "fr": "Le temps de choix est écoulé : votre équipe est {0}"
+ },
+ "انلغت البطولة: ما وافق أحد": {
+  "en": "Tournament cancelled: no one accepted",
+  "fr": "Tournoi annulé : personne n'a accepté"
+ },
+ "انلغت بطولة «{0}»: ما وافق أحد": {
+  "en": "“{0}” was cancelled: no one accepted",
+  "fr": "« {0} » a été annulé : personne n'a accepté"
+ },
+ "بانتظار رده": {
+  "en": "Waiting for their answer",
+  "fr": "En attente de sa réponse"
+ },
+ "بدون شريك": {
+  "en": "Without a partner",
+  "fr": "Sans partenaire"
+ },
+ "رفض الشراكة": {
+  "en": "Partnership declined",
+  "fr": "Partenariat refusé"
+ },
+ "رفض طلبك": {
+  "en": "Declined your request",
+  "fr": "A refusé votre demande"
+ },
+ "صرتوا فريق": {
+  "en": "You're a team",
+  "fr": "Vous êtes une équipe"
+ },
+ "صرتوا فريق 🤝": {
+  "en": "You're a team 🤝",
+  "fr": "Vous êtes une équipe 🤝"
+ },
+ "طلب شراكة": {
+  "en": "Partner request",
+  "fr": "Demande de partenariat"
+ },
+ "طلب شراكة 🤝": {
+  "en": "Partner request 🤝",
+  "fr": "Demande de partenariat 🤝"
+ },
+ "طلبك شريك 👋": {
+  "en": "Wants you as a partner 👋",
+  "fr": "Vous veut comme partenaire 👋"
+ },
+ "عندك شريك": {
+  "en": "You have a partner",
+  "fr": "Vous avez un partenaire"
+ },
+ "عندك شريك.": {
+  "en": "You have a partner.",
+  "fr": "Vous avez un partenaire."
+ },
+ "عندك طلب ينتظر الرد، ألغه أول": {
+  "en": "You have a pending request, cancel it first",
+  "fr": "Vous avez une demande en attente, annulez-la d'abord"
+ },
+ "عندي شريك": {
+  "en": "I have a partner",
+  "fr": "J'ai un partenaire"
+ },
+ "غرفة الانتظار": {
+  "en": "Waiting room",
+  "fr": "Salle d'attente"
+ },
+ "ما رد على الدعوة": {
+  "en": "Hasn't answered the invite",
+  "fr": "N'a pas répondu à l'invitation"
+ },
+ "ما عندي شريك": {
+  "en": "I don't have a partner",
+  "fr": "Je n'ai pas de partenaire"
+ },
+ "ما فيه أحد متاح الحين.": {
+  "en": "No one is available right now.",
+  "fr": "Personne n'est disponible pour le moment."
+ },
+ "هذا اللاعب مو في البطولة": {
+  "en": "This player isn't in the tournament",
+  "fr": "Ce joueur n'est pas dans le tournoi"
+ },
+ "هذي البطولة بالقرعة": {
+  "en": "This tournament uses a draw",
+  "fr": "Ce tournoi utilise un tirage au sort"
+ },
+ "وافق على البطولة أول": {
+  "en": "Accept the tournament first",
+  "fr": "Acceptez d'abord le tournoi"
+ },
+ "وافقوا ({0})": {
+  "en": "Accepted ({0})",
+  "fr": "Ont accepté ({0})"
+ },
+ "وصل الطلب لـ{0}": {
+  "en": "Request sent to {0}",
+  "fr": "Demande envoyée à {0}"
+ },
+ "⚡ {0} بعد {1}": {
+  "en": "⚡ {0} in {1}",
+  "fr": "⚡ {0} dans {1}"
+ },
+ "🤝 طلب شراكة": {
+  "en": "🤝 Partner request",
+  "fr": "🤝 Demande de partenariat"
+ },
+ "{0} {1}. ادعُ لين {2} لاعب.": {
+  "en": "{0} {1}. Invite up to {2} players.",
+  "fr": "{0} {1}. Invitez jusqu'à {2} joueurs."
+ },
+ "{0} {1} ادعُ لين {2} لاعب.": {
+  "en": "{0} {1}. Invite up to {2} players.",
+  "fr": "{0} {1}. Invitez jusqu'à {2} joueurs."
  }
 }
