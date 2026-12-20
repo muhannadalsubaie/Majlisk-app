@@ -46,6 +46,30 @@ struct OnlinePill: View {
     }
 }
 
+/// «المتصلون» بشكل زر المتصدرين (الرئيسية الذهبية): نقطة خضراء والعدد، والضغط يفتح القائمة
+struct OnlineButton: View {
+    let openTable: (String) -> Void
+    @ObservedObject private var online = Online.shared
+    @State private var open = false
+    var body: some View {
+        Button { open = true } label: {
+            HStack(spacing: 8) {
+                Circle().fill(Color(red: 0.27, green: 0.878, blue: 0.416)).frame(width: 10, height: 10)
+                Text(trSpoken(online.count.map { "المتصلون: \($0)" } ?? "المتصلون: …"))
+                    .font(.system(size: fs(16), weight: .heavy)).foregroundColor(Palette.text).lineLimit(1)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9).background(UiTheme.card).clipShape(Capsule())
+            .overlay(Capsule().stroke(Palette.gold.opacity(0.4), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText(online.count.map { "المتصلون الآن \($0)" } ?? "المتصلون، جارٍ التحميل"))
+        .accessibilityHint(tr("يعرض أسماء المتصلين"))
+        .accessibilityAddTraits(.isButton)
+        .sheet(isPresented: $open) { OnlineSheet(close: { open = false }, openTable: { id in open = false; openTable(id) }) }
+    }
+}
+
 /// وين اللاعب: «بلوت، طاولة عامة» أو «في الرئيسية»
 private func placeText(_ p: OnlinePlayer) -> String {
     guard p.tableId != nil else { return "في الرئيسية" }

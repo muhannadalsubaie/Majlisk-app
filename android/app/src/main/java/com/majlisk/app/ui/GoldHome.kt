@@ -162,13 +162,15 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                         .semantics { contentDescription = com.majlisk.app.i18n.tr("رصيدك ${profile?.coins ?: ""} عملة، الحصول على عملات") },
                 )
                 // المتصدرين: تحت العملات
-                if (!isOffline()) { LeadersButton(); NotesBell() }
+                if (!isOffline()) LeadersButton()
                 }
             }
-            // المتصلون (مباشر): الضغط يوديك للطاولات
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(UiTheme.card).border(1.dp, Pro.goldLight.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).padding(14.dp)) {
-                if (isOffline()) Text(NEEDS_NET, color = Pro.dim, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                else OnlineLine(openTable) { navigate(Route.JoinTable) }
+            // المتصلون: زر مثل المتصدرين يمين، والجرس على نفس المستوى يسار
+            if (isOffline()) Text(NEEDS_NET, color = Pro.dim, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OnlineButton(openTable)
+                Spacer(Modifier.weight(1f))
+                NotesBell()
             }
             // أبطال الشهر الماضي (أول ٣ أيام من الشهر)
             if (!isOffline()) HomeChampions()

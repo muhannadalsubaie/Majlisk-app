@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,6 +80,26 @@ fun OnlinePill(openTable: (String) -> Unit) {
     ) {
         androidx.compose.foundation.layout.Box(Modifier.size(9.dp).background(Color(0xFF45E06A), androidx.compose.foundation.shape.CircleShape))
         Text(if (n == null) "  المتصلون …" else "  المتصلون $n", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+    if (open) OnlineDialog({ open = false }, openTable)
+}
+
+/** «المتصلون» بشكل زر المتصدرين (الرئيسية الذهبية): نقطة خضراء والعدد، والضغط يفتح القائمة */
+@Composable
+fun OnlineButton(openTable: (String) -> Unit) {
+    val count by Online.count.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    val n = count
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    androidx.compose.foundation.layout.Row(
+        Modifier.background(UiTheme.card, shape).border(1.dp, Palette.gold.copy(alpha = 0.4f), shape).clip(shape)
+            .clickable(role = Role.Button, onClickLabel = com.majlisk.app.i18n.tr("عرض المتصلين")) { open = true }
+            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(if (n == null) "المتصلون، جارٍ التحميل" else "المتصلون الآن $n") }
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.size(10.dp).background(Color(0xFF45E06A), androidx.compose.foundation.shape.CircleShape))
+        Text(if (n == null) "  المتصلون: …" else "  المتصلون: $n", color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
     if (open) OnlineDialog({ open = false }, openTable)
 }

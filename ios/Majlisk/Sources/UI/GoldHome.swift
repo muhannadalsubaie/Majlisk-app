@@ -133,17 +133,16 @@ struct GoldMenuScreen: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(spokenText("رصيدك \(profile?.coins.map(String.init) ?? "") عملة، الحصول على عملات"))
                         // المتصدرين: تحت العملات
-                        if net.online { LeadersButton().padding(.top, 6); NotesBell() }
+                        if net.online { LeadersButton().padding(.top, 6) }
                         }
                     }
-                    // المتصلون (مباشر): الضغط يوديك للطاولات
-                    Group {
-                        if net.online { OnlineLine(openTable: openTable) { navigate(.joinTable) } }
-                        else { Text(tr(NEEDS_NET)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.textDim) }
+                    // المتصلون: زر مثل المتصدرين يمين، والجرس على نفس المستوى يسار
+                    if net.online {
+                        HStack { OnlineButton(openTable: openTable); Spacer(); NotesBell() }
+                    } else {
+                        Text(tr(NEEDS_NET)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.textDim)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                        .background(UiTheme.card).clipShape(RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Pro.goldLight.opacity(0.18), lineWidth: 1))
                     // أبطال الشهر الماضي (أول ٣ أيام من الشهر)
                     if net.online { HomeChampions() }
                     // الألعاب
