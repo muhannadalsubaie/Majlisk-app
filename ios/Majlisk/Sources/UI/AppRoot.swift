@@ -41,7 +41,8 @@ struct AppRoot: View {
 
     // نافذة «تحديث جديد» ملغية (التحديث يوصل من المتجر)
 
-    var body: some View {
+    // الجسم مقسوم على جزئين: المترجم ما يقدر يفحص سلسلة طويلة وحدة في وقت معقول
+    private var base: some View {
         // المشترك: كل صفحات التطبيق بالشكل الذهبي (تتلون من جديد لما يتغير اشتراكه)
         content.id(session.profile?.isPro == true)
             .onChange(of: session.uid) { uid in if uid == nil && route != .splash { route = .auth } }
@@ -102,6 +103,10 @@ struct AppRoot: View {
             }
             // بطولة عامة جديدة (من المطور)، وفتح صفحة بطولة من دعوة
             .onChange(of: tours.openId) { id in if id != nil, !gated, route != .table { route = .tours } }
+    }
+
+    var body: some View {
+        base
             // البطولة الفورية: خلصت مباراتك، بعد ٤ ثواني تنتقل لصفحة البطولة تتفرج (لو انفتحت مباراتك الجاية تنتقل لها)
             .onChange(of: tours.watchGo) { id in
                 guard let id else { return }
