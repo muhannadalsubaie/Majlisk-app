@@ -113,9 +113,27 @@ jobs:
           for f in ~/Library/Logs/DiagnosticReports/*Majlisk*; do [ -f "$f" ] && cp "$f" $RUNNER_TEMP/shots/crash-$(basename "$f").txt; done
           xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Majlisk"' 2>/dev/null | grep -iv "sampler parameters\|clearCoat" | tail -n 300 > $RUNNER_TEMP/shots/syslog.txt || true
           ls $RUNNER_TEMP/shots
+      # طاولات الورق (الكنكان ١٤ ورقة والبلوت): صورة من المحاكي نشوف فيها مكان الأوراق من أزرار الميكروفون والدردشة
+      - name: Card tables screenshots on simulator
+        if: env.UPLOAD != 'true'
+        working-directory: ios
+        continue-on-error: true
+        run: |
+          APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/Majlisk-*/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if 'iPhone' in x['name']))")
+          xcrun simctl boot "$DEV" 2>/dev/null || true; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          mkdir -p $RUNNER_TEMP/shots
+          for g in z-konkan-full konkan baloot; do
+            xcrun simctl terminate "$DEV" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$DEV" "$BID" -demo $g; sleep 10
+            xcrun simctl io "$DEV" screenshot $RUNNER_TEMP/shots/table_$g.png
+          done
+          ls $RUNNER_TEMP/shots
       # الصور على رابط ثابت (ios-bowling-shots) نقدر نفتحه
       - name: Publish bowling screenshots
-        if: env.UPLOAD != 'true' && hashFiles('bowling/tools/build_ios.sh') != ''
+        if: env.UPLOAD != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
