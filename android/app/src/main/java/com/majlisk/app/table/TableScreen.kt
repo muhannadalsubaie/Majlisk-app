@@ -669,7 +669,8 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                         }
                     }
                 }
-            } else Box(Modifier.fillMaxWidth().height(152.dp).padding(top = 4.dp).semantics { isTraversalGroup = true }) {
+            } else Box(Modifier.fillMaxWidth().height(158.dp).padding(top = 4.dp).semantics { isTraversalGroup = true }) {
+                // مسافة تحت المروحة على قد أكبر ميلان (٨ أوراق: الطرف ينزل قرابة ٣٧): الأطراف ما توصل للميكروفون والدردشة
                 // مشروعك: عندك أنت (على طرف أوراقك)، مو فوق الطاولة
                 MyProject(text, g, mySeat, Modifier.align(Alignment.TopEnd))
                 hand.forEachIndexed { i, c ->
@@ -685,7 +686,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                             c, legal = g.actions.legal.contains(c), fanAngle = if (mirror) -k * 7.5f else k * 7.5f, actions = cardActions,
                             // قارئ الشاشة يقرأ من اليمين لليسار: هاص الأكبر أولاً (بالإنجليزي من اليسار)
                             // المعكوسة: الورقة اليمين فوق اللي يسارها فيبقى رمز كل ورقة (زاويتها اليسرى) ظاهر
-                            modifier = Modifier.align(Alignment.BottomCenter).zIndex(if (mirror) -i.toFloat() else i.toFloat()).padding(bottom = 4.dp).size(80.dp, 116.dp).focusRequester(fr)
+                            modifier = Modifier.align(Alignment.BottomCenter).zIndex(if (mirror) -i.toFloat() else i.toFloat()).padding(bottom = 38.dp).size(80.dp, 116.dp).focusRequester(fr)
                                 .semantics { traversalIndex = (hand.size - i).toFloat() },
                         ) {
                             if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i }
