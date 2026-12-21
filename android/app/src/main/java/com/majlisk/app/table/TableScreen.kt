@@ -4,7 +4,6 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.setProgress
@@ -823,10 +822,14 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             }
             // الاسم بس (بلا «روبوت» و«شريكك» — قارئ الشاشة يقرأها) على خلفية سوداء فوق الأوراق
             // اللاعب اللي على الجنب: خانته ضيقة فالاسم الطويل كان ينقص («البرجو» بدل «البرجوازي»).
-            // الاسم يطلع كامل ولو تعدّى خانته شوي على طرف الطاولة، والطويل يصغر خطه
+            // مثل الآيفون: لو ما كفّى الاسم يصغر خطه شوي شوي لين يكفي (لين ٧٠٪ من حجمه)
             val shown = s?.username ?: "مقعد ${seat + 1}"
-            Text(shown, color = Palette.text, fontWeight = FontWeight.Bold, fontSize = if (wide) 13.sp else if (shown.length > 10) 10.sp else if (shown.length > 7) 11.sp else 12.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
-                modifier = Modifier.wrapContentWidth(unbounded = true).semantics { contentDescription = com.majlisk.app.i18n.tr(label) }
+            val baseSize = if (wide) 13f else 12f
+            var nameSize by remember(shown, wide) { mutableStateOf(baseSize) }
+            var nameReady by remember(shown, wide) { mutableStateOf(false) }
+            Text(shown, color = Palette.text, fontWeight = FontWeight.Bold, fontSize = nameSize.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+                onTextLayout = { r -> if (r.hasVisualOverflow && nameSize > baseSize * 0.7f) nameSize = maxOf(baseSize * 0.7f, nameSize - 0.5f) else nameReady = true },
+                modifier = Modifier.drawWithContent { if (nameReady) drawContent() }.semantics { contentDescription = com.majlisk.app.i18n.tr(label) }
                     .background(Color(0xC8000000), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp))
             // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
             Text(note ?: " ", color = Palette.goldSoft, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
