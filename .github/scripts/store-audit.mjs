@@ -49,8 +49,19 @@ if (process.env.KEY) {
         }
       }
     }
-    for (const i of await api.all(`apps/${app.id}/inAppPurchasesV2?limit=200`)) log(`- iap ${i.attributes.productId}: ${i.attributes.state}`);
-    for (const g of await api.all(`apps/${app.id}/subscriptionGroups?limit=50`)) for (const su of await api.all(`subscriptionGroups/${g.id}/subscriptions?limit=50`)) log(`- sub ${su.attributes.productId}: ${su.attributes.state}`);
+    // لكل منتج: حالته، والبلدان المتاح فيها (هل فيها السعودية)، وهل له سعر
+    const terr = async (path) => { try { const t = await api.all(path); return `${t.length} بلد، السعودية: ${t.some((x) => x.id === 'SAU') ? 'نعم' : 'لا'}`; } catch (x) { return `؟ ${x.message.slice(0, 80)}`; } };
+    for (const i of await api.all(`apps/${app.id}/inAppPurchasesV2?limit=200`)) {
+      log(`- iap ${i.attributes.productId}: ${i.attributes.state} type=${i.attributes.inAppPurchaseType}`);
+      try { const av = await api(`inAppPurchasesV2/${i.id}/inAppPurchaseAvailability`); log(`  - التوفر: ${av.data ? `جديدة=${av.data.attributes.availableInNewTerritories} · ${await terr(`inAppPurchaseAvailabilities/${av.data.id}/availableTerritories?limit=200`)}` : 'ما فيه (مو متاح للبيع)'}`); } catch (x) { log(`  - التوفر: ${x.message.slice(0, 100)}`); }
+      try { const ps = await api(`inAppPurchasesV2/${i.id}/iapPriceSchedule?include=manualPrices`); log(`  - السعر: ${ps.data ? `أسعار=${(ps.included ?? []).length}` : 'ما فيه'}`); } catch (x) { log(`  - السعر: ${x.message.slice(0, 100)}`); }
+    }
+    for (const g of await api.all(`apps/${app.id}/subscriptionGroups?limit=50`)) for (const su of await api.all(`subscriptionGroups/${g.id}/subscriptions?limit=50`)) {
+      log(`- sub ${su.attributes.productId}: ${su.attributes.state}`);
+      try { const av = await api(`subscriptions/${su.id}/subscriptionAvailability`); log(`  - التوفر: ${av.data ? `جديدة=${av.data.attributes.availableInNewTerritories} · ${await terr(`subscriptionAvailabilities/${av.data.id}/availableTerritories?limit=200`)}` : 'ما فيه (مو متاح للبيع)'}`); } catch (x) { log(`  - التوفر: ${x.message.slice(0, 100)}`); }
+      try { const pr = await api.all(`subscriptions/${su.id}/prices?limit=200`); log(`  - الأسعار: ${pr.length}`); } catch (x) { log(`  - الأسعار: ${x.message.slice(0, 100)}`); }
+    }
+    try { const t = await api.all(`apps/${app.id}/availableTerritories?limit=200`); log(`- التطبيق متاح في: ${t.length} بلد، السعودية: ${t.some((x) => x.id === 'SAU') ? 'نعم' : 'لا'}`); } catch (x) { log(`- بلدان التطبيق: ${x.message.slice(0, 100)}`); }
     const builds = (await api(`builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`)).data;
     for (const b of builds) log(`- build ${b.attributes.version}: ${b.attributes.processingState} ${b.attributes.uploadedDate}`);
     try { const p = await api(`apps/${app.id}/appPriceSchedule?include=manualPrices`); log(`- price schedule: ${p.data ? 'موجود' : '—'} prices=${(p.included ?? []).length}`); } catch (x) { log(`- price schedule: ${x.message.slice(0, 120)}`); }
