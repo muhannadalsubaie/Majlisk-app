@@ -122,7 +122,7 @@ private fun PlayerLine(text: String, turn: Boolean, color: Color? = null, spoken
     ) {
         if (color != null) Box(Modifier.size(12.dp).background(color, RoundedCornerShape(6.dp)))
         avatar?.let { (u, n) -> com.majlisk.app.ui.Avatar(u, n, 30.dp) }
-        Text(text, color = Palette.text, fontSize = 15.sp, fontWeight = if (turn) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        Text(text, color = Palette.text, fontSize = 15.sp, fontWeight = if (turn) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f).then(if (spoken != null) Modifier.clearAndSetSemantics { } else Modifier))
         trailing?.invoke()
     }
 }
@@ -681,7 +681,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h.label) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("${h.card.rank}${h.card.symbol}", color = if (h.card.red) Color(0xFFC62828) else Color(0xFF1A1A1A), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("${h.card.rank}${h.card.symbol}", color = if (h.card.red) Color(0xFFC62828) else Color(0xFF1A1A1A), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
                     }
                     }
                 }

@@ -118,7 +118,7 @@ private fun PriceCard(price: String) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2A2413), Color(0xFF1A160B))))
             .border(1.5.dp, Pro.gold, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr("السعر $price في الشهر، عرض لمدة 6 أشهر فقط") },
+            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("السعر $price في الشهر، عرض لمدة 6 أشهر فقط") },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(price, color = Pro.goldLight, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)

@@ -153,7 +153,8 @@ private fun NoteRow(n: NoteItem, close: () -> Unit) {
     ) {
         Text(noteIcon(n.kind), fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(n.text, color = Palette.text, fontSize = 15.sp)
+            // السطر كامل له وصف (النص والوقت): النص الظاهر ما ينقرأ مرة ثانية. الدعوة المفتوحة: النص ينقرأ لحاله مع أزرارها
+            Text(n.text, color = Palette.text, fontSize = 15.sp, modifier = if (n.kind != "invite" || !n.live) Modifier.clearAndSetSemantics { } else Modifier)
             // دعوة لسا مفتوحة: انضم/رفض من هنا. البطولة العامة: صفحتها (التسجيل منها)
             if (n.kind == "invite" && n.live) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (n.pub) PrimaryButton("صفحة البطولة", { Tours.openId.value = n.tourId; close() })

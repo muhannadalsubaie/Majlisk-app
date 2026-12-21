@@ -255,7 +255,7 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
             }
             val monthMedals = p.medals.filter { it.month == p.month && it.v in 1..3 }.sortedByDescending { it.v }
             val medalsText = monthMedals.joinToString("، ") { "ميدالية ${MEDAL_LABELS[it.v]} في ${gameName(it.kind)}" }
-            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading(); contentDescription = tr(if (medalsText.isEmpty()) p.username else "${p.username}، $medalsText") },
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics { heading(); contentDescription = tr(if (medalsText.isEmpty()) p.username else "${p.username}، $medalsText") },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Text(p.username, color = Palette.text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 if (monthMedals.isNotEmpty()) Text(" " + monthMedals.joinToString("") { MEDAL_ICONS[it.v] }, fontSize = 15.sp)
@@ -353,7 +353,7 @@ fun LeaderboardDialog(onClose: () -> Unit) {
                 list.forEachIndexed { i, e ->
                     val medal = medalOf(e.best)
                     Row(Modifier.fillMaxWidth().background(Palette.green800, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { Players.show(e.uid) }.padding(10.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = tr("${i + 1}، ${e.username}، ${e.best} فوز متتالي${if (medal > 0) "، ميدالية ${MEDAL_LABELS[medal]}" else ""}") },
+                        .clearAndSetSemantics { contentDescription = tr("${i + 1}، ${e.username}، ${e.best} فوز متتالي${if (medal > 0) "، ميدالية ${MEDAL_LABELS[medal]}" else ""}") },
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("${i + 1}", color = Palette.gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.widthIn(min = 24.dp))
                         Avatar(e.uid, e.username, 34.dp)

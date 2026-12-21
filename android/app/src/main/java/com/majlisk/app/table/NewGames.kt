@@ -327,7 +327,7 @@ private fun ScopaTable(v: TableView, c: CardsView, b: CardsBoardInfo, modifier: 
                     Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = tr("الأرض: ${b.read}") },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    if (count == 0) Text("الأرض فاضية", color = Palette.textDim, fontSize = 13.sp)
+                    if (count == 0) Text("الأرض فاضية", color = Palette.textDim, fontSize = 13.sp, modifier = Modifier.clearAndSetSemantics { })
                     b.ground.chunked(perRow).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                             row.forEach { f -> CardsFace(f, w.value.toInt(), (w.value * 1.42f).toInt(), selected = f.id in b.groundSel, modifier = Modifier.clearAndSetSemantics { }) }

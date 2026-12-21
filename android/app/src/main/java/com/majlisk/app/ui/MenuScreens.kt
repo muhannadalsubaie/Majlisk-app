@@ -633,7 +633,7 @@ private fun CrownLogo(isPro: Boolean, onClick: () -> Unit) {
     val label = if (isPro) "باقتك الاحترافية" else "اشترك الآن"
     Column(
         Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(if (isPro) label else "$label، الباقة الاحترافية") },
+            .clearAndSetSemantics { role = androidx.compose.ui.semantics.Role.Button; contentDescription = com.majlisk.app.i18n.tr(if (isPro) label else "$label، الباقة الاحترافية") },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(contentAlignment = Alignment.TopCenter) {

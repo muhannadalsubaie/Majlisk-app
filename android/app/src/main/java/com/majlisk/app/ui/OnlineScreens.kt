@@ -79,7 +79,7 @@ fun OnlinePill(openTable: (String) -> Unit) {
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.layout.Box(Modifier.size(9.dp).background(Color(0xFF45E06A), androidx.compose.foundation.shape.CircleShape))
-        Text(if (n == null) "  المتصلون …" else "  المتصلون $n", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(if (n == null) "  المتصلون …" else "  المتصلون $n", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
     }
     if (open) OnlineDialog({ open = false }, openTable)
 }
@@ -99,7 +99,7 @@ fun OnlineButton(openTable: (String) -> Unit) {
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.layout.Box(Modifier.size(10.dp).background(Color(0xFF45E06A), androidx.compose.foundation.shape.CircleShape))
-        Text(if (n == null) "  المتصلون: …" else "  المتصلون: $n", color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(if (n == null) "  المتصلون: …" else "  المتصلون: $n", color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
     }
     if (open) OnlineDialog({ open = false }, openTable)
 }
