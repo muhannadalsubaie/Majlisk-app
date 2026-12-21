@@ -950,7 +950,7 @@ struct TourCreateScreen: View {
         }
         .task {
             guard !open, let q = try? await Tours.quota() else { return }
-            quota = "باقي لك \(max(0, q.int("max") - q.int("made"))) من \(q.int("max")) بطولات هذا الشهر"
+            quota = q.bool("unlimited") ? "بطولاتك هذا الشهر بلا حد" : "باقي لك \(max(0, q.int("max") - q.int("made"))) من \(q.int("max")) بطولات هذا الشهر"
         }
     }
 
