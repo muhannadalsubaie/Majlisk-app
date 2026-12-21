@@ -133,7 +133,9 @@ jobs:
           track: ${{ inputs.track || 'production' }}
           status: completed
       - name: Upload to Google Play as draft (app not published yet)
+        id: draft
         if: steps.play.outcome == 'failure'
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1.1.3
         with:
           serviceAccountJson: /tmp/play-sa.json
@@ -141,6 +143,17 @@ jobs:
           releaseFiles: majlisk.aab
           track: ${{ inputs.track || 'production' }}
           status: draft
+      # قوقل ترفض الإرسال التلقائي للمراجعة (فيه تغييرات في الكونسول تنتظر): نرفعها بدون إرسال، وصاحب التطبيق يضغط «إرسال التغييرات للمراجعة»
+      - name: Upload to Google Play without sending for review
+        if: steps.play.outcome == 'failure' && steps.draft.outcome == 'failure'
+        uses: r0adkll/upload-google-play@v1.1.3
+        with:
+          serviceAccountJson: /tmp/play-sa.json
+          packageName: com.majlisk.app
+          releaseFiles: majlisk.aab
+          track: ${{ inputs.track || 'production' }}
+          status: completed
+          changesNotSentForReview: true
       # نزلت النسخة لمختبرين قوقل بلاي: التطبيق يطلع للاعبين «تحديث جديد»
       # production تمر بمراجعة قوقل أول: ما نطلّع «تحديث جديد» للاعبين قبل ما تنزل فعلاً (نبلّغ الخادم بعد الموافقة)
       - name: Mark new version for in-app update prompt
