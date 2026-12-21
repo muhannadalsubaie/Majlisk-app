@@ -14,7 +14,18 @@ enum Api {
 
     static func token() async throws -> String {
         guard let user = Auth.auth().currentUser else { throw ApiError(code: "unauthenticated") }
-        return try await user.getIDToken()
+        // لو تعلّق جلب المفتاح: ما ننتظر للأبد (الزر يقعد غير مفعّل بدون رسالة)
+        // (مجموعة المهام تنتظر كل مهامها، فنستخدم continuation: أول واحد يوصل يكسب)
+        final class Once: @unchecked Sendable { let lock = NSLock(); var done = false
+            func take() -> Bool { lock.lock(); defer { lock.unlock() }; if done { return false }; done = true; return true } }
+        let once = Once()
+        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<String, Error>) in
+            user.getIDTokenForcingRefresh(false) { token, error in
+                guard once.take() else { return }
+                if let token { c.resume(returning: token) } else { c.resume(throwing: error ?? ApiError(code: "unauthenticated")) }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 20) { if once.take() { c.resume(throwing: ApiError(code: "network")) } }
+        }
     }
 
     /// طلب POST بتوكن المستخدم الحالي

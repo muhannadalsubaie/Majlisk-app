@@ -43,7 +43,8 @@ object Api {
 
     suspend fun token(): String {
         val user = FirebaseAuth.getInstance().currentUser ?: throw ApiError("unauthenticated")
-        return user.getIdToken(false).await().token ?: throw ApiError("unauthenticated")
+        // خدمات Google Play لو معلّقة في الجوال: ما ننتظر للأبد (الزر يقعد غير مفعّل بدون رسالة)
+        return kotlinx.coroutines.withTimeoutOrNull(20_000) { user.getIdToken(false).await().token } ?: throw ApiError("network")
     }
 
     /** طلب POST بتوكن المستخدم الحالي */
