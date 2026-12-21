@@ -221,6 +221,9 @@ struct TableScreen: View {
                     VoiceButton(tableId: v.id, uid: uid)
                 }
             }
+            // قارئ الشاشة: الدردشة والميكروفون مجموعة وحدة بعد الأوراق دايماً
+            // (لو نزل طرف ورقة لمستواهم كان يدخل بينهم في الترتيب)
+            .accessibilityElement(children: .contain)
             .padding(.horizontal, 16).padding(.bottom, 8)
             // اللودو مع VoiceOver: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)
             .overlay(alignment: .top) {
@@ -612,8 +615,9 @@ struct BalootBoard: View {
                                 .accessibilitySortPriority(Double(i))
                         }
                     }
-                    // مسافة تحت المروحة: أطراف الأوراق المايلة ما توصل لزر الميكروفون والدردشة
-                    .padding(.bottom, 18)
+                    // مسافة تحت المروحة على قد أكبر ميلان (٨ أوراق: الطرف ينزل قرابة ٣٧ نقطة):
+                    // أطراف الأوراق ما توصل لزر الميكروفون والدردشة مهما زادت الأوراق (كانت ١٨ تكفي ٥ أوراق بس)
+                    .padding(.bottom, 38)
                     .frame(maxWidth: .infinity, minHeight: 164, alignment: .bottom)
                     .environment(\.layoutDirection, .leftToRight)
                     // مشروعك: عندك أنت (على طرف أوراقك)، مو فوق الطاولة

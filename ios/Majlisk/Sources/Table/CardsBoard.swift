@@ -528,6 +528,10 @@ struct CardsBoard: View {
                     }
                 }
                 .frame(width: geo.size.width, alignment: .top)
+                // لو طلعت صفوف أكثر من المحجوز (مجموعة طويلة ما تنقسم): نكبّر المكان على قدها
+                // بدل ما ترسم الأوراق برا مكانها تحت عند الميكروفون والدردشة
+                .onAppear { if rows.count > keptRows { keptRows = rows.count } }
+                .onChange(of: rows.count) { n in if n > keptRows { keptRows = n } }
                 .onAppear { handWidth = geo.size.width; planHand() }
                 .onChange(of: geo.size.width) { w in handWidth = w; planHand() }
             }
