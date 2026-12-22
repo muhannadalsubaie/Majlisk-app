@@ -69,6 +69,8 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
     }
     var table by remember { mutableStateOf<PoolTableView?>(null) }
     var aiming by remember { mutableStateOf(false) }
+    // عصا غيرك تتحرك قدامك وهو يصوّب
+    LaunchedEffect(table) { val t = table ?: return@LaunchedEffect; conn.cue.collect { m -> m?.let(t::remote) } }
     BackHandler(aiming) { table?.back() }
 
     Column(modifier.fillMaxWidth().twoFingerSwipes { table?.swipe(it, seen.readLeft to seen.readRight) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -82,8 +84,8 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
         }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             AndroidView(
-                factory = { ctx -> PoolTableView(ctx) { send(it) }.also { t -> t.onMode = { aiming = it }; table = t } },
-                update = { it.update(p, v.mySeat) },
+                factory = { ctx -> PoolTableView(ctx) { send(it) }.also { t -> t.onCue = { m -> conn.sendCue(m) }; t.onMode = { aiming = it }; table = t } },
+                update = { it.update(p, v.mySeat, !p.can && !c.over && c.seats.any { s -> s.turn && s.seat != v.mySeat }) },
                 modifier = Modifier.fillMaxSize(),
             )
             val b = seen.buttons

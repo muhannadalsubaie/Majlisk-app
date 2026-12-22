@@ -677,6 +677,12 @@ final class TableConnection: ObservableObject {
         if !t.isEmpty && !local { send(["type": "chat", "text": String(t.prefix(200))]) }
     }
 
+    /// آخر حركة وصلت لعصا البلياردو (الخصم يصوّب الحين)
+    private(set) var cue: JSON?
+    var onCue: ((JSON) -> Void)?
+    /// عصاك وهي تتحرك: للي معك على الطاولة، ولو ضاعت وحدة ما يضر (بدون إعادة إرسال)
+    func sendCue(_ s: String) { if !local, connected { ws?.send(.string(s)) { _ in } } }
+
     private func chatPrefMessage() -> String { "{\"type\":\"chatPref\",\"off\":\(ChatSettings.shared.mode == .off)}" }
 
     private var ws: URLSessionWebSocketTask?
@@ -935,6 +941,9 @@ final class TableConnection: ObservableObject {
                 // قارئ الشاشة يقرأ الطلب على طول
                 Announcer.announceNow("\(r.name) طلب الانضمام")
             }
+        case "cue":
+            // عصا البلياردو عند غيرك وهي تتحرك
+            DispatchQueue.main.async { self.cue = msg; self.onCue?(msg) }
         case "chat":
             let mode = ChatSettings.shared.mode
             guard mode != .off else { return }

@@ -285,6 +285,11 @@ class TableConnection(val tableId: String) {
         if (t.isNotEmpty() && !local) ws?.send(org.json.JSONObject().put("type", "chat").put("text", t.take(200)).toString())
     }
 
+    /** آخر حركة وصلت لعصا البلياردو (الخصم يصوّب الحين) */
+    val cue = MutableStateFlow<JSONObject?>(null)
+    /** عصاك وهي تتحرك: للي معك على الطاولة، ولو ضاعت وحدة ما يضر (بدون إعادة إرسال) */
+    fun sendCue(m: String) { if (!local) ws?.takeIf { _connected.value }?.send(m) }
+
     private fun sendChatPref() {
         if (local) return
         ws?.send(org.json.JSONObject().put("type", "chatPref").put("off", ChatSettings.mode.value == ChatMode.OFF).toString())
@@ -518,6 +523,8 @@ class TableConnection(val tableId: String) {
                 // قارئ الشاشة يقرأ الطلب على طول
                 Announcer.announceNow("$name طلب الانضمام")
             }
+            // عصا البلياردو عند غيرك وهي تتحرك
+            "cue" -> cue.value = msg
             "chat" -> {
                 val mode = ChatSettings.mode.value
                 if (mode == ChatMode.OFF) return

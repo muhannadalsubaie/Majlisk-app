@@ -235,14 +235,71 @@ final class PoolTableUIView: UIView {
         buildCue(); wake()
     }
 
+    // ───── العصا المباشرة: الكل يشوف عصا صاحب الدور وهي تتحرك قبل الضربة ─────
+    /// يرسل عصاك وأنت تصوّب
+    var onCue: (String) -> Void = { _ in }
+    private var cueSent = "", cueSentAt = 0.0
+    /// الدور على غيرك: نعرض عصاه
+    private var watch = false
+    private struct Remote { let no: Int; let angle, power: Double; let spot: (Double, Double)? }
+    private var rem: Remote?
+    private var remAt = 0.0
+    /// وين كانت العصا لما ضرب (تكمل منها بدون قفزة)
+    private var leadAngle = 270.0, leadPull = 0.0
+
+    /// يرسل عصاك لو تغيرت (12 مرة بالثانية بالكثير). ترجع: باقي شي ينتظر
+    private func pushCue(_ t: Double) -> Bool {
+        guard let p = ui, p.can, canShoot else { return false }
+        let a = Int((wrap(angle) * 10).rounded()), pw = Int(power.rounded())
+        let at = cueSpot.map { ",\"x\":\(Int(($0.0 * 1000).rounded())),\"y\":\(Int(($0.1 * 1000).rounded()))" } ?? ""
+        let text = "{\"type\":\"cue\",\"n\":\(p.no),\"a\":\(a),\"p\":\(pw)\(at)}"
+        if text == cueSent { return false }
+        if t - cueSentAt < 0.08 { return true }
+        cueSent = text; cueSentAt = t; onCue(text)
+        return false
+    }
+    /// وصلت حركة عصا غيرك
+    func remote(_ m: JSON) {
+        guard let n = m["n"] as? Int, let a = m["a"] as? Int, let p = m["p"] as? Int else { return }
+        var spot: (Double, Double)?
+        if let x = m["x"] as? Int, let y = m["y"] as? Int { spot = (Double(x) / 1000, Double(y) / 1000) }
+        rem = Remote(no: n, angle: Double(a) / 10, power: Double(p), spot: spot)
+        wake()
+    }
+    /// العصا والبيضاء تمشي بنعومة للمكان اللي وصل. ترجع: لسا تتحرك
+    private func follow(_ t: Double) -> Bool {
+        guard let p = ui, let r = rem, r.no == p.no else { return false }
+        let f = 1 - exp(-min(0.06, max(0, t - remAt)) / 0.055)
+        remAt = t
+        let d = wrap(r.angle - angle + 180) - 180, dp = r.power - power
+        angle = wrap(angle + d * f); power += dp * f
+        var far = false
+        if let b = balls[0], let s0 = p.balls.first(where: { $0.n == 0 }) {
+            let x = r.spot?.0 ?? s0.x, y = r.spot?.1 ?? s0.y
+            if hypot(x - b.x, y - b.y) > 0.0004 {
+                let dx = (x - b.x) * f, dy = (y - b.y) * f
+                b.roll(dx, dy); b.x += dx; b.y += dy; far = true
+            }
+        }
+        return far || abs(d) > 0.05 || abs(dp) > 0.3
+    }
+    /// عصا غيرك قبل ما يوصل تصويبه: على أقرب كورة للبيضاء
+    private func aimWatch() {
+        guard let p = ui, rem?.no != p.no, let c = balls[0] else { return }
+        power = 0
+        if let b = p.balls.filter({ $0.n != 0 }).min(by: { hypot($0.x - c.x, $0.y - c.y) < hypot($1.x - c.x, $1.y - c.y) }) { angle = wrap(deg(b.x - c.x, b.y - c.y)) }
+    }
+
     // ───── الحالة ─────
-    func update(_ p: PoolView, mySeat: Int?) {
+    func update(_ p: PoolView, mySeat: Int?, watching: Bool = false) {
         let old = ui
-        ui = p
+        ui = p; watch = watching
         let changed = old == nil || p.balls != old!.balls || p.can != old!.can
         if (changed && touch != .ball) || !p.can { cueSpot = nil }
+        if p.no < shown { rem = nil; cueSent = "" }
         if old == nil || p.no < shown || (p.no > shown && p.last == nil) { shown = p.no; anim = nil; place(p, smooth: old != nil) }
         else if p.no > shown, let l = p.last {
+            leadAngle = angle; leadPull = power / 100 * 0.24
             shown = p.no; sentAt = 0; mode = .grid; spinOpen = false; sx = 0; sy = 0; spin = 0; callPocket = nil; power = 0
             setBalls(l.before)
             animFrom = now() + (l.seat == mySeat ? 0 : POOL_LEAD)
@@ -250,6 +307,7 @@ final class PoolTableUIView: UIView {
             anim = l
         } else if anim == nil && changed { place(p, smooth: true); sentAt = 0 }
         if anim == nil && p.can && (old == nil || old!.no != p.no || !old!.can) { aimDefault() }
+        if anim == nil && watch && (old == nil || old!.no != p.no) { aimWatch() }
         over.setNeedsDisplay(); wake()
     }
     private func setBalls(_ list: [(n: Int, x: Double, y: Double)]) {
@@ -281,19 +339,25 @@ final class PoolTableUIView: UIView {
         let t = now()
         CATransaction.begin(); CATransaction.setDisableActions(true)
         if let shot = anim { step(shot, t) } else if settleFrom > 0 { settle(t) }
+        let following = watch && anim == nil && follow(t)
+        let waiting = pushCue(t)
         for b in balls.values { layout(b) }
         // العصا
         var show = false
         if let shot = anim, t < animFrom + 0.26, let from = shot.before.first(where: { $0.n == 0 }) {
             // قبل الضربة: العصا ترجع لورا، ثم تضرب وتختفي
             let e = t - animFrom
-            let pull = e < 0 ? 0.18 * shot.power / 100 * min(1, (e + POOL_LEAD) / 0.33) : 0
-            placeCue(from.x, from.y, shot.angle, pull, e < 0 ? 1 : 1 - e / 0.26); show = true
+            // تكمل من مكانها: تلف للاتجاه الأخير، وترجع لورا
+            let g = e + POOL_LEAD, q = 1 - min(1, max(0, g) / 0.2)
+            let pull = e < 0 ? leadPull + (0.18 * shot.power / 100 - leadPull) * min(1, g / 0.33) : 0
+            let turn = e < 0 ? (wrap(shot.angle - leadAngle + 180) - 180) * q * q : 0
+            placeCue(from.x, from.y, shot.angle - turn, pull, e < 0 ? 1 : 1 - e / 0.26); show = true
         } else if anim == nil, p.can, let c = cue() { placeCue(c.x, c.y, angle, power / 100 * 0.24, 1); show = true }
+        else if anim == nil, watch, let b = balls[0] { placeCue(b.x, b.y, angle, power / 100 * 0.24, 1); show = true }
         cueLayer.isHidden = !show; cueShadow.isHidden = !show
         CATransaction.commit()
         if showCall { over.setNeedsDisplay() }
-        if anim == nil && settleFrom == 0 && !showCall && t - sentAt > 2.6 { link?.isPaused = true }
+        if anim == nil && settleFrom == 0 && !showCall && !following && !waiting && t - sentAt > 2.6 { link?.isPaused = true }
     }
 
     /// يمشّي الكور حسب المسار الجاهز من الخادم
@@ -314,7 +378,7 @@ final class PoolTableUIView: UIView {
         } }
         if t >= shot.dur + 0.1 {
             anim = nil
-            if let p = ui { place(p, smooth: true); if p.can { aimDefault() } }
+            if let p = ui { place(p, smooth: true); if p.can { aimDefault() } else if watch { aimWatch() } }
             over.setNeedsDisplay()
         }
     }
@@ -775,9 +839,15 @@ private final class PoolRef: ObservableObject {
 }
 
 private struct PoolTableRep: UIViewRepresentable {
-    let p: PoolView, mySeat: Int?, ref: PoolRef, send: (String) -> Void
-    func makeUIView(context: Context) -> PoolTableUIView { let v = PoolTableUIView(); ref.view = v; return v }
-    func updateUIView(_ v: PoolTableUIView, context: Context) { v.send = send; v.update(p, mySeat: mySeat) }
+    let p: PoolView, mySeat: Int?, watching: Bool, ref: PoolRef, conn: TableConnection, send: (String) -> Void
+    func makeUIView(context: Context) -> PoolTableUIView {
+        let v = PoolTableUIView(); ref.view = v
+        v.onCue = { [weak conn] s in conn?.sendCue(s) }
+        if let m = conn.cue { v.remote(m) }
+        conn.onCue = { [weak v] m in v?.remote(m) }
+        return v
+    }
+    func updateUIView(_ v: PoolTableUIView, context: Context) { v.send = send; v.update(p, mySeat: mySeat, watching: watching) }
 }
 
 /// البلياردو: صف اللاعبين فوق، والطاولة تحته ثابتة في مكانها. أي شي يطلع يصير فوق الطاولة وما يحركها
@@ -806,7 +876,7 @@ struct PoolBoard: View {
                 } else { ForEach(seen.seats, id: \.seat) { box($0, over: seen.over) } }
             }
             .frame(height: 42)
-            PoolTableRep(p: p, mySeat: v.mySeat, ref: ref, send: send)
+            PoolTableRep(p: p, mySeat: v.mySeat, watching: !p.can && !c.over && c.seats.contains { $0.turn && $0.seat != v.mySeat }, ref: ref, conn: conn, send: send)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay { if !seen.buttons.isEmpty || seen.over { panel(seen) } }
         }

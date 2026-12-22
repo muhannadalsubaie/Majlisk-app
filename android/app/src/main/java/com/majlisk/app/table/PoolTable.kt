@@ -34,6 +34,7 @@ import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
@@ -180,15 +181,67 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private val canShoot get() = ui?.can == true && !moving && SystemClock.uptimeMillis() - sentAt > 2500
     private fun cue(): PoolBall? = ui?.balls?.firstOrNull { it.n == 0 }?.let { b -> cueSpot?.let { b.copy(x = it.first, y = it.second) } ?: b }
 
+    // ───── العصا المباشرة: الكل يشوف عصا صاحب الدور وهي تتحرك قبل الضربة ─────
+    /** يرسل عصاك وأنت تصوّب */
+    var onCue: (String) -> Unit = {}
+    private var cueSent = ""
+    private var cueSentAt = 0L
+    /** الدور على غيرك: نعرض عصاه */
+    private var watch = false
+    private class Remote(val no: Int, val angle: Float, val power: Float, val spot: Pair<Float, Float>?)
+    private var rem: Remote? = null
+    private var remAt = 0L
+    /** وين كانت العصا لما ضرب (تكمل منها بدون قفزة) */
+    private var leadAngle = 270f
+    private var leadPull = 0f
+
+    private fun pushCue(now: Long) {
+        val p = ui ?: return
+        if (!p.can || !canShoot) return
+        val a = (((angle % 360) + 360) % 360 * 10).roundToInt(); val pw = power.roundToInt(); val c = cueSpot
+        val key = "${p.no}|$a|$pw|${c?.let { "${(it.first * 1000).roundToInt()},${(it.second * 1000).roundToInt()}" }}"
+        if (key == cueSent) return
+        val wait = 80 - (now - cueSentAt)
+        if (wait > 0) { postInvalidateDelayed(wait); return }
+        cueSent = key; cueSentAt = now
+        val at = c?.let { ",\"x\":${(it.first * 1000).roundToInt()},\"y\":${(it.second * 1000).roundToInt()}" } ?: ""
+        onCue("{\"type\":\"cue\",\"n\":${p.no},\"a\":$a,\"p\":$pw$at}")
+    }
+    /** وصلت حركة عصا غيرك */
+    fun remote(m: org.json.JSONObject) {
+        rem = Remote(m.optInt("n", -1), m.optInt("a") / 10f, m.optInt("p").toFloat(), if (m.has("x") && m.has("y")) m.optInt("x") / 1000f to m.optInt("y") / 1000f else null)
+        invalidate()
+    }
+    /** العصا والبيضاء تمشي بنعومة للمكان اللي وصل. ترجع: لسا تتحرك */
+    private fun follow(now: Long): Boolean {
+        val p = ui ?: return false
+        val r = rem?.takeIf { it.no == p.no } ?: return false
+        val f = 1 - exp(-(now - remAt).coerceIn(0, 60) / 55f)
+        remAt = now
+        val d = ((r.angle - angle) % 360 + 540) % 360 - 180
+        val dp0 = r.power - power
+        angle = (angle + d * f + 360) % 360; power += dp0 * f
+        var far = false
+        balls[0]?.let { b ->
+            val s0 = p.balls.firstOrNull { it.n == 0 } ?: return@let
+            val x = r.spot?.first ?: s0.x; val y = r.spot?.second ?: s0.y
+            val dx = (x - b.x) * f; val dy = (y - b.y) * f
+            if (hypot(x - b.x, y - b.y) > 0.0004f) { b.roll(dx, dy); b.x += dx; b.y += dy; far = true }
+        }
+        return far || abs(d) > 0.05f || abs(dp0) > 0.3f
+    }
+
     // ───── الحالة من الخادم ─────
-    fun update(p: PoolView, mySeat: Int?) {
+    fun update(p: PoolView, mySeat: Int?, watching: Boolean = false) {
         val old = ui
-        ui = p
+        ui = p; watch = watching
         val last = p.last
         val changed = old == null || p.balls != old.balls || p.can != old.can
         if ((changed && touch != Touch.Ball) || !p.can) cueSpot = null
+        if (p.no < shown) { rem = null; cueSent = "" }
         if (old == null || p.no > shown && last == null || p.no < shown) { shown = p.no; anim = null; place(p, old != null) }
         else if (p.no > shown && last != null) {
+            leadAngle = angle; leadPull = power / 100f * 0.24f
             shown = p.no; sentAt = 0; setMode(Mode.Grid); spinOpen = false; sx = 0f; sy = 0f; call = null; power = 0f
             balls.clearTo(last.before)
             animFrom = SystemClock.uptimeMillis() + if (last.seat == mySeat) 0L else POOL_LEAD_MS
@@ -196,6 +249,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             anim = last
         } else if (anim == null && changed) { place(p, true); sentAt = 0 }
         if (anim == null && p.can && (old == null || old.no != p.no || !old.can)) aimDefault()
+        if (anim == null && watch && (old == null || old.no != p.no)) aimWatch()
         help.invalidateRoot()
         invalidate()
     }
@@ -215,6 +269,13 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         val c = cue() ?: return
         ui?.balls?.filter { it.mine }?.minByOrNull { hypot(it.x - c.x, it.y - c.y) }?.let { angle = deg(it.x - c.x, it.y - c.y) }
     }
+    /** عصا غيرك قبل ما يوصل تصويبه: على أقرب كورة للبيضاء */
+    private fun aimWatch() {
+        if (rem?.no == ui?.no) return
+        val c = balls[0] ?: return
+        power = 0f
+        ui?.balls?.filter { it.n != 0 }?.minByOrNull { hypot(it.x - c.x, it.y - c.y) }?.let { angle = deg(it.x - c.x, it.y - c.y) }
+    }
     private fun deg(dx: Float, dy: Float) = (atan2(dy, dx) * 180 / PI).toFloat()
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
@@ -230,6 +291,8 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         table?.let { dst.set(ox, oy, ox + IMG_W * k, oy + IMG_H * k); c.drawBitmap(it, null, dst, bmpPaint) }
         step(now)
         val p = ui ?: return
+        val following = watch && !moving && follow(now)
+        pushCue(now)
         if (p.call && canShoot) for (i in 0..5) pocketGlow(c, i, now)
         val live = balls.values.sortedBy { it.y }
         val d = 2 * BR * s
@@ -248,13 +311,17 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             val t = now - animFrom
             balls[0]?.let { b0 ->
                 val from = shot.before.firstOrNull { it.first == 0 } ?: return@let
-                val pull = if (t < 0) 0.18f * shot.power / 100f * min(1f, (t + POOL_LEAD_MS) / 330f) else 0f
-                drawCue(c, if (t < 0) b0.x else from.second, if (t < 0) b0.y else from.third, shot.angle, pull, if (t < 0) 1f else 1f - t / 260f)
+                // تكمل من مكانها: تلف للاتجاه الأخير، وترجع لورا
+                val e = (t + POOL_LEAD_MS).toFloat()
+                val pull = if (t < 0) leadPull + (0.18f * shot.power / 100f - leadPull) * min(1f, e / 330f) else 0f
+                val turn = (((shot.angle - leadAngle) % 360 + 540) % 360 - 180) * (1 - min(1f, e / 200f)).let { it * it }
+                drawCue(c, if (t < 0) b0.x else from.second, if (t < 0) b0.y else from.third, if (t < 0) shot.angle - turn else shot.angle, pull, if (t < 0) 1f else 1f - t / 260f)
             }
         } else if (canShoot || (p.can && !moving)) cue()?.let { drawCue(c, it.x, it.y, angle, power / 100f * 0.24f, 1f) }
+        else if (watch && !moving) balls[0]?.let { drawCue(c, it.x, it.y, angle, power / 100f * 0.24f, 1f) }
         if (touch == Touch.Pull && power > 0) powerBar(c)
         if (spinOpen) drawSpin(c)
-        if (anim != null || settleFrom > 0 || (p.call && canShoot)) postInvalidateOnAnimation()
+        if (following || anim != null || settleFrom > 0 || (p.call && canShoot)) postInvalidateOnAnimation()
     }
 
     /** يمشّي الكور حسب المسار الجاهز من الخادم */
@@ -280,7 +347,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             }
             if (t >= shot.dur + 0.1f) {
                 anim = null
-                ui?.let { place(it, true); if (it.can) aimDefault() }
+                ui?.let { place(it, true); if (it.can) aimDefault() else if (watch) aimWatch() }
                 help.invalidateRoot()
             }
         } else if (settleFrom > 0) {
