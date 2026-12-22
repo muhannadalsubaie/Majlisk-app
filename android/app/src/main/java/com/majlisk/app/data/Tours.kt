@@ -21,6 +21,11 @@ object Tours {
     val watchGo = MutableStateFlow<String?>(null)
     /** الفورية: خلصت مباراتك، ترجع لغرفة الانتظار بعد شوي */
     val roomLater = MutableStateFlow<String?>(null)
+    /** طاولة ← بطولتها (من أحداث البطولة): لو انقفلت قبل ما توصل حالتها نعرف وين نرجعه. فاضي = للرئيسية */
+    val tableTour = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** انقفلت طاولة بطولة: غرفة الانتظار لو البطولة الفورية شغالة، وإلا null (للرئيسية) */
+    suspend fun roomOf(tour: String): String? = if (tour.isEmpty()) null else
+        runCatching { Api.post("/tours/room", jsonOf("id" to tour)).optString("table") }.getOrNull()?.takeIf { it.isNotEmpty() && it != "null" }?.also { tableTour[it] = "" }
     /** غرفة انتظار البطولة: التطبيق يدخلها على طول */
     val room = MutableStateFlow<String?>(null)
     /** اختيار الشركاء: نافذة «عندي شريك / ما عندي شريك» (رقم البطولة، وتبدأ على القائمة؟) */

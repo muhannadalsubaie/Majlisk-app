@@ -163,7 +163,7 @@ final class Hub: ObservableObject {
         case "tour": Task { @MainActor in Tours.shared.bump += 1 }
         case "tourWatch":
             let id = msg.str("id"), tb = msg.str("table")
-            Task { @MainActor in Tours.shared.bump += 1; if tb.isEmpty { Tours.shared.watchGo = id } else { Tours.shared.roomLater = tb } }
+            Task { @MainActor in Tours.shared.bump += 1; if tb.isEmpty { Tours.shared.watchGo = id } else { Tours.shared.tableTour[tb] = id; Tours.shared.roomLater = tb } }
         // طلب شراكة في البطولة الفورية: نافذة فوق أي شاشة (موافق / رفض)
         case "tourPartner":
             Sounds.shared.inviteIn()
@@ -183,7 +183,8 @@ final class Hub: ObservableObject {
             Sounds.shared.notify()
             Announcer.announce(msg.str("text"))
             let tableId = msg.str("tableId")
-            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.seat = tableId }
+            let tourId = msg.str("id")
+            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.tableTour[tableId] = tourId; Tours.shared.seat = tableId }
         case "tourInvite":
             Sounds.shared.inviteIn()
             // نافذة فوق أي شاشة (انضم، رفض، بعدين)، وتنحفظ في التنبيهات
@@ -767,13 +768,22 @@ final class TableConnection: ObservableObject {
                         continue
                     }
                     self.stopped = true
-                    await MainActor.run { self.closed = true }
+                    await self.closeNow()
                     break
                 }
                 // أول محاولة على طول، وبعدها تتباعد شوي (ثانية، ثنتين، ...)
                 await self.sleep(seconds: retry - 1)
             }
         }
+    }
+
+    /// الطاولة ما عاد موجودة. البطولة: غرفة الانتظار أو الرئيسية على طول، بدون شاشة «أُغلقت الطاولة»
+    @MainActor private func closeNow() async {
+        if let tour = view?.tour?.id ?? view?.wait?.id ?? Tours.shared.tableTour[tableId] {
+            closedHome = true
+            if let room = await Tours.shared.roomOf(tour), room != tableId { Tours.shared.room = room; return }
+        }
+        closed = true
     }
 
     private func sleep(seconds: Int) async {
@@ -959,7 +969,11 @@ final class TableConnection: ObservableObject {
             stopped = true
             // غرفة انتظار البطولة أو طاولتها: يرجع للرئيسية على طول بدون شاشة «أُغلقت الطاولة»
             let home = msg.bool("home")
-            DispatchQueue.main.async { self.closedHome = home; self.closed = true }
+            Task { @MainActor in
+                self.closedHome = home
+                // طاولة مباراة بطولة: يرجع لغرفة الانتظار لو البطولة لسا شغالة، وإلا للرئيسية
+                if home && self.view?.tour != nil { await self.closeNow() } else { self.closed = true }
+            }
             if !home { Announcer.announce("أُغلقت الطاولة") }
         default: break
         }

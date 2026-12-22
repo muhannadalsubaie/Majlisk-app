@@ -159,13 +159,13 @@ object Hub {
                             "notice" -> { Sounds.notifyTone(); Announcer.announce(msg.optString("text")); Tours.bump.value++ }
                             // البطولات: تحديث، ودعوة لبطولة
                             "tour" -> Tours.bump.value++
-                            "tourWatch" -> { Tours.bump.value++; val tb = msg.optString("table"); if (tb.isNotEmpty()) Tours.roomLater.value = tb else Tours.watchGo.value = msg.optString("id") }
+                            "tourWatch" -> { Tours.bump.value++; val tb = msg.optString("table"); if (tb.isNotEmpty()) { Tours.tableTour[tb] = msg.optString("id"); Tours.roomLater.value = tb } else Tours.watchGo.value = msg.optString("id") }
                             // طلب شراكة في البطولة الفورية: نافذة فوق أي شاشة (موافق / رفض)
                             "tourPartner" -> { Sounds.inviteIn(); Tours.bump.value++; val t = "${msg.optString("fromName")} يبغاك شريكه في «${msg.optString("name")}»${msg.optString("game").let { if (it.isEmpty()) "" else " ($it)" }}"; Announcer.announce(t); Tours.partnerReq.value = Tours.PartnerReq(msg.optString("id"), msg.optString("from"), t) }
                             // رفض الشراكة: ترجع لك قائمة المتاحين
                             "tourPartnerNo" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce("${msg.optString("name")} رفض الشراكة"); Tours.pickFor.value = msg.optString("id") to true }
                             // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
-                            "tourSeat" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce(msg.optString("text")); Tours.seat.value = msg.optString("tableId") }
+                            "tourSeat" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce(msg.optString("text")); Tours.tableTour[msg.optString("tableId")] = msg.optString("id"); Tours.seat.value = msg.optString("tableId") }
                             // دعوة لبطولة: نافذة فوق أي شاشة (انضم، رفض، بعدين)، وتنحفظ في التنبيهات
                             "tourInvite" -> { Sounds.inviteIn(); Tours.bump.value++; val t = "${msg.optString("from")} دعاك لبطولة «${msg.optString("name")}»${msg.optString("game").let { if (it.isEmpty()) "" else " ($it)" }}"; Announcer.announce(t); com.majlisk.app.ui.Notes.invite.value = msg.optString("id") to t }
                             // تنبيه جديد في صفحة التنبيهات: الجرس يزيد

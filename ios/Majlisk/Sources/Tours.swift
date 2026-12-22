@@ -21,6 +21,14 @@ final class Tours: ObservableObject {
     @Published var watchGo: String?
     /// الفورية: خلصت مباراتك، ترجع لغرفة الانتظار بعد شوي
     @Published var roomLater: String?
+    /// طاولة ← بطولتها (من أحداث البطولة): لو انقفلت قبل ما توصل حالتها نعرف وين نرجعه. فاضي = للرئيسية
+    var tableTour: [String: String] = [:]
+    /// انقفلت طاولة بطولة: غرفة الانتظار لو البطولة الفورية شغالة، وإلا nil (للرئيسية)
+    func roomOf(_ tour: String) async -> String? {
+        guard !tour.isEmpty, let r = try? await Api.post("/tours/room", ["id": tour]), let id = r.strOrNil("table"), !id.isEmpty else { return nil }
+        tableTour[id] = ""
+        return id
+    }
     /// غرفة انتظار البطولة: التطبيق يدخلها على طول
     @Published var room: String?
     /// اختيار الشركاء: نافذة «عندي شريك / ما عندي شريك»

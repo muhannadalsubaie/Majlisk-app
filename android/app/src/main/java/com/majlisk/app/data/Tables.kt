@@ -385,7 +385,7 @@ class TableConnection(val tableId: String) {
                             retry = 0
                             continue
                         }
-                        _closed.value = true; stopped = true; break
+                        stopped = true; closeNow(); break
                     }
                 }
                 wake = CompletableDeferred()
@@ -394,6 +394,18 @@ class TableConnection(val tableId: String) {
                 kotlinx.coroutines.withTimeoutOrNull(1000L * (retry - 1)) { wake.await() }
             }
         }
+    }
+
+    /** الطاولة ما عاد موجودة. البطولة: غرفة الانتظار أو الرئيسية على طول، بدون شاشة «أُغلقت الطاولة» */
+    private suspend fun closeNow() {
+        val v = _view.value
+        val tour = v?.tour?.id ?: v?.wait?.id ?: Tours.tableTour[tableId]
+        if (tour != null) {
+            closedHome = true
+            val room = Tours.roomOf(tour)
+            if (room != null && room != tableId) { Tours.room.value = room; return }
+        }
+        _closed.value = true
     }
 
     // ───── الطاولة المحلية (بدون نت) ─────
@@ -543,8 +555,12 @@ class TableConnection(val tableId: String) {
             "closed" -> {
                 stopped = true
                 closedHome = msg.optBoolean("home")
-                _closed.value = true
-                if (!closedHome) Announcer.announce("أُغلقت الطاولة")
+                // طاولة مباراة بطولة: يرجع لغرفة الانتظار لو البطولة لسا شغالة، وإلا للرئيسية
+                if (closedHome && _view.value?.tour != null) scope.launch { closeNow() }
+                else {
+                    _closed.value = true
+                    if (!closedHome) Announcer.announce("أُغلقت الطاولة")
+                }
             }
         }
     }

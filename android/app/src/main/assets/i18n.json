@@ -13018,5 +13018,45 @@
  "فزت بالمباراة": {
   "en": "You won the match",
   "fr": "Vous avez gagné la partie"
+ },
+ ". وقف على {0}، ينقص من كل فريق خصم {1}": {
+  "en": ". Landed on {0}, each opposing team loses {1}",
+  "fr": ". Tombé sur {0}, chaque équipe adverse perd {1}"
+ },
+ ". تعدى 99 وخسر الجولة، ينقص من فريقه {0} {1}": {
+  "en": ". Went over 99 and lost the round, their team loses {0} {1}",
+  "fr": ". A dépassé 99 et perdu la manche, son équipe perd {0} {1}"
+ },
+ ". تعدى {0}، ينقص من فريقه {1}": {
+  "en": ". Passed {0}, their team loses {1}",
+  "fr": ". A dépassé {0}, son équipe perd {1}"
+ },
+ "الفريق الأول خلصت نقاطه وطلع": {
+  "en": "Team one ran out of points and is out",
+  "fr": "L'équipe un n'a plus de points et est éliminée"
+ },
+ "الفريق الثاني خلصت نقاطه وطلع": {
+  "en": "Team two ran out of points and is out",
+  "fr": "L'équipe deux n'a plus de points et est éliminée"
+ },
+ "الفريق الثالث خلصت نقاطه وطلع": {
+  "en": "Team three ran out of points and is out",
+  "fr": "L'équipe trois n'a plus de points et est éliminée"
+ },
+ "الفريق الأول {0}: {1} و{2}": {
+  "en": "Team one {0}: {1} and {2}",
+  "fr": "Équipe un {0} : {1} et {2}"
+ },
+ "الفريق الثاني {0}: {1} و{2}": {
+  "en": "Team two {0}: {1} and {2}",
+  "fr": "Équipe deux {0} : {1} et {2}"
+ },
+ "الفريق الثالث {0}: {1} و{2}": {
+  "en": "Team three {0}: {1} and {2}",
+  "fr": "Équipe trois {0} : {1} et {2}"
+ },
+ "بدأت 99 كلاسيك بين {0} لاعبين{1}، {2} نقاط لكل فريق. يبدأ {3}": {
+  "en": "99 Classic started with {0} players{1}, {2} points per team. {3} starts",
+  "fr": "99 Classique commence avec {0} joueurs{1}, {2} points par équipe. {3} commence"
  }
 }
