@@ -12334,5 +12334,9 @@
  "فاز {0} بالغياب": {
   "en": "{0} won by forfeit",
   "fr": "{0} gagne par forfait"
+ },
+ "فيه أحد في الطاولة يحتاج يحدّث التطبيق عشان هاللعبة": {
+  "en": "Someone at the table needs to update the app for this game",
+  "fr": "Quelqu’un à la table doit mettre à jour l’application pour ce jeu"
  }
 }

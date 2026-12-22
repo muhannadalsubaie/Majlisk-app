@@ -219,9 +219,10 @@ struct TableMenu: View {
             // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
             Sheet(title: "تغيير اللعبة", onBack: { go(.main) }) {
                 // اسم اللعبة بس
-                ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES).filter { $0 != view.kind }, id: \.self) { k in
+                // والألعاب الجديدة (شطرنج، لونو، 99، فاركل، سكوبا) لما يعرضها الخادم: النسخة الجديدة بس
+                ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES + STAGING_CARD_GAMES.filter { Features.shared.stagingGames.contains($0) }).filter { $0 != view.kind }, id: \.self) { k in
                     // بلون الواجهة اللي اختاره (ليلي، بنفسجي…) مثل أزرار القائمة
-                    MButton(gameTitle(k, "classic")) { conn.send("changeGame", ["kind": k]); onClose() }
+                    MButton(k == "n99" ? "99" : gameTitle(k, "classic")) { conn.send("changeGame", ["kind": k]); onClose() }
                 }
             }
         case .invite:

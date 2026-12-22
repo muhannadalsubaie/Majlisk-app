@@ -201,9 +201,11 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
         // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
         Page.ChangeGame -> MajliskDialog("تغيير اللعبة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
             // اسم اللعبة بس (الألعاب الثمان كلها)
-            (listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES).filter { it != v.kind }.forEach { k ->
+            // والألعاب الجديدة (شطرنج، لونو، 99، فاركل، سكوبا) لما يعرضها الخادم: النسخة الجديدة بس
+            val newGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
+            (listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES + com.majlisk.app.data.STAGING_CARD_GAMES.filter { it in newGames }).filter { it != v.kind }.forEach { k ->
                 // بلون الواجهة اللي اختاره (ليلي، بنفسجي…) مثل أزرار القائمة
-                SecondaryButton(com.majlisk.app.data.gameTitle(k, "classic"), { conn.send("changeGame", "kind" to k); onClose() }, fill = true)
+                SecondaryButton(if (k == "n99") "99" else com.majlisk.app.data.gameTitle(k, "classic"), { conn.send("changeGame", "kind" to k); onClose() }, fill = true)
             }
         }
         Page.Invite -> InviteFriendsDialog(v.id, seat = null, title = "دعوة صديق") { go(Page.Main) }
