@@ -426,6 +426,8 @@ private struct FarkleTray: View {
                 Text(trSpoken("الدور \(d.turnPts + d.sel)\(d.sel > 0 ? " (+\(d.sel))" : "")")).font(.system(size: fsT(15), weight: .bold))
                     .foregroundColor(Color(red: 1, green: 0.9, blue: 0.66))
             }
+            // بعيد عن زوايا الطاولة المدورة (كانت تقص الرقم)
+            .padding(.horizontal, 36)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText("نقاط الدور \(d.turnPts + d.sel)\(d.sel > 0 ? "، منها المحدد \(d.sel)" : "")"))
         }

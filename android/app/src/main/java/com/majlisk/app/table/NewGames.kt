@@ -431,7 +431,8 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp).clearAndSetSemantics { })
         }
         Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = tr("نقاط الدور ${d.turnPts + d.sel}${if (d.sel > 0) "، منها المحدد ${d.sel}" else ""}") },
+        // بعيد عن زوايا الطاولة المدورة (كانت تقص الرقم)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp).clearAndSetSemantics { contentDescription = tr("نقاط الدور ${d.turnPts + d.sel}${if (d.sel > 0) "، منها المحدد ${d.sel}" else ""}") },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { d.kept.forEach { Die(it, size = 22.dp) } }
             Text("الدور ${d.turnPts + d.sel}${if (d.sel > 0) " (+${d.sel})" else ""}", color = Color(0xFFFFE6A8), fontSize = 15.sp, fontWeight = FontWeight.Bold)
