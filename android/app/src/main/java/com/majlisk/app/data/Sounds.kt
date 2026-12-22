@@ -49,12 +49,14 @@ object Sounds {
         "fk-roll", "fk-select", "fk-bank", "fk-farkle", "fk-hot", "fk-combo", "fk-entry", "fk-final",
         "sc-deal", "sc-scopa", "sc-play", "sc-capture", "sc-settebello", "sc-score",
         "ch-check", "ch-time", "ch-move", "ch-capture", "ch-mate", "ch-castle", "ch-promote", "new-win", "new-lose",
-    ) + (1..13).flatMap { listOf("steps-$it", "marbles-$it") }
+        // البلياردو (تسجيلات CC0 من freesound، ونغمات التصويب)
+        "pl-cue", "pl-ball", "pl-rail", "pl-pocket", "pl-rack", "pl-center", "pl-off", "pl-wrong", "pl-tick",
+    ) + (1..16).map { "pl-row$it" } + (1..13).flatMap { listOf("steps-$it", "marbles-$it") }
     private val loaded = HashSet<Int>()
     private var openPending = false
 
     fun init(c: Context) {
-        gamePool = SoundPool.Builder().setMaxStreams(8).setAudioAttributes(
+        gamePool = SoundPool.Builder().setMaxStreams(12).setAudioAttributes(
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
         ).build()
         callPool = SoundPool.Builder().setMaxStreams(8).setAudioAttributes(
@@ -74,7 +76,7 @@ object Sounds {
         }
     }
 
-    private fun play(name: String, at: Double = 0.0, gain: Float = 0.8f, rate: Float = 1f, vary: Boolean = true) {
+    private fun play(name: String, at: Double = 0.0, gain: Float = 0.8f, rate: Float = 1f, vary: Boolean = true, pan: Float = 0f) {
         if (Prefs.muted) return
         // مجموعة الصوت (الإعدادات): مطفية = ما يطلع، وإلا بمستواها
         val group = SoundGroup.of(name)
@@ -82,7 +84,8 @@ object Sounds {
         val id = ids[name] ?: return
         val r = (rate * if (vary) 0.95f + Random.nextFloat() * 0.1f else 1f).coerceIn(0.5f, 2f)
         val g = (gain * level(group)).coerceIn(0f, 1f)
-        val run = Runnable { pool.play(id, g, g, 1, 0, r) }
+        // pan: من اليسار (-1) لليمين (1)
+        val run = Runnable { pool.play(id, g * (1 - pan).coerceIn(0.12f, 1f), g * (1 + pan).coerceIn(0.12f, 1f), 1, 0, r) }
         if (at <= 0) run.run() else main.postDelayed(run, (at * 1000).toLong())
     }
 
@@ -213,7 +216,15 @@ object Sounds {
     }
 
     /** الألعاب الجديدة لها صوت فوز وخسارة خاص */
-    private val NEW_SOUND_GAMES = setOf("lono", "n99", "farkle", "scopa", "chess")
+    private val NEW_SOUND_GAMES = setOf("lono", "n99", "farkle", "scopa", "chess", "pool")
+
+    /** البلياردو: أصوات الضربة كاملة، كل صوت في وقته ومن مكانه على عرض الطاولة */
+    fun poolShot(list: List<com.majlisk.app.model.PoolSound>, delayMs: Long) = list.forEach {
+        play("pl-${it.kind}", at = it.t + delayMs / 1000.0, gain = it.v, vary = it.kind == "ball", pan = (it.x * 2 - 1) * 0.9f)
+    }
+    fun pool(name: String, pan: Float = 0f) = play("pl-$name", gain = 0.8f, vary = false, pan = pan)
+    /** نغمة الصف (1 فوق أعلى نغمة، 16 تحت) من جهة العمود */
+    fun poolTone(row: Int, pan: Float) = play("pl-row${row.coerceIn(1, 16)}", gain = 0.7f, vary = false, pan = pan)
 
     /** أخذ الأكلة: الأوراق تنسحب لصاحبها */
     fun collect() = play("trick-collect", gain = 1f, vary = false)

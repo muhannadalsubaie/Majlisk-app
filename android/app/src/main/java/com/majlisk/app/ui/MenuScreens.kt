@@ -257,6 +257,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             // ألعاب الخادم التجريبي (البولينج والشطرنج): تطلع بس وأنت متصل فيه بحساب مسموح
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
             if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
+            if ("pool" in stagingGames) CardsGameTile("بلياردو", listOf("🎱" to "")) { picked = "pool"; variant = "classic" }
             if ("lono" in stagingGames) CardsGameTile("لونو", CARD_FANS.getValue("lono")) { picked = "lono"; variant = "classic" }
             if ("n99" in stagingGames) CardsGameTile("99", CARD_FANS.getValue("n99")) { picked = "n99"; variant = "classic" }
             if ("farkle" in stagingGames) CardsGameTile("فاركل", listOf("⚅" to "", "⚀" to "", "⚄" to "")) { picked = "farkle"; variant = "classic" }

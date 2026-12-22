@@ -7,13 +7,22 @@ name: Screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      tables:
+        description: الحالات المطلوبة بس (فاضي = كلها)
+        type: string
+        default: ''
+      only:
+        description: android أو ios (فاضي = الاثنين)
+        type: string
+        default: ''
 
 permissions:
   contents: write
 
 # كل صورة: الاسم|الشاشة|لون الواجهة|الخلفية|مجاني(1)
 env:
-  TABLES: "baloot domino jackaroo ludo tarneeb trix konkan shayeb z-lono z-lono-teams z-n99 z-n99move z-farkle z-scopa z-scopa-es z-chess z-konkan6 z-konkan-teams z-trixc z-shayeb6 z-ludo-teams z-jackaroo-c z-domino4 z-tarneeb z-baloot"
+  TABLES: ${{ inputs.tables || 'baloot domino jackaroo ludo tarneeb trix konkan shayeb z-lono z-lono-teams z-n99 z-n99move z-farkle z-scopa z-scopa-es z-chess z-konkan6 z-konkan-teams z-trixc z-shayeb6 z-ludo-teams z-jackaroo-c z-domino4 z-tarneeb z-baloot z-pool z-pool-break z-pool-practice' }}
   SHOTS: >-
     01-home|home|0|1|0
     02-baloot|baloot|0|0|0
@@ -31,6 +40,7 @@ env:
 
 jobs:
   android:
+    if: inputs.only != 'ios'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +83,7 @@ jobs:
           gh release upload bowling-ci-shots table-android.zip --clobber -R ${{ github.repository }}
 
   ios:
+    if: inputs.only != 'android'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4

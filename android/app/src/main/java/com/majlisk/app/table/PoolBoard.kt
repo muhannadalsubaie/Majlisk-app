@@ -1,0 +1,124 @@
+package com.majlisk.app.table
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.majlisk.app.a11y.Announcer
+import com.majlisk.app.data.TableConnection
+import com.majlisk.app.i18n.Text
+import com.majlisk.app.i18n.tr
+import com.majlisk.app.model.CardsView
+import com.majlisk.app.model.PoolView
+import com.majlisk.app.model.TableView
+import com.majlisk.app.net.jsonOf
+import com.majlisk.app.ui.Palette
+import com.majlisk.app.ui.PrimaryButton
+import com.majlisk.app.ui.SecondaryButton
+import com.majlisk.app.ui.SmallButton
+import kotlinx.coroutines.delay
+
+/** كم تاخذ حركة الضربة على الشاشة (ضربتك تبدأ على طول، وضربة غيرك تشوف العصا قبلها) */
+fun poolWait(s: PoolView.Shot, mySeat: Int?): Long = (if (s.seat == mySeat) 0L else POOL_LEAD_MS) + (s.dur * 1000).toLong() + 250
+
+/** البلياردو: صف اللاعبين فوق، والطاولة تحته ثابتة في مكانها. أي شي يطلع يصير فوق الطاولة وما يحركها */
+@Composable
+fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, isOwner: Boolean, modifier: Modifier = Modifier) {
+    val press = { id: String ->
+        if (Announcer.readerOn) Announcer.interruptNextEvents()
+        conn.send(jsonOf("type" to "cards", "action" to jsonOf("op" to "button", "id" to id)))
+    }
+    val send by rememberUpdatedState(press)
+    // النتيجة والدور يبانون بعد ما توقف الكور، مو قبل
+    var seen by remember { mutableStateOf(c) }
+    LaunchedEffect(c) {
+        val old = seen.pool
+        val last = p.last
+        if (last != null && old != null && p.no > old.no) delay(poolWait(last, v.mySeat))
+        seen = c
+    }
+    var table by remember { mutableStateOf<PoolTableView?>(null) }
+    var aiming by remember { mutableStateOf(false) }
+    BackHandler(aiming) { table?.back() }
+
+    Column(modifier.fillMaxWidth().twoFingerSwipes { table?.swipe(it, seen.readLeft to seen.readRight) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (p.practice) {
+                // التدريب: ما فيه خصم، فمكان اللاعبين فيه أزرار التدريب (ثابتة)
+                val can = p.can
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SmallButton("رتّب الكور من جديد", { send("rack") }, enabled = can, compact = true) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SmallButton("ارجع قبل الضربة", { send("undo") }, enabled = can && p.undo, compact = true) }
+            } else seen.seats.forEach { s -> PlayerBox(v, s, seen.over, Modifier.weight(1f)) }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            AndroidView(
+                factory = { ctx -> PoolTableView(ctx) { send(it) }.also { t -> t.onMode = { aiming = it }; table = t } },
+                update = { it.update(p, v.mySeat) },
+                modifier = Modifier.fillMaxSize(),
+            )
+            val b = seen.buttons
+            if (b.isNotEmpty() || seen.over) Column(
+                Modifier.widthIn(max = 300.dp).padding(12.dp).background(Color(0xF2101012), RoundedCornerShape(18.dp)).border(1.dp, Palette.gold.copy(alpha = 0.5f), RoundedCornerShape(18.dp)).padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(seen.status, color = Palette.goldSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                b.forEach { x -> if (x.primary) PrimaryButton(x.label, { send(x.id) }) else SecondaryButton(x.label, { send(x.id) }) }
+                if (seen.over && isOwner) NewMatchButton("مباراة جديدة", v, conn)
+            }
+        }
+    }
+}
+
+/** اسم اللاعب ونوع كوره وكم باقي له، واللي عليه الدور مضيء */
+@Composable
+private fun PlayerBox(v: TableView, s: com.majlisk.app.model.CardsSeat, over: Boolean, modifier: Modifier) {
+    val me = s.seat == v.mySeat
+    val target = v.seatUids.getOrNull(s.seat)
+    val human = !me && target != null && !target.startsWith("bot-") && v.seats.getOrNull(s.seat)?.isBot != true
+    val name = if (me) "أنت" else s.name
+    val on = s.turn && !over
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier.fillMaxHeight().background(if (on) Palette.gold.copy(alpha = 0.18f) else Color(0x66000000), shape)
+            .border(if (on) 2.dp else 1.dp, if (on) Palette.gold else Color(0x40FFFFFF), shape)
+            .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = tr("$name، ${s.note}${if (on) "، عليه الدور" else ""}")
+                if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
+            }.padding(horizontal = 6.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Text(name, color = if (on) Palette.gold else Palette.text, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(s.note, color = Palette.textDim, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

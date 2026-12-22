@@ -201,13 +201,14 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             // كل صف لعبتين
             val tiles = listOfNotNull(
                 if ("chess" in stagingGames) "chess" else null, if ("lono" in stagingGames) "lono" else null,
-                if ("n99" in stagingGames) "n99" else null, if ("farkle" in stagingGames) "farkle" else null, if ("scopa" in stagingGames) "scopa" else null,
+                if ("n99" in stagingGames) "n99" else null, if ("farkle" in stagingGames) "farkle" else null, if ("scopa" in stagingGames) "scopa" else null, if ("pool" in stagingGames) "pool" else null,
             )
             tiles.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     row.forEach { g ->
                         when (g) {
                             "chess" -> GameCard("شطرنج", "♞", false, Modifier.weight(1f)) { play("chess") }
+                            "pool" -> GameCard("بلياردو", "🎱", false, Modifier.weight(1f)) { play("pool") }
                             "farkle" -> GameCard("فاركل", "🎲", false, Modifier.weight(1f)) { play("farkle") }
                             "lono" -> GameCard("لونو", "🎴", false, Modifier.weight(1f)) { play("lono") }
                             else -> GameCard(com.majlisk.app.data.GAME_NAMES[g].orEmpty(), "🃏", false, Modifier.weight(1f), CARD_FANS.getValue(g)) { play(g) }

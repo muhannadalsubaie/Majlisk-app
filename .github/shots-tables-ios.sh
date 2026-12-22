@@ -19,6 +19,7 @@ mkdir -p "$DIR"
 for screen in $TABLES; do
   xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
   xcrun simctl launch "$UDID" "$BID" -demo "$screen" -demoColor 0 -demoBg 0
+  case "$screen" in *-break) for i in 1 2 3 4 5 6; do sleep 1; xcrun simctl io "$UDID" screenshot "$DIR/$screen-$i.png"; done;; esac
   sleep 7
   xcrun simctl io "$UDID" screenshot "$DIR/$screen.png"
 done

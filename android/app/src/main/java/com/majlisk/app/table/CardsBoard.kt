@@ -192,6 +192,8 @@ private fun KonkanPlayers(v: TableView, c: CardsView) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boolean, modifier: Modifier = Modifier) {
+    // البلياردو: طاولته الخاصة
+    if (c.game == "pool" && c.pool != null) { PoolBoard(v, c, c.pool, conn, isOwner, modifier); return }
     val latest by rememberUpdatedState(c)
     // الكنكان: الأوراق المحددة (تنمسح لما تنلعب أو يخلص دورك)
     var selected by remember { mutableStateOf(setOf<Int>()) }
@@ -607,12 +609,28 @@ class CardsGameSounds {
     private var heard: Int? = null
     private var lastTurn: String? = null
     private var timeWarn: Runnable? = null
+    private var poolNo = 0
 
     fun update(v: TableView) {
         val c = v.cards ?: run { started = false; heard = null; lastTurn = null; return }
         main.post {
             // أصوات الحركات (توزيع، ورقة، أكلة، سحب، تنزيل…): مرة لكل حركة، وأول ما تفتح الطاولة ما نشغل القديم
             val fx = c.fx
+            // البلياردو: أصوات الضربة مع حركتها، ووصفها والدور والفوز بعد ما توقف الكور
+            val pool = c.pool
+            if (pool != null) {
+                val shot = pool.last?.takeIf { started && pool.no > poolNo }
+                val wait = shot?.let { poolWait(it, v.mySeat) } ?: 0L
+                if (shot != null) {
+                    Sounds.poolShot(shot.sounds, if (shot.seat == v.mySeat) 0L else POOL_LEAD_MS)
+                    main.postDelayed({ Announcer.announceEvent(shot.text) }, wait)
+                }
+                if (started && fx != null && fx.n != heard) main.postDelayed({ Sounds.cardsFx(fx.keys, fx.win?.let { w -> v.mySeat?.takeIf { it >= 0 }?.let { it in w } }, c.game) }, wait)
+                val turn = if (c.myTurn && !pool.practice) "${pool.no}|${c.prompt}" else null
+                if (turn != null && turn != lastTurn) main.postDelayed({ Sounds.turn(Announcer.readerOn); if (Announcer.readerOn) Announcer.announceGame(c.prompt) }, wait + 350)
+                lastTurn = turn; heard = fx?.n; poolNo = pool.no; started = true
+                return@post
+            }
             if (!started) { started = true; heard = fx?.n }
             else if (fx != null && fx.n != heard) {
                 heard = fx.n

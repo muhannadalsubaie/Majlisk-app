@@ -27,10 +27,10 @@ import org.json.JSONObject
 val GAME_NAMES = mapOf(
     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
     "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج", "bowling" to "بولينج",
-    "lono" to "لونو", "n99" to "99", "farkle" to "فاركل", "scopa" to "سكوبا",
+    "lono" to "لونو", "n99" to "99", "farkle" to "فاركل", "scopa" to "سكوبا", "pool" to "بلياردو",
 )
 /** ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص) */
-val STAGING_CARD_GAMES = listOf("chess", "lono", "n99", "farkle", "scopa")
+val STAGING_CARD_GAMES = listOf("chess", "lono", "n99", "farkle", "scopa", "pool")
 /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
 val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
 
@@ -58,6 +58,7 @@ fun gameTitle(kind: String, variant: String?): String {
         kind == "konkan" && variant == "teams" -> "$base فرق"
         kind == "lono" && variant == "teams" -> "$base فرق"
         kind == "n99" -> if (variant == "tricks") "99 المجلس" else if (variant == "move") "99 الحركة" else "99 كلاسيك"
+        kind == "pool" && variant == "practice" -> "$base تدريب"
         kind == "scopa" && variant == "spanish" -> "سكوبا الإسبانية"
         else -> base
     }
@@ -309,7 +310,10 @@ class TableConnection(val tableId: String) {
         if (com.majlisk.app.BuildConfig.DEBUG && tableId.startsWith("demo:")) {
             runCatching {
                 val text = Prefs.app.assets.open("demo/${tableId.removePrefix("demo:")}.json").bufferedReader().readText()
-                _view.value = TableView.parse(org.json.JSONObject(text)); _connected.value = true
+                val o = org.json.JSONObject(text)
+                TableView.parse(o).let { _view.value = it; onState?.invoke(it) }; _connected.value = true
+                // حالة ثانية بعد لحظة: نشوف الحركة نفسها (ضربة البلياردو)
+                o.optJSONObject("demoNext")?.let { n -> scope.launch { delay(o.optLong("demoAfter")); TableView.parse(n).let { _view.value = it; onState?.invoke(it) } } }
             }
             return
         }

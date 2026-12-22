@@ -90,6 +90,8 @@ data class CardsView(
     val revealText: Map<Int, String> = emptyMap(),
     /** الشطرنج: اللوحة وحركاتك المسموحة */
     val chess: ChessView? = null,
+    /** البلياردو: الطاولة وآخر ضربة */
+    val pool: PoolView? = null,
 ) {
     companion object {
         private fun face(o: JSONObject?) = CardFace(o?.optInt("id") ?: 0, o?.optString("r").orEmpty(), o?.optString("s").orEmpty(),
@@ -167,6 +169,7 @@ data class CardsView(
                         taken = ch.optJSONArray("taken").let { t -> (0..1).map { k -> t?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty() } },
                     )
                 },
+                pool = u.optJSONObject("pool")?.let { PoolView.parse(it) },
                 fx = c.optJSONObject("fx")?.let { f ->
                     CardsFx(
                         f.optInt("n"),
@@ -194,3 +197,51 @@ data class ChessView(
     val side: Int,
     val taken: List<List<String>>,
 )
+
+/** البلياردو: كورة ومكانها بالمتر، ونصوصها لقارئ الشاشة (الطريق، أقرب جيب، مكانها داخل المربع) */
+data class PoolBall(val n: Int, val x: Float, val y: Float, val name: String, val mine: Boolean, val way: String, val near: String, val at: String)
+data class PoolSound(val t: Float, val kind: String, val x: Float, val v: Float)
+data class PoolView(
+    val balls: List<PoolBall>,
+    val info: List<String>,
+    val me: Int?,
+    val turn: Int,
+    val no: Int,
+    val practice: Boolean,
+    val can: Boolean,
+    /** البيضاء بيدك: kitchen ورا الخط، any أي مكان */
+    val hand: String?,
+    /** لازم تحدد جيب السوداء */
+    val call: Boolean,
+    val undo: Boolean,
+    val pockets: List<String>,
+    val all: String,
+    val last: Shot?,
+) {
+    /** آخر ضربة: الكور قبلها، ومسار كل كورة (وقت، س، ص)، والأصوات، والوصف */
+    class Shot(
+        val seat: Int, val angle: Float, val power: Float, val dur: Float,
+        val before: List<Triple<Int, Float, Float>>, val path: List<Pair<Int, FloatArray>>, val potted: List<Pair<Int, Int>>,
+        val text: String, val sounds: List<PoolSound>,
+    )
+    companion object {
+        private fun JSONArray?.objs(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+        private fun JSONArray?.strs(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }
+        private fun JSONObject.f(k: String) = optDouble(k, 0.0).toFloat()
+        fun parse(p: JSONObject) = PoolView(
+            balls = p.optJSONArray("balls").objs().map { PoolBall(it.optInt("n"), it.f("x"), it.f("y"), it.optString("name"), it.optBoolean("mine"), it.optString("way"), it.optString("near"), it.optString("at")) },
+            info = p.optJSONArray("info").strs(),
+            me = if (p.isNull("me")) null else p.optInt("me"),
+            turn = p.optInt("turn"), no = p.optInt("no"), practice = p.optBoolean("practice"), can = p.optBoolean("can"),
+            hand = if (p.isNull("hand")) null else p.optString("hand"), call = p.optBoolean("call"), undo = p.optBoolean("undo"),
+            pockets = p.optJSONArray("pockets").strs(), all = p.optString("all"),
+            last = p.optJSONObject("last")?.let { l ->
+                Shot(l.optInt("seat"), l.f("angle"), l.f("power"), l.f("dur"),
+                    l.optJSONArray("before").objs().map { Triple(it.optInt("n"), it.f("x"), it.f("y")) },
+                    l.optJSONArray("path").objs().map { o -> val a = o.optJSONArray("pts"); o.optInt("n") to FloatArray(a?.length() ?: 0) { a!!.optDouble(it).toFloat() } }.filter { it.second.size >= 3 },
+                    l.optJSONArray("potted").objs().map { it.optInt("n") to it.optInt("p") }, l.optString("text"),
+                    l.optJSONArray("sounds").objs().map { PoolSound(it.f("t"), it.optString("k"), it.f("x"), it.f("v")) })
+            },
+        )
+    }
+}

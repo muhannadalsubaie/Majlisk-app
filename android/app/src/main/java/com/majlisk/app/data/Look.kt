@@ -37,7 +37,7 @@ object Look {
         LookOption("عنابي", listOf(Color(0xFF361820), Color(0xFF120609))),
     )
     /** الألعاب اللي لها خلفية تتغير */
-    val BG_GAMES = listOf("baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa")
+    val BG_GAMES = listOf("baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa", "pool")
     /** الطاولة المجسّمة للألعاب الجديدة (٩٩ وسكوبا وفاركل): شكلها */
     val WIDE_LOOK = listOf("n99", "scopa", "farkle")
     val WIDE_SHAPES = listOf("بيضاوية", "مستديرة", "ثمانية", "مربعة")
