@@ -14,7 +14,8 @@ struct PlayerInfo {
     var trophies: [TrophyRec] = []
 }
 /// كأس البطولة (البطل) أو ميدالية المركز الثاني
-struct TrophyRec { let cup: Bool; let name, kind: String; let at: Double; let teams: Int; let partner: String }
+/// t: cup البطل (الكأس والذهبية)، silver الثاني، bronze الثالث، second سجل قديم (الثاني بذهبية)
+struct TrophyRec { let t: String; let name, kind: String; let at: Double; let teams: Int; let partner: String }
 struct BoardEntry: Identifiable { var id: String { uid }; let uid, username: String; let best: Int }
 struct Champion: Identifiable { var id: String { kind }; let kind, uid, username: String; let best: Int }
 struct PlayerTarget: Identifiable, Equatable { let id = UUID(); let uid: String?; let username: String? }
@@ -64,7 +65,7 @@ final class Players: ObservableObject {
         let medals = r.objs("medals").map { MedalRec(month: $0.str("m"), kind: $0.str("k"), v: $0.int("v"), n: $0.int("n")) }
         return PlayerInfo(uid: r.str("uid"), username: r.str("username"), me: r.bool("self"), bio: r.str("bio"), month: r.str("month"),
                           stats: stats, medals: medals, friend: r.bool("friend"), banned: r.bool("banned"), sent: r.bool("sent"),
-                          trophies: r.objs("trophies").map { TrophyRec(cup: $0.str("t") == "cup", name: $0.str("name"), kind: $0.str("kind"), at: ($0["at"] as? NSNumber)?.doubleValue ?? 0, teams: $0.int("teams"), partner: $0.str("partner")) })
+                          trophies: r.objs("trophies").map { TrophyRec(t: $0.str("t"), name: $0.str("name"), kind: $0.str("kind"), at: ($0["at"] as? NSNumber)?.doubleValue ?? 0, teams: $0.int("teams"), partner: $0.str("partner")) })
     }
 
     static func loadBoard() async throws -> (month: String, lists: [(String, [BoardEntry])], champions: (String, [Champion])?) {
@@ -270,7 +271,7 @@ struct PlayerProfileView: View {
                 let f: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = "d MMMM yyyy"; return f }()
                 let sub = [gameName(t.kind)] + (t.partner.isEmpty ? [] : ["مع \(t.partner)"]) + ["\(t.teams) \(t.partner.isEmpty ? "لاعب" : "فريق")", f.string(from: Date(timeIntervalSince1970: t.at / 1000))]
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(trSpoken(t.cup ? "🏆 بطل \(t.name)" : "🥇 المركز الثاني في \(t.name)")).font(.system(size: fs(16), weight: .bold)).foregroundColor(t.cup ? Palette.gold : Palette.goldSoft)
+                    Text(trSpoken(trophyTitle(t))).font(.system(size: fs(16), weight: .bold)).foregroundColor(trophyColor(t.t))
                     Text(trSpoken(sub.joined(separator: "، "))).font(.system(size: fs(13))).foregroundColor(Palette.textDim)
                 }
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -373,5 +374,23 @@ struct HomeChampions: View {
     var body: some View {
         Group { if let c = champ { ChampionsBanner(month: c.0, list: c.1) } }
             .task { champ = (try? await Players.loadBoard())?.champions }
+    }
+}
+
+/// عنوان الكأس أو الميدالية في الملف الشخصي
+func trophyTitle(_ t: TrophyRec) -> String {
+    switch t.t {
+    case "cup": return "🏆🥇 بطل \(t.name): الكأس والميدالية الذهبية"
+    case "silver": return "🥈 المركز الثاني في \(t.name): الميدالية الفضية"
+    case "bronze": return "🥉 المركز الثالث في \(t.name): الميدالية البرونزية"
+    default: return "🥇 المركز الثاني في \(t.name)"
+    }
+}
+func trophyColor(_ k: String) -> Color {
+    switch k {
+    case "cup": return Palette.gold
+    case "silver": return Color(red: 0.84, green: 0.85, blue: 0.86)
+    case "bronze": return Color(red: 0.85, green: 0.63, blue: 0.40)
+    default: return Palette.goldSoft
     }
 }

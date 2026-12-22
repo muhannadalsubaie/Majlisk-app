@@ -310,7 +310,7 @@ struct TourPage: View {
 
     @ViewBuilder private func schedule(_ matches: [JSON], _ entrants: [String: Entrant], owner: Bool = false) -> some View {
         let sorted = matches.sorted { x, y in
-            let kx = (x.str("stage") != "G" && x.str("stage") != "L") ? 1 : 0, ky = (y.str("stage") != "G" && y.str("stage") != "L") ? 1 : 0
+            let kx = ["G", "L", "X"].contains(x.str("stage")) ? 0 : 1, ky = ["G", "L", "X"].contains(y.str("stage")) ? 0 : 1
             if kx != ky { return kx < ky }
             if x.int("round") != y.int("round") { return x.int("round") < y.int("round") }
             if x.int("group") != y.int("group") { return x.int("group") < y.int("group") }
@@ -507,7 +507,7 @@ private struct StandingTable: View {
 private struct ChampionCard: View {
     let v: JSON; let entrants: [String: Entrant]
     var body: some View {
-        let champ = entrants[v.str("champId")], second = entrants[v.str("secondId")]
+        let champ = entrants[v.str("champId")], second = entrants[v.str("secondId")], third = entrants[v.str("thirdId")]
         let names = (champ?.names.isEmpty == false) ? champ!.names.joined(separator: " و") : v.str("champ")
         VStack(spacing: 8) {
             Text("🏆").font(.system(size: 44))
@@ -515,12 +515,13 @@ private struct ChampionCard: View {
             HStack(spacing: 8) { ForEach(Array((champ?.uids ?? []).enumerated()), id: \.offset) { i, u in Avatar(uid: u, name: champ!.names.indices.contains(i) ? champ!.names[i] : "", size: 54) } }
             Text(names).font(.system(size: fs(19), weight: .heavy)).foregroundColor(Palette.text).multilineTextAlignment(.center)
             if let second { Text(tr("🥈 المركز الثاني: \(second.names.joined(separator: " و"))")).font(.system(size: fs(13))).foregroundColor(Palette.textDim) }
+            if let third { Text(tr("🥉 المركز الثالث: \(third.names.joined(separator: " و"))")).font(.system(size: fs(13))).foregroundColor(Palette.textDim) }
         }
         .padding(16).frame(maxWidth: .infinity)
         .background(Palette.gold.opacity(0.14)).clipShape(RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.gold, lineWidth: 2))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("بطل \(v.str("name")): \(names)" + (second.map { "، والمركز الثاني \($0.names.joined(separator: " و"))" } ?? "")))
+        .accessibilityLabel(spokenText("بطل \(v.str("name")): \(names)" + (second.map { "، والمركز الثاني \($0.names.joined(separator: " و"))" } ?? "") + (third.map { "، والمركز الثالث \($0.names.joined(separator: " و"))" } ?? "")))
     }
 }
 

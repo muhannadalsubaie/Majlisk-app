@@ -12146,5 +12146,69 @@
  "انتهت البطولة{0}": {
   "en": "The tournament is over{0}",
   "fr": "Le tournoi est terminé{0}"
+ },
+ "، والمركز الثالث {0}": {
+  "en": ", and third place {0}",
+  "fr": ", et troisième place {0}"
+ },
+ "، والثالث {0}": {
+  "en": ", and third {0}",
+  "fr": ", et troisième {0}"
+ },
+ "{0} فاز ببطولة «{1}» 🏆{2}{3}": {
+  "en": "{0} won the «{1}» tournament 🏆{2}{3}",
+  "fr": "{0} a remporté le tournoi «{1}» 🏆{2}{3}"
+ },
+ "أخذت المركز الثالث في بطولة «{0}» وميداليتها البرونزية": {
+  "en": "You took third place in «{0}» and its bronze medal",
+  "fr": "Vous avez pris la troisième place de «{0}» et sa médaille de bronze"
+ },
+ "أخذت المركز الثاني في بطولة «{0}» وميداليتها الفضية": {
+  "en": "You took second place in «{0}» and its silver medal",
+  "fr": "Vous avez pris la deuxième place de «{0}» et sa médaille d'argent"
+ },
+ "المجموعة {0}، مباراة فاصلة": {
+  "en": "Group {0}, tiebreak match",
+  "fr": "Groupe {0}, match d'appui"
+ },
+ "خاسر {0}{1}": {
+  "en": "Loser of {0}{1}",
+  "fr": "Perdant de {0}{1}"
+ },
+ "فزت ببطولة «{0}»، والكأس والميدالية الذهبية انضافوا لملفك": {
+  "en": "You won «{0}»; the cup and the gold medal were added to your profile",
+  "fr": "Vous avez remporté «{0}» ; la coupe et la médaille d'or ont été ajoutées à votre profil"
+ },
+ "مباراة المركز الثالث": {
+  "en": "Third-place match",
+  "fr": "Match pour la troisième place"
+ },
+ "مباراة فاصلة": {
+  "en": "Tiebreak match",
+  "fr": "Match d'appui"
+ },
+ "مبروك! المركز الثالث 🥉": {
+  "en": "Congratulations! Third place 🥉",
+  "fr": "Félicitations ! Troisième place 🥉"
+ },
+ "مبروك! المركز الثاني 🥈": {
+  "en": "Congratulations! Second place 🥈",
+  "fr": "Félicitations ! Deuxième place 🥈"
+ },
+ "🏆🥇 بطل {0}: الكأس والميدالية الذهبية": {
+  "en": "🏆🥇 Champion of {0}: the cup and the gold medal",
+  "fr": "🏆🥇 Champion de {0} : la coupe et la médaille d'or"
+ },
+ "🥈 المركز الثاني في {0}: الميدالية الفضية": {
+  "en": "🥈 Second place in {0}: the silver medal",
+  "fr": "🥈 Deuxième place à {0} : la médaille d'argent"
+ },
+ "🥉 المركز الثالث في {0}: الميدالية البرونزية": {
+  "en": "🥉 Third place in {0}: the bronze medal",
+  "fr": "🥉 Troisième place à {0} : la médaille de bronze"
+ },
+ "🥉 المركز الثالث: {0}": {
+  "en": "🥉 Third place: {0}",
+  "fr": "🥉 Troisième place : {0}"
  }
 }

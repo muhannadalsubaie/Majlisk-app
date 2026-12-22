@@ -481,7 +481,7 @@ private fun Schedule(matches: List<JSONObject>, entrants: Map<String, Entrant>, 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // أقسام حسب المرحلة (المجموعة أو الجولة أو الدور)
     val sections = linkedMapOf<String, MutableList<JSONObject>>()
-    matches.sortedWith(compareBy({ it.optString("stage") != "G" && it.optString("stage") != "L" }, { it.optInt("round") }, { it.optInt("group") }, { it.optLong("at") })).forEach { m ->
+    matches.sortedWith(compareBy({ it.optString("stage") !in setOf("G", "L", "X") }, { it.optInt("round") }, { it.optInt("group") }, { it.optLong("at") })).forEach { m ->
         val key = m.optString("label").substringBefore("،").trim()
         sections.getOrPut(key) { mutableListOf() }.add(m)
     }
@@ -557,10 +557,11 @@ private fun StatsView(v: JSONObject) {
 private fun ChampionCard(v: JSONObject, entrants: Map<String, Entrant>) {
     val champ = entrants[v.optString("champId")]
     val second = entrants[v.optString("secondId")]
+    val third = entrants[v.optString("thirdId")]
     val names = champ?.names?.joinToString(" و")?.ifEmpty { null } ?: v.optString("champ")
     Column(
         Modifier.fillMaxWidth().background(Palette.gold.copy(alpha = 0.14f), RoundedCornerShape(20.dp)).border(2.dp, Palette.gold, RoundedCornerShape(20.dp)).padding(16.dp)
-            .clearAndSetSemantics { contentDescription = tr("بطل ${v.optString("name")}: $names" + (second?.let { "، والمركز الثاني ${it.names.joinToString(" و")}" } ?: "")) },
+            .clearAndSetSemantics { contentDescription = tr("بطل ${v.optString("name")}: $names" + (second?.let { "، والمركز الثاني ${it.names.joinToString(" و")}" } ?: "") + (third?.let { "، والمركز الثالث ${it.names.joinToString(" و")}" } ?: "")) },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("🏆", fontSize = 44.sp)
@@ -568,6 +569,7 @@ private fun ChampionCard(v: JSONObject, entrants: Map<String, Entrant>) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { champ?.uids?.forEachIndexed { i, u -> Avatar(u, champ.names.getOrElse(i) { "" }, 54.dp) } }
         Text(names, color = Palette.text, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
         if (second != null) Text("🥈 المركز الثاني: ${second.names.joinToString(" و")}", color = Palette.textDim, fontSize = 13.sp)
+        if (third != null) Text("🥉 المركز الثالث: ${third.names.joinToString(" و")}", color = Palette.textDim, fontSize = 13.sp)
     }
 }
 

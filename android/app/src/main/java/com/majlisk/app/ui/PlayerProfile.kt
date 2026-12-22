@@ -71,7 +71,8 @@ data class PlayerInfo(
     val trophies: List<TrophyRec> = emptyList(),
 )
 /** كأس البطولة (البطل) أو ميدالية المركز الثاني */
-data class TrophyRec(val cup: Boolean, val name: String, val kind: String, val at: Long, val teams: Int, val partner: String)
+/** t: cup البطل (الكأس والذهبية)، silver الثاني، bronze الثالث، second سجل قديم (الثاني بذهبية) */
+data class TrophyRec(val t: String, val name: String, val kind: String, val at: Long, val teams: Int, val partner: String)
 data class BoardEntry(val uid: String, val username: String, val best: Int)
 data class Champion(val kind: String, val uid: String, val username: String, val best: Int)
 
@@ -106,7 +107,7 @@ object Players {
         val medals = (0 until (ms?.length() ?: 0)).map { i -> ms!!.getJSONObject(i).let { MedalRec(it.optString("m"), it.optString("k"), it.optInt("v"), it.optInt("n")) } }
         return PlayerInfo(r.optString("uid"), r.optString("username"), r.optBoolean("self"), r.optString("bio"), r.optString("month"),
             stats, medals, r.optBoolean("friend"), r.optBoolean("banned"), r.optBoolean("sent"),
-            r.optJSONArray("trophies").objects().map { TrophyRec(it.optString("t") == "cup", it.optString("name"), it.optString("kind"), it.optLong("at"), it.optInt("teams"), it.optString("partner")) })
+            r.optJSONArray("trophies").objects().map { TrophyRec(it.optString("t"), it.optString("name"), it.optString("kind"), it.optLong("at"), it.optInt("teams"), it.optString("partner")) })
     }
 
     suspend fun loadBoard(): Triple<String, List<Pair<String, List<BoardEntry>>>, Pair<String, List<Champion>>?> {
@@ -282,10 +283,16 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
                 if (p.trophies.isEmpty()) Note("ما عنده كؤوس للحين")
                 p.trophies.forEach { t ->
                     val date = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("ar")).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Riyadh") }.format(java.util.Date(t.at))
-                    val title = if (t.cup) "🏆 بطل ${t.name}" else "🥇 المركز الثاني في ${t.name}"
+                    val title = when (t.t) {
+                        "cup" -> "🏆🥇 بطل ${t.name}: الكأس والميدالية الذهبية"
+                        "silver" -> "🥈 المركز الثاني في ${t.name}: الميدالية الفضية"
+                        "bronze" -> "🥉 المركز الثالث في ${t.name}: الميدالية البرونزية"
+                        else -> "🥇 المركز الثاني في ${t.name}"
+                    }
+                    val color = when (t.t) { "cup" -> Palette.gold; "silver" -> androidx.compose.ui.graphics.Color(0xFFD5D8DC); "bronze" -> androidx.compose.ui.graphics.Color(0xFFD9A066); else -> Palette.goldSoft }
                     val sub = listOfNotNull(gameName(t.kind), if (t.partner.isNotEmpty()) "مع ${t.partner}" else null, "${t.teams} ${if (t.partner.isNotEmpty()) "فريق" else "لاعب"}", date).joinToString("، ")
                     Column(Modifier.fillMaxWidth().background(Palette.green800, RoundedCornerShape(12.dp)).padding(12.dp).semantics(mergeDescendants = true) { }) {
-                        Text(title, color = if (t.cup) Palette.gold else Palette.goldSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(title, color = color, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(sub, color = Palette.textDim, fontSize = 13.sp)
                     }
                 }
