@@ -306,6 +306,7 @@ class TableConnection(val tableId: String) {
     private var wake = CompletableDeferred<Unit>()
 
     fun start() {
+        Tours.here = this
         // وضع العرض (نسخة التطوير فقط، لصور المتجر): حالة لعب محفوظة بدل الاتصال بالخادم
         if (com.majlisk.app.BuildConfig.DEBUG && tableId.startsWith("demo:")) {
             runCatching {
@@ -637,6 +638,7 @@ class TableConnection(val tableId: String) {
 
     fun stop() {
         stopped = true
+        if (Tours.here === this) Tours.here = null
         com.majlisk.app.voice.KeepAlive.table(false)
         if (local) { localTimer.removeCallbacks(localTick); LocalEngine.close() }
         runCatching { connectivity.unregisterNetworkCallback(netCallback) }

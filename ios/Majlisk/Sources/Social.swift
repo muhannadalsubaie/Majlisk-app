@@ -180,11 +180,24 @@ final class Hub: ObservableObject {
             Task { @MainActor in Tours.shared.bump += 1; Tours.shared.pickFor = PickTarget(id: id, list: true) }
         // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
         case "tourSeat":
-            Sounds.shared.notify()
-            Announcer.announce(msg.str("text"))
-            let tableId = msg.str("tableId")
-            let tourId = msg.str("id")
-            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.tableTour[tableId] = tourId; Tours.shared.seat = tableId }
+            let tableId = msg.str("tableId"), tourId = msg.str("id"), text = msg.str("text"), early = msg.bool("early")
+            Task { @MainActor in
+                // البداية بدري اختيارية: ما تسحبه من طاولة ثانية (توصله الدعوة، وينتقل في الموعد)
+                if early && Tours.shared.elsewhere { Tours.shared.bump += 1; return }
+                Sounds.shared.notify()
+                Announcer.announce(text)
+                Tours.shared.bump += 1; Tours.shared.tableTour[tableId] = tourId; Tours.shared.seat = tableId
+            }
+        // مباراتك قربت: ينسحب من أي مكان لغرفة الانتظار (إلا لو في نص مباراة بطولة)
+        case "tourCall":
+            let room = msg.str("table"), tourId = msg.str("id"), text = msg.str("text")
+            Task { @MainActor in
+                Tours.shared.bump += 1
+                if room.isEmpty || Tours.shared.inMatch { return }
+                Sounds.shared.notify()
+                Announcer.announce(text)
+                Tours.shared.tableTour[room] = tourId; Tours.shared.room = room
+            }
         case "tourInvite":
             Sounds.shared.inviteIn()
             // نافذة فوق أي شاشة (انضم، رفض، بعدين)، وتنحفظ في التنبيهات
@@ -683,6 +696,7 @@ final class TableConnection: ObservableObject {
 
     func start() {
         guard loop == nil else { return }
+        Task { @MainActor in if !self.stopped { Tours.shared.here = self } }
         #if DEBUG
         // وضع العرض (نسخة التطوير فقط، لصور المتجر): حالة لعب محفوظة بدل الاتصال بالخادم
         if tableId.hasPrefix("demo:") {
@@ -1034,6 +1048,7 @@ final class TableConnection: ObservableObject {
     func send(_ type: String, _ extra: JSON = [:]) { send(extra.merging(["type": type]) { a, _ in a }) }
 
     func stop() {
+        Task { @MainActor in if Tours.shared.here === self { Tours.shared.here = nil } }
         if keepAliveOn { keepAliveOn = false; TableKeepAlive.shared.table(false) }
         stopped = true
         if local { localTimer?.cancel(); localTimer = nil; LocalEngine.shared.close(); return }

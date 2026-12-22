@@ -19,14 +19,16 @@ private let boxFill = Color(red: 0.09, green: 0.24, blue: 0.17)
 struct NewGamePlayers: View {
     let v: TableView
     let c: CardsView
-    private var teams: Bool { c.seats.count == 4 && c.scores.count == 2 }
+    /// عدد الفرق (٢ أو ٣)، والشريكين بينهم عدد الفرق في ترتيب المقاعد
+    private var sides: Int { c.scores.count }
+    private var teams: Bool { (2...3).contains(sides) && c.seats.count == sides * 2 }
     private var big: Bool { c.seats.count <= 4 }
     private var lives: Bool { c.game == "n99" && (c.board?.total?.lives ?? 0) > 0 }
 
     /// سكوبا: عدد السكوبات لكل جهة (فردي: لكل لاعب، فرق: للفريق)
     private func scopaOf(_ i: Int) -> Int? {
         guard c.game == "scopa", let b = c.board, i >= 0 else { return nil }
-        let k = teams ? i % 2 : i
+        let k = teams ? i % sides : i
         return k < b.taken.count ? b.taken[k].scopas : nil
     }
     private func seatScopas(_ s: CardsView.Seat) -> Int? { teams ? nil : scopaOf(c.seats.firstIndex { $0.seat == s.seat } ?? -1) }
@@ -62,18 +64,20 @@ struct NewGamePlayers: View {
     }
 
     var body: some View {
-        HStack(spacing: teams ? 8 : 5) {
+        HStack(spacing: teams && big ? 8 : 5) {
             if teams {
-                ForEach(0..<2, id: \.self) { t in
-                    let pair = c.seats.enumerated().filter { $0.offset % 2 == t }.map { $0.element }
+                ForEach(0..<sides, id: \.self) { t in
+                    let pair = c.seats.enumerated().filter { $0.offset % sides == t }.map { $0.element }
                     let turn = pair.contains { $0.turn }
                     VStack(spacing: 4) {
-                        HStack(spacing: 5) { ForEach(pair, id: \.seat) { box($0, score: nil) } }
+                        // ثلاث فرق: الشريكين فوق بعض (عشان الأسماء تبان)
+                        if big { HStack(spacing: 5) { ForEach(pair, id: \.seat) { box($0, score: nil) } } }
+                        else { ForEach(pair, id: \.seat) { box($0, score: nil) } }
                         let tsc = scopaOf(t)
                         Text(verbatim: tsc.map { "\(c.scores[t].1) · سكوبا \($0)" } ?? "\(c.scores[t].1)").font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.gold)
                             .accessibilityLabel(spokenText("\(c.scores[t].0) \(c.scores[t].1)\(tsc.map { "، سكوبا \($0)" } ?? "")"))
                     }
-                    .padding(6).frame(maxWidth: .infinity)
+                    .padding(big ? 6 : 4).frame(maxWidth: .infinity)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Color(red: 0.07, green: 0.19, blue: 0.12)))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(turn ? Palette.gold : Color(red: 0.17, green: 0.35, blue: 0.25), lineWidth: turn ? 2 : 1))
                 }

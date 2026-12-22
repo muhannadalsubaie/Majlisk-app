@@ -165,7 +165,10 @@ object Hub {
                             // رفض الشراكة: ترجع لك قائمة المتاحين
                             "tourPartnerNo" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce("${msg.optString("name")} رفض الشراكة"); Tours.pickFor.value = msg.optString("id") to true }
                             // مباراة البطولة انفتحت: ينتقل لمقعده على طول (حتى لو كان في طاولة ثانية)
-                            "tourSeat" -> { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce(msg.optString("text")); Tours.tableTour[msg.optString("tableId")] = msg.optString("id"); Tours.seat.value = msg.optString("tableId") }
+                            // مباراتك قربت: ينسحب من أي مكان لغرفة الانتظار (إلا لو في نص مباراة بطولة)
+                            "tourCall" -> { Tours.bump.value++; if (!Tours.inMatch()) { Sounds.notifyTone(); Announcer.announce(msg.optString("text")); Tours.tableTour[msg.optString("table")] = msg.optString("id"); Tours.room.value = msg.optString("table") } }
+                            // البداية بدري اختيارية: ما تسحبه من طاولة ثانية (توصله الدعوة، وينتقل في الموعد)
+                            "tourSeat" -> if (msg.optBoolean("early") && Tours.elsewhere()) Tours.bump.value++ else { Sounds.notifyTone(); Tours.bump.value++; Announcer.announce(msg.optString("text")); Tours.tableTour[msg.optString("tableId")] = msg.optString("id"); Tours.seat.value = msg.optString("tableId") }
                             // دعوة لبطولة: نافذة فوق أي شاشة (انضم، رفض، بعدين)، وتنحفظ في التنبيهات
                             "tourInvite" -> { Sounds.inviteIn(); Tours.bump.value++; val t = "${msg.optString("from")} دعاك لبطولة «${msg.optString("name")}»${msg.optString("game").let { if (it.isEmpty()) "" else " ($it)" }}"; Announcer.announce(t); com.majlisk.app.ui.Notes.invite.value = msg.optString("id") to t }
                             // تنبيه جديد في صفحة التنبيهات: الجرس يزيد

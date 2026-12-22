@@ -23,6 +23,14 @@ final class Tours: ObservableObject {
     @Published var roomLater: String?
     /// البطولة العامة: طاولة المباراة اللي خلصت. ينتقل بس لو هو لسا فيها (ما نسحبه من طاولة ثانية)
     var roomFrom = ""
+    /// الطاولة المفتوحة الحين
+    weak var here: TableConnection?
+    /// جالس الحين يلعب في طاولة عادية (مو طاولة بطولة ولا غرفة انتظار)
+    var elsewhere: Bool { guard let v = here?.view else { return false }; return v.tour == nil && v.wait == nil }
+    /// يلعب الحين مباراة بطولة ما خلصت
+    var inMatch: Bool { guard let t = here?.view?.tour else { return false }; return t.player && !t.done }
+    /// البطولة سحبته: يطلع من طاولته العادية ومكانه يفضى على طول
+    func leaveHere() { if elsewhere { here?.send("leave") } }
     /// طاولة ← بطولتها (من أحداث البطولة): لو انقفلت قبل ما توصل حالتها نعرف وين نرجعه. فاضي = للرئيسية
     var tableTour: [String: String] = [:]
     /// انقفلت طاولة بطولة: غرفة الانتظار لو البطولة الفورية شغالة، وإلا nil (للرئيسية)

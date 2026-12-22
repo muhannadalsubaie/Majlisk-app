@@ -125,6 +125,7 @@ struct AppRoot: View {
                 guard let id, signedIn, !session.needsVerify, !gated else { return }
                 tours.room = nil
                 if route == .table && tableId == id { return }
+                tours.leaveHere()
                 open(id)
             }
             // خلصت مباراتك: بعد ٤ ثواني ترجع لغرفة الانتظار (لو ما انتقلت لمباراة ثانية)
@@ -144,6 +145,7 @@ struct AppRoot: View {
                 guard let id, signedIn, !session.needsVerify, !gated else { return }
                 tours.seat = nil
                 if route == .table && tableId == id { return }
+                tours.leaveHere()
                 Task { @MainActor in
                     try? await Social.respondInvite(id, accept: true)
                     hub.dropInvite(id)

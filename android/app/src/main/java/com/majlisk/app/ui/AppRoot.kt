@@ -234,6 +234,7 @@ fun AppRoot() {
         if (gated || !verified || user == null) return@LaunchedEffect
         com.majlisk.app.data.Tours.room.value = null
         if (screen == Route.Table && tableId == id) return@LaunchedEffect
+        com.majlisk.app.data.Tours.leaveHere()
         openTable(id)
     }
     // خلصت مباراتك: بعد ٤ ثواني ترجع لغرفة الانتظار (لو ما انتقلت لمباراة ثانية)
@@ -256,6 +257,7 @@ fun AppRoot() {
         if (gated || !verified || user == null) return@LaunchedEffect
         com.majlisk.app.data.Tours.seat.value = null
         if (screen == Route.Table && tableId == id) return@LaunchedEffect
+        com.majlisk.app.data.Tours.leaveHere()
         runCatching { Social.respondInvite(id, true) }
         Hub.dropInvite(id)
         openTable(id)

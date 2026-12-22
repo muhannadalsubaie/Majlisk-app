@@ -63,7 +63,15 @@ struct CardsView {
         myTurn = u.bool("myTurn")
         prompt = u.str("prompt")
         status = u.str("status")
-        scores = u.objs("scores").map { ($0.str("name"), $0.int("value")) }
+        let all = u.objs("scores").map { ($0.str("name"), $0.int("value")) }
+        // ثلاث فرق: الخادم يرسل رقم لكل مقعد وعدد الفرق، نجمعها رقم واحد لكل فريق
+        let k = u.int("teams")
+        if k > 1, all.count > k, all.count % k == 0 {
+            scores = (0..<k).map { t in
+                let mates: [String] = all.enumerated().filter { $0.offset % k == t }.map { $0.element.0 }
+                return (mates.joined(separator: " و"), all[t].1)
+            }
+        } else { scores = all }
         seats = u.objs("seats").map { Seat(seat: $0.int("seat"), name: $0.str("name"), count: $0.int("count"), note: $0.str("note"), turn: $0.bool("turn")) }
         center = u.objs("center").map { ($0.int("seat"), CardsCard($0.obj("card"))) }
         centerDone = u.bool("centerDone")

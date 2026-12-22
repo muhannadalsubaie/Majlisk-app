@@ -13070,5 +13070,29 @@
  "الفرق ({0})": {
   "en": "Teams ({0})",
   "fr": "Équipes ({0})"
+ },
+ "انتهت المباراة، فاز فريق {0} و{1}": {
+  "en": "Match over, team {0} and {1} won",
+  "fr": "Match terminé, l'équipe {0} et {1} gagne"
+ },
+ "انتهت، فاز {0} و{1}": {
+  "en": "Over, {0} and {1} won",
+  "fr": "Terminé, {0} et {1} ont gagné"
+ },
+ "انتهت المباراة، فاز {0} و{1} بـ{2}": {
+  "en": "Match over, {0} and {1} won with {2}",
+  "fr": "Match terminé, {0} et {1} gagnent avec {2}"
+ },
+ "{0} و{1} وصل الهدف، الجولة الأخيرة": {
+  "en": "{0} and {1} reached the target, final round",
+  "fr": "{0} et {1} ont atteint l'objectif, dernier tour"
+ },
+ "{0} في «{1}» قربت": {
+  "en": "{0} in “{1}” is about to start",
+  "fr": "{0} dans « {1} » va bientôt commencer"
+ },
+ "{0} في «{1}» قربت. انتقلت لغرفة الانتظار": {
+  "en": "{0} in “{1}” is about to start. You were moved to the waiting room",
+  "fr": "{0} dans « {1} » va bientôt commencer. Vous êtes dans la salle d'attente"
  }
 }

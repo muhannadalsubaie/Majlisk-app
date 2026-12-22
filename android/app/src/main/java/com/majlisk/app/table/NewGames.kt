@@ -83,13 +83,15 @@ private val BOX = Color(0xFF173D2C)
 @Composable
 fun NewGamePlayers(v: TableView, c: CardsView) {
     val seats = c.seats
-    val teams = seats.size == 4 && c.scores.size == 2
+    // عدد الفرق (٢ أو ٣)، والشريكين بينهم عدد الفرق في ترتيب المقاعد
+    val sides = c.scores.size
+    val teams = sides in 2..3 && seats.size == sides * 2
     val perSeat = c.scores.size == seats.size
     val big = seats.size <= 4
     val gold = Palette.gold
     val fmt = { x: Int -> if (c.game == "n99" && (c.board?.total?.lives ?: 0) > 0) "❤ $x" else "$x" }
     // سكوبا: عدد السكوبات لكل جهة (فردي: لكل لاعب، فرق: للفريق)
-    val scopaOf = { i: Int -> if (c.game == "scopa") c.board?.taken?.getOrNull(if (teams) i % 2 else i)?.scopas else null }
+    val scopaOf = { i: Int -> if (c.game == "scopa") c.board?.taken?.getOrNull(if (teams) i % sides else i)?.scopas else null }
     val box: @Composable (com.majlisk.app.model.CardsSeat, Int?, Modifier) -> Unit = { s, score, mod ->
         val sc = if (teams) null else scopaOf(seats.indexOf(s))
         val me = s.seat == v.mySeat
@@ -114,16 +116,18 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
             if (score != null) Text(fmt(score), color = gold, fontSize = if (big) 18.sp else 15.sp, fontWeight = FontWeight.Bold)
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (teams) 8.dp else 5.dp)) {
-        if (teams) (0..1).forEach { t ->
-            val pair = seats.filterIndexed { i, _ -> i % 2 == t }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (teams && big) 8.dp else 5.dp)) {
+        if (teams) (0 until sides).forEach { t ->
+            val pair = seats.filterIndexed { i, _ -> i % sides == t }
             val turn = pair.any { it.turn }
             Column(
                 Modifier.weight(1f).background(Color(0xFF12301F), RoundedCornerShape(16.dp))
-                    .border(if (turn) 2.dp else 1.dp, if (turn) gold else Color(0xFF2C5A40), RoundedCornerShape(16.dp)).padding(6.dp),
+                    .border(if (turn) 2.dp else 1.dp, if (turn) gold else Color(0xFF2C5A40), RoundedCornerShape(16.dp)).padding(if (big) 6.dp else 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { pair.forEach { box(it, null, Modifier.weight(1f)) } }
+                // ثلاث فرق: الشريكين فوق بعض (عشان الأسماء تبان)
+                if (big) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { pair.forEach { box(it, null, Modifier.weight(1f)) } }
+                else pair.forEach { box(it, null, Modifier.fillMaxWidth()) }
                 val (tn, tv) = c.scores[t]
                 val tsc = scopaOf(t)
                 Text(if (tsc != null) "$tv · سكوبا $tsc" else "$tv", color = gold, fontSize = 18.sp, fontWeight = FontWeight.Bold,

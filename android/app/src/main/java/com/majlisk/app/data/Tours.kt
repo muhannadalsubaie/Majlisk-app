@@ -23,6 +23,14 @@ object Tours {
     val roomLater = MutableStateFlow<String?>(null)
     /** البطولة العامة: طاولة المباراة اللي خلصت. ينتقل بس لو هو لسا فيها (ما نسحبه من طاولة ثانية) */
     @Volatile var roomFrom = ""
+    /** الطاولة المفتوحة الحين */
+    @Volatile var here: TableConnection? = null
+    /** جالس الحين يلعب في طاولة عادية (مو طاولة بطولة ولا غرفة انتظار) */
+    fun elsewhere(): Boolean { val v = here?.view?.value ?: return false; return v.tour == null && v.wait == null }
+    /** يلعب الحين مباراة بطولة ما خلصت */
+    fun inMatch(): Boolean = here?.view?.value?.tour?.let { it.player && !it.done } == true
+    /** البطولة سحبته: يطلع من طاولته العادية ومكانه يفضى على طول */
+    fun leaveHere() { if (elsewhere()) here?.send("leave") }
     /** طاولة ← بطولتها (من أحداث البطولة): لو انقفلت قبل ما توصل حالتها نعرف وين نرجعه. فاضي = للرئيسية */
     val tableTour = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** انقفلت طاولة بطولة: غرفة الانتظار لو البطولة الفورية شغالة، وإلا null (للرئيسية) */

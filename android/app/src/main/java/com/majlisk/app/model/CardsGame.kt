@@ -110,7 +110,11 @@ data class CardsView(
                 myTurn = u.optBoolean("myTurn"),
                 prompt = u.optString("prompt"),
                 status = u.optString("status"),
-                scores = u.optJSONArray("scores").objs().map { it.optString("name") to it.optInt("value") },
+                scores = u.optJSONArray("scores").objs().map { it.optString("name") to it.optInt("value") }.let { all ->
+                    // ثلاث فرق: الخادم يرسل رقم لكل مقعد وعدد الفرق، نجمعها رقم واحد لكل فريق
+                    val k = u.optInt("teams")
+                    if (k > 1 && all.size > k && all.size % k == 0) (0 until k).map { t -> all.filterIndexed { i, _ -> i % k == t }.joinToString(" و") { it.first } to all[t].second } else all
+                },
                 seats = u.optJSONArray("seats").objs().map { CardsSeat(it.optInt("seat"), it.optString("name"), it.optInt("count"), it.optString("note"), it.optBoolean("turn")) },
                 center = u.optJSONArray("center").objs().map { it.optInt("seat") to face(it.optJSONObject("card")) },
                 centerDone = u.optBoolean("centerDone"),
