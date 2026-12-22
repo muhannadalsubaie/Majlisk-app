@@ -98,7 +98,15 @@ if (process.env.ONLY !== 'play') {
     const ready = (await api(`builds?filter[app]=${app.id}&filter[processingState]=VALID&filter[preReleaseVersion.version]=${VER}&limit=1`)).data[0];
     if (!ready) throw new Error(`بناء ${VER} مو جاهز عند آبل للحين — ما سحبت شيء`);
     const subs = (await api(`reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES`)).data;
-    if (!subs.length) return 'ما فيه نسخة في المراجعة';
+    // نسخة انقبلت وتنتظر النشر: نسحبها (ترجع قابلة للتعديل وتاخذ الرقم الجديد)
+    const pending = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PENDING_DEVELOPER_RELEASE`))[0];
+    if (pending) {
+      const vs = (await api(`appStoreVersions/${pending.id}/appStoreVersionSubmission`)).data;
+      if (!vs) throw new Error(`${pending.attributes.versionString} تنتظر النشر وما لقيت إرسالها`);
+      await api(`appStoreVersionSubmissions/${vs.id}`, 'DELETE');
+      log(`- سحب ${pending.attributes.versionString} (كانت تنتظر النشر)`);
+    }
+    if (!subs.length && !pending) return 'ما فيه نسخة في المراجعة';
     for (const sub of subs) await api(`reviewSubmissions/${sub.id}`, 'PATCH', { data: { type: 'reviewSubmissions', id: sub.id, attributes: { canceled: true } } });
     for (let i = 0; i < 40 && !ver; i++) {
       await new Promise((r) => setTimeout(r, 15000));
