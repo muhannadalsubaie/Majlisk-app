@@ -825,7 +825,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     var busy by remember { mutableStateOf(false) }
     var quota by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(open) {
-        if (!open) runCatching { Tours.quota() }.onSuccess { quota = "باقي لك ${(it.optInt("max") - it.optInt("made")).coerceAtLeast(0)} من ${it.optInt("max")} بطولات هذا الشهر" }
+        if (!open) runCatching { Tours.quota() }.onSuccess { quota = if (it.optBoolean("unlimited")) "بطولاتك هذا الشهر بلا حد" else "باقي لك ${(it.optInt("max") - it.optInt("made")).coerceAtLeast(0)} من ${it.optInt("max")} بطولات هذا الشهر" }
     }
     val canTeams = kind in Tours.TEAMS; val canSolo = kind in Tours.SOLO
     val teamSize = if (canTeams && (teams || !canSolo)) 2 else 1
