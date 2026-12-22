@@ -196,6 +196,19 @@ struct DemoRoot: View {
                                            proUntil: free ? 0 : (Date().timeIntervalSince1970 + 300 * 86400) * 1000, terms: 99))
         Online.shared.demoCount(1284)
         UiTheme.shared.color = int("-demoColor"); UiTheme.shared.background = int("-demoBg")
+        // أشكال الطاولات وتنويع المظهر لصور النشر
+        let shape = int("-demoShape"), look = int("-demoLook")
+        Look.shared.balootShape = shape; Look.shared.trixShape = shape
+        for g in Look.wideLook { Look.shared.gameShape[g] = shape }
+        Look.shared.balootFelt = look % Look.felts.count; Look.shared.balootRim = look % Look.rims.count
+        Look.shared.dominoFelt = look % Look.felts.count; Look.shared.dominoRim = (look + 1) % Look.rims.count
+        Look.shared.dominoTile = look % Look.tiles.count; Look.shared.jkBoard = look % Look.jkBoards.count
+        Look.shared.ludoDice = look % Look.dice.count; Look.shared.farkleDice = (look + 1) % Look.dice.count
+        for (i, g) in Look.cardGames.enumerated() {
+            Look.shared.gameFelt[g] = (look + i) % Look.felts.count
+            Look.shared.gameRim[g] = (look + i) % Look.rims.count
+        }
+        for (i, g) in Look.bgGames.enumerated() { Look.shared.gameBg[g] = (look + i) % Look.bgs.count }
         Look.pro = !free
         Palette.goldMode = !free
     }
@@ -206,6 +219,13 @@ struct DemoRoot: View {
         case "free": MainMenuScreen(profile: session.profile) { _ in }
         case "pro": ProScreen(profile: session.profile, onBack: {}, onGift: {})
         case "look": GoldTabs(current: .look, navigate: { _ in }) { LookScreen {} }
+        case "settings": GoldTabs(current: .settings, navigate: { _ in }) { SettingsScreen(embedded: false) {} }
+        case "shop": ShopScreen(profile: session.profile) { _ in }
+        case "profile": GoldTabs(current: .profile, navigate: { _ in }) { ProfileScreen(profile: session.profile) {} }
+        case "more": GoldTabs(current: .more, navigate: { _ in }) { MoreScreen { _ in } }
+        case "tours": GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }) }
+        case "create": CreateTableScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in })
+        case "join": JoinTableScreen(navigate: { _ in }, openTable: { _ in })
         default: TableScreen(tableId: "demo:\(screen)", uid: "u1") {}
         }
     }
