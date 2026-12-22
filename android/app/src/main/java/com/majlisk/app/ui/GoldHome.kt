@@ -253,8 +253,7 @@ fun GoldTabs(current: Route, navigate: (Route) -> Unit, content: @Composable () 
             val off = isOffline()
             NavItem("👥", "الأصدقاء", current == Route.Friends, Modifier.weight(1f), badge = online ?: 0, needsNet = off) { navigate(Route.Friends) }
             NavItem("🎴", "الطاولات", current == Route.JoinTable, Modifier.weight(1f), needsNet = off) { navigate(Route.JoinTable) }
-            // البطولات: على السيرفر التجريبي بس لين تنعتمد
-            if (com.majlisk.app.data.Server.staging.collectAsState().value) NavItem("🏆", "البطولات", current == Route.Tours, Modifier.weight(1f), needsNet = off) { navigate(Route.Tours) }
+            NavItem("🏆", "البطولات", current == Route.Tours, Modifier.weight(1f), needsNet = off) { navigate(Route.Tours) }
             NavItem("☰", "المزيد", current in MORE_PAGES, Modifier.weight(1f)) { navigate(Route.More) }
         }
     }

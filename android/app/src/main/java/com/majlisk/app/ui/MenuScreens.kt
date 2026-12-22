@@ -201,7 +201,7 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
         Box(Modifier.fillMaxWidth().weight(1f).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { FeltLogo() }
         Big3D("➕ إنشاء طاولة", Raised.gold, Raised.goldEdge, Palette.green900, 20) { navigate(Route.CreateTable) }
         Big3D("🎴 انضمام إلى طاولة", Raised.green, Raised.greenEdge, Palette.text, 18, needsNet = off) { navigate(Route.JoinTable) }
-        if (com.majlisk.app.data.Server.staging.collectAsState().value) Big3D("🏆 البطولات", Raised.green, Raised.greenEdge, Palette.text, 18, needsNet = off) { navigate(Route.Tours) }
+        Big3D("🏆 البطولات", Raised.green, Raised.greenEdge, Palette.text, 18, needsNet = off) { navigate(Route.Tours) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val n = friendsOnline ?: 0
             Tile3D("👥", "الأصدقاء", Modifier.weight(1f), badge = n,

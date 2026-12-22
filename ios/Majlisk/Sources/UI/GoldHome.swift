@@ -224,8 +224,7 @@ struct GoldTabs<Content: View>: View {
                 NavItem(icon: "🏠", label: "الرئيسية", active: current == .menu) { navigate(.menu) }
                 NavItem(icon: "👥", label: "الأصدقاء", active: current == .friends, badge: hub.friendsOnline ?? 0) { navigate(.friends) }.needsNet(!net.online, "الأصدقاء")
                 NavItem(icon: "🎴", label: "الطاولات", active: current == .joinTable) { navigate(.joinTable) }.needsNet(!net.online, "الطاولات")
-                // البطولات: على السيرفر التجريبي بس لين تنعتمد
-                if Server.staging { NavItem(icon: "🏆", label: "البطولات", active: current == .tours) { navigate(.tours) }.needsNet(!net.online, "البطولات") }
+                NavItem(icon: "🏆", label: "البطولات", active: current == .tours) { navigate(.tours) }.needsNet(!net.online, "البطولات")
                 NavItem(icon: "☰", label: "المزيد", active: morePages.contains(current)) { navigate(.more) }
             }
             .padding(.top, 4)
