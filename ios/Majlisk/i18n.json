@@ -13058,5 +13058,17 @@
  "بدأت 99 كلاسيك بين {0} لاعبين{1}، {2} نقاط لكل فريق. يبدأ {3}": {
   "en": "99 Classic started with {0} players{1}, {2} points per team. {3} starts",
   "fr": "99 Classique commence avec {0} joueurs{1}, {2} points par équipe. {3} commence"
+ },
+ "⚡ {0}، {1}": {
+  "en": "⚡ {0}, {1}",
+  "fr": "⚡ {0}, {1}"
+ },
+ "⚡ {0} بعد {1}:{2}": {
+  "en": "⚡ {0} in {1}:{2}",
+  "fr": "⚡ {0} dans {1}:{2}"
+ },
+ "الفرق ({0})": {
+  "en": "Teams ({0})",
+  "fr": "Équipes ({0})"
  }
 }

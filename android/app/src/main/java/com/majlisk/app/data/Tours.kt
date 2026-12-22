@@ -21,6 +21,8 @@ object Tours {
     val watchGo = MutableStateFlow<String?>(null)
     /** الفورية: خلصت مباراتك، ترجع لغرفة الانتظار بعد شوي */
     val roomLater = MutableStateFlow<String?>(null)
+    /** البطولة العامة: طاولة المباراة اللي خلصت. ينتقل بس لو هو لسا فيها (ما نسحبه من طاولة ثانية) */
+    @Volatile var roomFrom = ""
     /** طاولة ← بطولتها (من أحداث البطولة): لو انقفلت قبل ما توصل حالتها نعرف وين نرجعه. فاضي = للرئيسية */
     val tableTour = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** انقفلت طاولة بطولة: غرفة الانتظار لو البطولة الفورية شغالة، وإلا null (للرئيسية) */

@@ -162,8 +162,8 @@ final class Hub: ObservableObject {
         // البطولات: تحديث، ودعوة لبطولة
         case "tour": Task { @MainActor in Tours.shared.bump += 1 }
         case "tourWatch":
-            let id = msg.str("id"), tb = msg.str("table")
-            Task { @MainActor in Tours.shared.bump += 1; if tb.isEmpty { Tours.shared.watchGo = id } else { Tours.shared.tableTour[tb] = id; Tours.shared.roomLater = tb } }
+            let id = msg.str("id"), tb = msg.str("table"), fromTable = msg.str("from")
+            Task { @MainActor in Tours.shared.bump += 1; if tb.isEmpty { Tours.shared.watchGo = id } else { Tours.shared.tableTour[tb] = id; Tours.shared.roomFrom = fromTable; Tours.shared.roomLater = tb } }
         // طلب شراكة في البطولة الفورية: نافذة فوق أي شاشة (موافق / رفض)
         case "tourPartner":
             Sounds.shared.inviteIn()

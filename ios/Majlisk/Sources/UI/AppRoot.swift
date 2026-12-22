@@ -130,6 +130,7 @@ struct AppRoot: View {
             // خلصت مباراتك: بعد ٤ ثواني ترجع لغرفة الانتظار (لو ما انتقلت لمباراة ثانية)
             .onChange(of: tours.roomLater) { id in
                 guard let id else { return }
+                if !tours.roomFrom.isEmpty && !(route == .table && tableId == tours.roomFrom) { tours.roomLater = nil; return }
                 let from = route == .table ? tableId : nil
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 4_000_000_000)

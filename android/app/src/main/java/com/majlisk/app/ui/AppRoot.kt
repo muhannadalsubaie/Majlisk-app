@@ -240,6 +240,8 @@ fun AppRoot() {
     val roomLater by com.majlisk.app.data.Tours.roomLater.collectAsState()
     LaunchedEffect(roomLater) {
         val id = roomLater ?: return@LaunchedEffect
+        val match = com.majlisk.app.data.Tours.roomFrom
+        if (match.isNotEmpty() && !(screen == Route.Table && tableId == match)) { com.majlisk.app.data.Tours.roomLater.value = null; return@LaunchedEffect }
         val from = if (screen == Route.Table) tableId else null
         kotlinx.coroutines.delay(4000)
         com.majlisk.app.data.Tours.roomLater.value = null

@@ -36,7 +36,8 @@ struct WaitRoom: View {
                     t = x
                     if let n = x["now"] as? NSNumber { skew = n.doubleValue - Date().timeIntervalSince1970 * 1000 }
                 }
-                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                let slow = t?.obj("spec").map { !$0.bool("instant") } ?? false
+                try? await Task.sleep(nanoseconds: slow ? 15_000_000_000 : 4_000_000_000)
             }
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in now = Date().timeIntervalSince1970 * 1000 }
@@ -50,6 +51,13 @@ struct WaitRoom: View {
 
     private func ms(_ o: JSON, _ k: String) -> Double { (o[k] as? NSNumber)?.doubleValue ?? 0 }
 
+    /// المواعيد البعيدة: الوقت بدل عدّ الثواني
+    private func nextText(_ label: String, _ s: Int, _ at: Double) -> String {
+        if s >= 3600 { return tr("⚡ \(label)، \(Tours.whenText(at))") }
+        if s >= 60 { return tr("⚡ \(label) بعد \(s / 60):\(String(format: "%02d", s % 60))") }
+        return tr(s > 0 ? "⚡ \(label) بعد \(s)" : "⚡ \(label) الحين")
+    }
+
     @ViewBuilder private func content(_ tv: JSON) -> some View {
         let nowS = now + skew
         let names = Dictionary(tv.objs("entrants").map { ($0.str("id"), $0.str("name")) }, uniquingKeysWith: { a, _ in a })
@@ -59,7 +67,7 @@ struct WaitRoom: View {
         if let next {
             let s = max(0, Int((ms(next, "at") - nowS) / 1000))
             VStack(spacing: 4) {
-                Text(s > 0 ? "⚡ \(next.str("label")) بعد \(s)" : "⚡ \(next.str("label")) الحين").font(.system(size: fs(17), weight: .heavy))
+                Text(nextText(next.str("label"), s, ms(next, "at"))).font(.system(size: fs(17), weight: .heavy))
                 Text("\(names[next.str("ea")] ?? "") ضد \(names[next.str("eb")] ?? "")").font(.system(size: fs(15), weight: .bold))
             }
             .foregroundColor(.black).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(12)
@@ -71,7 +79,7 @@ struct WaitRoom: View {
             ?? tv.objs("entrants").filter { !$0.strs("uids").isEmpty }.map { ($0.strs("uids"), $0.strs("names")) }
         let spec = tv.obj("spec")
         if !teams.isEmpty {
-            SectionTitle(spec?.int("teamSize") == 2 ? "الفرق (\(teams.count) من \(spec?.int("seats") ?? 0))" : "المشاركين")
+            SectionTitle(spec?.int("teamSize") == 2 ? ((spec?.int("seats") ?? 0) > 0 ? "الفرق (\(teams.count) من \(spec?.int("seats") ?? 0))" : "الفرق (\(teams.count))") : "المشاركين")
             ForEach(teams.indices, id: \.self) { i in
                 let (us, ns) = teams[i]
                 PickLine(uid: us.first { !$0.hasPrefix("bot:") } ?? "", name: ns.joined(separator: " و"),

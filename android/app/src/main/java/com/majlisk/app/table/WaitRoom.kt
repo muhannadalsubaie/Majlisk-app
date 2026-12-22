@@ -48,7 +48,7 @@ fun WaitRoom(v: TableView, uid: String) {
     var t by remember(w.id) { mutableStateOf<JSONObject?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(w.id, bump) { while (true) { runCatching { Tours.get(w.id) }.onSuccess { t = it }; delay(4000) } }
+    LaunchedEffect(w.id, bump) { while (true) { runCatching { Tours.get(w.id) }.onSuccess { t = it }; delay(if (t?.optJSONObject("spec")?.optBoolean("instant") == false) 15_000 else 4_000) } }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
     val act: (String, Array<Pair<String, Any?>>, String?) -> Unit = { path, extra, done ->
@@ -77,7 +77,8 @@ fun WaitRoom(v: TableView, uid: String) {
     if (next != null) {
         val s = ((next.optLong("at") - nowS) / 1000).coerceAtLeast(0)
         Column(Modifier.fillMaxWidth().background(Color(0xFFE8A317), RoundedCornerShape(14.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (s > 0) "⚡ ${next.optString("label")} بعد $s" else "⚡ ${next.optString("label")} الحين", color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+            // المواعيد البعيدة: الوقت بدل عدّ الثواني
+            Text(if (s >= 3600) "⚡ ${next.optString("label")}، ${Tours.whenText(next.optLong("at"))}" else if (s >= 60) "⚡ ${next.optString("label")} بعد ${s / 60}:${"%02d".format(java.util.Locale.US, s % 60)}" else if (s > 0) "⚡ ${next.optString("label")} بعد $s" else "⚡ ${next.optString("label")} الحين", color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
             Text("${names[next.optString("ea")]} ضد ${names[next.optString("eb")]}", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
@@ -89,7 +90,7 @@ fun WaitRoom(v: TableView, uid: String) {
         else tv.optJSONArray("entrants").objects().filter { it.optJSONArray("uids")?.length() ?: 0 > 0 }.map { strs(it.optJSONArray("uids")) to strs(it.optJSONArray("names")) }
     val seats = tv.optJSONObject("spec")?.optInt("seats") ?: 0
     if (teams.isNotEmpty()) {
-        SectionTitle(if (tv.optJSONObject("spec")?.optInt("teamSize") == 2) "الفرق (${teams.size} من $seats)" else "المشاركين")
+        SectionTitle(if (tv.optJSONObject("spec")?.optInt("teamSize") == 2) (if (seats > 0) "الفرق (${teams.size} من $seats)" else "الفرق (${teams.size})") else "المشاركين")
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             teams.forEach { (us, ns) ->
                 PickLine(us.firstOrNull { !it.startsWith("bot:") } ?: "", ns.joinToString(" و"), us.joinToString("، ") { u -> mic(u).trim() }.trim(' ', '،'), null) {}
