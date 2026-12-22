@@ -13094,5 +13094,65 @@
  "{0} في «{1}» قربت. انتقلت لغرفة الانتظار": {
   "en": "{0} in “{1}” is about to start. You were moved to the waiting room",
   "fr": "{0} dans « {1} » va bientôt commencer. Vous êtes dans la salle d'attente"
+ },
+ "أول ما ينتهي التسجيل المباريات تبدأ بعد ٥ دقايق. وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً، وبعدها طاولتك. اللي ما يدخل ينحسب غايب.": {
+  "en": "When registration ends, matches start after 5 minutes. 3 minutes before, you enter the waiting room automatically, then your table. Anyone who doesn't join counts as absent.",
+  "fr": "À la fin des inscriptions, les matchs commencent après 5 minutes. 3 minutes avant, vous entrez automatiquement dans la salle d'attente, puis à votre table. Qui n'entre pas est compté absent."
+ },
+ "أول ما يكتمل العدد الكل يدخل غرفة الانتظار، وتبدأ بعد ٣ دقايق، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.": {
+  "en": "Once full, everyone enters the waiting room and it starts after 3 minutes, with matches back to back and no set times. If it isn't full after 5 minutes you choose: bots, a draw, or cancel. After 15 minutes it cancels itself.",
+  "fr": "Dès que c'est complet, tout le monde entre dans la salle d'attente et le tournoi démarre après 3 minutes, matchs enchaînés sans horaires. S'il n'est pas complet après 5 minutes, vous choisissez : robots, tirage ou annulation. Après 15 minutes, il s'annule tout seul."
+ },
+ "التسجيل يفتح الحين وينتهي {0}. أول ما ينتهي يوصل إشعار للكل، والمباراة تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق كل لاعب يدخل غرفة الانتظار تلقائياً. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.": {
+  "en": "Registration opens now and ends {0}. When it ends everyone is notified and matches start after 5 minutes; 3 minutes before, each player enters the waiting room automatically. After that each match opens once both sides are free.",
+  "fr": "Les inscriptions ouvrent maintenant et finissent {0}. À la fin, tous sont prévenus et les matchs commencent après 5 minutes ; 3 minutes avant, chaque joueur entre automatiquement dans la salle d'attente. Ensuite chaque match s'ouvre dès que les deux camps sont libres."
+ },
+ "🏆 البطل {0}": {
+  "en": "🏆 Champion: {0}",
+  "fr": "🏆 Champion : {0}"
+ },
+ "🏆 انتهت البطولة": {
+  "en": "🏆 Tournament over",
+  "fr": "🏆 Tournoi terminé"
+ },
+ "ترجع للشاشة الرئيسية بعد {0}": {
+  "en": "Returning to the home screen in {0}",
+  "fr": "Retour à l'écran d'accueil dans {0}"
+ },
+ "مباراتك الأولى في «{0}» بعد {1} دقايق. أنت في غرفة الانتظار": {
+  "en": "Your first match in “{0}” is in {1} minutes. You are in the waiting room",
+  "fr": "Votre premier match dans « {0} » est dans {1} minutes. Vous êtes dans la salle d'attente"
+ },
+ "مباراتك الأولى في «{0}» قربت. أنت في غرفة الانتظار": {
+  "en": "Your first match in “{0}” is about to start. You are in the waiting room",
+  "fr": "Votre premier match dans « {0} » va bientôt commencer. Vous êtes dans la salle d'attente"
+ },
+ "مباراتك الحين 🏆": {
+  "en": "Your match is now 🏆",
+  "fr": "Votre match, c'est maintenant 🏆"
+ },
+ "انتهت البطولة. ترجع للشاشة الرئيسية بعد دقيقة": {
+  "en": "Tournament over. Returning to the home screen in a minute",
+  "fr": "Tournoi terminé. Retour à l'écran d'accueil dans une minute"
+ },
+ "انتهت البطولة، البطل {0} 🏆. ترجع للشاشة الرئيسية بعد دقيقة": {
+  "en": "Tournament over, champion {0} 🏆. Returning to the home screen in a minute",
+  "fr": "Tournoi terminé, champion {0} 🏆. Retour à l'écran d'accueil dans une minute"
+ },
+ "اكتملت بطولة «{0}» ({1} لاعبين). تبدأ بعد ٣ دقايق، وتدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
+  "en": "“{0}” is full ({1} players). It starts in 3 minutes and you enter the waiting room automatically. The schedule is on the tournament page",
+  "fr": "« {0} » est complet ({1} joueurs). Il commence dans 3 minutes et vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+ },
+ "اكتملت بطولة «{0}» ({1} فرق). تبدأ بعد ٣ دقايق، وتدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
+  "en": "“{0}” is full ({1} teams). It starts in 3 minutes and you enter the waiting room automatically. The schedule is on the tournament page",
+  "fr": "« {0} » est complet ({1} équipes). Il commence dans 3 minutes et vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+ },
+ "اكتملت بطولة «{0}» ({1} لاعبين). المباريات تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
+  "en": "“{0}” is full ({1} players). Matches start in 5 minutes, and 3 minutes before you enter the waiting room automatically. The schedule is on the tournament page",
+  "fr": "« {0} » est complet ({1} joueurs). Les matchs commencent dans 5 minutes, et 3 minutes avant vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+ },
+ "اكتملت بطولة «{0}» ({1} فرق). المباريات تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
+  "en": "“{0}” is full ({1} teams). Matches start in 5 minutes, and 3 minutes before you enter the waiting room automatically. The schedule is on the tournament page",
+  "fr": "« {0} » est complet ({1} équipes). Les matchs commencent dans 5 minutes, et 3 minutes avant vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
  }
 }

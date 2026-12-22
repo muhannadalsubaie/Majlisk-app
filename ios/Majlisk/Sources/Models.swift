@@ -269,7 +269,7 @@ struct TableView {
         bowling = o.obj("bowling").map(BowlingTableView.init)
         bowlingBalls = o.arr("bowlingBalls").map { $0 as? String ?? "" }
         tour = o.obj("tour").map(TourInfo.init)
-        wait = o.obj("wait").map { WaitInfo(id: $0.str("id"), name: $0.str("name")) }
+        wait = o.obj("wait").map { WaitInfo(id: $0.str("id"), name: $0.str("name"), left: ($0["left"] as? NSNumber)?.doubleValue) }
         history = o.objs("history").map(TableView.parseRecord)
         let ui = o.obj("ui") ?? [:]
         domino = o.obj("domino").map { DominoView($0, ui, log: o.objs("dominoLog")) }
@@ -386,7 +386,8 @@ extension Array {
 }
 
 /// غرفة انتظار البطولة: رقم البطولة واسمها
-struct WaitInfo: Equatable { let id: String; let name: String }
+/// left: البطولة خلصت، وباقي هالوقت (بالملي ثانية) وترجع للشاشة الرئيسية
+struct WaitInfo: Equatable { let id: String; let name: String; var left: Double? = nil }
 
 /// طاولة مباراة البطولة (من الخادم)
 struct TourInfo: Equatable {

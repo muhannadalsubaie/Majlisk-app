@@ -10,6 +10,8 @@ struct WaitRoom: View {
     @State private var busy = false
     @State private var now = Date().timeIntervalSince1970 * 1000
     @State private var skew: Double = 0
+    /// البطولة خلصت: الغرفة تبقى دقيقة وترجع للشاشة الرئيسية
+    @State private var endsAt: Double?
 
     private var wid: String { v.wait?.id ?? "" }
 
@@ -40,6 +42,8 @@ struct WaitRoom: View {
                 try? await Task.sleep(nanoseconds: slow ? 15_000_000_000 : 4_000_000_000)
             }
         }
+        .onAppear { endsAt = v.wait?.left.map { Date().timeIntervalSince1970 * 1000 + $0 } }
+        .onChange(of: v.wait?.left) { left in endsAt = left.map { Date().timeIntervalSince1970 * 1000 + $0 } }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in now = Date().timeIntervalSince1970 * 1000 }
     }
 
@@ -64,7 +68,16 @@ struct WaitRoom: View {
         let next = tv.objs("matches")
             .filter { ["wait", "open"].contains($0.str("st")) && !(names[$0.str("ea")] ?? "").isEmpty && !(names[$0.str("eb")] ?? "").isEmpty }
             .min { ms($0, "at") < ms($1, "at") }
-        if let next {
+        if let endsAt {
+            let champ = names[tv.str("champId")] ?? ""
+            VStack(spacing: 4) {
+                Text(trSpoken(champ.isEmpty ? "🏆 انتهت البطولة" : "🏆 البطل \(champ)")).font(.system(size: fs(17), weight: .heavy))
+                Text(trSpoken("ترجع للشاشة الرئيسية بعد \(max(0, Int((endsAt - now) / 1000)))")).font(.system(size: fs(15), weight: .bold))
+            }
+            .foregroundColor(.black).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(12)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color(red: 0xE8 / 255, green: 0xA3 / 255, blue: 0x17 / 255)))
+            .accessibilityElement(children: .combine)
+        } else if let next {
             let s = max(0, Int((ms(next, "at") - nowS) / 1000))
             VStack(spacing: 4) {
                 Text(nextText(next.str("label"), s, ms(next, "at"))).font(.system(size: fs(17), weight: .heavy))

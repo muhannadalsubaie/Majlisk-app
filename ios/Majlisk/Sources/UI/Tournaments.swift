@@ -255,7 +255,7 @@ struct TourPage: View {
         if notYet { BodyText("التسجيل يفتح \(Tours.whenText(openAt))، وينقفل \(Tours.whenText(open.num("closeAt"))).") }
         else { BodyText("التسجيل مفتوح لين \(Tours.whenText(open.num("closeAt"))).") }
         // الفورية العامة: أول ما ينقفل التسجيل تبدأ
-        if v.obj("spec")?.bool("instant") == true { Note("أول ما ينتهي التسجيل تبدأ البطولة: تنفتح الطاولات وتنتقل لطاولتك تلقائياً، والمباراة تبدأ بعد ٥ دقايق. اللي ما يدخل ينحسب غايب.") }
+        if v.obj("spec")?.bool("instant") == true { Note("أول ما ينتهي التسجيل المباريات تبدأ بعد ٥ دقايق. وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً، وبعدها طاولتك. اللي ما يدخل ينحسب غايب.") }
         Note("المسجلين \(count) من \(max) \(teamGame ? "فريق" : "لاعب")\(teamGame ? ". اللي يسجل لحاله ينحط مع شريك بالقرعة" : "").")
         if !myTeam.isEmpty {
             BodyText("مسجل كفريق مع \(myTeam.map { $0.str("name") }.joined(separator: " و")).")
@@ -797,7 +797,7 @@ struct TourCreateScreen: View {
             CreateCard(title: "🏆 اسم البطولة") { Field(label: "اسم البطولة", text: $name) }
             if !open {
                 CreateCard(title: "⚡ البداية") {
-                    Note("تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.")
+                    Note("أول ما يكتمل العدد الكل يدخل غرفة الانتظار، وتبدأ بعد ٣ دقايق، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.")
                 }
             }
 
@@ -871,7 +871,7 @@ struct TourCreateScreen: View {
                 if rapid {
                     Field(label: "التسجيل ينتهي بعد كم ساعة؟", text: Binding(get: { hoursText }, set: { hoursText = String($0.filter { $0.isNumber || $0 == "." }.prefix(4)) }), ltr: true)
                     if let h = Double(hoursText), h >= 0.25, h <= 72 {
-                        Note("التسجيل يفتح الحين وينتهي \(Tours.whenText(nowMs() + h * 3_600_000)). أول ما ينتهي يوصل إشعار للكل، وتنفتح الطاولات وكل لاعب ينتقل لطاولته تلقائياً، والمباراة تبدأ بعد ٥ دقايق. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.")
+                        Note("التسجيل يفتح الحين وينتهي \(Tours.whenText(nowMs() + h * 3_600_000)). أول ما ينتهي يوصل إشعار للكل، والمباراة تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق كل لاعب يدخل غرفة الانتظار تلقائياً. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.")
                     } else { Note("اكتب عدد الساعات من ربع ساعة (0.25) إلى ٧٢.") }
                 } else {
                     PickRow(label: "بداية التسجيل", value: Tours.whenText(max(openAt, nowMs()))) { pick = RoundEdit(id: "@open", title: "بداية التسجيل", at: max(openAt, nowMs())) }

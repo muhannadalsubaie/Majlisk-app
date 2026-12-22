@@ -313,7 +313,7 @@ private fun OpenRegistration(v: JSONObject, open: JSONObject, teamGame: Boolean,
     if (notYet) Body("التسجيل يفتح ${Tours.whenText(openAt)}، وينقفل ${Tours.whenText(open.optLong("closeAt"))}.")
     else Body("التسجيل مفتوح لين ${Tours.whenText(open.optLong("closeAt"))}.")
     // الفورية العامة: أول ما ينقفل التسجيل تبدأ
-    if (v.optJSONObject("spec")?.optBoolean("instant") == true) Note("أول ما ينتهي التسجيل تبدأ البطولة: تنفتح الطاولات وتنتقل لطاولتك تلقائياً، والمباراة تبدأ بعد ٥ دقايق. اللي ما يدخل ينحسب غايب.")
+    if (v.optJSONObject("spec")?.optBoolean("instant") == true) Note("أول ما ينتهي التسجيل المباريات تبدأ بعد ٥ دقايق. وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً، وبعدها طاولتك. اللي ما يدخل ينحسب غايب.")
     Note("المسجلين $count من $max $unit${if (teamGame) ". اللي يسجل لحاله ينحط مع شريك بالقرعة" else ""}.")
     val myTeam = v.optJSONArray("myTeam").objects()
     val out = v.optJSONObject("partnerOut")
@@ -841,7 +841,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
         quota?.let { Note(it) }
         CreateCard("🏆 اسم البطولة") { Field("اسم البطولة", name, { name = it.take(24) }) }
         if (!open) CreateCard("⚡ البداية") {
-            Note("تبدأ أول ما يكتمل العدد، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.")
+            Note("أول ما يكتمل العدد الكل يدخل غرفة الانتظار، وتبدأ بعد ٣ دقايق، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.")
         }
 
         CreateCard("🎴 اللعبة") {
@@ -914,7 +914,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                 Field("التسجيل ينتهي بعد كم ساعة؟", hoursText, { hoursText = it.filter { c -> c.isDigit() || c == '.' }.take(4) }, ltr = true)
                 val h = hoursText.toDoubleOrNull()
                 if (h == null || h < 0.25 || h > 72) Note("اكتب عدد الساعات من ربع ساعة (0.25) إلى ٧٢.")
-                else Note("التسجيل يفتح الحين وينتهي ${Tours.whenText(System.currentTimeMillis() + (h * 3_600_000).toLong())}. أول ما ينتهي يوصل إشعار للكل، وتنفتح الطاولات وكل لاعب ينتقل لطاولته تلقائياً، والمباراة تبدأ بعد ٥ دقايق. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.")
+                else Note("التسجيل يفتح الحين وينتهي ${Tours.whenText(System.currentTimeMillis() + (h * 3_600_000).toLong())}. أول ما ينتهي يوصل إشعار للكل، والمباراة تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق كل لاعب يدخل غرفة الانتظار تلقائياً. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.")
             } else {
                 val minOpen = roundHalf(System.currentTimeMillis())
                 PickRow("بداية التسجيل", Tours.whenText(maxOf(openAt, System.currentTimeMillis()))) { pickDateTime(ctx, openAt) { openAt = it.coerceAtLeast(minOpen); if (closeAt < openAt + 600_000) closeAt = openAt + 600_000; if (startAt < closeAt + 600_000) startAt = closeAt + 600_000 } }

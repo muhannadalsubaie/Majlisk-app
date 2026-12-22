@@ -51,6 +51,8 @@ fun WaitRoom(v: TableView, uid: String) {
     LaunchedEffect(w.id, bump) { while (true) { runCatching { Tours.get(w.id) }.onSuccess { t = it }; delay(if (t?.optJSONObject("spec")?.optBoolean("instant") == false) 15_000 else 4_000) } }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+    // البطولة خلصت: الغرفة تبقى دقيقة وترجع للشاشة الرئيسية
+    val endsAt = remember(w.left) { w.left?.let { System.currentTimeMillis() + it } }
     val act: (String, Array<Pair<String, Any?>>, String?) -> Unit = { path, extra, done ->
         busy = true
         scope.launch {
@@ -74,7 +76,14 @@ fun WaitRoom(v: TableView, uid: String) {
     val next = tv.optJSONArray("matches").objects()
         .filter { it.optString("st") in setOf("wait", "open") && !names[it.optString("ea")].isNullOrEmpty() && !names[it.optString("eb")].isNullOrEmpty() }
         .minByOrNull { it.optLong("at") }
-    if (next != null) {
+    if (endsAt != null) {
+        val s = ((endsAt - now) / 1000).coerceAtLeast(0)
+        val champ = names[tv.optString("champId")].orEmpty()
+        Column(Modifier.fillMaxWidth().background(Color(0xFFE8A317), RoundedCornerShape(14.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (champ.isEmpty()) "🏆 انتهت البطولة" else "🏆 البطل $champ", color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+            Text("ترجع للشاشة الرئيسية بعد $s", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+    } else if (next != null) {
         val s = ((next.optLong("at") - nowS) / 1000).coerceAtLeast(0)
         Column(Modifier.fillMaxWidth().background(Color(0xFFE8A317), RoundedCornerShape(14.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // المواعيد البعيدة: الوقت بدل عدّ الثواني
