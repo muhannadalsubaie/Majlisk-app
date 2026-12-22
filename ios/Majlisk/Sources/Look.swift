@@ -32,7 +32,7 @@ final class Look: ObservableObject {
         LookOption(name: "عنابي", colors: [rgb(0x361820), rgb(0x120609)]),
     ]
     /// الألعاب اللي لها خلفية تتغير
-    static let bgGames = ["baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa"]
+    static let bgGames = ["baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa", "pool"]
     /// الطاولة المجسّمة للألعاب الجديدة (٩٩ وسكوبا وفاركل): شكلها
     static let wideLook = ["n99", "scopa", "farkle"]
     static let wideShapes = ["بيضاوية", "مستديرة", "ثمانية", "مربعة"]

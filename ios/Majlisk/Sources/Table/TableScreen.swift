@@ -190,7 +190,8 @@ struct TableScreen: View {
                 LudoBoard(v: v, l: l, conn: conn, isOwner: v.ownerUid == uid)
             } else if let c = v.cards {
                 // ألعاب الورق الجديدة: لوحة وحدة للأربع، تملأ المساحة الباقية
-                CardsBoard(v: v, c: c, conn: conn, isOwner: v.ownerUid == uid)
+                if let p = c.pool { PoolBoard(v: v, c: c, p: p, conn: conn, isOwner: v.ownerUid == uid) }
+                else { CardsBoard(v: v, c: c, conn: conn, isOwner: v.ownerUid == uid) }
             } else if let g = v.game {
                 BalootBoard(v: v, g: g, uid: uid, conn: conn)
             }

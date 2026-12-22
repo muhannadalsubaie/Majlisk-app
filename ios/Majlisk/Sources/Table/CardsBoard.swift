@@ -52,6 +52,8 @@ struct CardsView {
     let revealText: [Int: String]
     /// الشطرنج: اللوحة وحركاتك المسموحة
     let chess: ChessView?
+    /// البلياردو: الطاولة وآخر ضربة
+    let pool: PoolView?
 
     init(_ c: JSON) {
         let u = c.obj("ui") ?? [:]
@@ -71,6 +73,7 @@ struct CardsView {
         reveal = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.objs("cards").map { CardsCard($0) }) }, uniquingKeysWith: { a, _ in a })
         revealText = Dictionary((u.obj("reveal")?.objs("items") ?? []).map { ($0.int("seat"), $0.str("text")) }, uniquingKeysWith: { a, _ in a })
         chess = u.obj("chess").map { ChessView($0) }
+        pool = u.obj("pool").map { PoolView($0) }
         hand = u.objs("hand").map { HandCard(face: CardsCard($0), label: $0.str("label"), legal: $0.bool("legal"), tip: $0.str("tip")) }
         select = u.bool("select")
         buttons = u.objs("buttons").map { Button(id: $0.str("id"), label: $0.str("label"), primary: $0.bool("primary"), needsSelection: $0.bool("needsSelection")) }
@@ -713,9 +716,31 @@ final class CardsGameSounds {
     private var heard: Int?
     private var wasTurn = false
     private var timeWarn: DispatchWorkItem?
+    private var poolNo = 0
+    private var poolTurn: String?
 
     func update(_ v: TableView) {
         guard let c = v.cards else { started = false; heard = nil; wasTurn = false; return }
+        // البلياردو: أصوات الضربة مع حركتها، ووصفها والدور والفوز بعد ما توقف الكور
+        if let p = c.pool {
+            let shot = started && p.no > poolNo ? p.last : nil
+            let wait = shot.map { poolWait($0, v.mySeat) } ?? 0
+            let after = { (t: Double, f: @escaping () -> Void) in DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
+            if let shot {
+                Sounds.shared.poolShot(shot.sounds, delay: shot.seat == v.mySeat ? 0 : POOL_LEAD)
+                after(wait) { Announcer.announceEvent(shot.text) }
+            }
+            if started, let n = c.fxN, n != heard {
+                let won: Bool? = c.fxWin.flatMap { w in v.mySeat.flatMap { $0 >= 0 ? w.contains($0) : nil } }
+                after(wait) { Sounds.shared.cardsFx(c.fxKeys, won: won, game: "pool") }
+            }
+            let turn = c.myTurn && !p.practice ? "\(p.no)|\(c.prompt)" : nil
+            if let turn, turn != poolTurn {
+                after(wait + 0.35) { Sounds.shared.turn(soft: Announcer.readerOn); if UIAccessibility.isVoiceOverRunning { Announcer.announceGame(c.prompt) } }
+            }
+            poolTurn = turn; heard = c.fxN; poolNo = p.no; started = true
+            return
+        }
         // أصوات الحركات (توزيع، ورقة، أكلة، سحب، تنزيل…): مرة لكل حركة، وأول ما تفتح الطاولة ما نشغل القديم
         if !started { started = true; heard = c.fxN }
         else if let n = c.fxN, n != heard {

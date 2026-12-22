@@ -354,7 +354,7 @@ struct TableMenu: View {
 
 /// رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس، والبولينج ما له صفحة)
 func howToURL(_ kind: String?) -> URL? {
-    guard let kind, ["baloot", "tarneeb", "trix", "konkan", "shayeb", "domino", "ludo", "jackaroo", "chess", "lono", "n99", "farkle", "scopa"].contains(kind) else { return nil }
-    let site = Server.staging && ["chess", "lono", "n99", "farkle", "scopa"].contains(kind) ? Server.stagingAPI.replacingOccurrences(of: "/api", with: "") : Api.site
+    guard let kind, ["baloot", "tarneeb", "trix", "konkan", "shayeb", "domino", "ludo", "jackaroo", "chess", "lono", "n99", "farkle", "scopa", "pool"].contains(kind) else { return nil }
+    let site = Server.staging && ["chess", "lono", "n99", "farkle", "scopa", "pool"].contains(kind) ? Server.stagingAPI.replacingOccurrences(of: "/api", with: "") : Api.site
     return URL(string: "\(site)/howto/\(kind).html")
 }

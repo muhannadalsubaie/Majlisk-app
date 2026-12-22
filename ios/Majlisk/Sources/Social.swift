@@ -330,9 +330,9 @@ final class Online: ObservableObject {
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
                   "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج", "bowling": "بولينج",
-                  "lono": "لونو", "n99": "99", "farkle": "فاركل", "scopa": "سكوبا"]
+                  "lono": "لونو", "n99": "99", "farkle": "فاركل", "scopa": "سكوبا", "pool": "بلياردو"]
 /// ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص)
-let STAGING_CARD_GAMES = ["chess", "lono", "n99", "farkle", "scopa"]
+let STAGING_CARD_GAMES = ["chess", "lono", "n99", "farkle", "scopa", "pool"]
 /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
 let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb"]
 
@@ -412,6 +412,7 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
     if kind == "konkan" && variant == "teams" { return base + " فرق" }
     if kind == "lono" && variant == "teams" { return base + " فرق" }
     if kind == "n99" { return variant == "tricks" ? "99 المجلس" : variant == "move" ? "99 الحركة" : "99 كلاسيك" }
+    if kind == "pool" && variant == "practice" { return base + " تدريب" }
     if kind == "scopa" && variant == "spanish" { return "سكوبا الإسبانية" }
     return base
 }
@@ -688,7 +689,14 @@ final class TableConnection: ObservableObject {
             if let path = Bundle.main.path(forResource: name, ofType: "json", inDirectory: "Media/demo"),
                let data = FileManager.default.contents(atPath: path),
                let json = try? JSONSerialization.jsonObject(with: data) as? JSON {
-                view = TableView(json); version += 1; connected = true
+                let first = TableView(json)
+                view = first; version += 1; connected = true; onState?(first)
+                // حالة ثانية بعد لحظة: نشوف الحركة نفسها (ضربة البلياردو)
+                if let n = json.obj("demoNext") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(json.int("demoAfter")) / 1000) { [weak self] in
+                        let next = TableView(n); self?.view = next; self?.version += 1; self?.onState?(next)
+                    }
+                }
             }
             return
         }

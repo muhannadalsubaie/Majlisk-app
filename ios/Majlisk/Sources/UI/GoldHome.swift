@@ -175,6 +175,7 @@ struct GoldMenuScreen: View {
                             ForEach(tiles[i..<min(i + 2, tiles.count)], id: \.self) { g in
                                 switch g {
                                 case "chess": GameCard(name: "شطرنج", icon: "♞", featured: false) { play("chess") }
+                                case "pool": GameCard(name: "بلياردو", icon: "🎱", featured: false) { play("pool") }
                                 case "farkle": GameCard(name: "فاركل", icon: "🎲", featured: false) { play("farkle") }
                                 case "lono": GameCard(name: "لونو", icon: "🎴", featured: false) { play("lono") }
                                 default: GameCard(name: GAME_NAMES[g] ?? "", icon: "🃏", featured: false, fan: CARD_FANS[g]) { play(g) }

@@ -12,7 +12,7 @@ final class Sounds {
     private var playing: [AVAudioPlayer] = []
     private var recent: [String: Date] = [:]
 
-    private let files = [
+    private let files: [String] = [
         "card1", "card2", "card3", "card4",
         "shove1", "shove2", "shove3", "shove4", "shuffle", "fan", "chips1", "chips2", "collide",
         "cup1", "trick-collect", "chips3", "chips4", "chips5", "chips6", "collide2", "collide3", "collide4",
@@ -33,7 +33,9 @@ final class Sounds {
         "fk-roll", "fk-select", "fk-bank", "fk-farkle", "fk-hot", "fk-combo", "fk-entry", "fk-final",
         "sc-deal", "sc-scopa", "sc-play", "sc-capture", "sc-settebello", "sc-score",
         "ch-check", "ch-time", "ch-move", "ch-capture", "ch-mate", "ch-castle", "ch-promote", "new-win", "new-lose",
-    ]
+        // البلياردو (تسجيلات CC0 من freesound، ونغمات التصويب)
+        "pl-cue", "pl-ball", "pl-rail", "pl-pocket", "pl-rack", "pl-center", "pl-off", "pl-wrong", "pl-tick",
+    ] + (1...16).map { "pl-row\($0)" }
 
     func preload() {
         // يمتزج مع صوت VoiceOver والمحادثة دون أن يوقفهما
@@ -48,7 +50,7 @@ final class Sounds {
     /// كل ملفات الأصوات المحمّلة (لتحويلها مسبقاً في جهاز صوت المحادثة)
     func allFiles() -> [(String, URL)] { urls.map { ($0.key, $0.value) } }
 
-    private func play(_ name: String, at: Double = 0, gain: Float = 0.8, vary: Bool = true) {
+    private func play(_ name: String, at: Double = 0, gain: Float = 0.8, vary: Bool = true, pan: Float = 0) {
         if Prefs.muted { return }
         // مجموعة الصوت (الإعدادات): مطفية = ما يطلع، وإلا بمستواها
         let group = SoundGroup.of(name)
@@ -68,6 +70,7 @@ final class Sounds {
             // بلا تغيير سرعة: AVAudioPlayer يمطّ الصوت مع الحفاظ على طبقته، فتتكرر ضربة الورقة وتتقطع.
             // التنويع بفرق بسيط في العلو فقط
             p.volume = g
+            p.pan = pan
             p.prepareToPlay()
             p.play()
             self.playing.removeAll { !$0.isPlaying }
@@ -178,12 +181,20 @@ final class Sounds {
     func jackarooBack(at: Double = 0) { play("jk-back", at: at, gain: 1, vary: false) }
     func jackarooSwap(at: Double = 0) { play("jk-swap", at: at, gain: 1, vary: false) }
 
+    /// البلياردو: أصوات الضربة كاملة، كل صوت في وقته ومن مكانه على عرض الطاولة
+    func poolShot(_ list: [PoolSound], delay: Double = 0) {
+        for s in list { play("pl-\(s.kind)", at: s.t + delay, gain: Float(s.v), vary: s.kind == "ball", pan: Float(s.x * 2 - 1) * 0.9) }
+    }
+    func pool(_ name: String, pan: Double = 0) { play("pl-\(name)", gain: 0.8, vary: false, pan: Float(pan)) }
+    /// نغمة الصف (1 فوق أعلى نغمة، 16 تحت) من جهة العمود
+    func poolTone(_ row: Int, pan: Double) { play("pl-row\(min(16, max(1, row)))", gain: 0.7, vary: false, pan: Float(pan)) }
+
     /// أخذ الأكلة: الأوراق تنسحب لصاحبها
     /// ألعاب الورق الجديدة: الخادم يرسل أسماء الأصوات بالترتيب («اسم» أو «اسم@ثواني» للتأخير)،
     /// ولما تخلص المباراة صوت الفوز أو الخسارة حسب مقعدك
     func cardsFx(_ keys: [String], won: Bool?, game: String = "") {
         // الألعاب الجديدة لها صوت فوز وخسارة خاص
-        let fresh = ["lono", "n99", "farkle", "scopa", "chess"].contains(game)
+        let fresh = ["lono", "n99", "farkle", "scopa", "chess", "pool"].contains(game)
         var last = 0.0
         for k in keys {
             let parts = k.split(separator: "@", maxSplits: 1)
