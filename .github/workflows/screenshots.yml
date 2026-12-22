@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tables:
-        description: الحالات المطلوبة بس (فاضي = كلها)
+        description: الحالات المطلوبة بس (فاضي = كلها، publish = صور النشر الشاملة)
         type: string
         default: ''
       only:

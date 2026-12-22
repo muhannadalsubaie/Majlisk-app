@@ -34,8 +34,8 @@ const PUBLISH = process.env.PUBLISH === '1';
 const NOTES = { ar: 'أول إصدار عام لمجلسك: بلوت ودومينو وجاكارو ولودو وطرنيب وتريكس وكنكان وشايب، مع محادثة صوتية ودعم كامل لقارئ الشاشة.', 'en-US': 'First public release of Majlisk: Baloot, Domino, Jackaroo, Ludo, Tarneeb, Trix, Konkan and Shayeb, with voice chat and full screen reader support.' };
 const SITE = 'https://majlisk.app';
 // نسخة App Store الحالية (لازم تطابق CFBundleShortVersionString في ios/project.yml)
-const VER = '2.0.8';
-const WHATS_NEW = { 'ar-SA': 'تحسينات في عرض الأوراق (البلوت والكنكان) وزر المايك والمحادثة، وترتيب أوضح لقارئ الشاشة في الطاولة، وإصلاحات عامة.', 'en-US': 'Improved card layout (Baloot and Konkan), a tidier mic and chat bar, clearer VoiceOver order at the table, and general fixes.' };
+const VER = '2.0.9';
+const WHATS_NEW = { 'ar-SA': 'بطولات مع أخوياك: غرفة انتظار وجولات وكؤوس. ألعاب جديدة: شطرنج ولونو و99 مجلسك وفاركل وسكوبا. مظهر جديد للطاولات والواجهة، وتحسينات لقارئ الشاشة، وإصلاحات عامة.', 'en-US': 'Tournaments with your friends: waiting room, rounds and trophies. New games: Chess, Lono, 99 Majlisk, Farkle and Scopa. A new look for tables and menus, better VoiceOver support, and general fixes.' };
 const limits = { name: 30, subtitle: 30, promo: 170, keywords: 100, short: 80, full: 4000 };
 for (const L of Object.values(T)) for (const [k, n] of Object.entries(limits)) if (!L[k] || [...L[k]].length > n) throw new Error(`${k} فاضي أو أطول من ${n}`);
 const SHOTS = 'shots/store';

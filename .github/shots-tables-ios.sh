@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # فحص الطاولات: كل لعبة على أصغر آيفون وأكبر آيفون (وضع العرض)
 set -u
+# tables=publish: صور النشر الشاملة بدل فحص الطاولات
+[ "${TABLES:-}" = publish ] && exec bash .github/shots-publish-ios.sh
 APP=$(ls -d ios/build/Build/Products/Debug-iphonesimulator/*.app | head -1)
 BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
 pick() { xcrun simctl list devices available -j | python3 -c "

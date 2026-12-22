@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # فحص الطاولات: كل لعبة على جوال صغير وجوال كبير (وضع العرض)
 set -u
+# tables=publish: صور النشر الشاملة بدل فحص الطاولات
+[ "${TABLES:-}" = publish ] && exec bash .github/shots-publish-android.sh
 PKG=com.majlisk.app
 adb wait-for-device
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
