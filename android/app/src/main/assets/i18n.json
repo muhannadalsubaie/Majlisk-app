@@ -12210,5 +12210,129 @@
  "🥉 المركز الثالث: {0}": {
   "en": "🥉 Third place: {0}",
   "fr": "🥉 Troisième place : {0}"
+ },
+ "أنثى": {
+  "en": "Female",
+  "fr": "Femme"
+ },
+ "ذكر": {
+  "en": "Male",
+  "fr": "Homme"
+ },
+ "الجنس": {
+  "en": "Gender",
+  "fr": "Genre"
+ },
+ "انحفظ": {
+  "en": "Saved",
+  "fr": "Enregistré"
+ },
+ "تعديل الملف": {
+  "en": "Edit profile",
+  "fr": "Modifier le profil"
+ },
+ "يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.": {
+  "en": "Sets the names of the bots you add to your table. Nobody sees it on your profile.",
+  "fr": "Définit les noms des robots que vous ajoutez à votre table. Personne ne le voit sur votre profil."
+ },
+ "أول جولة تبدأ بعد نهاية التسجيل بساعة. اضغط أي جولة تغيّر يومها ووقتها.": {
+  "en": "The first round starts an hour after registration closes. Tap any round to change its day and time.",
+  "fr": "Le premier tour commence une heure après la fin des inscriptions. Touchez un tour pour changer son jour et son heure."
+ },
+ "أول ما ينتهي التسجيل تبدأ البطولة: تنفتح الطاولات وتنتقل لطاولتك تلقائياً، والمباراة تبدأ بعد ٥ دقايق. اللي ما يدخل ينحسب غايب.": {
+  "en": "As soon as registration closes the tournament starts: tables open and you're moved to yours automatically, and the match starts after 5 minutes. Anyone who doesn't join is counted absent.",
+  "fr": "Dès la fin des inscriptions, le tournoi commence : les tables s'ouvrent et vous êtes placé automatiquement à la vôtre, et le match commence après 5 minutes. Qui ne rejoint pas est compté absent."
+ },
+ "اكتب عدد الساعات من ربع ساعة (0.25) إلى ٧٢.": {
+  "en": "Enter the number of hours, from a quarter hour (0.25) to 72.",
+  "fr": "Saisissez le nombre d'heures, d'un quart d'heure (0.25) à 72."
+ },
+ "التسجيل لسا ما انفتح": {
+  "en": "Registration isn't open yet",
+  "fr": "Les inscriptions ne sont pas encore ouvertes"
+ },
+ "التسجيل يفتح {0}، وينقفل {1}.": {
+  "en": "Registration opens {0} and closes {1}.",
+  "fr": "Les inscriptions ouvrent {0} et ferment {1}."
+ },
+ "التسجيل يفتح الحين وينتهي {0}. أول ما ينتهي يوصل إشعار للكل، وتنفتح الطاولات وكل لاعب ينتقل لطاولته تلقائياً، والمباراة تبدأ بعد ٥ دقايق. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.": {
+  "en": "Registration opens now and closes {0}. Then everyone is notified, tables open and each player is moved to their table automatically, and the match starts after 5 minutes. After that each match opens as soon as both sides are done.",
+  "fr": "Les inscriptions ouvrent maintenant et ferment {0}. Ensuite tout le monde est notifié, les tables s'ouvrent et chaque joueur est placé automatiquement à sa table, et le match commence après 5 minutes. Puis chaque match s'ouvre dès que les deux camps ont fini."
+ },
+ "التسجيل ينتهي بعد كم ساعة؟": {
+  "en": "Registration closes after how many hours?",
+  "fr": "Les inscriptions ferment après combien d'heures ?"
+ },
+ "النهائي والمركز الثالث": {
+  "en": "Final and third place",
+  "fr": "Finale et troisième place"
+ },
+ "انفتح التسجيل في بطولة «{0}» ({1})": {
+  "en": "Registration opened for «{0}» ({1})",
+  "fr": "Les inscriptions sont ouvertes pour «{0}» ({1})"
+ },
+ "بداية التسجيل": {
+  "en": "Registration opens",
+  "fr": "Début des inscriptions"
+ },
+ "نهاية التسجيل": {
+  "en": "Registration closes",
+  "fr": "Fin des inscriptions"
+ },
+ "بطولة جديدة: «{0}» في {1}. التسجيل مفتوح لين {2} وبعدها تبدأ على طول، سجل من صفحة البطولات": {
+  "en": "New tournament: «{0}» in {1}. Registration is open until {2}, then it starts right away. Register from the Tournaments page",
+  "fr": "Nouveau tournoi : «{0}» en {1}. Inscriptions ouvertes jusqu'à {2}, puis il commence aussitôt. Inscrivez-vous depuis la page Tournois"
+ },
+ "بطولة جديدة: «{0}» في {1}. التسجيل يفتح {2}": {
+  "en": "New tournament: «{0}» in {1}. Registration opens {2}",
+  "fr": "Nouveau tournoi : «{0}» en {1}. Les inscriptions ouvrent {2}"
+ },
+ "زر التسجيل يطلع لما يفتح التسجيل.": {
+  "en": "The register button appears when registration opens.",
+  "fr": "Le bouton d'inscription apparaît à l'ouverture des inscriptions."
+ },
+ "طريقة البداية": {
+  "en": "How it starts",
+  "fr": "Départ"
+ },
+ "🗓️ طريقة البداية": {
+  "en": "🗓️ How it starts",
+  "fr": "🗓️ Départ"
+ },
+ "موعد محدد": {
+  "en": "Fixed time",
+  "fr": "Heure fixe"
+ },
+ "مواعيد الجولات على {0} {1}. إذا سجّل أقل تنشال الجولات الأولى الزايدة.": {
+  "en": "Round times for {0} {1}. If fewer register, the extra first rounds are dropped.",
+  "fr": "Horaires des tours pour {0} {1}. S'il y a moins d'inscrits, les premiers tours en trop sont supprimés."
+ },
+ "📋 مواعيد الجولات (بتوقيت السعودية)": {
+  "en": "📋 Round times (Saudi time)",
+  "fr": "📋 Horaires des tours (heure saoudienne)"
+ },
+ "نهاية التسجيل لازم تكون بعد بدايته بـ١٠ دقايق على الأقل": {
+  "en": "Registration must close at least 10 minutes after it opens",
+  "fr": "La fin des inscriptions doit être au moins 10 minutes après le début"
+ },
+ "مدة التسجيل من ربع ساعة إلى ٧٢ ساعة": {
+  "en": "Registration lasts from a quarter hour to 72 hours",
+  "fr": "Durée d'inscription d'un quart d'heure à 72 heures"
+ },
+ "الطاولات تنفتح الحين وتنتقل لطاولتك تلقائياً، والمباريات تبدأ بعد ٥ دقايق": {
+  "en": "Tables open now and you're moved to yours automatically; matches start after 5 minutes",
+  "fr": "Les tables s'ouvrent maintenant et vous êtes placé automatiquement à la vôtre ; les matchs commencent après 5 minutes"
+ },
+ "تبدأ بعد {0} دقايق": {
+  "en": "Starts in {0} minutes",
+  "fr": "Commence dans {0} minutes"
+ },
+ "ما دخل أحد من الطرفين: خسارة للاثنين": {
+  "en": "Nobody from either side joined: both lose",
+  "fr": "Personne des deux camps n'a rejoint : défaite pour les deux"
+ },
+ "فاز {0} بالغياب": {
+  "en": "{0} won by forfeit",
+  "fr": "{0} gagne par forfait"
  }
 }

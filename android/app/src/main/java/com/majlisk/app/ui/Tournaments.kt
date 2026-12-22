@@ -308,7 +308,12 @@ private fun PlayerLine(uid: String, name: String, status: String) {
 private fun OpenRegistration(v: JSONObject, open: JSONObject, teamGame: Boolean, busy: Boolean, act: (String, Array<Pair<String, Any?>>, String?) -> Unit) {
     val max = open.optInt("max"); val count = open.optInt("count")
     val unit = if (teamGame) "فريق" else "لاعب"
-    Body("التسجيل مفتوح لين ${Tours.whenText(open.optLong("closeAt"))}.")
+    val openAt = open.optLong("openAt")
+    val notYet = openAt > System.currentTimeMillis()
+    if (notYet) Body("التسجيل يفتح ${Tours.whenText(openAt)}، وينقفل ${Tours.whenText(open.optLong("closeAt"))}.")
+    else Body("التسجيل مفتوح لين ${Tours.whenText(open.optLong("closeAt"))}.")
+    // الفورية العامة: أول ما ينقفل التسجيل تبدأ
+    if (v.optJSONObject("spec")?.optBoolean("instant") == true) Note("أول ما ينتهي التسجيل تبدأ البطولة: تنفتح الطاولات وتنتقل لطاولتك تلقائياً، والمباراة تبدأ بعد ٥ دقايق. اللي ما يدخل ينحسب غايب.")
     Note("المسجلين $count من $max $unit${if (teamGame) ". اللي يسجل لحاله ينحط مع شريك بالقرعة" else ""}.")
     val myTeam = v.optJSONArray("myTeam").objects()
     val out = v.optJSONObject("partnerOut")
@@ -325,6 +330,7 @@ private fun OpenRegistration(v: JSONObject, open: JSONObject, teamGame: Boolean,
             Body("أرسلت دعوة شراكة لـ${out.optString("name")}، تنتظر رده.")
             SecondaryButton("إلغاء الدعوة", { act("unregister", emptyArray(), "ألغيت الدعوة") }, enabled = !busy, fill = true)
         }
+        notYet -> Note("زر التسجيل يطلع لما يفتح التسجيل.")
         count >= max -> Body("اكتمل العدد.")
         else -> {
             PrimaryButton(if (teamGame) "تسجيل لحالي" else "تسجيل", { act("register", emptyArray(), "تم التسجيل") }, enabled = !busy)
@@ -734,7 +740,7 @@ private fun expectedRounds(format: Int, n: Int): List<Pair<String, String>> {
         var k = 0; var p = pow2(maxOf(2, teams)); while (p > 1) { p /= 2; k++ }
         return (0 until k).map { r ->
             val left = k - 1 - r
-            "K$left" to when (left) { 0 -> "النهائي"; 1 -> "نصف النهائي"; 2 -> "ربع النهائي"; 3 -> "دور الـ16"; 4 -> "دور الـ32"; else -> "دور الـ64" }
+            "K$left" to when (left) { 0 -> if (k >= 2) "النهائي والمركز الثالث" else "النهائي"; 1 -> "نصف النهائي"; 2 -> "ربع النهائي"; 3 -> "دور الـ16"; 4 -> "دور الـ32"; else -> "دور الـ64" }
         }
     }
     val m = maxOf(n, 2)
@@ -795,6 +801,10 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     var timed by rememberSaveable { mutableStateOf(open) }
     var startAt by rememberSaveable { mutableLongStateOf(roundHalf(System.currentTimeMillis() + (if (open) 26 else 2) * 3_600_000L)) }
     var closeAt by rememberSaveable { mutableLongStateOf(roundHalf(System.currentTimeMillis() + 24 * 3_600_000L)) }
+    // البطولة العامة: فورية (التسجيل لعدد ساعات وبعدها تبدأ) أو موعد محدد (بداية التسجيل ونهايته ومواعيد الجولات)
+    var rapid by rememberSaveable { mutableStateOf(true) }
+    var hoursText by rememberSaveable { mutableStateOf("1") }
+    var openAt by rememberSaveable { mutableLongStateOf(roundHalf(System.currentTimeMillis() + 600_000)) }
     var dayFrom by rememberSaveable { mutableIntStateOf(20) }
     var dayTo by rememberSaveable { mutableIntStateOf(24) }
     var slot by rememberSaveable { mutableIntStateOf(2) }
@@ -898,27 +908,41 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
             Note("المتفرجين لهم صوت خاص بينهم دايم، واللاعبين ما يسمعونهم.")
         }
 
-        if (!now0) CreateCard("🗓️ المواعيد (بتوقيت السعودية)") {
+        if (open) CreateCard("🗓️ طريقة البداية") {
+            Segmented("طريقة البداية", listOf("فورية", "موعد محدد"), if (rapid) 0 else 1, true) { rapid = it == 0 }
+            if (rapid) {
+                Field("التسجيل ينتهي بعد كم ساعة؟", hoursText, { hoursText = it.filter { c -> c.isDigit() || c == '.' }.take(4) }, ltr = true)
+                val h = hoursText.toDoubleOrNull()
+                if (h == null || h < 0.25 || h > 72) Note("اكتب عدد الساعات من ربع ساعة (0.25) إلى ٧٢.")
+                else Note("التسجيل يفتح الحين وينتهي ${Tours.whenText(System.currentTimeMillis() + (h * 3_600_000).toLong())}. أول ما ينتهي يوصل إشعار للكل، وتنفتح الطاولات وكل لاعب ينتقل لطاولته تلقائياً، والمباراة تبدأ بعد ٥ دقايق. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.")
+            } else {
+                val minOpen = roundHalf(System.currentTimeMillis())
+                PickRow("بداية التسجيل", Tours.whenText(maxOf(openAt, System.currentTimeMillis()))) { pickDateTime(ctx, openAt) { openAt = it.coerceAtLeast(minOpen); if (closeAt < openAt + 600_000) closeAt = openAt + 600_000; if (startAt < closeAt + 600_000) startAt = closeAt + 600_000 } }
+                PickRow("نهاية التسجيل", Tours.whenText(closeAt)) { pickDateTime(ctx, closeAt) { closeAt = it.coerceAtLeast(maxOf(openAt, System.currentTimeMillis()) + 600_000); startAt = closeAt + 3_600_000 } }
+            }
+        }
+        if (!now0 && !(open && rapid)) CreateCard(if (open) "📋 مواعيد الجولات (بتوقيت السعودية)" else "🗓️ المواعيد (بتوقيت السعودية)") {
             val minStart = roundHalf(System.currentTimeMillis() + 600_000)
             if (open) {
-                PickRow("قفل التسجيل", Tours.whenText(closeAt)) { pickDateTime(ctx, closeAt) { closeAt = it.coerceAtLeast(minStart); if (startAt < closeAt + 600_000) startAt = closeAt + 600_000 } }
-                PickRow("البداية", Tours.whenText(startAt)) { pickDateTime(ctx, startAt) { startAt = it.coerceAtLeast(closeAt + 600_000) } }
+                Note("أول جولة تبدأ بعد نهاية التسجيل بساعة. اضغط أي جولة تغيّر يومها ووقتها.")
             } else {
                 SwitchRow("موعد محدد للبداية", timed, { timed = it })
                 if (timed) PickRow("البداية", Tours.whenText(startAt)) { pickDateTime(ctx, startAt) { startAt = it.coerceAtLeast(minStart) } }
                 else Note("بدون موعد تبدأ أول ما يوافق الكل.")
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) { PickRow("اللعب من", hourShort(dayFrom)) { hourPick = 1 } }
-                Box(Modifier.weight(1f)) { PickRow("إلى", hourShort(dayTo)) { hourPick = 2 } }
+            if (!open) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) { PickRow("اللعب من", hourShort(dayFrom)) { hourPick = 1 } }
+                    Box(Modifier.weight(1f)) { PickRow("إلى", hourShort(dayTo)) { hourPick = 2 } }
+                }
+                Segmented("المسافة بين الجولات", slotNames, slot, true) { slot = it }
             }
-            Segmented("المسافة بين الجولات", slotNames, slot, true) { slot = it }
             val rounds = expectedRounds(format, count)
             val keys = rounds.map { it.first }
             roundAt.keys.filter { it !in keys }.forEach { roundAt.remove(it) }
             val start = if (timed || open) startAt else roundHalf(System.currentTimeMillis() + 2 * 3_600_000L)
             val times = roundTimes(keys, start, dayFrom, dayTo, slots[slot], roundAt)
-            Note("مواعيد الجولات ${if (timed || open) "" else "(تقريبية لين يوافق الكل) "}على $count $unit. اضغط على أي جولة تغيّر يومها ووقتها.")
+            Note(if (open) "مواعيد الجولات على $count $unit. إذا سجّل أقل تنشال الجولات الأولى الزايدة." else "مواعيد الجولات ${if (timed) "" else "(تقريبية لين يوافق الكل) "}على $count $unit. اضغط على أي جولة تغيّر يومها ووقتها.")
             rounds.forEachIndexed { i, (key, label) ->
                 PickRow(label, Tours.whenText(times[i]), badge = if (key in roundAt) "معدّل" else null) {
                     pickDateTime(ctx, times[i]) { roundAt[key] = it.coerceAtLeast(minStart) }
@@ -978,7 +1002,8 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                     "gameOpts" to JSONObject(go),
                 )
                 val r = runCatching {
-                    if (open) com.majlisk.app.net.Api.post("/tours/create-open", jsonOf("spec" to spec, "max" to max, "closeAt" to closeAt))
+                    if (open && rapid) com.majlisk.app.net.Api.post("/tours/create-open", jsonOf("spec" to spec, "max" to max, "hours" to (hoursText.toDoubleOrNull() ?: 0.0)))
+                    else if (open) com.majlisk.app.net.Api.post("/tours/create-open", jsonOf("spec" to spec, "max" to max, "closeAt" to closeAt, "openAt" to openAt))
                     else {
                         val pairs = JSONArray().apply { all.chunked(2).filter { it.size == 2 }.forEach { put(JSONArray(it)) } }
                         com.majlisk.app.net.Api.post("/tours/create", jsonOf("spec" to spec, "invite" to JSONArray(invited.toList()), "play" to play, "teams" to pairs))

@@ -1,6 +1,7 @@
 package com.majlisk.app.ui
 
 import com.majlisk.app.model.objects
+import com.majlisk.app.table.Segmented
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +70,8 @@ data class PlayerInfo(
     val uid: String, val username: String, val self: Boolean, val bio: String, val month: String,
     val stats: List<Pair<String, GameStat>>, val medals: List<MedalRec>, val friend: Boolean, val banned: Boolean, val sent: Boolean,
     val trophies: List<TrophyRec> = emptyList(),
+    /** الجنس (لصاحب الملف بس): f أنثى، m ذكر، فاضي ما حدد */
+    val gender: String = "",
 )
 /** كأس البطولة (البطل) أو ميدالية المركز الثاني */
 /** t: cup البطل (الكأس والذهبية)، silver الثاني، bronze الثالث، second سجل قديم (الثاني بذهبية) */
@@ -107,7 +110,8 @@ object Players {
         val medals = (0 until (ms?.length() ?: 0)).map { i -> ms!!.getJSONObject(i).let { MedalRec(it.optString("m"), it.optString("k"), it.optInt("v"), it.optInt("n")) } }
         return PlayerInfo(r.optString("uid"), r.optString("username"), r.optBoolean("self"), r.optString("bio"), r.optString("month"),
             stats, medals, r.optBoolean("friend"), r.optBoolean("banned"), r.optBoolean("sent"),
-            r.optJSONArray("trophies").objects().map { TrophyRec(it.optString("t"), it.optString("name"), it.optString("kind"), it.optLong("at"), it.optInt("teams"), it.optString("partner")) })
+            r.optJSONArray("trophies").objects().map { TrophyRec(it.optString("t"), it.optString("name"), it.optString("kind"), it.optLong("at"), it.optInt("teams"), it.optString("partner")) },
+            r.optString("gender"))
     }
 
     suspend fun loadBoard(): Triple<String, List<Pair<String, List<BoardEntry>>>, Pair<String, List<Champion>>?> {
@@ -311,7 +315,18 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
         if (editBio && p != null) {
             var text by remember { mutableStateOf(p.bio) }
             var err by remember { mutableStateOf("") }
-            MajliskDialog("النبذة", { editBio = false }, onBack = { editBio = false }) {
+            // الجنس: يحدد أسماء الروبوتات اللي تضيفها (على الخادم التجريبي للحين)
+            val showGender = com.majlisk.app.data.Server.staging.collectAsState().value
+            var gender by remember { mutableStateOf(p.gender) }
+            MajliskDialog(if (showGender) "تعديل الملف" else "النبذة", { editBio = false }, onBack = { editBio = false }) {
+                if (showGender) {
+                    Segmented("الجنس", listOf("ذكر", "أنثى"), if (gender == "f") 1 else if (gender == "m") 0 else -1, true) { i ->
+                        val g = if (i == 1) "f" else "m"
+                        gender = g
+                        scope.launch { runCatching { Api.post("/profile/gender", jsonOf("gender" to g)) }.onSuccess { Announcer.announce("انحفظ"); reload++ }.onFailure { Announcer.announce("تعذّر الحفظ، حاول مرة ثانية") } }
+                    }
+                    Note("يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.")
+                }
                 OutlinedTextField(text, { text = it.take(150); err = "" }, label = { Text("اكتب نبذة عنك (150 حرف)") }, modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp))
                 Note("${text.length} من 150")
                 if (err.isNotEmpty()) Text(err, color = Palette.goldSoft)

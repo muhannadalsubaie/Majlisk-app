@@ -12,6 +12,8 @@ struct PlayerInfo {
     let medals: [MedalRec]
     let friend, banned, sent: Bool
     var trophies: [TrophyRec] = []
+    /// الجنس (لصاحب الملف بس): f أنثى، m ذكر، فاضي ما حدد
+    var gender = ""
 }
 /// كأس البطولة (البطل) أو ميدالية المركز الثاني
 /// t: cup البطل (الكأس والذهبية)، silver الثاني، bronze الثالث، second سجل قديم (الثاني بذهبية)
@@ -65,7 +67,8 @@ final class Players: ObservableObject {
         let medals = r.objs("medals").map { MedalRec(month: $0.str("m"), kind: $0.str("k"), v: $0.int("v"), n: $0.int("n")) }
         return PlayerInfo(uid: r.str("uid"), username: r.str("username"), me: r.bool("self"), bio: r.str("bio"), month: r.str("month"),
                           stats: stats, medals: medals, friend: r.bool("friend"), banned: r.bool("banned"), sent: r.bool("sent"),
-                          trophies: r.objs("trophies").map { TrophyRec(t: $0.str("t"), name: $0.str("name"), kind: $0.str("kind"), at: ($0["at"] as? NSNumber)?.doubleValue ?? 0, teams: $0.int("teams"), partner: $0.str("partner")) })
+                          trophies: r.objs("trophies").map { TrophyRec(t: $0.str("t"), name: $0.str("name"), kind: $0.str("kind"), at: ($0["at"] as? NSNumber)?.doubleValue ?? 0, teams: $0.int("teams"), partner: $0.str("partner")) },
+                          gender: r.str("gender"))
     }
 
     static func loadBoard() async throws -> (month: String, lists: [(String, [BoardEntry])], champions: (String, [Champion])?) {
@@ -146,6 +149,7 @@ struct PlayerProfileView: View {
     @State private var editBio = false
     @State private var bioText = ""
     @State private var bioErr = ""
+    @State private var gender = ""
     @State private var report = false
     @State private var reportText = ""
     @State private var confirmRemove = false
@@ -187,13 +191,13 @@ struct PlayerProfileView: View {
                 if let selfItems, info == nil || info?.me == true {
                     Menu {
                         selfItems()
-                        if let p = info { Button(tr("✍️ تعديل النبذة")) { bioText = p.bio; bioErr = ""; editBio = true } }
+                        if let p = info { Button(tr("✍️ تعديل النبذة")) { bioText = p.bio; bioErr = ""; gender = p.gender; editBio = true } }
                     } label: {
                         Text("⋮").font(.system(size: 28, weight: .bold)).foregroundColor(Palette.gold).frame(width: 48, height: 48)
                     }
                     .accessibilityLabel(tr("إعدادات الملف الشخصي"))
                 } else if let p = info {
-                    if p.me { SmallButton("✏️ تعديل", label: "تعديل النبذة") { bioText = p.bio; bioErr = ""; editBio = true } }
+                    if p.me { SmallButton("✏️ تعديل", label: "تعديل النبذة") { bioText = p.bio; bioErr = ""; gender = p.gender; editBio = true } }
                     else { menu(p) }
                 }
             }
@@ -204,7 +208,19 @@ struct PlayerProfileView: View {
             do { info = try await Players.load(target.uid, target.username); failed = false } catch { failed = true }
         }
         .sheet(isPresented: $editBio) {
-            Sheet(title: "النبذة", onBack: { editBio = false }) {
+            // الجنس: يحدد أسماء الروبوتات اللي تضيفها (على الخادم التجريبي للحين)
+            Sheet(title: Server.staging ? "تعديل الملف" : "النبذة", onBack: { editBio = false }) {
+                if Server.staging {
+                    Segmented(label: "الجنس", choices: ["ذكر", "أنثى"], value: gender == "f" ? 1 : gender == "m" ? 0 : -1, isOwner: true) { i in
+                        let g = i == 1 ? "f" : "m"
+                        gender = g
+                        Task {
+                            do { try await Api.post("/profile/gender", ["gender": g]); Announcer.announce("انحفظ"); reload += 1 }
+                            catch { Announcer.announce("تعذّر الحفظ، حاول مرة ثانية") }
+                        }
+                    }
+                    Note("يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.")
+                }
                 Field(label: "اكتب نبذة عنك (150 حرف)", text: $bioText)
                     .onChange(of: bioText) { v in if v.count > 150 { bioText = String(v.prefix(150)) } }
                 Note("\(bioText.count) من 150")

@@ -250,7 +250,12 @@ struct TourPage: View {
         let max = open.int("max"), count = open.int("count")
         let myTeam = v.objs("myTeam")
         let out = v.obj("partnerOut")
-        BodyText("التسجيل مفتوح لين \(Tours.whenText(open.num("closeAt"))).")
+        let openAt = open.num("openAt")
+        let notYet = openAt > nowMs()
+        if notYet { BodyText("التسجيل يفتح \(Tours.whenText(openAt))، وينقفل \(Tours.whenText(open.num("closeAt"))).") }
+        else { BodyText("التسجيل مفتوح لين \(Tours.whenText(open.num("closeAt"))).") }
+        // الفورية العامة: أول ما ينقفل التسجيل تبدأ
+        if v.obj("spec")?.bool("instant") == true { Note("أول ما ينتهي التسجيل تبدأ البطولة: تنفتح الطاولات وتنتقل لطاولتك تلقائياً، والمباراة تبدأ بعد ٥ دقايق. اللي ما يدخل ينحسب غايب.") }
         Note("المسجلين \(count) من \(max) \(teamGame ? "فريق" : "لاعب")\(teamGame ? ". اللي يسجل لحاله ينحط مع شريك بالقرعة" : "").")
         if !myTeam.isEmpty {
             BodyText("مسجل كفريق مع \(myTeam.map { $0.str("name") }.joined(separator: " و")).")
@@ -261,6 +266,8 @@ struct TourPage: View {
         } else if let out {
             BodyText("أرسلت دعوة شراكة لـ\(out.str("name"))، تنتظر رده.")
             MButton("إلغاء الدعوة", enabled: !busy) { act("unregister", [:], "ألغيت الدعوة") }
+        } else if notYet {
+            Note("زر التسجيل يطلع لما يفتح التسجيل.")
         } else if count >= max {
             BodyText("اكتمل العدد.")
         } else {
@@ -688,7 +695,7 @@ private func expectedRounds(_ format: Int, _ n: Int) -> [(String, String)] {
     func ko(_ teams: Int) -> [(String, String)] {
         var k = 0; var p = pow2(Swift.max(2, teams)); while p > 1 { p /= 2; k += 1 }
         let names = ["النهائي", "نصف النهائي", "ربع النهائي", "دور الـ16", "دور الـ32", "دور الـ64"]
-        return (0..<k).map { r in let left = k - 1 - r; return ("K\(left)", names[Swift.min(left, 5)]) }
+        return (0..<k).map { r in let left = k - 1 - r; return ("K\(left)", left == 0 && k >= 2 ? "النهائي والمركز الثالث" : names[Swift.min(left, 5)]) }
     }
     let m = Swift.max(n, 2)
     if format == 0 || m < 3 { return (0..<(m % 2 == 0 ? m - 1 : m)).map { ("L\($0)", "الجولة \($0 + 1)") } }
@@ -747,6 +754,10 @@ struct TourCreateScreen: View {
     @State private var timed = false
     @State private var startAt: Double = 0
     @State private var closeAt: Double = 0
+    // البطولة العامة: فورية (التسجيل لعدد ساعات وبعدها تبدأ) أو موعد محدد (بداية التسجيل ونهايته ومواعيد الجولات)
+    @State private var rapid = true
+    @State private var hoursText = "1"
+    @State private var openAt: Double = 0
     @State private var dayFrom = 20
     @State private var dayTo = 24
     @State private var slot = 2
@@ -855,20 +866,31 @@ struct TourCreateScreen: View {
                 Note("المتفرجين لهم صوت خاص بينهم دايم، واللاعبين ما يسمعونهم.")
             }
 
-            if !now0 { CreateCard(title: "🗓️ المواعيد (بتوقيت السعودية)") {
+            if open { CreateCard(title: "🗓️ طريقة البداية") {
+                Segmented(label: "طريقة البداية", choices: ["فورية", "موعد محدد"], value: rapid ? 0 : 1, isOwner: true) { rapid = $0 == 0 }
+                if rapid {
+                    Field(label: "التسجيل ينتهي بعد كم ساعة؟", text: Binding(get: { hoursText }, set: { hoursText = String($0.filter { $0.isNumber || $0 == "." }.prefix(4)) }), ltr: true)
+                    if let h = Double(hoursText), h >= 0.25, h <= 72 {
+                        Note("التسجيل يفتح الحين وينتهي \(Tours.whenText(nowMs() + h * 3_600_000)). أول ما ينتهي يوصل إشعار للكل، وتنفتح الطاولات وكل لاعب ينتقل لطاولته تلقائياً، والمباراة تبدأ بعد ٥ دقايق. بعدها كل مباراة تنفتح أول ما يخلص طرفينها.")
+                    } else { Note("اكتب عدد الساعات من ربع ساعة (0.25) إلى ٧٢.") }
+                } else {
+                    PickRow(label: "بداية التسجيل", value: Tours.whenText(max(openAt, nowMs()))) { pick = RoundEdit(id: "@open", title: "بداية التسجيل", at: max(openAt, nowMs())) }
+                    PickRow(label: "نهاية التسجيل", value: Tours.whenText(closeAt)) { pick = RoundEdit(id: "@close", title: "نهاية التسجيل", at: closeAt) }
+                }
+            } }
+            if !now0 && !(open && rapid) { CreateCard(title: open ? "📋 مواعيد الجولات (بتوقيت السعودية)" : "🗓️ المواعيد (بتوقيت السعودية)") {
                 if open {
-                    PickRow(label: "قفل التسجيل", value: Tours.whenText(closeAt)) { pick = RoundEdit(id: "@close", title: "قفل التسجيل", at: closeAt) }
-                    PickRow(label: "البداية", value: Tours.whenText(startAt)) { pick = RoundEdit(id: "@start", title: "البداية", at: startAt) }
+                    Note("أول جولة تبدأ بعد نهاية التسجيل بساعة. اضغط أي جولة تغيّر يومها ووقتها.")
                 } else {
                     SwitchRow(label: "موعد محدد للبداية", isOn: timed) { timed = $0 }
                     if timed { PickRow(label: "البداية", value: Tours.whenText(startAt)) { pick = RoundEdit(id: "@start", title: "البداية", at: startAt) } }
                     else { Note("بدون موعد تبدأ أول ما يوافق الكل.") }
                 }
-                HStack(spacing: 8) {
+                if !open { HStack(spacing: 8) {
                     PickRow(label: "اللعب من", value: hourShort(dayFrom)) { hourPick = 1 }
                     PickRow(label: "إلى", value: hourShort(dayTo)) { hourPick = 2 }
-                }
-                if hourPick != 0 {
+                } }
+                if hourPick != 0 && !open {
                     let range = hourPick == 1 ? Array(0...23) : Array(1...24)
                     let cur = hourPick == 1 ? dayFrom : dayTo
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
@@ -880,12 +902,12 @@ struct TourCreateScreen: View {
                         }
                     }
                 }
-                Segmented(label: "المسافة بين الجولات", choices: slotNames, value: slot, isOwner: true) { slot = $0 }
+                if !open { Segmented(label: "المسافة بين الجولات", choices: slotNames, value: slot, isOwner: true) { slot = $0 } }
                 let rounds = expectedRounds(format, count)
                 let keys = rounds.map { $0.0 }
                 let start = (timed || open) ? startAt : roundHalf(nowMs() + 2 * 3_600_000)
                 let times = roundTimes(keys, start, dayFrom, dayTo, slots[slot], roundAt.filter { keys.contains($0.key) })
-                Note("مواعيد الجولات \((timed || open) ? "" : "(تقريبية لين يوافق الكل) ")على \(count) \(teamSize == 2 ? "فرق" : "لاعبين"). اضغط على أي جولة تغيّر يومها ووقتها.")
+                Note(open ? "مواعيد الجولات على \(count) \(teamSize == 2 ? "فرق" : "لاعبين"). إذا سجّل أقل تنشال الجولات الأولى الزايدة." : "مواعيد الجولات \(timed ? "" : "(تقريبية لين يوافق الكل) ")على \(count) \(teamSize == 2 ? "فرق" : "لاعبين"). اضغط على أي جولة تغيّر يومها ووقتها.")
                 ForEach(Array(rounds.enumerated()), id: \.offset) { i, r in
                     PickRow(label: r.1, value: Tours.whenText(times[i]), badge: roundAt[r.0] != nil ? "معدّل" : nil) { pick = RoundEdit(id: r.0, title: r.1, at: times[i]) }
                 }
@@ -940,7 +962,8 @@ struct TourCreateScreen: View {
             RoundTimeSheet(edit: p, note: p.id.hasPrefix("@") ? "بتوقيت السعودية." : "بتوقيت السعودية. الجولات اللي بعدها تمشي بعدها.") { at in
                 pick = nil
                 switch p.id {
-                case "@close": closeAt = max(at, minStart); if startAt < closeAt + 600_000 { startAt = closeAt + 600_000 }
+                case "@open": openAt = max(at, roundHalf(nowMs())); if closeAt < openAt + 600_000 { closeAt = openAt + 600_000 }; if startAt < closeAt + 600_000 { startAt = closeAt + 600_000 }
+                case "@close": closeAt = max(at, max(openAt, nowMs()) + 600_000); startAt = open ? closeAt + 3_600_000 : max(startAt, closeAt + 600_000)
                 case "@start": startAt = max(at, open ? closeAt + 600_000 : minStart)
                 default: roundAt[p.id] = max(at, minStart)
                 }
@@ -973,8 +996,10 @@ struct TourCreateScreen: View {
         let pairs = stride(from: 0, to: max(all.count - 1, 0), by: 2).map { [all[$0], all[$0 + 1]] }
         Task { @MainActor in
             do {
-                let r = open
-                    ? try await Api.post("/tours/create-open", ["spec": spec, "max": maxN, "closeAt": closeAt])
+                let r = open && rapid
+                    ? try await Api.post("/tours/create-open", ["spec": spec, "max": maxN, "hours": Double(hoursText) ?? 0])
+                    : open
+                    ? try await Api.post("/tours/create-open", ["spec": spec, "max": maxN, "closeAt": closeAt, "openAt": openAt])
                     : try await Api.post("/tours/create", ["spec": spec, "invite": invited, "play": play, "teams": pairs])
                 Tours.shared.bump += 1
                 Announcer.announce(open ? "انشرت البطولة ووصل الإشعار للكل" : "انشأت البطولة ووصلت الدعوات")
