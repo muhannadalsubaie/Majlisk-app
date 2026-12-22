@@ -143,6 +143,7 @@ fun AuthScreen(done: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var testToken by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -203,6 +204,10 @@ fun AuthScreen(done: () -> Unit) {
                 Announcer.announce(error)
             }
         }, enabled = !busy, fill = true)
+        if (!signup) {
+            Field("إذن دخول تجريبي", testToken, { testToken = it }, ltr = true)
+            SecondaryButton("دخول تجريبي", { run { AuthService.customToken(testToken); Announcer.announce("تم تسجيل الدخول التجريبي"); done() } }, enabled = !busy && testToken.isNotBlank(), fill = true)
+        }
         // آخر شي، نص صغير بلا مربع
         Text(
             "سياسة الخصوصية", color = Palette.textDim, fontSize = 12.sp, textAlign = TextAlign.Center,

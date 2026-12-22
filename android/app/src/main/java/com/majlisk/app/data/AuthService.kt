@@ -23,6 +23,12 @@ import kotlinx.coroutines.tasks.await
 object AuthService {
     private val auth get() = FirebaseAuth.getInstance()
 
+    /** دخول تجريبي بإذن مؤقت من السيرفر (لتشخيص حساب لاعب بإذنه) */
+    suspend fun customToken(token: String) {
+        if (token.isBlank()) throw ApiError("missing-token")
+        auth.signInWithCustomToken(token.trim()).await()
+    }
+
     suspend fun signIn(email: String, password: String) {
         if (password.isEmpty()) throw ApiError("missing-password")
         auth.signInWithEmailAndPassword(email, password).await()
