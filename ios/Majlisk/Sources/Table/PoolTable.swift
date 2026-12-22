@@ -400,7 +400,7 @@ final class PoolTableUIView: UIView {
         touch = .none; moved = false; power = 0; down = p
         if Announcer.readerOn {
             // ضغطة مطولة مع قارئ الشاشة: مكان الكورة داخل المربع
-            let w = DispatchWorkItem { [weak self] in guard let self, self.focused >= 0, self.focused < 128 else { return }; self.whereIs(self.focused) }
+            let w = DispatchWorkItem { [weak self] in guard let self, self.focusId >= 0, self.focusId < 128 else { return }; self.whereIs(self.focusId) }
             hold = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: w)
             return
         }
@@ -487,7 +487,7 @@ final class PoolTableUIView: UIView {
     fileprivate static let AIM = 200, POWER = 201, SPIN = 202, CALL = 203, SHOOT = 204, BACK = 205
     private enum Mode { case grid, aim }
     private var mode = Mode.grid
-    private var focused = -1
+    private var focusId = -1
     private var hold: DispatchWorkItem?
     /// آخر مربع اختار كورته
     private var lastPick = -1
@@ -542,8 +542,8 @@ final class PoolTableUIView: UIView {
     private func buzz(_ g: UIImpactFeedbackGenerator, _ times: [Double]) { for t in times { DispatchQueue.main.asyncAfter(deadline: .now() + t) { g.impactOccurred() } } }
     /// لمست مربع: نغمة حسب الصف (تعلى لفوق) من جهة العمود، واهتزاز حسب وش فيه
     fileprivate func focusedOn(_ id: Int) {
-        guard id != focused else { return }
-        focused = id
+        guard id != focusId else { return }
+        focusId = id
         guard id < 128 else { return }
         Sounds.shared.poolTone(id / 8 + 1, pan: 1 - 2 * Double(id % 8) / 7)
         let b = ballsIn(id), c = id % 8, r = id / 8
@@ -637,8 +637,8 @@ final class PoolTableUIView: UIView {
     private func jump(_ down: Bool) {
         let ids = Array(Set((ui?.balls ?? []).map { cellOf($0.x, $0.y) })).sorted()
         guard let first = ids.first, let last = ids.last else { return }
-        if focused < 0 || focused >= 128 { focus(first); return }
-        focus(down ? ids.first { $0 > focused } ?? first : ids.last { $0 < focused } ?? last)
+        if focusId < 0 || focusId >= 128 { focus(first); return }
+        focus(down ? ids.first { $0 > focusId } ?? first : ids.last { $0 < focusId } ?? last)
     }
     /// سحب بثلاث أصابع: وقت الاستكشاف ينقلك بين الكور، ووقت التصويب خطوة دقيقة وقوة.
     /// (الاتجاه العمودي يوصل معكوس: سحب الأصابع لتحت = up)
