@@ -6,7 +6,7 @@ def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, text=T
 def sh(c): return adb('shell', c)
 log = open(f'{OUT}/log.txt', 'w')
 def say(*a): print(*a, flush=True); print(*a, file=log, flush=True)
-adb('root'); time.sleep(4); adb('wait-for-device')
+say(sh('id').strip()); say(sh('ls -lZ /dev/input/').strip())
 say('talkback:', sh('pm list packages | grep -i talkback').strip() or 'missing', '|', sh('dumpsys package com.google.android.marvin.talkback | grep versionName').strip())
 sh('wm size 1080x2400; wm density 420'); time.sleep(3)
 svc = 'com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService'
@@ -18,10 +18,10 @@ shot('1-table')
 say('touch exploration:', sh('settings get secure touch_exploration_enabled').strip())
 info = sh('getevent -pl'); dev = None
 for blk in info.split('add device')[1:]:
-    if 'ABS_MT_POSITION_X' in blk and dev is None:
+    if 'ABS_MT_POSITION_X' in blk and (dev is None or re.search(r'multi_touch_1"', blk)):
         dev = re.search(r'(/dev/input/event\d+)', blk).group(1)
         mx = int(re.search(r'ABS_MT_POSITION_X.*?max (\d+)', blk).group(1)); my = int(re.search(r'ABS_MT_POSITION_Y.*?max (\d+)', blk).group(1)); btn = 'BTN_TOUCH' in blk
-say('device', dev, mx, my, btn)
+say(re.findall(r'name: .*', info)); say('device', dev, mx, my, btn)
 ev = lambda t, c, v: struct.pack('<qqHHi', 0, 0, t, c, v)
 tid = [100]
 def run(frames, gap):
@@ -41,16 +41,16 @@ def run(frames, gap):
     for i, p in enumerate(parts): open(f'{d}/{i:03d}', 'wb').write(p)
     sh('rm -rf /data/local/tmp/ev'); adb('push', d, '/data/local/tmp/ev')
     subprocess.run(['rm', '-rf', d])
-    sh(f'for i in $(ls /data/local/tmp/ev); do cat /data/local/tmp/ev/$i > {dev}; sleep {gap}; done')
+    return sh(f'for i in $(ls /data/local/tmp/ev); do cat /data/local/tmp/ev/$i > {dev}; sleep {gap}; done 2>&1 | sort | uniq -c | head -3').strip()
 def swipe(dx, dy, fingers=1, x=540, y=1300, n=10, gap=0.012):
     fs = []
     for i in range(n + 1): fs.append({s: (x + s * 170 + dx * i / n, y + dy * i / n) for s in range(fingers)})
-    run(fs + [{s: None for s in range(fingers)}], gap)
+    return run(fs + [{s: None for s in range(fingers)}], gap)
 def tap2(x, y, fingers=1):
     dn = {s: (x + s * 170, y) for s in range(fingers)}; up = {s: None for s in range(fingers)}
-    run([dn, up, dn, up], 0.05)
+    return run([dn, up, dn, up], 0.05)
 def step(name, f, wait=2.2):
-    adb('logcat', '-c'); f(); time.sleep(wait)
+    adb('logcat', '-c'); e = f(); e and say('   ', e); time.sleep(wait)
     say(f'== {name}'); say('\n'.join(l.split(' D pool')[-1] for l in adb('logcat', '-d', '-s', 'pool:D').splitlines() if ' D pool' in l) or '   (nothing)')
 step('explore: drag one finger slowly over the table', lambda: run([{0: (300 + i * 12, 900 + i * 14)} for i in range(40)] + [{0: None}], 0.04))
 step('one finger right (next)', lambda: swipe(420, 0)); step('one finger left (previous)', lambda: swipe(-420, 0))
