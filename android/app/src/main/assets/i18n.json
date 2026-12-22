@@ -12338,5 +12338,685 @@
  "فيه أحد في الطاولة يحتاج يحدّث التطبيق عشان هاللعبة": {
   "en": "Someone at the table needs to update the app for this game",
   "fr": "Quelqu’un à la table doit mettre à jour l’application pour ce jeu"
+ },
+ "بلياردو": {
+  "en": "Billiards",
+  "fr": "Billard"
+ },
+ "بلياردو تدريب": {
+  "en": "Billiards practice",
+  "fr": "Billard, entraînement"
+ },
+ "{0} تدريب": {
+  "en": "{0} practice",
+  "fr": "{0}, entraînement"
+ },
+ "تدريب": {
+  "en": "Practice",
+  "fr": "Entraînement"
+ },
+ "تدريب لحالي": {
+  "en": "Practice alone",
+  "fr": "Entraînement seul"
+ },
+ "تدريب لحالك": {
+  "en": "Practicing alone",
+  "fr": "Entraînement seul"
+ },
+ "أعد الرصّة واكسر أنت": {
+  "en": "Re-rack and break yourself",
+  "fr": "Replacer les billes et casser"
+ },
+ "كمّل على الطاولة": {
+  "en": "Play on",
+  "fr": "Continuer"
+ },
+ "أعد سماع آخر ضربة": {
+  "en": "Replay last shot",
+  "fr": "Réécouter le dernier coup"
+ },
+ "اختر: تكمل أو تعيد الرصّة": {
+  "en": "Choose: play on or re-rack",
+  "fr": "Choisissez : continuer ou replacer"
+ },
+ "رتّب الكور من جديد": {
+  "en": "Rack again",
+  "fr": "Replacer les billes"
+ },
+ "ارجع قبل الضربة": {
+  "en": "Undo shot",
+  "fr": "Annuler le coup"
+ },
+ "ارجع لآخر كورة اخترتها": {
+  "en": "Back to last chosen ball",
+  "fr": "Retour à la dernière bille choisie"
+ },
+ "ارجع للطاولة": {
+  "en": "Back to table",
+  "fr": "Retour à la table"
+ },
+ "اضرب": {
+  "en": "Shoot",
+  "fr": "Tirer"
+ },
+ "البيضاء": {
+  "en": "Cue ball",
+  "fr": "Bille blanche"
+ },
+ "الكورة 8 السوداء": {
+  "en": "black 8 ball",
+  "fr": "bille noire 8"
+ },
+ "الكورة {0} سادة": {
+  "en": "solid ball {0}",
+  "fr": "bille pleine {0}"
+ },
+ "الكورة {0} مخططة": {
+  "en": "striped ball {0}",
+  "fr": "bille rayée {0}"
+ },
+ "مخططة": {
+  "en": "Stripes",
+  "fr": "Rayées"
+ },
+ "البيضاء بيدك: روح لمربع فاضي واختر من الإجراءات حط البيضاء هنا": {
+  "en": "Cue ball in hand: go to an empty square and choose Place cue ball here from the actions",
+  "fr": "Bille en main : allez sur une case vide et choisissez Placer la blanche ici dans les actions"
+ },
+ "البيضاء بيدك، حطها ورا الخط": {
+  "en": "Cue ball in hand, place it behind the line",
+  "fr": "Bille en main, placez-la derrière la ligne"
+ },
+ "البيضاء بيدك، حطها وين ما تبي": {
+  "en": "Cue ball in hand, place it anywhere",
+  "fr": "Bille en main, placez-la où vous voulez"
+ },
+ "البيضاء صارت في {0}": {
+  "en": "Cue ball now at {0}",
+  "fr": "Bille blanche en {0}"
+ },
+ "البيضاء في {0}": {
+  "en": "Cue ball at {0}",
+  "fr": "Bille blanche en {0}"
+ },
+ "السوداء في {0}": {
+  "en": "8 ball at {0}",
+  "fr": "Bille 8 en {0}"
+ },
+ "البيضاء ما لمست أي كورة": {
+  "en": "The cue ball hit nothing",
+  "fr": "La blanche n'a rien touché"
+ },
+ "البيضاء مو بيدك": {
+  "en": "You don't have ball in hand",
+  "fr": "Vous n'avez pas la bille en main"
+ },
+ "التصويب: {0}": {
+  "en": "Aim: {0}",
+  "fr": "Visée : {0}"
+ },
+ "السادة: {0}": {
+  "en": "Solids: {0}",
+  "fr": "Pleines : {0}"
+ },
+ "المخططة: {0}": {
+  "en": "Stripes: {0}",
+  "fr": "Rayées : {0}"
+ },
+ "ما بقى سادة": {
+  "en": "No solids left",
+  "fr": "Plus de pleines"
+ },
+ "ما بقى مخططة": {
+  "en": "No stripes left",
+  "fr": "Plus de rayées"
+ },
+ "السوداء دخلت في جيب ثاني": {
+  "en": "8 ball went in the wrong pocket",
+  "fr": "La 8 est entrée dans une autre poche"
+ },
+ "السوداء دخلت قبل وقتها": {
+  "en": "8 ball potted too early",
+  "fr": "La 8 est entrée trop tôt"
+ },
+ "السوداء دخلت مع فاول: {0}": {
+  "en": "8 ball potted on a foul: {0}",
+  "fr": "La 8 est entrée avec une faute : {0}"
+ },
+ "السوداء رجعت لمكانها": {
+  "en": "The 8 ball was put back",
+  "fr": "La 8 a été replacée"
+ },
+ "دخّل السوداء في جيبها": {
+  "en": "Potted the 8 ball in the called pocket",
+  "fr": "A rentré la 8 dans la poche annoncée"
+ },
+ "العصا على {0}": {
+  "en": "Cue on {0}",
+  "fr": "Queue sur {0}"
+ },
+ "القوة {0}": {
+  "en": "Power {0}",
+  "fr": "Force {0}"
+ },
+ "الكسر ضعيف: تكمل على الطاولة، أو تعيد الرصّة وتكسر أنت": {
+  "en": "Weak break: play on, or re-rack and break yourself",
+  "fr": "Casse trop faible : continuez, ou replacez et cassez vous-même"
+ },
+ "الكور لسه تتحرك": {
+  "en": "The balls are still moving",
+  "fr": "Les billes bougent encore"
+ },
+ "المسافة: {0}": {
+  "en": "Distance: {0}",
+  "fr": "Distance : {0}"
+ },
+ "المكان بالضبط": {
+  "en": "Exact position",
+  "fr": "Position exacte"
+ },
+ "المكان مو فاضي": {
+  "en": "That spot is taken",
+  "fr": "Cet endroit est occupé"
+ },
+ "النص": {
+  "en": "Center",
+  "fr": "Centre"
+ },
+ "النص يسار": {
+  "en": "Middle left",
+  "fr": "Milieu gauche"
+ },
+ "النص يمين": {
+  "en": "Middle right",
+  "fr": "Milieu droite"
+ },
+ "فوق": {
+  "en": "Top",
+  "fr": "Haut"
+ },
+ "تحت": {
+  "en": "Bottom",
+  "fr": "Bas"
+ },
+ "يمين": {
+  "en": "Right",
+  "fr": "Droite"
+ },
+ "يسار": {
+  "en": "Left",
+  "fr": "Gauche"
+ },
+ "فوق يمين": {
+  "en": "Top right",
+  "fr": "Haut droite"
+ },
+ "فوق يسار": {
+  "en": "Top left",
+  "fr": "Haut gauche"
+ },
+ "تحت يمين": {
+  "en": "Bottom right",
+  "fr": "Bas droite"
+ },
+ "تحت يسار": {
+  "en": "Bottom left",
+  "fr": "Bas gauche"
+ },
+ "انرصّت الكور من جديد": {
+  "en": "Balls racked again",
+  "fr": "Billes replacées"
+ },
+ "باقي السوداء": {
+  "en": "8 ball left",
+  "fr": "Reste la 8"
+ },
+ "بدأ البلياردو، الكسر على {0}": {
+  "en": "Billiards started, {0} breaks",
+  "fr": "Le billard commence, {0} casse"
+ },
+ "بدأ التدريب: الكور مرصوصة": {
+  "en": "Practice started: balls racked",
+  "fr": "Entraînement commencé : billes en place"
+ },
+ "تحركت {0} كور": {
+  "en": "{0} balls moved",
+  "fr": "{0} billes ont bougé"
+ },
+ "تحركت: {0}": {
+  "en": "Moved: {0}",
+  "fr": "Déplacées : {0}"
+ },
+ "والبيضاء صارت في {0}": {
+  "en": "cue ball now at {0}",
+  "fr": "bille blanche en {0}"
+ },
+ "{0} صارت في {1}": {
+  "en": "{0} now at {1}",
+  "fr": "{0} en {1}"
+ },
+ "ما تغيّر مكان أي كورة": {
+  "en": "No ball changed place",
+  "fr": "Aucune bille n'a changé de place"
+ },
+ "تقدر تحرك البيضاء ورا الخط": {
+  "en": "You can move the cue ball behind the line",
+  "fr": "Vous pouvez déplacer la blanche derrière la ligne"
+ },
+ "تلمس {0} أول": {
+  "en": "Hits {0} first",
+  "fr": "Touche {0} en premier"
+ },
+ "لمس {0} أول": {
+  "en": "Hit {0} first",
+  "fr": "A touché {0} en premier"
+ },
+ "جيب الزاوية": {
+  "en": "Corner pocket",
+  "fr": "Poche de coin"
+ },
+ "جيب النص": {
+  "en": "Side pocket",
+  "fr": "Poche latérale"
+ },
+ "جيب السوداء: {0}": {
+  "en": "8 ball pocket: {0}",
+  "fr": "Poche de la 8 : {0}"
+ },
+ "حدد الجيب قبل ما تضرب": {
+  "en": "Call the pocket before you shoot",
+  "fr": "Annoncez la poche avant de tirer"
+ },
+ "حدد جيب السوداء أول": {
+  "en": "Call the 8 ball pocket first",
+  "fr": "Annoncez d'abord la poche de la 8"
+ },
+ "حدد جيب السوداء أول، اسحب لفوق أو لتحت": {
+  "en": "Call the 8 ball pocket first, swipe up or down",
+  "fr": "Annoncez d'abord la poche de la 8, balayez vers le haut ou le bas"
+ },
+ "حط البيضاء هنا": {
+  "en": "Place cue ball here",
+  "fr": "Placer la blanche ici"
+ },
+ "حطها ورا الخط: الصفوف من 13 إلى 16": {
+  "en": "Place it behind the line: rows 13 to 16",
+  "fr": "Placez-la derrière la ligne : rangées 13 à 16"
+ },
+ "دخلت البيضاء": {
+  "en": "Scratch: the cue ball went in",
+  "fr": "La blanche est entrée"
+ },
+ "البيضاء دخلت": {
+  "en": "Cue ball went in",
+  "fr": "La blanche est entrée"
+ },
+ "البيضاء دخلت في الجيب {0}": {
+  "en": "Cue ball went in the pocket: {0}",
+  "fr": "La blanche est entrée, poche : {0}"
+ },
+ "{0} دخلت في الجيب {1}": {
+  "en": "{0} went in the pocket: {1}",
+  "fr": "{0} rentrée, poche : {1}"
+ },
+ "دورك، الكسر عليك": {
+  "en": "Your turn, you break",
+  "fr": "À vous, vous cassez"
+ },
+ "رجعت الكور قبل الضربة": {
+  "en": "Balls are back to before the shot",
+  "fr": "Billes remises avant le coup"
+ },
+ "{0} ضرب وما لمس شي": {
+  "en": "{0} shot and hit nothing",
+  "fr": "{0} a tiré sans rien toucher"
+ },
+ "ضربت وما لمست شي": {
+  "en": "You shot and hit nothing",
+  "fr": "Vous avez tiré sans rien toucher"
+ },
+ "ضربت {0}": {
+  "en": "You hit {0}",
+  "fr": "Vous avez touché {0}"
+ },
+ "{0} ضرب {1}": {
+  "en": "{0} hit {1}",
+  "fr": "{0} a touché {1}"
+ },
+ "كسرت": {
+  "en": "You broke",
+  "fr": "Vous avez cassé"
+ },
+ "{0} كسر": {
+  "en": "{0} broke",
+  "fr": "{0} a cassé"
+ },
+ "عليك السوداء": {
+  "en": "You are on the 8 ball",
+  "fr": "Il vous reste la 8"
+ },
+ "فاضي": {
+  "en": "Empty",
+  "fr": "Vide"
+ },
+ "فاول: {0}": {
+  "en": "Foul: {0}",
+  "fr": "Faute : {0}"
+ },
+ "في نص المربع": {
+  "en": "in the middle of the square",
+  "fr": "au milieu de la case"
+ },
+ "أعلى المربع": {
+  "en": "top of the square",
+  "fr": "en haut de la case"
+ },
+ "أسفل المربع": {
+  "en": "bottom of the square",
+  "fr": "en bas de la case"
+ },
+ "يمين المربع": {
+  "en": "right of the square",
+  "fr": "à droite de la case"
+ },
+ "يسار المربع": {
+  "en": "left of the square",
+  "fr": "à gauche de la case"
+ },
+ "أعلى يمين المربع": {
+  "en": "top right of the square",
+  "fr": "en haut à droite de la case"
+ },
+ "أعلى يسار المربع": {
+  "en": "top left of the square",
+  "fr": "en haut à gauche de la case"
+ },
+ "أسفل يمين المربع": {
+  "en": "bottom right of the square",
+  "fr": "en bas à droite de la case"
+ },
+ "أسفل يسار المربع": {
+  "en": "bottom left of the square",
+  "fr": "en bas à gauche de la case"
+ },
+ "كورك سادة": {
+  "en": "Yours: solids",
+  "fr": "Vos billes : pleines"
+ },
+ "كورك مخططة": {
+  "en": "Yours: stripes",
+  "fr": "Vos billes : rayées"
+ },
+ "لاصقة فيها": {
+  "en": "touching it",
+  "fr": "collée"
+ },
+ "ما اخترته": {
+  "en": "not chosen",
+  "fr": "non choisie"
+ },
+ "ما تلمس الكورة": {
+  "en": "Misses the ball",
+  "fr": "Ne touche pas la bille"
+ },
+ "ما دخل شي": {
+  "en": "nothing went in",
+  "fr": "rien n'est rentré"
+ },
+ "ما دخلت كورة ولا لمست حافة": {
+  "en": "No ball potted and no rail hit",
+  "fr": "Aucune bille rentrée ni bande touchée"
+ },
+ "ما فيه ضربات بعد": {
+  "en": "No shots yet",
+  "fr": "Aucun coup pour l'instant"
+ },
+ "ما فيه ضربة ترجع لها": {
+  "en": "No shot to undo",
+  "fr": "Aucun coup à annuler"
+ },
+ "ما فيه كورة قدامها": {
+  "en": "No ball in line",
+  "fr": "Aucune bille en face"
+ },
+ "مربع": {
+  "en": "1 square",
+  "fr": "1 case"
+ },
+ "مربعين": {
+  "en": "2 squares",
+  "fr": "2 cases"
+ },
+ "{0} مربعات": {
+  "en": "{0} squares",
+  "fr": "{0} cases"
+ },
+ "{0} مربع": {
+  "en": "{0} squares",
+  "fr": "{0} cases"
+ },
+ "مربع لفوق": {
+  "en": "1 square up",
+  "fr": "1 case vers le haut"
+ },
+ "مربع لتحت": {
+  "en": "1 square down",
+  "fr": "1 case vers le bas"
+ },
+ "مربع يمين": {
+  "en": "1 square right",
+  "fr": "1 case à droite"
+ },
+ "مربع يسار": {
+  "en": "1 square left",
+  "fr": "1 case à gauche"
+ },
+ "مربعين لفوق": {
+  "en": "2 squares up",
+  "fr": "2 cases vers le haut"
+ },
+ "مربعين لتحت": {
+  "en": "2 squares down",
+  "fr": "2 cases vers le bas"
+ },
+ "مربعين يمين": {
+  "en": "2 squares right",
+  "fr": "2 cases à droite"
+ },
+ "مربعين يسار": {
+  "en": "2 squares left",
+  "fr": "2 cases à gauche"
+ },
+ "{0} مربعات لفوق": {
+  "en": "{0} squares up",
+  "fr": "{0} cases vers le haut"
+ },
+ "{0} مربعات لتحت": {
+  "en": "{0} squares down",
+  "fr": "{0} cases vers le bas"
+ },
+ "{0} مربعات يمين": {
+  "en": "{0} squares right",
+  "fr": "{0} cases à droite"
+ },
+ "{0} مربعات يسار": {
+  "en": "{0} squares left",
+  "fr": "{0} cases à gauche"
+ },
+ "{0} مربع لفوق": {
+  "en": "{0} squares up",
+  "fr": "{0} cases vers le haut"
+ },
+ "{0} مربع لتحت": {
+  "en": "{0} squares down",
+  "fr": "{0} cases vers le bas"
+ },
+ "{0} مربع يمين": {
+  "en": "{0} squares right",
+  "fr": "{0} cases à droite"
+ },
+ "{0} مربع يسار": {
+  "en": "{0} squares left",
+  "fr": "{0} cases à gauche"
+ },
+ "من البيضاء: {0}": {
+  "en": "From the cue ball: {0}",
+  "fr": "Depuis la blanche : {0}"
+ },
+ "نفس المربع": {
+  "en": "same square",
+  "fr": "même case"
+ },
+ "نص الكورة": {
+  "en": "Ball center",
+  "fr": "Centre de la bille"
+ },
+ "نقطة الضرب: {0}": {
+  "en": "Strike point: {0}",
+  "fr": "Point de frappe : {0}"
+ },
+ "يمينها {0}": {
+  "en": "Right side {0}",
+  "fr": "Côté droit {0}"
+ },
+ "يسارها {0}": {
+  "en": "Left side {0}",
+  "fr": "Côté gauche {0}"
+ },
+ "رقيقة": {
+  "en": "thin",
+  "fr": "fine"
+ },
+ "هذي البيضاء، اختر الكورة اللي تبي تضربها": {
+  "en": "This is the cue ball, choose the ball you want to hit",
+  "fr": "C'est la blanche, choisissez la bille à toucher"
+ },
+ "وش تغيّر": {
+  "en": "What changed",
+  "fr": "Ce qui a changé"
+ },
+ "وصف الطاولة كاملة": {
+  "en": "Describe the whole table",
+  "fr": "Décrire toute la table"
+ },
+ "أقرب جيب: {0}": {
+  "en": "Nearest pocket: {0}",
+  "fr": "Poche la plus proche : {0}"
+ },
+ "في الطريق: {0}": {
+  "en": "In the way: {0}",
+  "fr": "Sur le chemin : {0}"
+ },
+ "الطريق فاضي": {
+  "en": "Path is clear",
+  "fr": "La voie est libre"
+ },
+ "كملت على الطاولة": {
+  "en": "You played on",
+  "fr": "Vous continuez"
+ },
+ "{0} كمّل على الطاولة": {
+  "en": "{0} played on",
+  "fr": "{0} continue"
+ },
+ "أعدت الرصّة، الكسر عليك": {
+  "en": "You re-racked, you break",
+  "fr": "Vous avez replacé, vous cassez"
+ },
+ "{0} أعاد الرصّة، والكسر عليه": {
+  "en": "{0} re-racked and will break",
+  "fr": "{0} a replacé et va casser"
+ },
+ "ألف {0}": {
+  "en": "A {0}",
+  "fr": "A {0}"
+ },
+ "باء {0}": {
+  "en": "B {0}",
+  "fr": "B {0}"
+ },
+ "جيم {0}": {
+  "en": "C {0}",
+  "fr": "C {0}"
+ },
+ "دال {0}": {
+  "en": "D {0}",
+  "fr": "D {0}"
+ },
+ "هاء {0}": {
+  "en": "E {0}",
+  "fr": "E {0}"
+ },
+ "واو {0}": {
+  "en": "F {0}",
+  "fr": "F {0}"
+ },
+ "زاي {0}": {
+  "en": "G {0}",
+  "fr": "G {0}"
+ },
+ "حاء {0}": {
+  "en": "H {0}",
+  "fr": "H {0}"
+ },
+ "سادة، باقي {0}": {
+  "en": "Solids, {0} left",
+  "fr": "Pleines, reste {0}"
+ },
+ "مخططة، باقي {0}": {
+  "en": "Stripes, {0} left",
+  "fr": "Rayées, reste {0}"
+ },
+ "باقي {0}": {
+  "en": "{0} left",
+  "fr": "reste {0}"
+ },
+ "كورك سادة، باقي {0}": {
+  "en": "Yours: solids, remaining {0}",
+  "fr": "Vos billes : pleines, reste {0}"
+ },
+ "كورك مخططة، باقي {0}": {
+  "en": "Yours: stripes, remaining {0}",
+  "fr": "Vos billes : rayées, reste {0}"
+ },
+ "مباراة عادية": {
+  "en": "Normal match",
+  "fr": "Partie normale"
+ },
+ "{0} في ألف {1}": {
+  "en": "{0} at A {1}",
+  "fr": "{0} en A {1}"
+ },
+ "{0} في باء {1}": {
+  "en": "{0} at B {1}",
+  "fr": "{0} en B {1}"
+ },
+ "{0} في جيم {1}": {
+  "en": "{0} at C {1}",
+  "fr": "{0} en C {1}"
+ },
+ "{0} في دال {1}": {
+  "en": "{0} at D {1}",
+  "fr": "{0} en D {1}"
+ },
+ "{0} في هاء {1}": {
+  "en": "{0} at E {1}",
+  "fr": "{0} en E {1}"
+ },
+ "{0} في واو {1}": {
+  "en": "{0} at F {1}",
+  "fr": "{0} en F {1}"
+ },
+ "{0} في زاي {1}": {
+  "en": "{0} at G {1}",
+  "fr": "{0} en G {1}"
+ },
+ "{0} في حاء {1}": {
+  "en": "{0} at H {1}",
+  "fr": "{0} en H {1}"
+ },
+ "فزت بالمباراة": {
+  "en": "You won the match",
+  "fr": "Vous avez gagné la partie"
  }
 }

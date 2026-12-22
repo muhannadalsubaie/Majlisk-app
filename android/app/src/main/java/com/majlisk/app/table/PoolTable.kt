@@ -494,7 +494,9 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         isFocusable = false
     }
-    private fun say(t: String) = Announcer.announceNow(t)
+    private fun say(t: String) { dbg("say $t"); Announcer.announceNow(t) }
+    /** سجل الإيماءات في نسخة التطوير بس (فحصها مع قارئ الشاشة) */
+    private fun dbg(t: String) { if (com.majlisk.app.BuildConfig.DEBUG) android.util.Log.d("pool", t) }
 
     private fun cellOf(x: Float, y: Float) = (y / (TH / 16)).toInt().coerceIn(0, 15) * 8 + (7 - (x / (TW / 8)).toInt()).coerceIn(0, 7)
     private fun cellX(id: Int) = (7 - id % 8 + 0.5f) * TW / 8
@@ -520,6 +522,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     }
     /** لمست مربع: نغمة حسب الصف (تعلى لفوق) من جهة العمود، واهتزاز حسب وش فيه */
     private fun feel(id: Int) {
+        dbg("focus ${cellText(id)}")
         Sounds.poolTone(id / 8 + 1, 1 - 2 * (id % 8) / 7f)
         val b = ballsIn(id)
         when {
@@ -614,6 +617,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     }
     /** سحب بإصبعين في أي مكان: وقت الاستكشاف ينقلك بين الكور، ووقت التصويب خطوة دقيقة وقوة */
     fun swipe(d: SwipeDir, reads: Pair<String, String>) {
+        dbg("two-finger $d in $mode")
         if (mode == Mode.Aim) when (d) {
             SwipeDir.Up -> aimStep(1); SwipeDir.Down -> aimStep(-1); SwipeDir.Right -> powStep(1); SwipeDir.Left -> powStep(-1)
         } else when (d) { SwipeDir.Up -> jump(false); SwipeDir.Down -> jump(true); SwipeDir.Left -> say(reads.first); SwipeDir.Right -> say(reads.second) }
@@ -651,6 +655,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private val hold = Runnable { if (focused in 0..127) where(focused) }
     /** ضغطة مطولة مع قارئ الشاشة: مكان الكورة داخل المربع */
     private fun readerTouch(e: MotionEvent): Boolean {
+        if (e.actionMasked != MotionEvent.ACTION_MOVE) dbg("touch ${e.actionMasked} fingers ${e.pointerCount}")
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; holdAt = SystemClock.uptimeMillis(); postDelayed(hold, 550) }
             MotionEvent.ACTION_MOVE -> if (hypot(e.x - downX, e.y - downY) > 14 * dp) removeCallbacks(hold)
@@ -712,6 +717,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 AccessibilityActionCompat.ACTION_SET_PROGRESS.id -> if ((args?.getFloat(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE) ?: 50f) >= 50f) 1 else -1
                 else -> 0
             }
+            if (action != AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS) dbg("action $action on $id step $step")
             if (step != 0) { when (id) { AIM -> aimStep(5 * step); POWER -> powStep(step); SPIN -> spinStep(step); CALL -> callStep(step); else -> return false }; return true }
             when (action) {
                 AccessibilityNodeInfoCompat.ACTION_CLICK -> click(id)

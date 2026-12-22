@@ -16,6 +16,10 @@ on:
         description: android أو ios (فاضي = الاثنين)
         type: string
         default: ''
+      talkback:
+        description: فحص إيماءات البلياردو بقارئ الشاشة على المحاكي
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -68,7 +72,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/shots-tables-android.sh
+          script: bash .github/shots-tables-android.sh${{ inputs.talkback && ' && python3 .github/pool-talkback.py' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
