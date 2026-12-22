@@ -251,7 +251,7 @@ struct TourPage: View {
         let myTeam = v.objs("myTeam")
         let out = v.obj("partnerOut")
         let openAt = open.num("openAt")
-        let notYet = openAt > nowMs()
+        let notYet = openAt > Date().timeIntervalSince1970 * 1000
         if notYet { BodyText("التسجيل يفتح \(Tours.whenText(openAt))، وينقفل \(Tours.whenText(open.num("closeAt"))).") }
         else { BodyText("التسجيل مفتوح لين \(Tours.whenText(open.num("closeAt"))).") }
         // الفورية العامة: أول ما ينقفل التسجيل تبدأ
