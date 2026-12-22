@@ -95,8 +95,9 @@ if (process.env.ONLY !== 'play') {
   let ver = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED`))[0];
   // REPLACE_REVIEW=1: نسحب النسخة اللي في المراجعة (لو بناء VER جاهز) وتصير قابلة للتعديل، فتنرسل بدالها VER بكل التعديلات
   if (!ver && process.env.REPLACE_REVIEW === '1') await step(`سحب النسخة اللي في المراجعة واستبدالها بـ ${VER}`, async () => {
-    const ready = (await api(`builds?filter[app]=${app.id}&filter[processingState]=VALID&filter[preReleaseVersion.version]=${VER}&limit=1`)).data[0];
-    if (!ready) throw new Error(`بناء ${VER} مو جاهز عند آبل للحين — ما سحبت شيء`);
+    // آخر بناء مرفوع لازم يكون جاهز (ما نرسل بناء أقدم بالغلط)
+    const ready = (await api(`builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${VER}&sort=-uploadedDate&limit=1`)).data[0];
+    if (!ready || ready.attributes.processingState !== 'VALID') throw new Error(`آخر بناء لـ ${VER} مو جاهز عند آبل للحين — ما سحبت شيء`);
     const subs = (await api(`reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES`)).data;
     // نسخة انقبلت وتنتظر النشر: نسحبها (ترجع قابلة للتعديل وتاخذ الرقم الجديد)
     const pending = (await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PENDING_DEVELOPER_RELEASE`))[0];
@@ -141,7 +142,10 @@ if (process.env.ONLY !== 'play') {
 
   if (!ver) { failed = true; log('- ❌ ما فيه نسخة قابلة للتعديل'); }
   else {
-    const build = (await api(`builds?filter[app]=${app.id}&filter[processingState]=VALID&filter[preReleaseVersion.version]=${VER}&sort=-uploadedDate&limit=1`)).data[0];
+    const newest = (await api(`builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${VER}&sort=-uploadedDate&limit=1`)).data[0];
+    const fresh = newest && newest.attributes.processingState === 'VALID';
+    if (newest && !fresh) { failed = true; log(`- ❌ آخر بناء (${newest.attributes.version}) للحين يتجهز عند آبل، أعد التشغيل بعد دقائق`); }
+    const build = fresh ? newest : null;
     // النشر يدوي: بعد موافقة أبل النسخة تنتظر لين صاحب التطبيق يضغط «نشر» في App Store Connect
     await step(`رقم النسخة ${VER} وحقوق النشر`, () => api(`appStoreVersions/${ver.id}`, 'PATCH', { data: { type: 'appStoreVersions', id: ver.id, attributes: { versionString: VER, copyright: '© 2026 Majlisk', releaseType: 'MANUAL' } } }));
     if (!build) { failed = true; log(`- ❌ ما فيه بناء جاهز للنسخة ${VER} (ارفعه من ios.yml وانتظر المعالجة)`); }
