@@ -394,7 +394,8 @@ final class Features: ObservableObject {
             let stg = o.strs("stagingGames").filter { STAGING_CARD_GAMES.contains($0) }
             await MainActor.run {
                 self.betaGames = list
-                self.stagingGames = Server.staging ? stg : []
+                // الألعاب الجديدة: الخادم يرسلها للنسخة الجديدة بس (التجريبي، أو العام لما يتعرف على النسخة)
+                self.stagingGames = stg
                 self.staging = allowed
                 if !allowed && Server.staging { Server.use(staging: false) }
             }

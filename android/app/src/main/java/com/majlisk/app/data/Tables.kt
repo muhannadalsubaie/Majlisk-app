@@ -671,9 +671,9 @@ object Features {
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
             staging.value = o.has("staging")
             val g = o.optJSONArray("stagingGames")
-            stagingGames.value = if (g == null || !Prefs.staging) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it in STAGING_CARD_GAMES }
+            stagingGames.value = if (g == null) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it in STAGING_CARD_GAMES }
         }
-        if (r.isFailure || !Prefs.staging) stagingGames.value = emptyList()
+        if (r.isFailure) stagingGames.value = emptyList()
         // انشال من القائمة (أو التجريبي رفضه): نرجعه للأساسي
         val denied = (r.exceptionOrNull() as? com.majlisk.app.net.ApiError)?.code == "staging"
         if (denied) staging.value = false

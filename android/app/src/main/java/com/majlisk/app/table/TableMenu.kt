@@ -373,6 +373,6 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
 /** رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس، والبولينج ما له صفحة) */
 fun howToUrl(kind: String?): String? {
     if (kind !in setOf("baloot", "tarneeb", "trix", "konkan", "shayeb", "domino", "ludo", "jackaroo", "chess", "lono", "n99", "farkle", "scopa")) return null
-    val site = if (kind in setOf("chess", "lono", "n99", "farkle", "scopa")) com.majlisk.app.data.Server.stagingAPI.removeSuffix("/api") else com.majlisk.app.net.Api.SITE
+    val site = if (com.majlisk.app.data.Prefs.staging && kind in setOf("chess", "lono", "n99", "farkle", "scopa")) com.majlisk.app.data.Server.stagingAPI.removeSuffix("/api") else com.majlisk.app.net.Api.SITE
     return "$site/howto/$kind.html"
 }
