@@ -233,7 +233,10 @@ final class PoolTableUIView: UIView {
         table.frame = CGRect(x: ox, y: oy, width: IMG_W * k, height: IMG_H * k)
         over.frame = bounds
         balls.values.forEach { $0.dirty = true }
-        buildCue(); wake()
+        buildCue()
+        // نرسم على طول بالمقاس الجديد (العصا كانت تبقى أفقية وبعيدة عن البيضاء لين تلمس الطاولة)
+        if window != nil { tick() }
+        wake()
     }
 
     // ───── العصا المباشرة: الكل يشوف عصا صاحب الدور وهي تتحرك قبل الضربة ─────
@@ -419,7 +422,7 @@ final class PoolTableUIView: UIView {
         let size = CGSize(width: len, height: w1)
         CATransaction.begin(); CATransaction.setDisableActions(true)
         for (l, flat) in [(cueLayer, false), (cueShadow, true)] {
-            l.transform = CATransform3DIdentity; l.contents = PoolArt.cueImage(len: len, w0: w0, w1: w1, color: Look.poolCue, shape: Look.poolCueShape, flat: flat).cgImage; l.contentsScale = UIScreen.main.scale
+            l.contents = PoolArt.cueImage(len: len, w0: w0, w1: w1, color: Look.poolCue, shape: Look.poolCueShape, flat: flat).cgImage; l.contentsScale = UIScreen.main.scale
             l.bounds = CGRect(origin: .zero, size: size)
         }
         CATransaction.commit()
