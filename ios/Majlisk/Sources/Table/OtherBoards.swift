@@ -530,6 +530,7 @@ struct DominoHand: View {
                 }
                 }
                 .frame(height: 2 * (24 * Look.tileScale * 2 + 12) + 8)
+                .accessibilityElement(children: .contain)
             }
             // لعبت آخر قطعة في الصف (مكانها اختفى): المؤشر للمكان اللي قبله
             .onChange(of: d.hand.count) { n in
@@ -712,6 +713,7 @@ struct JackarooBoard: View {
                     .accessibilityFocused($slotFocus, equals: slot.id)
                 }
                 .frame(minHeight: 84, alignment: .top)
+                .accessibilityElement(children: .contain)
             }
         }
         // لعبت آخر ورقة في الصف (مكانها اختفى): المؤشر للمكان اللي قبله

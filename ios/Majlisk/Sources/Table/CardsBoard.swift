@@ -252,6 +252,7 @@ struct CardsBoard: View {
     @State private var selected: Set<Int> = []
     @AccessibilityFocusState private var slotFocus: Int?
     @State private var playedPos: Int?
+    @Environment(\.layoutDirection) private var layoutDir
     /// مكان اليد ثابت طول اللعبة: أكثر عدد سطور وصلت له، وحجم الورقة (يصغر بس لو احتاج، وما يرجع يكبر)
     @State private var keptRows = 1
     @State private var slotW: CGFloat = HAND_SLOTS[0]
@@ -305,7 +306,7 @@ struct CardsBoard: View {
     @ViewBuilder private func handCard(_ slot: CardsSlot) -> some View {
         let h = slot.h
             let sel = selected.contains(h.face.id)
-            Button {
+            let tap: () -> Void = {
                 if c.select { if sel { selected.remove(h.face.id) } else { selected.insert(h.face.id) }; Announcer.announceNow(sel ? "شلت التحديد" : "محددة") }
                 else if !c.myTurn { Announcer.announceNow("ليس دورك") }
                 else if !h.legal { Sounds.shared.illegal() }
@@ -313,13 +314,20 @@ struct CardsBoard: View {
                     // لونو و99 وسكوبا: صوت الورقة يجي من الخادم حسب نوعها
                     if !["lono", "n99", "scopa"].contains(c.game) { Sounds.shared.cardsFx([(c.board?.rows ?? []).isEmpty ? "c-card" : "c-row"], won: nil); Sounds.shared.markLocal("cards") }
                     send(["op": "card", "id": h.face.id]) }
-            } label: {
+            }
+            Button(action: tap) {
                 CardsFace(c: h.face, w: slotW - 4, h: slotW * 1.4 - 4, dim: c.myTurn && !c.select && !h.legal, selected: sel)
                     .overlay(alignment: .bottom) { if !h.tip.isEmpty && c.myTurn { HandTip(tip: h.tip) } }
                     .padding(2)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(sel ? Palette.gold : (h.legal && !c.select ? Palette.gold.opacity(0.6) : .clear), lineWidth: sel ? 3 : 2))
             }
             .buttonStyle(.plain)
+            .frame(width: slotW, height: slotW * 1.4)
+            .contentShape(Rectangle())
+            // عنصر واحد على قد الورقة بالضبط (مثل البلوت): اللي داخلها ما يكبّر مربع المؤشر
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tap() }
             .accessibilityLabel(spokenText(h.label + (sel ? "، محددة" : "")))
             // الأزرار والسحب كإجراءات على الورقة (مثل الشراء في البلوت): الكفيف ما يحتاج يروح للأزرار
             .accessibilityActions {
@@ -528,17 +536,18 @@ struct CardsBoard: View {
             // في سطر واحد أعرض من الشاشة، فتتمدد الشاشة كلها لبرا (وتنقص من الجنبين)
             GeometryReader { geo in
                 let rows = packRows(avail: geo.size.width)
-                VStack(spacing: HAND_ROW_GAP) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, rowGroups in
-                        HStack(spacing: HAND_GROUP_GAP) {
-                            ForEach(rowGroups) { g in
-                                HStack(spacing: HAND_CARD_GAP) { ForEach(g.slots) { slot in handCard(slot) } }
-                            }
-                        }
-                        .frame(width: geo.size.width)
+                // كل ورقة عنصر مربوط بمكانها في اليد كلها (مو بمجموعتها ولا سطرها)، واليد مجموعة وحدة مثل البلوت:
+                // تلعب ورقة وتتغير المجموعات فيبقى المؤشر مكانه وما يقفز
+                HandLayout(rows: rows.map { $0.map { $0.slots.map(\.id) } }, slot: slotW, rtl: layoutDir == .rightToLeft) {
+                    ForEach(0..<c.hand.count, id: \.self) { i in
+                        handCard(CardsSlot(id: i, h: c.hand[i]))
+                            .environment(\.layoutDirection, layoutDir)
+                            .accessibilitySortPriority(Double(c.hand.count - i))
                     }
                 }
+                .environment(\.layoutDirection, .leftToRight)
                 .frame(width: geo.size.width, alignment: .top)
+                .accessibilityElement(children: .contain)
                 // لو طلعت صفوف أكثر من المحجوز (مجموعة طويلة ما تنقسم): نكبّر المكان على قدها
                 // بدل ما ترسم الأوراق برا مكانها تحت عند الميكروفون والدردشة
                 .onAppear { if rows.count > keptRows { keptRows = rows.count } }
@@ -564,12 +573,13 @@ struct CardsBoard: View {
             .onChange(of: c.game) { _ in keptRows = 1; slotW = HAND_SLOTS[0]; planHand() }
             }
         }
-        .onChange(of: c.hand.count) { n in
+        // المؤشر يبقى في مكانه. مكانه نفسه اختفى (لعبت آخر ورقة في اليد): للي قبله
+        .onChange(of: c.hand.map { $0.face.id }) { ids in
+            selected = selected.filter { ids.contains($0) }
             guard let p = playedPos else { return }
             playedPos = nil
+            let n = ids.count
             if p >= n && n > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { slotFocus = n - 1 } }
-            let ids = Set(c.hand.map { $0.face.id })
-            selected = selected.filter { ids.contains($0) }
         }
         // أصوات الحركات ونغمة الدور: من الاتصال نفسه (CardsGameSounds)، فتشتغل والتطبيق في الخلفية
         .onChange(of: doneKey) { key in
@@ -819,6 +829,35 @@ private func packHand<G>(_ groups: [G], sizes: [Int], avail: CGFloat, slot: CGFl
         }
     }
     return rows
+}
+
+/// أماكن أوراق اليد: السطور والمجموعات محسوبة جاهزة، والأوراق كلها أبناء مباشرين (عشان مؤشر قارئ الشاشة يثبت).
+/// الاتجاه محسوب هنا، فالحاوية دايماً من اليسار لليمين
+private struct HandLayout: Layout {
+    let rows: [[[Int]]]
+    let slot: CGFloat
+    let rtl: Bool
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let n = CGFloat(rows.count)
+        return CGSize(width: proposal.replacingUnspecifiedDimensions().width, height: max(0, slot * 1.4 * n + HAND_ROW_GAP * (n - 1)))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let size = ProposedViewSize(width: slot, height: slot * 1.4)
+        var y = bounds.minY
+        for row in rows {
+            let total = row.reduce(CGFloat(0)) { $0 + slot * CGFloat($1.count) + HAND_CARD_GAP * CGFloat(max($1.count - 1, 0)) } + HAND_GROUP_GAP * CGFloat(max(row.count - 1, 0))
+            var x: CGFloat = 0
+            for group in row {
+                for i in group {
+                    let left = bounds.midX - total / 2 + (rtl ? total - x - slot : x)
+                    if i < subviews.count { subviews[i].place(at: CGPoint(x: left, y: y), proposal: size) }
+                    x += slot + HAND_CARD_GAP
+                }
+                x += HAND_GROUP_GAP - HAND_CARD_GAP
+            }
+            y += slot * 1.4 + HAND_ROW_GAP
+        }
+    }
 }
 
 /// كم سطر تحتاج اليد (ومعها ورقة زيادة متوقعة لو planned أكبر من الموجود: أسوأ حالة مجموعة لحالها)

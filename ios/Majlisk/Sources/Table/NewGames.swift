@@ -98,15 +98,22 @@ struct WideTable: View {
     let c: CardsView
     let center: [(Int, CardsCard)]
     let press: (String) -> Void
+    /// 99: الطاولة مايلة ومربعها عند قارئ الشاشة يطلع أكبر من شكلها وينزل على الأوراق.
+    /// فالرسم مخفي عنه، وفوقه عنصر واحد مستوي داخل حدود الطاولة بالضبط
+    private func flat<T: View>(_ read: String, @ViewBuilder _ content: @escaping () -> T) -> some View {
+        Table3D(game: c.game, content: content)
+            .accessibilityHidden(true)
+            .overlay { Color.clear.accessibilityElement(children: .ignore).accessibilityLabel(spokenText(read)).padding(.vertical, 8) }
+    }
     var body: some View {
         if c.game == "farkle", let d = c.board?.dice {
             FarkleTray(d: d, mine: d.seat == v.mySeat, press: press)
         } else if c.game == "scopa", let b = c.board {
             Table3D(game: c.game) { ScopaTable(v: v, c: c, b: b) }.frame(minHeight: 240, maxHeight: .infinity)
         } else if c.game == "n99", let b = c.board, b.total != nil {
-            Table3D(game: c.game) { N99CountView(b: b) }.frame(minHeight: 260, maxHeight: .infinity)
+            flat(b.read) { N99CountView(b: b) }.frame(minHeight: 260, maxHeight: .infinity)
         } else {
-            Table3D(game: c.game) { TricksTable(c: c, center: center) }.frame(minHeight: 220, maxHeight: .infinity)
+            flat(c.readLeft) { TricksTable(c: c, center: center) }.frame(minHeight: 220, maxHeight: .infinity)
         }
     }
 }
@@ -180,8 +187,6 @@ private struct N99CountView: View {
             }
         }
         .padding(16)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText(b.read))
     }
 }
 
@@ -206,8 +211,6 @@ private struct TricksTable: View {
             }
         }
         .padding(10)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText(c.readLeft))
     }
 }
 
