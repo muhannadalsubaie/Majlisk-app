@@ -6,7 +6,7 @@ on:
       mode:
         description: audit = قراءة فقط · fill = تعبئة النصوص والصور (بدون إرسال) · publish = تعبئة + إرسال للمراجعة والنشر
         type: choice
-        options: [audit, fill, publish]
+        options: [audit, fill, publish, release]
         default: audit
       only:
         description: play = Google Play بس (ما يلمس App Store) · website = رابط الموقع في Google Play بس · apple = App Store بس
@@ -15,6 +15,9 @@ on:
         description: يسحب نسخة آبل اللي في المراجعة ويرسل بدالها النسخة الجديدة (لو بناءها جاهز)
         type: boolean
         default: false
+      release:
+        description: رقم نسخة آبل المقبولة اللي تنتشر الحين (مثل 2.0.9) — مع mode=release بس
+        default: ''
       contact:
         description: بيانات تواصل مراجعة آبل (JSON فيه first, last, phone, email) — تشوفها آبل بس، اختياري
         default: ''
@@ -27,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Screenshots
-        if: inputs.mode != 'audit'
+        if: inputs.mode == 'fill' || inputs.mode == 'publish'
         run: git fetch --depth 1 origin screenshots && mkdir -p shots && git --work-tree=shots checkout FETCH_HEAD -- store
       - name: Run
         env:
@@ -37,6 +40,7 @@ jobs:
           KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           CONTACT: ${{ inputs.contact }}
           ONLY: ${{ inputs.only }}
+          RELEASE: ${{ inputs.release }}
           REPLACE_REVIEW: ${{ inputs.replace_review && '1' || '' }}
         run: |
           KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY; export KEY
