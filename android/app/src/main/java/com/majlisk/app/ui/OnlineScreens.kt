@@ -147,7 +147,7 @@ private fun joinTableOf(p: OnlinePlayer, scope: CoroutineScope, openTable: (Stri
                 openTable(id)
             }
         } catch (e: Exception) {
-            Announcer.announce(Tables.error(e, if (p.tablePrivate) "تعذّر إرسال طلب الانضمام" else "تعذّر الانضمام"))
+            if (!Tables.roundWait(e)) Announcer.announce(Tables.error(e, if (p.tablePrivate) "تعذّر إرسال طلب الانضمام" else "تعذّر الانضمام"))
         } finally { done() }
     }
 }

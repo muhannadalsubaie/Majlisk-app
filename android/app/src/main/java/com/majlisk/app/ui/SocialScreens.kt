@@ -79,7 +79,8 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                             else -> say("انتهى طلب الانضمام بدون رد من مالك الطاولة")
                         }
                     } catch (e: Exception) {
-                        say(com.majlisk.app.data.Tables.error(e, "تعذّر إرسال طلب الانضمام"))
+                        val t = com.majlisk.app.data.Tables.error(e, "تعذّر إرسال طلب الانضمام")
+                        if (com.majlisk.app.data.Tables.roundWait(e)) joinMsg = t else say(t)
                     } finally { joining = false }
                 }
             }

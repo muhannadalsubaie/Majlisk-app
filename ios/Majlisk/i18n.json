@@ -13154,5 +13154,13 @@
  "اكتملت بطولة «{0}» ({1} فرق). المباريات تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
   "en": "“{0}” is full ({1} teams). Matches start in 5 minutes, and 3 minutes before you enter the waiting room automatically. The schedule is on the tournament page",
   "fr": "« {0} » est complet ({1} équipes). Les matchs commencent dans 5 minutes, et 3 minutes avant vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+ },
+ "الجولة لم تبدأ، حاول بعد قليل": {
+  "en": "The round hasn't started yet, try again shortly",
+  "fr": "La manche n'a pas encore commencé, réessayez dans un instant"
+ },
+ "الجولة بدأت، اضغط مرة ثانية للمشاهدة": {
+  "en": "The round has started, press again to watch",
+  "fr": "La manche a commencé, appuyez à nouveau pour regarder"
  }
 }

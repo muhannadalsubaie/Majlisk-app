@@ -68,7 +68,10 @@ struct FriendsScreen: View {
                 case "waiting": sayJoin("أرسلت نفس الطلب لهالطاولة قبل، ننتظر رد مالكها")
                 default: sayJoin("انتهى طلب الانضمام بدون رد من مالك الطاولة")
                 }
-            } catch { sayJoin(Tables.error(error, "تعذّر إرسال طلب الانضمام")) }
+            } catch {
+                let t = Tables.error(error, "تعذّر إرسال طلب الانضمام")
+                if Tables.roundWait(error) { joinMsg = t } else { sayJoin(t) }
+            }
         }
     }
 

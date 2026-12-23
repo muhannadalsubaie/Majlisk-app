@@ -111,6 +111,7 @@ object Tables {
         "not-found" to "الطاولة غير موجودة",
         "not-a-member" to "لست عضواً في هذه الطاولة",
         "private" to "هذه طاولة خاصة — تحتاج دعوة من مالكها",
+        "tour-wait" to "الجولة لم تبدأ، حاول بعد قليل",
         "not-owner" to "هذا الإجراء لمالك الطاولة فقط",
         "wrong-password" to "كلمة المرور غير صحيحة",
         "too-many-attempts" to "محاولات كثيرة غلط، جرّب بعد ربع ساعة",
@@ -121,6 +122,8 @@ object Tables {
         "bad-title" to "اسم الطاولة من حرفين إلى ٢٤ حرف: حروف وأرقام ومسافات",
     )
 
+    /** صديقه في بطولة والجولة ما بدت: السيرفر يرسل التنبيه بنفسه (ينقرأ ويطلع فوق)، فما نقرأ الرسالة مرتين */
+    fun roundWait(e: Throwable) = (e as? ApiError)?.code == "tour-wait"
     fun error(e: Throwable, fallback: String) = ERRORS[(e as? ApiError)?.code] ?: fallback
 
     /** password = طاولة ثابتة بكلمة مرور (الباقة الاحترافية) */

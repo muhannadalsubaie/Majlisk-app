@@ -103,7 +103,7 @@ private struct OnlineSheet: View {
                 } else {
                     try await Tables.join(id); player = nil; openTable(id)
                 }
-            } catch { say(Tables.error(error, p.tablePrivate ? "تعذّر إرسال طلب الانضمام" : "تعذّر الانضمام")) }
+            } catch { if !Tables.roundWait(error) { say(Tables.error(error, p.tablePrivate ? "تعذّر إرسال طلب الانضمام" : "تعذّر الانضمام")) } }
         }
     }
 

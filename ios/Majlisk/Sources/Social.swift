@@ -490,6 +490,7 @@ enum Tables {
         "not-found": "الطاولة غير موجودة",
         "not-a-member": "لست عضواً في هذه الطاولة",
         "private": "هذه طاولة خاصة — تحتاج دعوة من مالكها",
+        "tour-wait": "الجولة لم تبدأ، حاول بعد قليل",
         "not-owner": "هذا الإجراء لمالك الطاولة فقط",
         "wrong-password": "كلمة المرور غير صحيحة",
         "too-many-attempts": "محاولات كثيرة غلط، جرّب بعد ربع ساعة",
@@ -499,6 +500,8 @@ enum Tables {
         "bad-title-word": "اسم الطاولة فيه كلمة غير لائقة، اختر اسماً آخر",
         "bad-title": "اسم الطاولة من حرفين إلى ٢٤ حرف: حروف وأرقام ومسافات",
     ]
+    /// صديقه في بطولة والجولة ما بدت: السيرفر يرسل التنبيه بنفسه (ينقرأ ويطلع فوق)، فما نقرأ الرسالة مرتين
+    static func roundWait(_ e: Error) -> Bool { (e as? ApiError)?.code == "tour-wait" }
     static func error(_ e: Error, _ fallback: String) -> String { errors[(e as? ApiError)?.code ?? ""] ?? fallback }
 
     /// password = طاولة ثابتة بكلمة مرور (الباقة الاحترافية)
