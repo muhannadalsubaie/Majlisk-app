@@ -17,7 +17,7 @@ on:
         type: string
         default: ''
       talkback:
-        description: فحص إيماءات البلياردو بقارئ الشاشة على المحاكي
+        description: أندرويد = إيماءات البلياردو بقارئ الشاشة، آيفون = قياس مربعات قارئ الشاشة لكل لعبة
         type: boolean
         default: false
 
@@ -100,23 +100,25 @@ jobs:
         working-directory: ios
         run: |
           brew install xcodegen
-          xcodegen generate
+          printf '%s\n' "$TABLES" > ../.github/axtest/screens.txt
+          xcodegen generate ${{ inputs.talkback && '--spec project-ax.yml' || '' }}
       - name: Build for simulator
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild -project Majlisk.xcodeproj -scheme Majlisk -configuration Debug \
+          xcodebuild -project Majlisk.xcodeproj -scheme ${{ inputs.talkback && 'AXTest' || 'Majlisk' }} -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | head -n 80
+            CODE_SIGNING_ALLOWED=NO ${{ inputs.talkback && 'build-for-testing' || 'build' }} 2>&1 | grep -E "error:|BUILD" | head -n 80
       - name: Screenshots in the simulator
-        run: bash .github/shots-tables-ios.sh
+        run: bash .github/${{ inputs.talkback && 'ax-ios.sh' || 'shots-tables-ios.sh' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ios-shots
+          if-no-files-found: ignore
           path: shots/ios
       - name: Upload to release (table check)
-        if: always()
+        if: always() && !inputs.talkback
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

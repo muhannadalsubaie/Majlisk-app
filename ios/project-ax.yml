@@ -1,0 +1,21 @@
+# للفحص بس (ما يدخل في نسخة المتجر): نفس التطبيق ومعه اختبار يقيس مربعات قارئ الشاشة
+include: [project.yml]
+targets:
+  AXTest:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ../.github/axtest
+    dependencies:
+      - target: Majlisk
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.majlisk.app.axtest
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  AXTest:
+    build:
+      targets: { Majlisk: all, AXTest: [test] }
+    test:
+      targets: [AXTest]
