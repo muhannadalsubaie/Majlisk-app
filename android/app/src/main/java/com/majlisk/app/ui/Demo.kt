@@ -54,6 +54,13 @@ object Demo {
 @Composable
 fun DemoRoot(screen: String) {
     val profile by Session.profile.collectAsState()
+    // look-pool-N وz-pool-N: شكل البلياردو رقم N (الطاولة والعصا)
+    val n = Regex("^(?:look|z)-pool-(\\d)$").find(screen)?.groupValues?.get(1)?.toInt()
+    if (n != null) {
+        Look.poolTableI = n; Look.poolCueI = n; Look.poolShapeI = n % 4
+        if (screen.startsWith("look")) GoldTabs(Route.Look, {}) { LookScreen(start = "pool") {} } else com.majlisk.app.table.TableScreen("demo:z-pool", "u1") {}
+        return
+    }
     when (screen) {
         "home" -> GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }
         "free" -> MainMenuScreen(profile, {}, {})

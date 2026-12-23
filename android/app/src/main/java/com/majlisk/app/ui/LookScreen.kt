@@ -88,9 +88,9 @@ private fun shapeOf(i: Int): Shape = when (i) {
  * الاختيار يتحفظ في جوالك ويطلع لك أنت بس.
  */
 @Composable
-fun LookScreen(onBack: () -> Unit) {
+fun LookScreen(start: String = "ui", onBack: () -> Unit) {
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
-    var game by remember { mutableStateOf("ui") }
+    var game by remember { mutableStateOf(start) }
     val pick = { f: () -> Unit -> f(); Look.save() }
     Screen {
         TopBar("المظهر", onBack = onBack)

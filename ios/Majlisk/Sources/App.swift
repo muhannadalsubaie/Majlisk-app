@@ -209,6 +209,8 @@ struct DemoRoot: View {
             Look.shared.gameRim[g] = (look + i) % Look.rims.count
         }
         for (i, g) in Look.bgGames.enumerated() { Look.shared.gameBg[g] = (look + i) % Look.bgs.count }
+        // look-pool-N وz-pool-N: شكل البلياردو رقم N (الطاولة والعصا)
+        if screen.contains("-pool-"), let n = Int(screen.suffix(1)) { Look.shared.poolTableI = n; Look.shared.poolCueI = n; Look.shared.poolShapeI = n % 4 }
         Look.pro = !free
         Palette.goldMode = !free
     }
@@ -226,6 +228,8 @@ struct DemoRoot: View {
         case "tours": GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }) }
         case "create": CreateTableScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in })
         case "join": JoinTableScreen(navigate: { _ in }, openTable: { _ in })
+        case let s where s.hasPrefix("look-pool-"): GoldTabs(current: .look, navigate: { _ in }) { LookScreen(start: "pool") {} }
+        case let s where s.hasPrefix("z-pool-") && Int(s.suffix(1)) != nil: TableScreen(tableId: "demo:z-pool", uid: "u1") {}
         default: TableScreen(tableId: "demo:\(screen)", uid: "u1") {}
         }
     }

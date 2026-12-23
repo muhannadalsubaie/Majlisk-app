@@ -63,7 +63,8 @@ struct LookScreen: View {
         return LookScreen.items + [("lono", "لونو"), ("n99", "99"), ("farkle", "فاركل"), ("scopa", "سكوبا"), ("pool", "بلياردو")].filter { sg.contains($0.0) }
     }
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)
-    @State private var game = "ui"
+    @State private var game: String
+    init(start: String = "ui", onBack: @escaping () -> Void) { _game = State(initialValue: start); self.onBack = onBack }
     @State private var menuOpen = false
     static let items = [("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو"),
                         ("tarneeb", "طرنيب"), ("trix", "تريكس"), ("konkan", "كنكان"), ("shayeb", "شايب")]
