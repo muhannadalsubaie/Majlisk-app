@@ -195,6 +195,7 @@ struct DemoRoot: View {
         Session.shared.demoProfile(Profile(username: "أبو فهد", coins: 1250, loaded: true,
                                            proUntil: free ? 0 : (Date().timeIntervalSince1970 + 300 * 86400) * 1000, terms: 99))
         Online.shared.demoCount(1284)
+        Features.shared.demoGames()
         UiTheme.shared.color = int("-demoColor"); UiTheme.shared.background = int("-demoBg")
         // أشكال الطاولات وتنويع المظهر لصور النشر
         let shape = int("-demoShape"), look = int("-demoLook")

@@ -384,6 +384,8 @@ final class Announce: ObservableObject {
 
 final class Features: ObservableObject {
     static let shared = Features()
+    /// وضع العرض (صور المتجر): كل الألعاب ظاهرة
+    func demoGames() { stagingGames = STAGING_CARD_GAMES }
     @Published private(set) var betaGames: [String] = []
     /// مسموح لك بالخادم التجريبي السري؟ (يطلع زر التحويل في الإعدادات)
     @Published private(set) var staging = false

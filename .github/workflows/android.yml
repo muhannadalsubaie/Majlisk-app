@@ -130,6 +130,7 @@ jobs:
           serviceAccountJson: /tmp/play-sa.json
           packageName: com.majlisk.app
           releaseFiles: majlisk.aab
+          whatsNewDirectory: store-assets/whatsnew
           track: ${{ inputs.track || 'production' }}
           status: completed
       - name: Upload to Google Play as draft (app not published yet)
@@ -141,6 +142,7 @@ jobs:
           serviceAccountJson: /tmp/play-sa.json
           packageName: com.majlisk.app
           releaseFiles: majlisk.aab
+          whatsNewDirectory: store-assets/whatsnew
           track: ${{ inputs.track || 'production' }}
           status: draft
       # قوقل ترفض الإرسال التلقائي للمراجعة (فيه تغييرات في الكونسول تنتظر): نرفعها بدون إرسال، وصاحب التطبيق يضغط «إرسال التغييرات للمراجعة»
@@ -151,6 +153,7 @@ jobs:
           serviceAccountJson: /tmp/play-sa.json
           packageName: com.majlisk.app
           releaseFiles: majlisk.aab
+          whatsNewDirectory: store-assets/whatsnew
           track: ${{ inputs.track || 'production' }}
           status: completed
           changesNotSentForReview: true

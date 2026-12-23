@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # فحص الطاولات: كل لعبة على أصغر آيفون وأكبر آيفون (وضع العرض)
 set -u
+# tables=store: صور المتجرين للنسخة الحالية (الألعاب الجديدة أول)
+if [ "${TABLES:-}" = store ]; then
+  export SHOTS="01-home|home|0|1|0 02-pool|z-pool|0|0|0 03-baloot|baloot|0|0|0 04-chess|z-chess|0|0|0 05-lono|z-lono|0|0|0 06-n99|z-n99|0|0|0 07-scopa|z-scopa|0|0|0 08-farkle|z-farkle|0|0|0 09-jackaroo|jackaroo|0|0|0 10-look|look-pool-3|0|0|0"
+  exec bash .github/shots-ios.sh
+fi
 # tables=publish: صور النشر الشاملة بدل فحص الطاولات
 [ "${TABLES:-}" = publish ] && exec bash .github/shots-publish-ios.sh
 APP=$(ls -d ios/build/Build/Products/Debug-iphonesimulator/*.app | head -1)

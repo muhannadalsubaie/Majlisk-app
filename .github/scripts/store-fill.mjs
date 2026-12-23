@@ -56,6 +56,20 @@ log('## Google Play');
     await step('حفظ', () => api(`${e}:commit`, 'POST'));
     process.exit(failed ? 1 : 0);
   }
+  // only=play-shots: صور الجوال والتابلت بس، وتنحفظ وتنرسل للمراجعة مع آخر نسخة (ما يلمس النصوص ولا النسخ)
+  if (process.env.ONLY === 'play-shots') {
+    for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) await step(`صور ${type}`, async () => {
+      const list = files(dir);
+      if (list.length < 2 || list.length > 8) throw new Error(`${list.length} صورة (المسموح من 2 إلى 8)`);
+      await api(`${e}/listings/ar/${type}`, 'DELETE');
+      for (const f of list) await api.upload(`${e}/listings/ar/${type}`, f, 'image/png');
+      const got = (await api(`${e}/listings/ar/${type}`)).images ?? [];
+      if (got.length !== list.length) throw new Error(`وصل ${got.length} من ${list.length}`);
+      return `${got.length}`;
+    });
+    if (!failed) await step('حفظ وإرسال للمراجعة', () => api(`${e}:commit`, 'POST'));
+    process.exit(failed ? 1 : 0);
+  }
   for (const [k, lang] of Object.entries(PLAY_LANG)) await step(`النصوص (${lang})`, () => api(`${e}/listings/${lang}`, 'PUT', { language: lang, title: T[k].name, shortDescription: T[k].short, fullDescription: T[k].full }).then(() => `«${T[k].name}»`));
   await step('الموقع', () => api(`${e}/details`, 'PATCH', { contactWebsite: `${SITE}/` }));
   for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) {
