@@ -1,5 +1,10 @@
 package com.majlisk.app.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.asImageBitmap
+import com.majlisk.app.table.PoolArt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -185,6 +190,15 @@ fun LookScreen(onBack: () -> Unit) {
                     .border(3.dp, Look.cardsRimAny(game), RoundedCornerShape(65.dp)), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(30.dp, 42.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, Look.CARD_EDGES[Look.edgeOf(game)].colors[0], RoundedCornerShape(5.dp)))
                 }
+                // البلياردو: الطاولة المختارة، والعصا المختارة قدامها
+                "pool" -> Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val c = androidx.compose.ui.platform.LocalContext.current
+                    val img = remember(Look.poolTableI) {
+                        c.assets.open(PoolArt.TABLES.getOrElse(Look.poolTableI) { PoolArt.TABLES[0] }.file).use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }) }?.asImageBitmap()
+                    }
+                    img?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxHeight().aspectRatio(1200f / 2288f)) }
+                    CueSwatch(Look.poolCueI, Look.poolShapeI, Modifier.weight(1f).height(40.dp), 0.45f)
+                }
                 "jackaroo" -> Box(Modifier.size(130.dp).background(Brush.linearGradient(Look.JK_BOARDS[Look.jkBoard].colors.take(2)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(40.dp).background(Look.JK_BOARDS[Look.jkBoard].colors[2], CutCornerShape(29)))
                 }
@@ -295,6 +309,19 @@ fun LookScreen(onBack: () -> Unit) {
                     }
                 } }
             }
+            "pool" -> {
+                Section("لون الطاولة") {
+                    PoolArt.TABLES.forEachIndexed { i, o -> Choice(o.name, Look.poolTableI == i, { pick { Look.poolTableI = i } }) {
+                        Box(Modifier.size(34.dp, 44.dp).background(Brush.radialGradient(listOf(Color(o.light), Color(o.dark))), RoundedCornerShape(7.dp)).border(4.dp, Color(0xFF5C3A1A), RoundedCornerShape(7.dp)))
+                    } }
+                }
+                Section("لون العصا") {
+                    PoolArt.CUES.forEachIndexed { i, o -> Choice(o.name, Look.poolCueI == i, { pick { Look.poolCueI = i } }) { CueSwatch(i, Look.poolShapeI, Modifier.size(72.dp, 24.dp)) } }
+                }
+                Section("شكل العصا") {
+                    PoolArt.SHAPES.forEachIndexed { i, n -> Choice(n, Look.poolShapeI == i, { pick { Look.poolShapeI = i } }) { CueSwatch(Look.poolCueI, i, Modifier.size(72.dp, 24.dp)) } }
+                }
+            }
             else -> Section("نرد اللودو") {
                 Look.DICE.forEachIndexed { i, o -> Choice(o.name, Look.ludoDice == i, { pick { Look.ludoDice = i } }) {
                     Box(Modifier.size(38.dp).background(o.colors[0], RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
@@ -310,6 +337,21 @@ fun LookScreen(onBack: () -> Unit) {
                     if (o.colors.isEmpty()) Modifier.goldBackdrop() else Modifier.background(Brush.radialGradient(o.colors))
                 ).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(10.dp)))
             } }
+        }
+    }
+}
+
+/** مقبض العصا بشكله ولونه (من from إلى آخرها، على العرض كامل) */
+@Composable
+private fun CueSwatch(color: Int, shape: Int, modifier: Modifier, from: Float = 0.56f) {
+    val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    androidx.compose.foundation.Canvas(modifier.clip(RoundedCornerShape(3.dp))) {
+        val len = size.width / (1 - from)
+        val h = 13.dp.toPx()
+        drawIntoCanvas { c ->
+            c.save(); c.translate(-from * len, size.height / 2)
+            PoolArt.drawCue(c.nativeCanvas, paint, len, h * 0.43f, h, color, shape)
+            c.restore()
         }
     }
 }

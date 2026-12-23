@@ -40,6 +40,17 @@ private struct LookRow<Content: View>: View {
     }
 }
 
+/// مقبض العصا بشكله ولونه (من from إلى آخرها)
+private struct CueSwatch: View {
+    let color: Int, shape: Int
+    let width: Double
+    var from = 0.56
+    var body: some View {
+        Image(uiImage: PoolArt.cueButt(width: width, h: 13, color: color, shape: shape, from: from))
+            .frame(width: width, height: 24)
+    }
+}
+
 /// تخصيص الشكل (الباقة الاحترافية): طاولة البلوت وورقها، والدومينو، ولوحة الجاكارو، ونرد اللودو.
 /// الاختيار يتحفظ في جوالك ويطلع لك أنت بس.
 struct LookScreen: View {
@@ -230,6 +241,26 @@ struct LookScreen: View {
                         }
                     }
                 }
+            case "pool":
+                LookRow(title: "لون الطاولة") {
+                    ForEach(PoolArt.tables.indices, id: \.self) { i in
+                        let o = PoolArt.tables[i]
+                        Choice(name: o.name, selected: look.poolTableI == i, pick: { look.poolTableI = i }) {
+                            RoundedRectangle(cornerRadius: 7).fill(RadialGradient(colors: [Color(PoolArt.color(o.light)), Color(PoolArt.color(o.dark))], center: .center, startRadius: 0, endRadius: 26))
+                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(red: 0.36, green: 0.23, blue: 0.1), lineWidth: 4)).frame(width: 34, height: 44)
+                        }
+                    }
+                }
+                LookRow(title: "لون العصا") {
+                    ForEach(PoolArt.cues.indices, id: \.self) { i in
+                        Choice(name: PoolArt.cues[i].name, selected: look.poolCueI == i, pick: { look.poolCueI = i }) { CueSwatch(color: i, shape: look.poolShapeI, width: 72) }
+                    }
+                }
+                LookRow(title: "شكل العصا") {
+                    ForEach(PoolArt.shapes.indices, id: \.self) { i in
+                        Choice(name: PoolArt.shapes[i], selected: look.poolShapeI == i, pick: { look.poolShapeI = i }) { CueSwatch(color: look.poolCueI, shape: i, width: 72) }
+                    }
+                }
             default:
                 LookRow(title: "نرد اللودو") {
                     ForEach(Look.dice.indices, id: \.self) { i in
@@ -393,6 +424,12 @@ struct LookScreen: View {
                 .overlay(RoundedRectangle(cornerRadius: 65).stroke(rim, lineWidth: 3))
                 .overlay(RoundedRectangle(cornerRadius: 5).fill(.white).overlay(RoundedRectangle(cornerRadius: 5).stroke(Look.cardEdges[look.edgeOf(g)].colors[0], lineWidth: 2)).frame(width: 30, height: 42))
                 .frame(width: 230, height: 130)
+        case "pool":
+            // البلياردو: الطاولة المختارة، والعصا المختارة قدامها
+            HStack(spacing: 14) {
+                if let img = PoolArt.table(look.poolTableI) { Image(uiImage: img).resizable().aspectRatio(1200.0 / 2288.0, contentMode: .fit).frame(height: 154) }
+                CueSwatch(color: look.poolCueI, shape: look.poolShapeI, width: 210, from: 0.45)
+            }
         case "jackaroo":
             let c = Look.jkBoards[look.jkBoard].colors
             OctagonShape().fill(LinearGradient(colors: [c[0], c[1]], startPoint: .topLeading, endPoint: .bottomTrailing))

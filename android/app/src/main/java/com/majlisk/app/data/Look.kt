@@ -95,6 +95,10 @@ object Look {
     var ludoDice by mutableIntStateOf(saved("ludoDice"))
     /** نرد فاركل (نفس ألوان نرد اللودو، واختياره لحاله) */
     var farkleDice by mutableIntStateOf(saved("farkleDice"))
+    /** البلياردو: لون الطاولة، ولون العصا، وشكلها */
+    var poolTableI by mutableIntStateOf(saved("poolTable"))
+    var poolCueI by mutableIntStateOf(saved("poolCue"))
+    var poolShapeI by mutableIntStateOf(saved("poolCueShape"))
     /** شكل طاولة التريكس (زواياها وإطارها بس، والمقاس نفسه): دائرية، ناعمة، مثمّنة، حادة */
     var trixShape by mutableIntStateOf(saved("trixShape"))
     val TRIX_SHAPES = listOf("دائرية", "ناعمة", "مثمّنة", "حادة")
@@ -117,7 +121,8 @@ object Look {
     fun save() {
         mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
             "dominoFelt" to dominoFelt, "dominoRim" to dominoRim, "dominoTile" to dominoTile, "dominoSize" to dominoSize,
-            "jkBoard" to jkBoard, "ludoDice" to ludoDice, "farkleDice" to farkleDice, "trixShape" to trixShape).forEach { (k, v) -> Prefs.lookSet(k, v) }
+            "jkBoard" to jkBoard, "ludoDice" to ludoDice, "farkleDice" to farkleDice, "trixShape" to trixShape,
+            "poolTable" to poolTableI, "poolCue" to poolCueI, "poolCueShape" to poolShapeI).forEach { (k, v) -> Prefs.lookSet(k, v) }
         BG_GAMES.forEach { g -> Prefs.lookSet("${g}Bg", gameBg[g] ?: 0) }
         WIDE_LOOK.forEach { g -> Prefs.lookSet("${g}Shape", gameShape[g] ?: 0) }
         CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0)
@@ -139,6 +144,9 @@ object Look {
     val tileScale get() = if (pro) SIZES.getOrElse(dominoSize) { SIZES[1] }.second else 1f
     val jk get() = pick(JK_BOARDS, jkBoard).colors
     val dice get() = pick(DICE, ludoDice).colors
+    val poolTable get() = if (pro) poolTableI.coerceIn(com.majlisk.app.table.PoolArt.TABLES.indices) else 0
+    val poolCue get() = if (pro) poolCueI.coerceIn(com.majlisk.app.table.PoolArt.CUES.indices) else 0
+    val poolCueShape get() = if (pro) poolShapeI.coerceIn(com.majlisk.app.table.PoolArt.SHAPES.indices) else 0
     val fDice get() = pick(DICE, farkleDice).colors
     /** طاولة لعبة ورق: لونها (وسطها) وحافتها */
     fun cardsFelt(game: String) = pick(FELTS, gameFelt[game] ?: 0).colors[1]

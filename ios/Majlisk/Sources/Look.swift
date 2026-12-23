@@ -85,6 +85,10 @@ final class Look: ObservableObject {
     @Published var ludoDice = Look.saved("ludoDice") { didSet { save("ludoDice", ludoDice) } }
     /// نرد فاركل (نفس ألوان نرد اللودو، واختياره لحاله)
     @Published var farkleDice = Look.saved("farkleDice") { didSet { save("farkleDice", farkleDice) } }
+    /// البلياردو: لون الطاولة، ولون العصا، وشكلها
+    @Published var poolTableI = Look.saved("poolTable") { didSet { save("poolTable", poolTableI) } }
+    @Published var poolCueI = Look.saved("poolCue") { didSet { save("poolCue", poolCueI) } }
+    @Published var poolShapeI = Look.saved("poolCueShape") { didSet { save("poolCueShape", poolShapeI) } }
     /// شكل طاولة التريكس (زواياها وإطارها بس، والمقاس نفسه): دائرية، ناعمة، مثمّنة، حادة
     @Published var trixShape = Look.saved("trixShape") { didSet { save("trixShape", trixShape) } }
     static let trixShapes = ["دائرية", "ناعمة", "مثمّنة", "حادة"]
@@ -136,6 +140,9 @@ final class Look: ObservableObject {
     static var jk: [Color] { pick(jkBoards, shared.jkBoard) }
     static var diceColors: [Color] { pick(dice, shared.ludoDice) }
     static var farkleDiceColors: [Color] { pick(dice, shared.farkleDice) }
+    static var poolTable: Int { pro && PoolArt.tables.indices.contains(shared.poolTableI) ? shared.poolTableI : 0 }
+    static var poolCue: Int { pro && PoolArt.cues.indices.contains(shared.poolCueI) ? shared.poolCueI : 0 }
+    static var poolCueShape: Int { pro && PoolArt.shapes.indices.contains(shared.poolShapeI) ? shared.poolShapeI : 0 }
     /// طاولة لعبة ورق: لونها (وسطها) وحافتها
     static func cardsFelt(_ game: String) -> Color { pick(felts, shared.gameFelt[game] ?? 0)[1] }
     static func cardsRim(_ game: String) -> Color { pick(rims, shared.gameRim[game] ?? 0)[1] }

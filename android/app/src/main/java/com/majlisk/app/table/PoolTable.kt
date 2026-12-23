@@ -25,6 +25,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.customview.widget.ExploreByTouchHelper
 import com.majlisk.app.a11y.Announcer
+import com.majlisk.app.data.Look
 import com.majlisk.app.data.Sounds
 import com.majlisk.app.i18n.tr
 import com.majlisk.app.model.PoolBall
@@ -49,10 +50,10 @@ private const val TH = 2.54f
 private const val BR = 0.028575f
 /** صورة الطاولة: مقاسها، وكم بكسل للمتر، ومكان ركن اللعب فيها */
 private const val IMG_W = 1200f
-private const val IMG_H = 2211f
-private const val IMG_S = 788.4735f
-private const val IMG_X = 99.3193f
-private const val IMG_Y = 104.1387f
+private const val IMG_H = 2288f
+private const val IMG_S = 783.3239f
+private const val IMG_X = 102.5893f
+private const val IMG_Y = 132.134f
 /** فتحات الجيوب (نفس ترتيب الخادم) */
 private val POCKETS = arrayOf(0.012f to 0.012f, TW - 0.012f to 0.012f, -0.002f to TH / 2, TW + 0.002f to TH / 2, 0.012f to TH - 0.012f, TW - 0.012f to TH - 0.012f)
 /** حركة ضربة غيرك: لحظة تشوف فيها العصا قبل ما تضرب (مع الأصوات) */
@@ -141,7 +142,10 @@ private class Ball(val n: Int, var x: Float, var y: Float) {
 @SuppressLint("ViewConstructor")
 class PoolTableView(context: Context, private val send: (String) -> Unit) : View(context) {
     private val art = BallArt(context)
-    private val table: Bitmap? = context.assets.open("pool/pool_table.webp").use { BitmapFactory.decodeStream(it) }
+    /** لون الطاولة المختار من «المظهر» (المشترك)، وغيره الأخضر */
+    private val table: Bitmap? = context.assets.open(PoolArt.TABLES[Look.poolTable].file).use { BitmapFactory.decodeStream(it) }
+    private val cueColor = Look.poolCue
+    private val cueShape = Look.poolCueShape
     private val dp = resources.displayMetrics.density
     private val vib = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     private var ui: PoolView? = null
@@ -298,7 +302,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         val d = 2 * BR * s
         for (b in live) if (b.alpha > 0) {
             // الظل
-            val cx = px(b.x) + d * 0.10f; val cy = py(b.y) + d * 0.16f
+            val cx = px(b.x) + d * 0.10f; val cy = py(b.y) + d * 0.26f
             val a = (b.alpha * 158).toInt()
             paint.shader = RadialGradient(cx, cy, d * 0.72f, intArrayOf(a shl 24, a shl 24, (a * 0.55f).toInt() shl 24, 0), floatArrayOf(0f, 0.28f, 0.7f, 1f), Shader.TileMode.CLAMP)
             c.drawCircle(cx, cy, d * 0.72f, paint)
@@ -395,26 +399,15 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         c.save()
         c.translate(px(x), py(y))
         c.rotate(ang + 180)
-        fun part(a: Float, b: Float, colors: IntArray, dx: Float = 0f, dy: Float = 0f) {
-            val wa = w0 + (w1 - w0) * a; val wb = w0 + (w1 - w0) * b
-            seg.rewind(); seg.moveTo(g + a * len + dx, -wa / 2 + dy); seg.lineTo(g + b * len + dx, -wb / 2 + dy); seg.lineTo(g + b * len + dx, wb / 2 + dy); seg.lineTo(g + a * len + dx, wa / 2 + dy); seg.close()
-            if (colors.size == 1) { paint.shader = null; paint.color = colors[0] } else paint.shader = LinearGradient(0f, -wb / 2, 0f, wb / 2, colors, null, Shader.TileMode.CLAMP)
-            paint.alpha = (alpha * if (colors.size == 1) 90 else 255).toInt()
-            c.drawPath(seg, paint)
-        }
         // الظل يميل مع الإضاءة، مو مع العصا
         val rad = -(ang + 180) * PI.toFloat() / 180
         val shx = d * 0.22f; val shy = d * 0.42f
-        part(0f, 1f, intArrayOf(0xFF000000.toInt()), shx * cos(rad) - shy * sin(rad), shx * sin(rad) + shy * cos(rad))
-        part(0f, 0.012f, intArrayOf(0xFF2B6FB8.toInt(), 0xFF69B0EE.toInt(), 0xFF1D4F88.toInt()))
-        part(0.012f, 0.035f, intArrayOf(0xFFD9D4C5.toInt(), 0xFFFFFFFF.toInt(), 0xFFA9A492.toInt()))
-        part(0.035f, 0.6f, intArrayOf(0xFFB98A4D.toInt(), 0xFFF3D9A4.toInt(), 0xFFE2BD80.toInt(), 0xFF8D6433.toInt()))
-        val gold = intArrayOf(0xFFA07B2C.toInt(), 0xFFFFE9A8.toInt(), 0xFF7F5F1D.toInt())
-        val black = intArrayOf(0xFF120D0B.toInt(), 0xFF574236.toInt(), 0xFF0C0807.toInt())
-        part(0.6f, 0.615f, gold); part(0.615f, 0.68f, black)
-        part(0.68f, 0.9f, intArrayOf(0xFF3A1512.toInt(), 0xFF8F3F2F.toInt(), 0xFF5A221A.toInt(), 0xFF230B09.toInt()))
-        part(0.9f, 0.985f, black); part(0.985f, 1f, gold)
-        paint.shader = null; paint.alpha = 255
+        val dx = g + shx * cos(rad) - shy * sin(rad); val dy = shx * sin(rad) + shy * cos(rad)
+        seg.rewind(); seg.moveTo(dx, dy - w0 / 2); seg.lineTo(dx + len, dy - w1 / 2); seg.lineTo(dx + len, dy + w1 / 2); seg.lineTo(dx, dy + w0 / 2); seg.close()
+        paint.shader = null; paint.color = 0xFF000000.toInt(); paint.alpha = (alpha * 90).toInt()
+        c.drawPath(seg, paint)
+        c.translate(g, 0f)
+        PoolArt.drawCue(c, paint, len, w0, w1, cueColor, cueShape, alpha)
         c.restore()
     }
 

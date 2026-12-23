@@ -13162,5 +13162,33 @@
  "الجولة بدأت، اضغط مرة ثانية للمشاهدة": {
   "en": "The round has started, press again to watch",
   "fr": "La manche a commencé, appuyez à nouveau pour regarder"
+ },
+ "خشبي": {
+  "en": "Wood",
+  "fr": "Bois"
+ },
+ "مثلثات": {
+  "en": "Points",
+  "fr": "Pointes"
+ },
+ "ألماس": {
+  "en": "Diamonds",
+  "fr": "Losanges"
+ },
+ "حلقات": {
+  "en": "Rings",
+  "fr": "Anneaux"
+ },
+ "لون العصا": {
+  "en": "Cue color",
+  "fr": "Couleur de la queue"
+ },
+ "شكل العصا": {
+  "en": "Cue design",
+  "fr": "Motif de la queue"
+ },
+ "أبيض": {
+  "en": "White",
+  "fr": "Blanc"
  }
 }

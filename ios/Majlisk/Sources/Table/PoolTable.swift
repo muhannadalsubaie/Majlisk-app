@@ -46,7 +46,7 @@ func poolWait(_ s: PoolShot, _ mySeat: Int?) -> Double { (s.seat == mySeat ? 0 :
 /// مقاسات الطاولة بالمتر (نفس الخادم)
 private let TW = 1.27, TH = 2.54, BR = 0.028575
 /// صورة الطاولة: مقاسها، وكم بكسل للمتر، ومكان ركن اللعب فيها
-private let IMG_W = 1200.0, IMG_H = 2211.0, IMG_S = 788.4735, IMG_X = 99.3193, IMG_Y = 104.1387
+private let IMG_W = 1200.0, IMG_H = 2288.0, IMG_S = 783.3239, IMG_X = 102.5893, IMG_Y = 132.134
 /// فتحات الجيوب (نفس ترتيب الخادم)
 private let POCKETS: [(Double, Double)] = [(0.012, 0.012), (TW - 0.012, 0.012), (-0.002, TH / 2), (TW + 0.002, TH / 2), (0.012, TH - 0.012), (TW - 0.012, TH - 0.012)]
 
@@ -163,7 +163,8 @@ private final class PoolCell: UIAccessibilityElement {
 final class PoolTableUIView: UIView {
     var send: (String) -> Void = { _ in }
     private var ui: PoolView?
-    private let table = UIImageView(image: BallArt.image("pool_table", "webp"))
+    /// لون الطاولة المختار من «المظهر» (المشترك)، وغيره الأخضر
+    private let table = UIImageView(image: PoolArt.table(Look.poolTable))
     private let shadows = CALayer(), top = CALayer(), cueLayer = CALayer(), cueShadow = CALayer()
     private let over = PoolOverlay()
     private var balls: [Int: Ball] = [:]
@@ -408,7 +409,7 @@ final class PoolTableUIView: UIView {
         b.layer.position = CGPoint(x: px(b.x), y: py(b.y)); b.layer.opacity = Float(b.alpha)
         if b.shadow.contents == nil { b.shadow.contents = PoolTableUIView.shadowImage }
         b.shadow.bounds = CGRect(x: 0, y: 0, width: d * 1.44, height: d * 1.44)
-        b.shadow.position = CGPoint(x: px(b.x) + d * 0.10, y: py(b.y) + d * 0.16); b.shadow.opacity = Float(b.alpha)
+        b.shadow.position = CGPoint(x: px(b.x) + d * 0.10, y: py(b.y) + d * 0.26); b.shadow.opacity = Float(b.alpha)
     }
 
     /// صورة العصا (راسها على اليسار)، ترسم مرة لكل مقاس
@@ -416,28 +417,9 @@ final class PoolTableUIView: UIView {
         guard k > 0, bounds.width > 0 else { return }
         let d = 2 * BR * s, len = 1.05 * s, w0 = d * 0.2, w1 = d * 0.46
         let size = CGSize(width: len, height: w1)
-        func c(_ h: Int) -> CGColor { UIColor(red: CGFloat(h >> 16 & 255) / 255, green: CGFloat(h >> 8 & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: 1).cgColor }
-        let gold = [0xA07B2C, 0xFFE9A8, 0x7F5F1D], black = [0x120D0B, 0x574236, 0x0C0807]
-        let parts: [(Double, Double, [Int])] = [
-            (0, 0.012, [0x2B6FB8, 0x69B0EE, 0x1D4F88]), (0.012, 0.035, [0xD9D4C5, 0xFFFFFF, 0xA9A492]), (0.035, 0.6, [0xB98A4D, 0xF3D9A4, 0xE2BD80, 0x8D6433]),
-            (0.6, 0.615, gold), (0.615, 0.68, black), (0.68, 0.9, [0x3A1512, 0x8F3F2F, 0x5A221A, 0x230B09]), (0.9, 0.985, black), (0.985, 1, gold)]
-        let make = { (flat: Bool) in UIGraphicsImageRenderer(size: size).image { r in
-            let g = r.cgContext
-            for (a, b, cols) in parts {
-                let wa = w0 + (w1 - w0) * a, wb = w0 + (w1 - w0) * b, m = w1 / 2
-                g.saveGState()
-                g.move(to: CGPoint(x: a * len, y: m - wa / 2)); g.addLine(to: CGPoint(x: b * len, y: m - wb / 2)); g.addLine(to: CGPoint(x: b * len, y: m + wb / 2)); g.addLine(to: CGPoint(x: a * len, y: m + wa / 2)); g.closePath()
-                g.clip()
-                if flat { g.setFillColor(UIColor.black.cgColor); g.fill(CGRect(origin: .zero, size: size)) }
-                else if let gr = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols.map { c($0) } as CFArray, locations: nil) {
-                    g.drawLinearGradient(gr, start: CGPoint(x: 0, y: m - wb / 2), end: CGPoint(x: 0, y: m + wb / 2), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-                }
-                g.restoreGState()
-            }
-        }.cgImage }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         for (l, flat) in [(cueLayer, false), (cueShadow, true)] {
-            l.transform = CATransform3DIdentity; l.contents = make(flat); l.contentsScale = UIScreen.main.scale
+            l.transform = CATransform3DIdentity; l.contents = PoolArt.cueImage(len: len, w0: w0, w1: w1, color: Look.poolCue, shape: Look.poolCueShape, flat: flat).cgImage; l.contentsScale = UIScreen.main.scale
             l.bounds = CGRect(origin: .zero, size: size)
         }
         CATransaction.commit()
