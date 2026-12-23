@@ -56,16 +56,18 @@ log('## Google Play');
     await step('حفظ', () => api(`${e}:commit`, 'POST'));
     process.exit(failed ? 1 : 0);
   }
-  // only=play-shots: صور الجوال والتابلت بس، وتنحفظ وتنرسل للمراجعة مع آخر نسخة (ما يلمس النصوص ولا النسخ)
+  // only=play-shots: يضيف الصور الجديدة بس (اللي مو موجودة في الصفحة) بعد الحالية، وما يلمس الحالية ولا النصوص ولا النسخ
   if (process.env.ONLY === 'play-shots') {
     for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) await step(`صور ${type}`, async () => {
-      const list = files(dir);
-      if (list.length < 2 || list.length > 8) throw new Error(`${list.length} صورة (المسموح من 2 إلى 8)`);
-      await api(`${e}/listings/ar/${type}`, 'DELETE');
-      for (const f of list) await api.upload(`${e}/listings/ar/${type}`, f, 'image/png');
-      const got = (await api(`${e}/listings/ar/${type}`)).images ?? [];
-      if (got.length !== list.length) throw new Error(`وصل ${got.length} من ${list.length}`);
-      return `${got.length}`;
+      const path = `${e}/listings/ar/${type}`;
+      const had = (await api(path)).images ?? [];
+      const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+      const list = files(dir).filter((f) => /\/\d+-2\d-[^/]+$/.test(f) && !had.some((x) => x.sha256 === sha(f)));
+      if (had.length + list.length > 8) throw new Error(`فيه ${had.length} والجديدة ${list.length} (الحد 8)`);
+      for (const f of list) await api.upload(path, f, 'image/png');
+      const got = (await api(path)).images ?? [];
+      if (got.length !== had.length + list.length || had.some((x, n) => got[n]?.id !== x.id)) throw new Error(`وصل ${got.length}`);
+      return `كانت ${had.length} وصارت ${got.length}`;
     });
     if (!failed) await step('حفظ وإرسال للمراجعة', () => api(`${e}:commit`, 'POST'));
     process.exit(failed ? 1 : 0);
