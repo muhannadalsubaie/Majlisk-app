@@ -64,7 +64,7 @@ enum Api {
     }
 
     /// نسخة التطبيق: الخادم العام يفتح الأشياء الجديدة (الألعاب الجديدة والبطولات) لهالنسخة وما بعدها بس
-    static let appGen = "2"
+    static let appGen = "3"
 
     private static func execute(_ req0: URLRequest) async throws -> JSON {
         var req = req0

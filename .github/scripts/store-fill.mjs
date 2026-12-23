@@ -35,7 +35,7 @@ const NOTES = { ar: 'أول إصدار عام لمجلسك: بلوت ودومي�
 const SITE = 'https://majlisk.app';
 // نسخة App Store الحالية (لازم تطابق CFBundleShortVersionString في ios/project.yml)
 const VER = '2.0.10';
-const WHATS_NEW = { 'ar-SA': 'بطولات مع أخوياك: غرفة انتظار وجولات وكؤوس. ألعاب جديدة: شطرنج ولونو و99 مجلسك وفاركل وسكوبا. مظهر جديد للطاولات والواجهة، وتنبيهات أوضح لما تدخل على صديقك وهو في بطولة، وتحسينات لقارئ الشاشة، وإصلاحات عامة.', 'en-US': 'Tournaments with your friends: waiting room, rounds and trophies. New games: Chess, Lono, 99 Majlisk, Farkle and Scopa. A new look for tables and menus, clearer notices when you join a friend who is in a tournament, better VoiceOver support, and general fixes.' };
+const WHATS_NEW = { 'ar-SA': 'جديد: البلياردو! العب 8 كور ضد خويك أو ضد لاعب آلي، أو تدرب لحالك، وشوف عصا خصمك وهو يصوّب، وغيّر لون الطاولة ولون العصا وشكلها من صفحة المظهر. ومعه بطولات مع أخوياك وألعاب: شطرنج ولونو و99 مجلسك وفاركل وسكوبا. مظهر جديد للطاولات والواجهة، وتنبيهات أوضح لما تدخل على صديقك وهو في بطولة، وتحسينات لقارئ الشاشة، وإصلاحات عامة.', 'en-US': 'New: Billiards! Play 8-ball against a friend or a bot, or practice alone, watch your opponent aim live, and change the table color, cue color and cue design from the Look page. Plus tournaments with your friends and games: Chess, Lono, 99 Majlisk, Farkle and Scopa. A new look for tables and menus, clearer notices when you join a friend who is in a tournament, better VoiceOver support, and general fixes.' };
 const limits = { name: 30, subtitle: 30, promo: 170, keywords: 100, short: 80, full: 4000 };
 for (const L of Object.values(T)) for (const [k, n] of Object.entries(limits)) if (!L[k] || [...L[k]].length > n) throw new Error(`${k} فاضي أو أطول من ${n}`);
 const SHOTS = 'shots/store';
