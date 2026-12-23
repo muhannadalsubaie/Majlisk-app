@@ -6,7 +6,7 @@ on:
       mode:
         description: audit = قراءة فقط · fill = تعبئة النصوص والصور (بدون إرسال) · publish = تعبئة + إرسال للمراجعة والنشر
         type: choice
-        options: [audit, fill, publish, release]
+        options: [audit, fill, publish, release, testers]
         default: audit
       only:
         description: play = Google Play بس (ما يلمس App Store) · website = رابط الموقع في Google Play بس · apple = App Store بس
