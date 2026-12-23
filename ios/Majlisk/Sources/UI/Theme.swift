@@ -128,11 +128,22 @@ struct Screen<Content: View>: View {
     var fill = false
     /// الشاشة ما تتمرر (الطاولة مع VoiceOver): فسحب الأصابع الثلاث يوصل دائماً لإيماءات اللعبة بدل ما يمرر الشاشة
     var lockScroll = false
+    /// الطاولة: تغيّرت اللعبة، نرجع نقيس من جديد
+    var fitKey = ""
+    /// الجوال القصير (وآيفون الصغير): لو المحتوى أطول من الشاشة نصغّره كله على قدها، بدل ما تنزل أوراقك تحت الميكروفون
+    @State private var fits: [String: CGFloat] = [:]
+    private var fit: CGFloat { fits[fitKey] ?? 1 }
     /// خلفية الطاولة المختارة من «المظهر» بدل خلفية التطبيق
     var backdrop: [Color]? = nil
     @ViewBuilder let content: () -> Content
     /// تغيّر لون الواجهة: الصفحة تتلون على طول
     @ObservedObject private var theme = UiTheme.shared
+    /// يصغر بس (ما يرجع يكبر وأنت تلعب فتتحرك الشاشة). ١٦ نقطة: الهامش اللي تحت المحتوى
+    private func shrink(_ content: CGFloat, _ screen: CGFloat) {
+        guard screen > 300, content * fit > screen + 16 else { return }
+        let s = max(0.75, (screen + 14) / content)
+        if s < fit { fits[fitKey] = s }
+    }
     var body: some View {
         ZStack {
             // خلفية بعمق: أفتح قليلاً في الوسط وأغمق عند الأطراف
@@ -143,8 +154,17 @@ struct Screen<Content: View>: View {
                 GeometryReader { geo in
                     if lockScroll {
                         // الطاولة: مقاس ثابت على قد الشاشة بالضبط، ما تنسحب لا فوق ولا تحت
+                        let h = geo.size.height
                         VStack(alignment: .leading, spacing: 14) { content() }.padding(16)
-                            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                            .background(GeometryReader { g in
+                                Color.clear
+                                    .onAppear { shrink(g.size.height, h) }
+                                    .onChange(of: g.size.height) { shrink($0, h) }
+                                    .id(fitKey)
+                            })
+                            .frame(width: geo.size.width / fit, height: h / fit, alignment: .top)
+                            .scaleEffect(fit, anchor: .top)
+                            .frame(width: geo.size.width, height: h, alignment: .top)
                             .clipped()
                     } else {
                         ScrollView {

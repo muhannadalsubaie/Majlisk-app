@@ -537,7 +537,7 @@ struct HandTip: View {
     var body: some View {
         Text(trSpoken(tip)).font(.system(size: 9)).foregroundColor(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity)
-            .background(Color(red: 0.04, green: 0.14, blue: 0.10).opacity(0.8))
+            .background(Color(red: 0.04, green: 0.14, blue: 0.10).opacity(0.8), ignoresSafeAreaEdges: [])
             .accessibilityHidden(true)
     }
 }

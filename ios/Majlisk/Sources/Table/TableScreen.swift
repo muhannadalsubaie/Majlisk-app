@@ -129,7 +129,7 @@ struct TableScreen: View {
 
     @ViewBuilder private func table(_ v: TableView) -> some View {
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)", backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
@@ -1233,7 +1233,7 @@ private struct TableCard: View {
         // سُمك الورقة: حافة رمادية تحتها، وظل أعمق
         CardFace(card: card)
             .frame(width: width, height: height)
-            .background(Color.white)
+            .background(Color.white, ignoresSafeAreaEdges: [])
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.edge, lineWidth: Look.edgeOn ? 2 : 0.5))
             .background(RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.73, green: 0.71, blue: 0.65)).offset(y: 1.5))

@@ -110,7 +110,8 @@ struct CardsFace: View {
         // نفس أوراق البلوت (والمشترك يختار شكلها ولون حافتها من المظهر)، والجوكر ورقة بنفس الطقم
         CardFace(card: Card(suit: c.joker ? "" : c.s, rank: c.r))
             .frame(width: w, height: h)
-            .background(Color.white)
+            // الخلفية العادية تتمدد لآخر الشاشة لو لمست الورقة شريط الميكروفون (مقصوصة عن العين، بس مربع قارئ الشاشة يطول ويغطي الميكروفون)
+            .background(Color.white, ignoresSafeAreaEdges: [])
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.edge, lineWidth: Look.edgeOn ? 2 : 0.5))
             // غير المسموحة: تغميق خفيف

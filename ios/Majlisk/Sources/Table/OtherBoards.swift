@@ -659,7 +659,7 @@ struct JackarooBoard: View {
                                 .font(.system(size: fsT(15), weight: .bold))
                                 .foregroundColor(c.red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
                                 .frame(width: 40, height: 58)
-                                .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 6))
+                                .background(Color.white, ignoresSafeAreaEdges: []).clipShape(RoundedRectangle(cornerRadius: 6))
                                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(red: 0.73, green: 0.71, blue: 0.65), lineWidth: 1))
                                 .rotationEffect(.degrees(Double(i) * 8 - Double(j.centerCards.count - 1) * 4))
                         }
@@ -704,7 +704,7 @@ struct JackarooBoard: View {
                             .font(.system(size: fsT(22), weight: .bold))
                             .foregroundColor(h.card.red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
                             .frame(width: 58, height: 84)
-                            .background(j.myTurn && !h.usable ? Color(red: 0.81, green: 0.79, blue: 0.73) : .white)
+                            .background(j.myTurn && !h.usable ? Color(red: 0.81, green: 0.79, blue: 0.73) : .white, ignoresSafeAreaEdges: [])
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(h.usable ? Palette.gold : Color(red: 0.73, green: 0.71, blue: 0.65), lineWidth: 2))
                     }
