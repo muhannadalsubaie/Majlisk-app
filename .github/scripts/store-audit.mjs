@@ -36,8 +36,9 @@ if (process.env.KEY) {
       for (const l of await api.all(`appInfos/${inf.id}/appInfoLocalizations`)) log(`  - ${l.attributes.locale}: name="${l.attributes.name}" sub="${l.attributes.subtitle ?? ''}" privacy=${l.attributes.privacyPolicyUrl ?? '—'}`);
       try { const ar = (await api(`appInfos/${inf.id}/ageRatingDeclaration`)).data; log(`  - age: ${JSON.stringify(ar.attributes)}`); } catch (x) { log(`  - age: ${x.message.slice(0, 120)}`); }
     }
+    for (const x of (await api(`reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=5&include=items`)).data) log(`- submission ${x.id.slice(0, 8)}: ${x.attributes.state} submitted=${x.attributes.submittedDate}`);
     for (const v of await api.all(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=5`)) {
-      log(`- version ${v.attributes.versionString}: ${v.attributes.appStoreState} release=${v.attributes.releaseType} copyright=${v.attributes.copyright ?? '—'}`);
+      log(`- version ${v.attributes.versionString}: ${v.attributes.appStoreState}/${v.attributes.appVersionState ?? '—'} release=${v.attributes.releaseType} copyright=${v.attributes.copyright ?? '—'}`);
       try { const b = await api(`appStoreVersions/${v.id}/build`); log(`  - build: ${b.data ? b.data.attributes.version : '—'}`); } catch {}
       try { const rd = await api(`appStoreVersions/${v.id}/appStoreReviewDetail`); const a = rd.data?.attributes ?? {}; log(`  - review: name=${a.contactFirstName ? 'موجود' : '—'} phone=${a.contactPhone ? 'موجود' : '—'} email=${a.contactEmail ? 'موجود' : '—'} demo=${a.demoAccountRequired} notes=${(a.notes ?? '').length}ch`); } catch (x) { log(`  - review: —`); }
       for (const l of await api.all(`appStoreVersions/${v.id}/appStoreVersionLocalizations`)) {
