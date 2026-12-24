@@ -315,18 +315,15 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
         if (editBio && p != null) {
             var text by remember { mutableStateOf(p.bio) }
             var err by remember { mutableStateOf("") }
-            // الجنس: يحدد أسماء الروبوتات اللي تضيفها (على الخادم التجريبي للحين)
-            val showGender = com.majlisk.app.data.Server.staging.collectAsState().value
+            // الجنس: يحدد أسماء الروبوتات اللي تضيفها
             var gender by remember { mutableStateOf(p.gender) }
-            MajliskDialog(if (showGender) "تعديل الملف" else "النبذة", { editBio = false }, onBack = { editBio = false }) {
-                if (showGender) {
-                    Segmented("الجنس", listOf("ذكر", "أنثى"), if (gender == "f") 1 else if (gender == "m") 0 else -1, true) { i ->
-                        val g = if (i == 1) "f" else "m"
-                        gender = g
-                        scope.launch { runCatching { Api.post("/profile/gender", jsonOf("gender" to g)) }.onSuccess { Announcer.announce("انحفظ"); reload++ }.onFailure { Announcer.announce("تعذّر الحفظ، حاول مرة ثانية") } }
-                    }
-                    Note("يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.")
+            MajliskDialog("تعديل الملف", { editBio = false }, onBack = { editBio = false }) {
+                Segmented("الجنس", listOf("ذكر", "أنثى"), if (gender == "f") 1 else if (gender == "m") 0 else -1, true) { i ->
+                    val g = if (i == 1) "f" else "m"
+                    gender = g
+                    scope.launch { runCatching { Api.post("/profile/gender", jsonOf("gender" to g)) }.onSuccess { Announcer.announce("انحفظ"); reload++ }.onFailure { Announcer.announce("تعذّر الحفظ، حاول مرة ثانية") } }
                 }
+                Note("يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.")
                 OutlinedTextField(text, { text = it.take(150); err = "" }, label = { Text("اكتب نبذة عنك (150 حرف)") }, modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp))
                 Note("${text.length} من 150")
                 if (err.isNotEmpty()) Text(err, color = Palette.goldSoft)

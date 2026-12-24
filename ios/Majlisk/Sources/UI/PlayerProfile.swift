@@ -208,19 +208,17 @@ struct PlayerProfileView: View {
             do { info = try await Players.load(target.uid, target.username); failed = false } catch { failed = true }
         }
         .sheet(isPresented: $editBio) {
-            // الجنس: يحدد أسماء الروبوتات اللي تضيفها (على الخادم التجريبي للحين)
-            Sheet(title: Server.staging ? "تعديل الملف" : "النبذة", onBack: { editBio = false }) {
-                if Server.staging {
-                    Segmented(label: "الجنس", choices: ["ذكر", "أنثى"], value: gender == "f" ? 1 : gender == "m" ? 0 : -1, isOwner: true) { i in
-                        let g = i == 1 ? "f" : "m"
-                        gender = g
-                        Task {
-                            do { try await Api.post("/profile/gender", ["gender": g]); Announcer.announce("انحفظ"); reload += 1 }
-                            catch { Announcer.announce("تعذّر الحفظ، حاول مرة ثانية") }
-                        }
+            // الجنس: يحدد أسماء الروبوتات اللي تضيفها
+            Sheet(title: "تعديل الملف", onBack: { editBio = false }) {
+                Segmented(label: "الجنس", choices: ["ذكر", "أنثى"], value: gender == "f" ? 1 : gender == "m" ? 0 : -1, isOwner: true) { i in
+                    let g = i == 1 ? "f" : "m"
+                    gender = g
+                    Task {
+                        do { try await Api.post("/profile/gender", ["gender": g]); Announcer.announce("انحفظ"); reload += 1 }
+                        catch { Announcer.announce("تعذّر الحفظ، حاول مرة ثانية") }
                     }
-                    Note("يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.")
                 }
+                Note("يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.")
                 Field(label: "اكتب نبذة عنك (150 حرف)", text: $bioText)
                     .onChange(of: bioText) { v in if v.count > 150 { bioText = String(v.prefix(150)) } }
                 Note("\(bioText.count) من 150")
