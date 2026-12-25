@@ -112,6 +112,8 @@ data class Marble(val zone: String, val pos: Int)
 data class JackarooCard(val rank: String, val suit: String) {
     fun json(): JSONObject = JSONObject().put("rank", rank).put("suit", suit)
     val red get() = suit == "H" || suit == "D"
+    /** اسمها لقارئ الشاشة: الرقم أو الاسم بس (شايب، ولد، 7)، بدون نوع ولا شرح */
+    val spoken get() = RANK_NAMES[rank] ?: rank
     val symbol get() = when (suit) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; else -> "♣" }
 }
 

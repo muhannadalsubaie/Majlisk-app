@@ -605,7 +605,6 @@ struct JackarooBoard: View {
     @State private var sevenOpen = false
 
     private func act(_ a: JSON) { conn.send(["type": "jackaroo", "action": a]) }
-    private func short(_ label: String) -> String { label.components(separatedBy: "،").first ?? label }
 
     /// كل المقاسات من مساحة الشاشة بس (مو من حالة اللعب)، فما يتحرك شي وقت اللعب
     private struct Sizes {
@@ -676,7 +675,7 @@ struct JackarooBoard: View {
         .onChange(of: "\(j.moveSig)|\(j.myTurn)") { _ in picked = nil }
         // حركات كثيرة (تبديل الولد مع أي حجر): قائمة، وغيرها يطلع تحت في لوحة الأزرار
         .sheet(item: Binding(get: { (picked?.moves.count ?? 0) > barMoves ? picked : nil }, set: { picked = $0 })) { h in
-            Sheet(title: "\(short(h.label)): اختر الحركة", onBack: { picked = nil }) {
+            Sheet(title: "\(h.card.spoken): اختر الحركة", onBack: { picked = nil }) {
                 ForEach(h.moves) { m in MButton(m.text, .primary) { play(h, m) } }
             }
         }
@@ -741,14 +740,14 @@ struct JackarooBoard: View {
                 if done { focusHand() }
             }
         } else if let h = picked, h.moves.count <= barMoves {
-            BarChoices("\(short(h.label)): اختر الحركة", h.moves.map { m in (m.text, { play(h, m) }) })
+            BarChoices("\(h.card.spoken): اختر الحركة", h.moves.map { m in (m.text, { play(h, m) }) })
         } else { Color.clear }
     }
 
     /// سطر محجوز دائماً فوق أوراقك: «احرق ورقة» نص يطلع لما تكون الورقة اللي تختارها بتنحرق
     /// (أحد لعب عليك ١٠، أو ما عندك لعب) ويختفي بعدها. ومعه وش المطلوب للسبعة واختيار الحركة
     private func burnLine(_ z: Sizes) -> some View {
-        let ask: String? = j.seven.map { $0.moved != nil ? "اختر الحجر اللي يمشي \($0.left)" : "اختر الحجر" } ?? picked.map { "\(short($0.label)): اختر الحركة" }
+        let ask: String? = j.seven.map { $0.moved != nil ? "اختر الحجر اللي يمشي \($0.left)" : "اختر الحجر" } ?? picked.map { "\($0.card.spoken): اختر الحركة" }
         return ZStack {
             Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
             if !j.burning, let ask {
@@ -777,7 +776,7 @@ struct JackarooBoard: View {
                 let last = slot.id == (rtl ? 0 : n - 1)
                 handCard(slot, z.card).rotationEffect(.degrees(Double(t) * 2.5)).padding(.top, 2 + abs(t) * 2.5)
                     .environment(\.layoutDirection, .leftToRight)
-                    .modifier(HandStrip(label: slot.h.label, width: last ? z.card : min(step, z.card), height: z.card * 1.45 + 6, priority: Double(n - slot.id), focus: $slotFocus, id: slot.id, tap: { tapCard(slot) }))
+                    .modifier(HandStrip(label: slot.h.card.spoken, width: last ? z.card : min(step, z.card), height: z.card * 1.45 + 6, priority: Double(n - slot.id), focus: $slotFocus, id: slot.id, tap: { tapCard(slot) }))
                     .environment(\.layoutDirection, .leftToRight)
                     .zIndex(Double(t))
             }
