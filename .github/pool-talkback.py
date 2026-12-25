@@ -2,7 +2,14 @@
 import os, re, struct, subprocess, time
 OUT = 'shots/android/talkback'; os.makedirs(OUT, exist_ok=True)
 PKG = 'com.majlisk.app'
-def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, text=True, **k).stdout
+def adb(*a, **k):
+    for i in range(4):
+        r = subprocess.run(['adb', *a], capture_output=True, text=True, errors='replace', **k)
+        if 'offline' in r.stderr or 'no devices' in r.stderr or 'not found' in r.stderr and 'device' in r.stderr:
+            print('adb lost:', r.stderr.strip()[:120], '| emulator alive:', subprocess.run('pgrep -c qemu', shell=True, capture_output=True, text=True).stdout.strip(), flush=True)
+            time.sleep(6); subprocess.run(['adb', 'wait-for-device'], timeout=60); continue
+        break
+    return r.stdout
 def sh(c): return adb('shell', c)
 log = open(f'{OUT}/log.txt', 'w')
 def say(*a): print(*a, flush=True); print(*a, file=log, flush=True)
@@ -13,7 +20,7 @@ say('install:', adb('install', '-r', '-g', apk).strip())
 if 'talkback' not in sh('pm list packages'): raise SystemExit('NO TALKBACK ON THIS IMAGE')
 say(sh('id').strip()); say(sh('ls -lZ /dev/input/').strip())
 say('talkback:', sh('pm list packages | grep -i talkback').strip() or 'missing', '|', sh('dumpsys package com.google.android.marvin.talkback | grep versionName').strip())
-sh('wm size 1080x2400; wm density 420'); time.sleep(3)
+sh('pm grant com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS')
 # ورقة من أوراق اللاعب في البلوت: مكانها على الشاشة (قبل تشغيل قارئ الشاشة)
 def acts(): sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo z-acts --ei demoColor 0 --ei demoBg 0')
 acts(); time.sleep(14); sh('uiautomator dump /sdcard/a.xml'); xml = sh('cat /sdcard/a.xml')
