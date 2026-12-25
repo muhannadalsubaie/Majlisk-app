@@ -12,7 +12,7 @@ private func boardSide(_ full: CGFloat) -> CGFloat {
 }
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
 func ludoSide(readerRoom: Bool = false) -> CGFloat {
-    // نفس المقاس دايماً (مع VoiceOver وبدونه): مكان أزرار الأحجار فوق الميكروفون محجوز من الفراغ اللي تحت اللوحة
+    // نفس المقاس دايماً (مع VoiceOver وبدونه): مكان أزرار الأحجار آخر الشاشة محجوز من الفراغ اللي تحت اللوحة
     let h = logicalScreen.height
     return min(440, max(180, h - 440))
 }
@@ -362,7 +362,7 @@ struct DominoBoard: View {
                 }
             }
             .environment(\.layoutDirection, .leftToRight)
-            .frame(height: dominoBoardHeight())
+            .frame(minHeight: 230, maxHeight: .infinity)
             // نهاية الصكة أو المباراة: نافذة فوق الطاولة (ما تغيّر طول الشاشة)
             .overlay {
                 if d.phase != "playing" {
@@ -407,13 +407,6 @@ struct DominoBoard: View {
         .accessibilityLabel(spokenText("\(n)\(partner ? "، شريكك" : "")، \(count) قطع\(turn ? "، عليه الدور" : "")"))
     }
 
-    /// طول الطاولة: باقي الشاشة بعد الأزرار والنتيجة وقطعك والميكروفون (صفحة وحدة بدون تمرير)
-    private func dominoBoardHeight() -> CGFloat {
-        let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-        let safe = (win?.safeAreaInsets.top ?? 47) + (win?.safeAreaInsets.bottom ?? 34)
-        return min(max(logicalScreen.height - safe - (SHORT_SCREEN ? 362 : 400), 260), 620)
-    }
-
     private func read(_ raw: SwipeDir) -> Bool {
         let dir = flipVertical(raw)
         // آخر حالة وصلت وقت الإيماءة نفسها
@@ -435,7 +428,7 @@ private struct DominoSlot: Identifiable {
     let h: DominoHandTile
 }
 
-/// قطعك في أسفل الشاشة فوق الميكروفون، ومعها زر جلا (وسحب من البنك إن وجد)
+/// قطعك في أسفل الشاشة، وتحتها لوحة الأزرار: جلا (وسحب من البنك إن وجد)
 struct DominoHand: View {
     let v: TableView
     let d: DominoView
@@ -458,8 +451,30 @@ struct DominoHand: View {
     var body: some View {
         if v.mySeat != nil {
             VStack(spacing: 8) {
-                // مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
-                ZStack {
+                Text(trSpoken("قطعك")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
+                // مكان القطع ثابت لسطرين: لما تقل قطعك ما تتحرك الشاشة، ولو زادت بالسحب تنزل داخله بالتمرير
+                ScrollView(.vertical) {
+                Wrap(items: d.hand.enumerated().map { DominoSlot(id: $0.offset, h: $0.element) }, spacing: 8) { slot in
+                    let h = slot.h
+                    Button {
+                        if !d.myTurn { Announcer.announceNow("ليس دورك") }
+                        else if !h.legal { Sounds.shared.illegal() } // نفس صوت البلوت للورقة اللي ما تنلعب، بدون كلام
+                        else if h.askSide { playedPos = slot.id; chooseSide = h }
+                        else { played(slot.id); act(["type": "play", "tile": h.tile.json]) }
+                    } label: {
+                        DominoTileView(t: h.tile, vertical: true, unit: 24 * Look.tileScale, dim: d.myTurn && !h.legal)
+                            .padding(4)
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(h.legal ? Palette.gold : .clear, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(spokenText(h.label))
+                    .accessibilityFocused($slotFocus, equals: slot.id)
+                }
+                }
+                .frame(height: 2 * (24 * Look.tileScale * 2 + 12) + 8)
+                .accessibilityElement(children: .contain)
+                // تحت حجارك: مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
+                ButtonsBar {
                     // فاز فريقك بالصكة: تختار من يبدأ (أنت أو شريكك)
                     if !d.starterOptions.isEmpty {
                         HStack(spacing: 8) {
@@ -488,29 +503,6 @@ struct DominoHand: View {
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
-                Text(trSpoken("قطعك")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
-                // مكان القطع ثابت لسطرين: لما تقل قطعك ما تتحرك الشاشة، ولو زادت بالسحب تنزل داخله بالتمرير
-                ScrollView(.vertical) {
-                Wrap(items: d.hand.enumerated().map { DominoSlot(id: $0.offset, h: $0.element) }, spacing: 8) { slot in
-                    let h = slot.h
-                    Button {
-                        if !d.myTurn { Announcer.announceNow("ليس دورك") }
-                        else if !h.legal { Sounds.shared.illegal() } // نفس صوت البلوت للورقة اللي ما تنلعب، بدون كلام
-                        else if h.askSide { playedPos = slot.id; chooseSide = h }
-                        else { played(slot.id); act(["type": "play", "tile": h.tile.json]) }
-                    } label: {
-                        DominoTileView(t: h.tile, vertical: true, unit: 24 * Look.tileScale, dim: d.myTurn && !h.legal)
-                            .padding(4)
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(h.legal ? Palette.gold : .clear, lineWidth: 2))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(spokenText(h.label))
-                    .accessibilityFocused($slotFocus, equals: slot.id)
-                }
-                }
-                .frame(height: 2 * (24 * Look.tileScale * 2 + 12) + 8)
-                .accessibilityElement(children: .contain)
             }
             // لعبت آخر قطعة في الصف (مكانها اختفى): المؤشر للمكان اللي قبله
             .onChange(of: d.hand.count) { n in
@@ -580,6 +572,8 @@ private struct JackarooSlot: Identifiable {
 
 /// ارتفاع بطاقة اللاعب حول لوحة الجاكارو (الصورة والاسم وعدد أحجار الأمان)
 private let JK_TAG: CGFloat = 82
+/// فراغ بسيط بين اللوحة وأوراقك (السبعة تطلع منه لفوق)
+private let JK_GAP: CGFloat = 6
 
 /// ورقة الجاكارو بصورتها الحقيقية (وجهها وإطارها من المظهر)
 private extension JackarooCard { var face: Card { Card(suit: suit, rank: rank) } }
@@ -616,9 +610,9 @@ struct JackarooBoard: View {
             w = size.width
             let h = size.height, full = size.width - 6
             burn = h < 520 ? 30 : 38
-            card = min(84, max(58, (h - full - JK_TAG - burn - 18) / 1.45))
+            card = min(84, max(58, (h - full - JK_TAG - burn - JK_GAP - 18) / 1.45))
             hand = seated ? card * 1.45 + 12 : 0
-            area = max(200, h - hand - (seated ? burn : 26))
+            area = max(200, h - hand - (seated ? burn + JK_GAP : 26))
             // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
             tall = area - JK_TAG >= full * 0.97
             head = tall ? JK_TAG : 34
@@ -636,7 +630,8 @@ struct JackarooBoard: View {
                     .environment(\.layoutDirection, .leftToRight).zIndex(1)
                     .accessibilityElement(children: .contain)
                 if v.mySeat != nil {
-                    burnLine(z).frame(width: z.w, height: z.burn)
+                    Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
+                        .frame(width: z.w, height: JK_GAP)
                         .overlay(alignment: .bottom) {
                             // السبعة على الأرض: أزرار الأحجار فوق أوراقك
                             if let k = j.seven {
@@ -650,6 +645,7 @@ struct JackarooBoard: View {
                         .zIndex(2)
                     hand(z).frame(width: z.w, height: z.hand, alignment: .top)
                         .accessibilityElement(children: .contain)
+                    burnLine(z).frame(width: z.w, height: z.burn)
                 }
             }
         }
@@ -737,10 +733,9 @@ struct JackarooBoard: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold, lineWidth: 1.5))
     }
 
-    /// سطر محجوز دائماً فوق أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
+    /// سطر محجوز دائماً تحت أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
     private func burnLine(_ z: Sizes) -> some View {
         ZStack {
-            Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
             if j.burning {
                 Text(trSpoken("🔥 احرق ورقة")).font(.system(size: z.burn > 32 ? 20 : 16, weight: .bold)).foregroundColor(.white).lineLimit(1)
                     .padding(.horizontal, 24).frame(height: z.burn - 4)

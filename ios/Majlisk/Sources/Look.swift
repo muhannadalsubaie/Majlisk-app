@@ -78,9 +78,6 @@ final class Look: ObservableObject {
 
     @Published var balootFelt = Look.saved("balootFelt") { didSet { save("balootFelt", balootFelt) } }
     @Published var balootShape = Look.saved("balootShape") { didSet { save("balootShape", balootShape) } }
-    /// ترتيب شاشة البلوت: العادي، أو أوراقك كبيرة بعرض الشاشة والأزرار تحتها
-    static let balootLayouts = ["الأزرار فوق الأوراق", "الأزرار تحت الأوراق"]
-    @Published var balootLayout = Look.saved("balootLayout") { didSet { save("balootLayout", balootLayout) } }
     @Published var balootRim = Look.saved("balootRim") { didSet { save("balootRim", balootRim) } }
     @Published var cardEdge = Look.saved("cardEdge") { didSet { save("cardEdge", cardEdge) } }
     @Published var cardFace = Look.saved("cardFace") { didSet { save("cardFace", cardFace) } }
@@ -137,7 +134,6 @@ final class Look: ObservableObject {
 
     static var felt: [Color] { pick(felts, shared.balootFelt) }
     static var shape: Int { pro ? shared.balootShape : 0 }
-    static var buttonsUnder: Bool { pro && shared.balootLayout == 1 }
     static var rim: [Color] { pick(rims, shared.balootRim) }
     static var edge: Color { pick(cardEdges, shared.edgeOf(current))[0] }
     /// إطار مختار (غير الكلاسيكي): يطلع أعرض

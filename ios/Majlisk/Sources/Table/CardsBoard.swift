@@ -480,6 +480,8 @@ struct CardsBoard: View {
             } else {
             CardsTableArea(v: v, c: c, top: top, topRow: topRow, side1: side1, side2: side2, stack: stack, hasRows: hasRows, watcher: watcher,
                            shownCenter: c.centerDone && doneHidden ? [] : c.center, press: press)
+                // في نص المساحة الباقية: أوراقك والأزرار دايماً آخر الشاشة
+                .frame(maxHeight: hasRows ? nil : .infinity)
             }
             // المجموعات: تنزيلات الكنكان (تنضغط للصق المحدد عليها). مكانها محجوز في الكنكان بس (وأي لعبة فيها مجموعات):
             // الألعاب الثانية ما تحجز مكان فاضي ياخذ من الطاولة
@@ -524,18 +526,6 @@ struct CardsBoard: View {
                     if let pr = c.board?.progress { KonkanProgress(p: pr) }
                 }
             } else if let pr = c.board?.progress { KonkanProgress(p: pr) }
-            // الأزرار: مكان محجوز دايماً
-            // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد
-            // كلها في صف واحد دايماً بارتفاع ثابت: لو ما كفّت تصغر، ولو ما كفّت بعد تتمرر جنب (ما تنزل لسطر ثاني وتدف الطاولة)
-            let compactButtons = shownButtons.count >= 5
-            ViewThatFits(in: .horizontal) {
-                actionsRow(compactButtons)
-                actionsRow(true)
-                ScrollView(.horizontal, showsIndicators: false) { actionsRow(true).padding(.horizontal, 2) }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: watcher && !(c.over && isOwner) ? 0 : 44)
-            .zIndex(1)
             if c.game == "farkle" { Spacer(minLength: 0) }
             // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
             if !watcher && ["konkan", "shayeb", "n99"].contains(c.game) { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
@@ -581,6 +571,19 @@ struct CardsBoard: View {
             }
             .onAppear { prevIds = Set(c.hand.map { $0.face.id }) }
             .onChange(of: c.game) { _ in keptRows = 1; slotW = HAND_SLOTS[0]; planHand() }
+            // الأزرار تحت أوراقك: لوحة مكانها محجوز دايماً، وكلها في صف واحد
+            // (لو ما كفّت تصغر، ولو ما كفّت بعد تتمرر جنب)
+            if !watcher || (c.over && isOwner) {
+                let compactButtons = shownButtons.count >= 5
+                ButtonsBar {
+                    ViewThatFits(in: .horizontal) {
+                        actionsRow(compactButtons)
+                        actionsRow(true)
+                        ScrollView(.horizontal, showsIndicators: false) { actionsRow(true).padding(.horizontal, 2) }
+                    }
+                }
+                .layoutPriority(1)
+            }
             }
         }
         // المؤشر يبقى في مكانه. مكانه نفسه اختفى (لعبت آخر ورقة في اليد): للي قبله

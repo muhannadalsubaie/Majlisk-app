@@ -147,16 +147,21 @@ struct TableScreen: View {
         }
     }
 
+    /// تحت الشاشة لوحة أزرار (فلونها يكمل لآخر الشاشة تحت خط الجهاز)
+    private func hasBar(_ v: TableView) -> Bool {
+        guard v.hasGame else { return false }
+        if let c = v.cards { return c.chess != nil || (c.pool.map { $0.practice } ?? (v.mySeat != nil || (c.over && v.ownerUid == uid))) }
+        return v.mySeat != nil && (v.game != nil || v.domino != nil)
+    }
+
     @ViewBuilder private func table(_ v: TableView) -> some View {
-        // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
-        let under = v.hasGame && v.game != nil && Look.buttonsUnder
-        // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
+        // ترتيب واحد لكل الألعاب: الدردشة والميكروفون علامات ثابتة فوق، واسم الطاولة والمالك سطر صغير فوق النقاط،
+        // وتحت: أوراقك وبعدها لوحة الأزرار (وقت اللعب بس، وصفحة المقاعد ما تتغير)
+        let big = v.hasGame
         let chess = v.hasGame && v.cards?.chess != nil
-        // (وألعاب الورق والدومينو في الجوال القصير: صف الدردشة تحت كان ياخذ من الطاولة)
-        let roomy = v.game != nil || v.domino != nil || v.jackaroo != nil || (v.cards != nil && v.cards?.chess == nil && v.cards?.pool == nil)
-        let big = under || (v.hasGame && roomy && SHORT_SCREEN)
+        let bar = hasBar(v)
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: under ? 0 : chess ? 6 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: bar || v.game != nil ? 0 : v.hasGame ? 8 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
@@ -192,18 +197,13 @@ struct TableScreen: View {
                 else if v.domino != nil { SmallButton("السجل") { dominoLogOpen = true } }
                 else if !chess { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
                 if big {
-                    Spacer(minLength: 0)
-                    topIcons(v)
-                } else if chess {
-                    // الشطرنج: الدور فوق اسم الطاولة، فما ياخذ سطر من مساحة الرقعة
-                    let status = v.cards?.status ?? ""
-                    VStack(alignment: .trailing, spacing: 1) {
+                    if chess {
+                        // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
+                        let status = v.cards?.status ?? ""
                         Text(trSpoken(status.isEmpty ? " " : status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
-                            .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
-                        Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
-                            .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4).accessibilityAddTraits(.isHeader)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                            .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                    } else { Spacer(minLength: 0) }
+                    topIcons(v)
                 } else {
                     // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة
                     Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
@@ -240,19 +240,28 @@ struct TableScreen: View {
                 if let p = c.pool { PoolBoard(v: v, c: c, p: p, conn: conn, isOwner: v.ownerUid == uid) }
                 else { CardsBoard(v: v, c: c, conn: conn, isOwner: v.ownerUid == uid) }
             } else if let g = v.game {
-                BalootBoard(v: v, g: g, uid: uid, conn: conn, under: under).padding(.horizontal, -16)
+                BalootBoard(v: v, g: g, uid: uid, conn: conn).padding(.horizontal, -16)
             }
-            if v.hasGame && v.cards == nil && v.game == nil && v.jackaroo == nil { Spacer(minLength: 0) }
-            // الدومينو: قطعك تحت فوق الميكروفون
+            if v.hasGame && v.cards == nil && v.game == nil && v.jackaroo == nil && v.domino == nil { Spacer(minLength: 0) }
+            // الدومينو: قطعك وتحتها أزرارك
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
         }
-        // زر الميكروفون أسفل يسار الشاشة، ثابت دائماً حتى لو طالت الطاولة،
+        // صفحة المقاعد: زر الميكروفون أسفل يسار الشاشة، ثابت دائماً،
         // وبعد الأوراق مباشرة في ترتيب VoiceOver (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // «الأزرار تحت الأوراق»: الدردشة والميكروفون فوق، وتحت لوحة الأزرار تكمل لآخر الشاشة
+            // وقت اللعب: الدردشة والميكروفون فوق، ولوحة الأزرار تكمل لآخر الشاشة
             if big {
                 Color.clear.frame(height: 1).frame(maxWidth: .infinity)
-                    .background(v.mySeat == nil || !under ? Color.clear : BALOOT_BAR_BOTTOM, ignoresSafeAreaEdges: .bottom)
+                    .background(bar ? BAR_BOTTOM : Color.clear, ignoresSafeAreaEdges: .bottom)
+                    // اللودو مع VoiceOver: اختيار الرقم والحجر عائم آخر الشاشة (ما يحرك الطاولة)
+                    .overlay(alignment: .top) {
+                        if let l = v.ludo {
+                            LudoFloatingChoices(v: v, l: l, conn: conn)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity)
+                                .alignmentGuide(.top) { $0[.bottom] }
+                        }
+                    }
             } else {
             // الدردشة الكتابية فقاعة فقط: زر الدردشة يفتح نافذتها (يختفي إن أطفأتها من الإعدادات)
             HStack(spacing: 10) {
@@ -278,14 +287,6 @@ struct TableScreen: View {
             // (لو نزل طرف ورقة لمستواهم كان يدخل بينهم في الترتيب)
             .accessibilityElement(children: .contain)
             .padding(.horizontal, 16).padding(.bottom, 8)
-            // اللودو مع VoiceOver: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)
-            .overlay(alignment: .top) {
-                if let l = v.ludo {
-                    LudoFloatingChoices(v: v, l: l, conn: conn)
-                        .frame(maxWidth: .infinity)
-                        .alignmentGuide(.top) { $0[.bottom] }
-                }
-            }
             }
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
@@ -301,7 +302,7 @@ struct TableScreen: View {
         }
         // اللعب السريع خلص: العب مرة ثانية أو خروج
         .overlay(alignment: .bottom) {
-            if let q = v.quick, q.phase == "over", v.mySeat != nil { QuickOver(q: q, conn: conn) { conn.send("leave"); exit() }.padding(.bottom, 64) }
+            if let q = v.quick, q.phase == "over", v.mySeat != nil { QuickOver(q: q, conn: conn) { conn.send("leave"); exit() }.padding(.bottom, 12) }
         }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }
@@ -408,8 +409,6 @@ struct BalootBoard: View {
     let g: GameView
     let uid: String
     @ObservedObject var conn: TableConnection
-    /// ترتيب الطاولة (من المظهر): الأزرار تحت الأوراق، وإلا فوقها
-    var under = false
     /// آخر أكلة انتهت مهلة عرضها (بعدها تختفي أوراقها). الحساب فوري في نفس الإطار، فما تختفي الأوراق وترجع
     @State private var releasedTrick: Int?
     /// مؤشر VoiceOver: حين يختفي العنصر اللي ضغطته (ورقة لعبتها، أو أزرار المزايدة) ينتقل لأقرب عنصر
@@ -473,12 +472,12 @@ struct BalootBoard: View {
         let w: CGFloat, card: CGFloat, handW: CGFloat, handH: CGFloat, tableW: CGFloat, tableH: CGFloat, trick: CGFloat
         let gap: CGFloat, scores: CGFloat, partner: CGFloat, note: CGFloat, bar: CGFloat
         var cardH: CGFloat { card * 1.45 }
-        init(_ size: CGSize, seated: Bool, under: Bool) {
+        init(_ size: CGSize, seated: Bool) {
             w = size.width
             // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
             let short = size.height < 660
             gap = short ? 2 : 6; scores = short ? 38 : 44
-            partner = short ? 96 : 110; note = short ? 18 : 20; bar = under ? (short ? 58 : 72) : 52
+            partner = short ? 96 : 110; note = short ? 18 : 20; bar = short ? 58 : 72
             card = min(w * 0.265, size.height * (short ? 0.2 : 0.224) / 1.45, 150)
             handW = min(w, card * 5.2)
             handH = seated ? card * 1.45 + (short ? 12 : 16) : 104
@@ -491,7 +490,7 @@ struct BalootBoard: View {
 
     var body: some View {
         Group {
-            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil, under: under)) }
+            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil)) }
         }
         .onAppear { Gestures.shared.set("baloot") { read($0) }; prevGame = g; lastTurn = turnKey(g); releasedTrick = g.trickNo }
         .alert(tr("إعلان مشروع بلوت؟"), isPresented: Binding(get: { balootAsk != nil }, set: { if !$0 { balootAsk = nil } }), presenting: balootAsk) { c in
@@ -534,7 +533,7 @@ struct BalootBoard: View {
                   sideWidth: sideWidth, projectAbove: above, side: rel, avatar: 44, fanK: SHORT_SCREEN ? 0.7 : 0.88)
     }
 
-    /// النقاط سطر واحد، والطاولة كبيرة واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها أو فوقها (من المظهر)
+    /// النقاط سطر واحد، والطاولة كبيرة واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها
     private func bigBody(_ z: BigSizes) -> some View {
         VStack(spacing: z.gap) {
             let us = g.scores[safe: myTeam] ?? 0
@@ -575,13 +574,9 @@ struct BalootBoard: View {
             Spacer(minLength: 0)
 
             if let mine = mySeat {
-                if !under { bar(z) }
                 handTitle(turnKey(g) != nil ? "دورك" : nil, mine, size: 14).frame(height: z.note)
                 bigHand(card: z.card, handW: z.handW, handH: z.handH)
-                if under {
-                    bar(z).background(UnevenTop(radius: 22).fill(LinearGradient(colors: [Palette.green800, BALOOT_BAR_BOTTOM], startPoint: .top, endPoint: .bottom))
-                        .overlay(UnevenTop(radius: 22).stroke(Palette.gold.opacity(0.5), lineWidth: 1)).accessibilityHidden(true))
-                }
+                bar(z).background(BarPanel())
             } else {
                 tag(0, wide: true, above: true).frame(height: z.handH)
             }
@@ -1053,8 +1048,31 @@ private struct NotesLine: View {
     }
 }
 
-/// أسفل لوحة أزرار «الأزرار تحت الأوراق» (تكمل لآخر الشاشة بنفس اللون)
-private var BALOOT_BAR_BOTTOM: Color { Palette.green900 }
+/// أسفل لوحة الأزرار (تكمل لآخر الشاشة بنفس اللون)
+private var BAR_BOTTOM: Color { Palette.green900 }
+
+/// خلفية لوحة الأزرار آخر الشاشة
+private struct BarPanel: View {
+    var body: some View {
+        UnevenTop(radius: 22).fill(LinearGradient(colors: [Palette.green800, BAR_BOTTOM], startPoint: .top, endPoint: .bottom))
+            .overlay(UnevenTop(radius: 22).stroke(Palette.gold.opacity(0.5), lineWidth: 1)).accessibilityHidden(true)
+    }
+}
+
+/// لوحة الأزرار تحت الأوراق في كل الألعاب (مثل البلوت): مكانها وطولها محجوزين دايماً، من طرف الشاشة لطرفها
+struct ButtonsBar<Content: View>: View {
+    static var height: CGFloat { SHORT_SCREEN ? 56 : 66 }
+    /// داخل هوامش الصفحة (١٦): تتمدد لطرف الشاشة
+    var wide = true
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        content().padding(.horizontal, 12).frame(maxWidth: 620).frame(maxWidth: .infinity)
+            .frame(height: Self.height)
+            .background(BarPanel())
+            .padding(.horizontal, wide ? -16 : 0)
+            .accessibilityElement(children: .contain)
+    }
+}
 
 /// مستطيل زواياه اللي فوق بس مستديرة
 private struct UnevenTop: Shape {

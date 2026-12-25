@@ -855,17 +855,21 @@ struct PoolBoard: View {
     var body: some View {
         let seen = ref.seen ?? c
         VStack(spacing: 4) {
-            HStack(spacing: 6) {
-                if p.practice {
-                    // التدريب: ما فيه خصم، فمكان اللاعبين فيه أزرار التدريب (ثابتة)
-                    SmallButton("رتّب الكور من جديد", enabled: p.can, compact: true) { send("rack") }.frame(maxWidth: .infinity)
-                    SmallButton("ارجع قبل الضربة", enabled: p.can && p.undo, compact: true) { send("undo") }.frame(maxWidth: .infinity)
-                } else { ForEach(seen.seats, id: \.seat) { box($0, over: seen.over) } }
+            if !p.practice {
+                HStack(spacing: 6) { ForEach(seen.seats, id: \.seat) { box($0, over: seen.over) } }.frame(height: 42)
             }
-            .frame(height: 42)
             PoolTableRep(p: p, mySeat: v.mySeat, watching: !p.can && !c.over && c.seats.contains { $0.turn && $0.seat != v.mySeat }, ref: ref, conn: conn, send: send)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay { if !seen.buttons.isEmpty || seen.over { panel(seen) } }
+            // التدريب: أزراره ثابتة تحت الطاولة
+            if p.practice {
+                ButtonsBar {
+                    HStack(spacing: 6) {
+                        SmallButton("رتّب الكور من جديد", enabled: p.can, compact: true) { send("rack") }.frame(maxWidth: .infinity)
+                        SmallButton("ارجع قبل الضربة", enabled: p.can && p.undo, compact: true) { send("undo") }.frame(maxWidth: .infinity)
+                    }
+                }
+            }
         }
         .onAppear {
             ref.push(c, v.mySeat)

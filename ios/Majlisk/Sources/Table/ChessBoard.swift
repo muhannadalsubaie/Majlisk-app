@@ -89,13 +89,13 @@ struct ChessBoardView: View {
     var body: some View {
         // كل شي مكانه ثابت: شريط الخصم، الرقعة، شريطك، الأزرار. والمقاسات من المساحة الموجودة:
         // الرقعة بعرض الشاشة كامل، ومربعاتها تطول لين تملأ المساحة بين الشريطين،
-        // والاستسلام آخر شي تحت في المنتصف (فوق الدردشة والميكروفون على طول)
+        // والاستسلام في لوحة الأزرار آخر الشاشة (مثل كل الألعاب)
         GeometryReader { area in
         let mine = ch.color ?? 0
         let gap: CGFloat = SHORT_SCREEN ? 4 : 8
         // المربع: يطول لين مرة ونص تقريباً، ولو الطول ما يكفي يقصر شوي ثم تصغر الرقعة كلها
         let full: CGFloat = (area.size.width - 12) / 8
-        let room: CGFloat = (area.size.height - stripH * 2 - 44 - gap * 5 - 6) / 8
+        let room: CGFloat = (area.size.height - stripH * 2 - ButtonsBar<EmptyView>.height - gap * 5 - 6) / 8
         let cellH: CGFloat = max(18, min(room, full * 1.4))
         let cellW: CGFloat = max(16, min(full, cellH / 0.85))
         // حجم الحجار: يكبر مع طول المربع، ورأس الملك ما يغطي شريط اللاعب
@@ -154,13 +154,12 @@ struct ChessBoardView: View {
             Spacer(minLength: 0)
             // مكانه محجوز دائماً، فما يتحرك شي
             // الاستسلام في المنتصف بالضبط، وعرض التعادل (أو قبوله ورفضه) على جنبيه
-            HStack(spacing: 6) {
+            ButtonsBar(wide: false) { HStack(spacing: 6) {
                 HStack(spacing: 0) { drawButton("drawYes", primary: true) }.frame(maxWidth: .infinity)
                 if c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { ask.resign = true } }
                 if c.over && isOwner { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
                 HStack(spacing: 0) { drawButton("draw"); drawButton("drawNo") }.frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 44)
+            } }
         }
         .frame(width: area.size.width, height: area.size.height)
         }
