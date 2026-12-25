@@ -136,6 +136,12 @@ struct TableScreen: View {
         return "\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")"
     }
 
+    /// الطاولة مقفلة (بكلمة مرور) أو خاصة: وش ينقرأ، وفاضي لو مفتوحة
+    private func lockText(_ v: TableView) -> String {
+        if conn.local || v.wait != nil || v.tour != nil || v.quick != nil { return "" }
+        return v.pinned ? "مقفلة بكلمة مرور" : v.isPrivate ? "طاولة خاصة" : ""
+    }
+
     /// الدردشة والميكروفون علامات بس، فوق في الزاوية بمكان ثابت في كل الطاولات
     @ViewBuilder private func topIcons(_ v: TableView) -> some View {
         if conn.local {
@@ -204,9 +210,18 @@ struct TableScreen: View {
                 topIcons(v)
             }
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
-            Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
-                .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4)
-                .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+            // كل شي مكانه ثابت: القفل في أول السطر (مكانه محجوز لو الطاولة مفتوحة)، والكلام يبدأ بعده دايماً من نفس النقطة،
+            // فاسم أطول أو أقصر، أو قفل الطاولة وفتحها، ما يحرك شي
+            HStack(spacing: 5) {
+                Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold)).foregroundColor(Palette.gold)
+                    .frame(width: 16, height: 16).opacity(lockText(v).isEmpty ? 0 : 1)
+                Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
+                    .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenText(headline(v) + (lockText(v).isEmpty ? "" : "، \(lockText(v))")))
+                .accessibilityAddTraits(.isHeader)
                 // سطر صغير بين الأزرار والنقاط: ياخذ ارتفاع ثابت (والخط يبان في المسافة اللي حوله)
                 .fixedSize(horizontal: false, vertical: true).frame(height: 1)
             if !v.hasGame {

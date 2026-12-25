@@ -61,6 +61,7 @@ object TableIcons {
     private const val MIC = "M12 2.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1 -6 0V5.5a3 3 0 0 1 3 -3z"
     private const val STAND = "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"
     val mic = icon(MIC to false, STAND to true)
+    val lock = icon("M6 10.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2z" to false, "M7.5 10.5V7.5a4.5 4.5 0 0 1 9 0v3" to true)
     val micOff = icon(MIC to false, STAND to true, "M4 3.5L20 20.5" to true)
 }
 

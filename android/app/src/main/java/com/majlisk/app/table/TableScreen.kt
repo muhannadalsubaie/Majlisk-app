@@ -241,20 +241,27 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         Screen(fill = true, scroll = false, backdrop = com.majlisk.app.data.Look.bgColors(v.kind)) {
             // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة.
             // يبدأ بـ13 ويصغر لين يكفي (ما يرسم إلا بعد ما يكفي، فما يرمش)
-            val headline: @Composable (Modifier, TextAlign) -> Unit = { m, align ->
+            // وكل شي مكانه ثابت: القفل في أول السطر (مكانه محجوز لو الطاولة مفتوحة)، والكلام يبدأ بعده دايماً من نفس النقطة
+            val headline: @Composable (Modifier) -> Unit = { m ->
+                // الطاولة مقفلة (بكلمة مرور) أو خاصة: وش ينقرأ، وفاضي لو مفتوحة
+                val lock = if (conn.local || v.wait != null || v.tour != null || v.quick != null) "" else if (v.pinned) "مقفلة بكلمة مرور" else if (v.isPrivate) "طاولة خاصة" else ""
                 // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
                 // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
                 val headText = if (v.wait != null) "🏆 ${v.wait.name}" else if (v.tour != null) "🏆 ${v.tour.name} — ${v.tour.label} · 👁 ${v.tour.watchers}" else if (v.quick != null) "⚡ ${gameTitle(v.kind, null)} — اللعب السريع" else "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
                 var headSize by remember(headText) { mutableStateOf(12f) }
                 var headReady by remember(headText) { mutableStateOf(false) }
+                val spoken = com.majlisk.app.i18n.tr(headText + if (lock.isEmpty()) "" else "، $lock")
+                Row(m.clearAndSetSemantics { contentDescription = spoken; heading() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                androidx.compose.material3.Icon(TableIcons.lock, null, Modifier.size(15.dp).alpha(if (lock.isEmpty()) 0f else 1f), tint = Palette.gold)
                 Text(
                     headText,
                     color = Palette.textDim,
                     fontSize = headSize.sp, maxLines = 1, softWrap = false,
                     onTextLayout = { r -> if (r.hasVisualOverflow && headSize > 6f) headSize -= 0.5f else headReady = true },
-                    modifier = m.semantics { heading() }.drawWithContent { if (headReady) drawContent() },
-                    textAlign = align,
+                    modifier = Modifier.weight(1f).drawWithContent { if (headReady) drawContent() },
+                    textAlign = TextAlign.Start,
                 )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // قارئ الشاشة: الإجراءات تفتح الصفحة المطلوبة على طول (بدون ما تدخل القائمة)
@@ -302,7 +309,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 }
             }
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
-            headline(Modifier.fillMaxWidth().layout { m, c -> val p = m.measure(c); val up = 8.dp.roundToPx(); layout(p.width, (p.height - up * 2).coerceAtLeast(0)) { p.place(0, -up) } }, TextAlign.Center)
+            // ارتفاعه ثابت مهما صغر الخط (كان يتغير مع طول الاسم فيتحرك اللي تحته)
+            headline(Modifier.fillMaxWidth().layout { m, c -> val p = m.measure(c); val h = 1.dp.roundToPx(); layout(p.width, h) { p.place(0, (h - p.height) / 2) } })
 
             // اللودو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
             // (الجاكارو تملأ المساحة كلها بنفسها)
