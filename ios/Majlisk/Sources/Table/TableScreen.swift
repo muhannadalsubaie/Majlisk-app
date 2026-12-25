@@ -150,7 +150,7 @@ struct TableScreen: View {
         // البلوت بترتيب «أوراق كبيرة» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
         let big = v.hasGame && v.game != nil && Look.bigCards
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: big ? 0 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
@@ -200,7 +200,8 @@ struct TableScreen: View {
                 Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
                     .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-                    .padding(.vertical, -8)
+                    // سطر صغير بين الأزرار والنقاط: ياخذ ارتفاع ثابت (والخط يبان في المسافة اللي حوله)
+                    .fixedSize(horizontal: false, vertical: true).frame(height: 1)
             }
             if !v.hasGame {
                 // صفحة المقاعد تتمرر داخل مكانها (الطاولة ثابتة)، فما ينقص منها شي
@@ -224,7 +225,7 @@ struct TableScreen: View {
                 if let p = c.pool { PoolBoard(v: v, c: c, p: p, conn: conn, isOwner: v.ownerUid == uid) }
                 else { CardsBoard(v: v, c: c, conn: conn, isOwner: v.ownerUid == uid) }
             } else if let g = v.game {
-                if big { BalootBoard(v: v, g: g, uid: uid, conn: conn, big: true).padding(.horizontal, -16).padding(.bottom, -16) }
+                if big { BalootBoard(v: v, g: g, uid: uid, conn: conn, big: true).padding(.horizontal, -16) }
                 else { BalootBoard(v: v, g: g, uid: uid, conn: conn) }
             }
             if v.hasGame && v.cards == nil && v.kind != "bowling" && !big { Spacer(minLength: 0) }

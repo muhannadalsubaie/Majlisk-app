@@ -135,6 +135,8 @@ struct Screen<Content: View>: View {
     var lockScroll = false
     /// الطاولة: تغيّرت اللعبة، نرجع نقيس من جديد
     var fitKey = ""
+    /// الهامش تحت المحتوى (صفر = لوحة الأزرار تلصق آخر الشاشة)
+    var bottomPad: CGFloat = 16
     /// الجوال القصير (وآيفون الصغير): لو المحتوى أطول من الشاشة نصغّره كله على قدها، بدل ما تنزل أوراقك تحت الميكروفون
     @State private var fits: [String: CGFloat] = [:]
     /// كل طول شاشة له قياسه: لو صغرت لحظة (الكيبورد) ورجعت، يرجع المقاس الأصلي على طول
@@ -163,7 +165,7 @@ struct Screen<Content: View>: View {
                         // الطاولة: مقاس ثابت على قد الشاشة بالضبط، ما تنسحب لا فوق ولا تحت
                         let h = geo.size.height
                         let fit = fits[sizeKey(h)] ?? 1
-                        VStack(alignment: .leading, spacing: 14) { content() }.padding(16)
+                        VStack(alignment: .leading, spacing: 14) { content() }.padding([.horizontal, .top], 16).padding(.bottom, bottomPad)
                             .background(GeometryReader { g in
                                 Color.clear
                                     .onAppear { shrink(g.size.height, h) }
