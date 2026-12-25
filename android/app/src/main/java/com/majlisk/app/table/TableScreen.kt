@@ -4,6 +4,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentHeight
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.setProgress
@@ -421,7 +422,8 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         delay(TRICK_HOLD_MS)
         releasedTrick = n
     }
-    val shownTrick: List<PlayedCard> = if (g.trick.isEmpty() && g.trickNo > 0 && releasedTrick != g.trickNo) (g.lastTrick ?: g.trick) else g.trick
+    // (التسجيلة تنهي الصكة على طول: ما نرجّع أوراق الأكلة اللي قبل)
+    val shownTrick: List<PlayedCard> = if (g.trick.isEmpty() && g.trickNo > 0 && releasedTrick != g.trickNo && g.qaidCorrect == null) (g.lastTrick ?: g.trick) else g.trick
     val text = BalootText(v, g, shownTrick)
 
     // إعلان "دورك" عند بداية كل دور (حتى لو جاك الدور مرتين ورا بعض، مثل لما تاكل الأكلة)
@@ -605,9 +607,6 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                 modifier = Modifier.dashedPill().padding(horizontal = 10.dp, vertical = 4.dp))
             ScoreBox(themLabel, them, mine = false, modifier = Modifier.weight(1f).fillMaxHeight())
         }
-        // سطر المشتري: محجوز دائماً (قبل الشراء يبقى فاضي) فالطاولة ما تنزل وترجع
-        Text(text.statusLine() ?: " ", color = Palette.goldSoft, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1)
-
         // اللاعبون حول الطاولة: الشريك في الأعلى، والخصمان يميناً ويساراً، ووسط الطاولة دائرة
         Column(
             Modifier.fillMaxWidth()
@@ -617,12 +616,12 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // الشريك بعرض الشاشة: اسمه في النص، ومشروعه على جنبه في مكان فاضي (ما يحرك الاسم)
-            PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), kind = if (g.sawaHands == null) text.kinds(seatOf(2)) else null, note = seatNote(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid)
+            PlayerTag(v, g, seatOf(2), faces = g.sawaHands?.getOrNull(seatOf(2)) ?: text.faces(seatOf(2)), kind = if (g.sawaHands == null) text.kinds(seatOf(2)) else null, notes = tagNotes(g, seatOf(2)), partner = mySeat != null, modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid)
             // نفس مقاسات الآيفون: الطاولة مربع ٣٫١ من (عرض الشاشة ÷ ٤٫٥) وأقصاها ٣٦٠، والأسماء على الجنب تاخذ الباقي
             val boardW = minOf(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 32, 520)
             val tableS = minOf(boardW / 4.5f * 3.1f, 360f).dp
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PlayerTag(v, g, seatOf(1), faces = g.sawaHands?.getOrNull(seatOf(1)) ?: text.faces(seatOf(1)), kind = if (g.sawaHands == null) text.kinds(seatOf(1)) else null, note = seatNote(g, seatOf(1)), modifier = Modifier.weight(1f).zIndex(2f), conn = conn, me = uid)
+                PlayerTag(v, g, seatOf(1), faces = g.sawaHands?.getOrNull(seatOf(1)) ?: text.faces(seatOf(1)), kind = if (g.sawaHands == null) text.kinds(seatOf(1)) else null, notes = tagNotes(g, seatOf(1)), modifier = Modifier.weight(1f).zIndex(2f), conn = conn, me = uid)
                 Box(Modifier.width(tableS).zIndex(1f), contentAlignment = Alignment.Center) {
                     TrickArea(v, g, shownTrick, me, text, reads)
                     val bottomSeat = mySeat ?: seatOf(0)
@@ -642,7 +641,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                     // نهاية المباراة: النتيجة وزر المباراة الجديدة في نافذة فوق الطاولة (ما تغيّر طول الشاشة ولا تحرك شي)
                     matchOver(Modifier.align(Alignment.Center))
                 }
-                PlayerTag(v, g, seatOf(3), faces = g.sawaHands?.getOrNull(seatOf(3)) ?: text.faces(seatOf(3)), kind = if (g.sawaHands == null) text.kinds(seatOf(3)) else null, note = seatNote(g, seatOf(3)), modifier = Modifier.weight(1f).zIndex(2f), side = 3, conn = conn, me = uid)
+                PlayerTag(v, g, seatOf(3), faces = g.sawaHands?.getOrNull(seatOf(3)) ?: text.faces(seatOf(3)), kind = if (g.sawaHands == null) text.kinds(seatOf(3)) else null, notes = tagNotes(g, seatOf(3)), modifier = Modifier.weight(1f).zIndex(2f), side = 3, conn = conn, me = uid)
             }
         }
 
@@ -661,7 +660,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         if (mySeat != null) {
             // سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
             Box(Modifier.fillMaxWidth()) {
-                Text(seatNote(g, mySeat)?.let { "أنت: $it" } ?: " ", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { MyNotes(g, mySeat, false) }
                 // الكروت جنب بعض: مشروعك فوق سطرك على الطرف (ما ياخذ مكان)
                 if (com.majlisk.app.data.Prefs.handStyle.value == "row") MyProject(text, g, mySeat, Modifier.align(Alignment.BottomEnd).layout { m, c ->
                     val p = m.measure(c.copy(minWidth = 0, minHeight = 0))
@@ -729,7 +728,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             }
         }
         // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
-        if (mySeat == null) PlayerTag(v, g, seatOf(0), faces = g.sawaHands?.getOrNull(seatOf(0)) ?: text.faces(seatOf(0)), kind = if (g.sawaHands == null) text.kinds(seatOf(0)) else null, note = seatNote(g, seatOf(0)), modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid, projectAbove = true)
+        if (mySeat == null) PlayerTag(v, g, seatOf(0), faces = g.sawaHands?.getOrNull(seatOf(0)) ?: text.faces(seatOf(0)), kind = if (g.sawaHands == null) text.kinds(seatOf(0)) else null, notes = tagNotes(g, seatOf(0)), modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid, projectAbove = true)
         }
     }
 }
@@ -758,20 +757,19 @@ private fun BigBaloot(
         val short = h < 660
         val gap = if (short) 2 else 6
         val scoresH = if (short) 38 else 44
-        val statusH = if (short) 20 else 22
-        val partnerH = if (short) 78 else 92
+        val partnerH = if (short) 96 else 110
         val noteH = if (short) 18 else 20
         val barH = if (short) 58 else 72
         val card = minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)
         val handW = minOf(w, card * 5.2f)
         val handH = if (seated) card * 1.45f + (if (short) 12 else 16) else 104f
-        val rest = maxOf(110f, h - scoresH - statusH - partnerH - noteH - handH - (if (seated) barH else 0) - gap * 7)
+        val rest = maxOf(110f, h - scoresH - partnerH - noteH - handH - (if (seated) barH else 0) - gap * 6)
         val tableW = minOf(w - 68, rest * 1.75f, 640f)
         val tableH = minOf(rest, tableW * 0.86f)
         val trick = (tableH * 0.29f).coerceIn(52f, 84f)
         val tag: @Composable (Int, Modifier, Boolean, Boolean, Boolean) -> Unit = { r, m, partner, wide, above ->
             val s = (me + r) % 4
-            PlayerTag(v, g, s, faces = g.sawaHands?.getOrNull(s) ?: text.faces(s), kind = if (g.sawaHands == null) text.kinds(s) else null, note = seatNote(g, s),
+            PlayerTag(v, g, s, faces = g.sawaHands?.getOrNull(s) ?: text.faces(s), kind = if (g.sawaHands == null) text.kinds(s) else null, notes = tagNotes(g, s),
                 partner = partner, modifier = m, wide = wide, conn = conn, me = uid, projectAbove = above, side = r, avatar = 44.dp)
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap.dp)) {
@@ -783,9 +781,6 @@ private fun BigBaloot(
                 ScoreBox(us.first, us.second, mine = seated, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true)
                 Text("152", color = Palette.textDim, fontSize = 12.sp)
                 ScoreBox(them.first, them.second, mine = false, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true)
-            }
-            Box(Modifier.fillMaxWidth().height(statusH.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                Text(text.statusLine() ?: " ", color = Palette.goldSoft, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, maxLines = 1)
             }
             Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth().height((partnerH + tableH).dp).zIndex(1f), contentAlignment = Alignment.TopCenter) {
@@ -826,9 +821,7 @@ private fun BigBaloot(
             }
             // سطر ملاحظتك (اشتريت، دبلت…) أو «دورك»: محجوز دائماً فأوراقك ما تتحرك
             Box(Modifier.fillMaxWidth().height(noteH.dp), contentAlignment = Alignment.Center) {
-                val mine = seatNote(g, mySeat)?.let { "أنت: $it" }
-                Text(mine ?: if (turnKey(g) != null) "دورك" else " ", color = Palette.goldSoft, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1,
-                    modifier = if (mine == null) Modifier.clearAndSetSemantics { } else Modifier)
+                MyNotes(g, mySeat, true)
                 MyProject(text, g, mySeat, Modifier.align(Alignment.BottomEnd).layout { m, c ->
                     val p = m.measure(c.copy(minWidth = 0, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
                     layout(p.width, 0) { p.placeRelative(0, -p.height) }
@@ -964,28 +957,76 @@ private fun Modifier.dashedPill(): Modifier = drawBehind {
  * تحت اسم اللاعب قبل توزيع بقية الورق: «الموزع»، ونوع ما اشتراه (حكم، صن، أشكل).
  * أول ما تتوزع بقية الأوراق تختفي كلها.
  */
-private fun seatNote(g: GameView, seat: Int): String? {
-    if (g.phase != "bidding" && g.phase != "doubling") return null
-    val parts = mutableListOf<String>()
-    if (g.dealer == seat) parts += "الموزع"
+private fun seatNote(g: GameView, seat: Int): String? = tagNotes(g, seat).takeIf { it.isNotEmpty() }?.joinToString("، ") { it.text }
+
+/** ملاحظة تحت اسم اللاعب. pill: شريط ذهبي واضح (وش اشترى، والدبل) */
+private data class TagNote(val text: String, val suit: String? = null, val pill: Boolean = true)
+
+/** تحت اسم كل لاعب: وش اشترى من أول ما يضغط (حتى قبل ما يتأكد) ويبقى طول الصكة، وآخر دبل عند صاحبه، و«الموزع» وقت الشراء */
+private fun tagNotes(g: GameView, seat: Int): List<TagNote> = buildList {
+    val names = com.majlisk.app.model.SUIT_NAMES
     val c = g.contract
-    when {
-        c != null && c.buyer == seat -> parts += when {
-            // الحكم الثاني: بعد ما يحدد اللون ينكتب نوعه
-            c.mode == "hokm" && (g.bidRound == 2 || g.secondHokmSeat == seat) -> "حكم ثاني ${com.majlisk.app.model.SUIT_NAMES[c.trump].orEmpty()}"
-            c.mode == "hokm" -> "اشترى حكم"
-            c.qabaTo != c.buyer -> "اشترى أشكل"
-            else -> "اشترى صن"
+    if (c != null) {
+        if (c.buyer == seat) add(when {
+            c.mode == "hokm" -> TagNote((if (g.bidRound == 2 || g.secondHokmSeat == seat) "حكم ثاني " else "حكم ") + names[c.trump].orEmpty(), c.trump)
+            c.qablak -> TagNote("قبلك صن")
+            c.qabaTo != c.buyer -> TagNote("أشكل")
+            else -> TagNote("صن")
+        })
+        val d = g.doubling
+        // الدبل والفور من المدبّل، والثري والقهوة من المشتري
+        val doubler = if (!d.gahwa && d.level % 2 == 0) d.doubler else c.buyer
+        if ((d.level > 1 || d.gahwa) && doubler == seat) {
+            val lock = if (c.mode == "hokm" && !d.gahwa && d.lockPending == null) (if (d.locked) " مقفل" else " مفتوح") else ""
+            add(TagNote((if (d.gahwa) "قهوة" else mapOf(2 to "دبل", 3 to "ثري", 4 to "فور")[d.level].orEmpty()) + lock))
         }
-        // الحكم الثاني قبل ما يحدد اللون
-        c == null && g.secondHokmSeat == seat -> parts += "حكم ثاني"
-        c == null && g.hokmBidKey?.firstOrNull()?.digitToIntOrNull() == seat -> parts += "اشترى حكم"
+    } else g.pendingBuy?.takeIf { it.first == seat }?.let { (_, kind) ->
+        // ما تأكد بعد: ينكتب من أول ما يضغط
+        add(when (kind) {
+            "sun" -> TagNote("صن")
+            "ashkal" -> TagNote("أشكل")
+            "qablak" -> TagNote("قبلك صن")
+            "secondHokm" -> TagNote("حكم ثاني")
+            else -> g.hokmBidKey?.drop(1)?.takeIf { it in names }?.let { TagNote("حكم ${names[it]}", it) } ?: TagNote("حكم")
+        })
     }
-    return parts.takeIf { it.isNotEmpty() }?.joinToString("، ")
+    if (g.dealer == seat && (g.phase == "bidding" || g.phase == "doubling")) add(TagNote("الموزع", pill = false))
+}
+
+/** سطرك فوق أوراقك: «دورك» (أوراق كبيرة) وملاحظاتك. قارئ الشاشة يقرأها «أنت: …» */
+@Composable
+private fun MyNotes(g: GameView, seat: Int, turn: Boolean) {
+    val said = seatNote(g, seat)?.let { com.majlisk.app.i18n.tr("أنت: $it") }
+    Row(Modifier.clearAndSetSemantics { if (said != null) contentDescription = said }, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (turn && turnKey(g) != null) Text("دورك", color = Palette.goldSoft, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
+        NotesLine(tagNotes(g, seat))
+    }
+}
+
+/** ملاحظات اللاعب: سطر محجوز دائماً. اللاعب على الجنب خانته ضيقة: الثانية تنزل تحت الأولى بدون ما تحرك شي */
+@Composable
+private fun NotesLine(notes: List<TagNote>, stacked: Boolean = false) {
+    val items: @Composable () -> Unit = {
+        notes.forEach { n ->
+            if (n.pill) Row(
+                Modifier.height(18.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFF5D77A), Color(0xFFC9952E))), RoundedCornerShape(50)).padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(n.text, color = Color(0xFF2A1A00), fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+                n.suit?.let { Text(com.majlisk.app.model.SUIT_SYMBOLS[it].orEmpty(), color = if (it == "H" || it == "D") Color(0xFFB80D0D) else Color(0xFF1A0F00), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
+            } else Text(n.text, color = Palette.goldSoft, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+        }
+    }
+    if (stacked) Box(Modifier.height(18.dp).layout { m, c ->
+        val p = m.measure(androidx.compose.ui.unit.Constraints())
+        val h = 18.dp.roundToPx()
+        layout(minOf(p.width, c.maxWidth), h) { p.place((minOf(p.width, c.maxWidth) - p.width) / 2, 0) }
+    }) { Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) { items() } }
+    else Row(Modifier.height(18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { items() }
 }
 
 @Composable
-private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, note: String? = null, modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "", projectAbove: Boolean = false, kind: String? = null, side: Int = 1, avatar: androidx.compose.ui.unit.Dp = 40.dp) {
+private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, notes: List<TagNote> = emptyList(), modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "", projectAbove: Boolean = false, kind: String? = null, side: Int = 1, avatar: androidx.compose.ui.unit.Dp = 40.dp) {
     val s = v.seats.getOrNull(seat)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val target = v.seatUids.getOrNull(seat)
@@ -1057,7 +1098,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
                 modifier = Modifier.drawWithContent { if (nameReady) drawContent() }.semantics { contentDescription = com.majlisk.app.i18n.tr(label) }
                     .background(Color(0xC8000000), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp))
             // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
-            Text(note ?: " ", color = Palette.goldSoft, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
+            NotesLine(notes, stacked = !wide)
         }
     }
     // فوق وتحت: الاسم في النص، ومشروعه عند اسمه (اللي فوق: تحته، واللي تحت: فوق صورته). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة

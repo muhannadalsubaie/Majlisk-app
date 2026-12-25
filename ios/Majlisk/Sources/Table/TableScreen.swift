@@ -412,7 +412,8 @@ struct BalootBoard: View {
     private var me: Int { v.mySeat ?? 0 }
     private var myTeam: Int { teamOf(me) }
     private var shownTrick: [PlayedCard] {
-        g.trick.isEmpty && g.trickNo > 0 && releasedTrick != g.trickNo ? (g.lastTrick ?? g.trick) : g.trick
+        // (التسجيلة تنهي الصكة على طول: ما نرجّع أوراق الأكلة اللي قبل)
+        g.trick.isEmpty && g.trickNo > 0 && releasedTrick != g.trickNo && g.qaidCorrect == nil ? (g.lastTrick ?? g.trick) : g.trick
     }
     /// قدام كل لاعب: أوراقه الباقية مكشوفة بعد «سوا» (ثانيتين قبل ما تنحسب الصكة)، وإلا أوراق مشروعه
     private func shownFaces(_ seat: Int) -> [Card] {
@@ -450,18 +451,18 @@ struct BalootBoard: View {
     /// المقاسات كلها من المساحة الموجودة، فأي جوال (قصير أو طويل) تطلع فيه الشاشة كاملة بدون تمرير
     private struct BigSizes {
         let w: CGFloat, card: CGFloat, handW: CGFloat, handH: CGFloat, tableW: CGFloat, tableH: CGFloat, trick: CGFloat
-        let gap: CGFloat, scores: CGFloat, status: CGFloat, partner: CGFloat, note: CGFloat, bar: CGFloat
+        let gap: CGFloat, scores: CGFloat, partner: CGFloat, note: CGFloat, bar: CGFloat
         var cardH: CGFloat { card * 1.45 }
         init(_ size: CGSize, seated: Bool) {
             w = size.width
             // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
             let short = size.height < 660
-            gap = short ? 2 : 6; scores = short ? 38 : 44; status = short ? 20 : 22
-            partner = short ? 78 : 92; note = short ? 18 : 20; bar = short ? 58 : 72
+            gap = short ? 2 : 6; scores = short ? 38 : 44
+            partner = short ? 96 : 110; note = short ? 18 : 20; bar = short ? 58 : 72
             card = min(w * 0.265, size.height * (short ? 0.2 : 0.224) / 1.45, 150)
             handW = min(w, card * 5.2)
             handH = seated ? card * 1.45 + (short ? 12 : 16) : 104
-            let rest = max(110, size.height - scores - status - partner - note - handH - (seated ? bar : 0) - gap * 7)
+            let rest = max(110, size.height - scores - partner - note - handH - (seated ? bar : 0) - gap * 6)
             tableW = min(w - 68, rest * 1.75, 640)
             tableH = min(rest, tableW * 0.86)
             trick = min(84, max(52, tableH * 0.29))
@@ -479,6 +480,13 @@ struct BalootBoard: View {
             Button(tr("لا"), role: .cancel) { balootAsk = nil; act(["type": "play", "card": c.json]) }
         }
         .onDisappear { Gestures.shared.clear("baloot") }
+        // بعد آخر ورقة في الأكلة: نبقي الأوراق الأربع ظاهرة لحظة قبل أن تذهب لصاحبها.
+        // المهلة مربوطة برقم الأكلة نفسه (مو بوصول رسالة): كانت تفوت أحياناً فتبقى الأوراق معلقة لين يلعب اللي بعده
+        .task(id: g.trickNo) {
+            let n = g.trickNo
+            if releasedTrick != n { try? await Task.sleep(nanoseconds: UInt64(TRICK_HOLD * 1_000_000_000)) }
+            if !Task.isCancelled { releasedTrick = n }
+        }
         // المؤشر على ورقة: نتذكره. طلع منها وأوراقك موجودة: انتقلت بنفسك لعنصر ثاني
         // (لو أوراقك خلصت فالورقة اختفت من تحته، ونبقيه محسوب عشان ننقله لعنوان «أوراقك»)
         .onChange(of: slotFocus) { f in
@@ -487,7 +495,6 @@ struct BalootBoard: View {
         .onChange(of: conn.version) { _ in
             Gestures.shared.set("baloot") { read($0) }
             settleFocus()
-            if let p = prevGame, g.trickNo != p.trickNo { holdTrick() }
             // إعلان "دورك" مرة واحدة عند بداية الدور
             // النغمة أولاً (فورية)، ثم الإعلان
             // الجرس أولاً، ثم "دورك" بعد لحظة: VoiceOver يخفض الأصوات وهو يتكلم فكان يغطي الجرس
@@ -504,7 +511,7 @@ struct BalootBoard: View {
 
     @ViewBuilder private func tag(_ rel: Int, partner: Bool = false, wide: Bool = false, sideWidth: CGFloat = 92, above: Bool = false) -> some View {
         let s = (me + rel) % 4
-        PlayerTag(v: v, g: g, seat: s, faces: shownFaces(s), kind: g.sawaHands == nil ? text.kinds(s) : nil, note: seatNote(g, s), partner: partner, wide: wide, conn: conn, me: uid,
+        PlayerTag(v: v, g: g, seat: s, faces: shownFaces(s), kind: g.sawaHands == nil ? text.kinds(s) : nil, notes: tagNotes(g, s), partner: partner, wide: wide, conn: conn, me: uid,
                   sideWidth: sideWidth, projectAbove: above, side: rel, avatar: 44)
     }
 
@@ -521,9 +528,6 @@ struct BalootBoard: View {
             .frame(height: z.scores).padding(.horizontal, 16)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText("النقاط: \(usLabel) \(us)، \(themLabel) \(them). الفوز عند 152"))
-
-            Text(text.statusLine().map { trSpoken($0) } ?? AttributedString(" ")).font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity).frame(height: z.status).padding(.horizontal, 12)
 
             Spacer(minLength: 0)
             VStack(spacing: 0) {
@@ -551,8 +555,7 @@ struct BalootBoard: View {
             Spacer(minLength: 0)
 
             if let mine = mySeat {
-                let note = seatNote(g, mine).map { "أنت: \($0)" } ?? (turnKey(g) != nil ? "دورك" : nil)
-                handTitle(note, mine, size: 14).frame(height: z.note)
+                handTitle(turnKey(g) != nil ? "دورك" : nil, mine, size: 14).frame(height: z.note)
                 bigHand(z)
                 HStack(spacing: 8) { actionButtons }
                     .environment(\.barButton, true)
@@ -643,7 +646,11 @@ struct BalootBoard: View {
 
     /// سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
     private func handTitle(_ note: String?, _ mine: Int, size: CGFloat) -> some View {
-        Text(note.map { trSpoken($0) } ?? AttributedString(" ")).font(.system(size: fsT(size), weight: big ? .bold : .regular)).foregroundColor(Palette.goldSoft).lineLimit(1).frame(maxWidth: .infinity)
+        HStack(spacing: 6) {
+            if let note { Text(trSpoken(note)).font(.system(size: fsT(size), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1) }
+            NotesLine(notes: tagNotes(g, mine))
+        }
+        .frame(maxWidth: .infinity)
             // عنوان «أوراقك» ثابت دائماً (حتى لو خلصت أوراقك): لما تختفي آخر ورقة (لعبتها، انلعبت تلقائياً، أو «سوا»)
             // ينتقل له مؤشر VoiceOver بدل ما يقفز لأعلى الشاشة ويقطع قراءة الأحداث
             .accessibilityElement(children: .ignore)
@@ -747,9 +754,6 @@ struct BalootBoard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText("النقاط: \(usLabel) \(us)، \(themLabel) \(them). الفوز عند 152"))
 
-            // سطر المشتري: محجوز دائماً (قبل الشراء يبقى فاضي) فالطاولة ما تنزل وترجع
-            Text(text.statusLine().map { trSpoken($0) } ?? AttributedString(" ")).font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-
             // اللاعبون حول الطاولة: الشريك في الأعلى، والخصمان يميناً ويساراً، ووسط الطاولة دائرة
             // كل شي ياخذ مكانه الحقيقي ويترتب تحت بعض (الاسم، ثم الطاولة، ثم الأزرار، ثم أوراقك): ما يطلع شي فوق شي
             let boardW = min(logicalScreen.width - 32, 520)
@@ -757,10 +761,10 @@ struct BalootBoard: View {
             Group {
                 VStack(spacing: 6) {
                     // الشريك بعرض الشاشة: اسمه في النص، ومشروعه على جنبه في مكان فاضي (ما يحرك الاسم)
-                    PlayerTag(v: v, g: g, seat: (me + 2) % 4, faces: shownFaces((me + 2) % 4), kind: g.sawaHands == nil ? text.kinds((me + 2) % 4) : nil, note: seatNote(g, (me + 2) % 4), partner: mySeat != nil, wide: true, conn: conn, me: uid).frame(maxWidth: .infinity).zIndex(3)
+                    PlayerTag(v: v, g: g, seat: (me + 2) % 4, faces: shownFaces((me + 2) % 4), kind: g.sawaHands == nil ? text.kinds((me + 2) % 4) : nil, notes: tagNotes(g, (me + 2) % 4), partner: mySeat != nil, wide: true, conn: conn, me: uid).frame(maxWidth: .infinity).zIndex(3)
                     HStack(spacing: 6) {
                         // مشاريع اللاعبين على الجنب: تحت اسمه ومايلة لجهة الطاولة (ما تطلع برا الشاشة ولا تطوّلها)
-                        PlayerTag(v: v, g: g, seat: (me + 1) % 4, faces: shownFaces((me + 1) % 4), kind: g.sawaHands == nil ? text.kinds((me + 1) % 4) : nil, note: seatNote(g, (me + 1) % 4), conn: conn, me: uid,
+                        PlayerTag(v: v, g: g, seat: (me + 1) % 4, faces: shownFaces((me + 1) % 4), kind: g.sawaHands == nil ? text.kinds((me + 1) % 4) : nil, notes: tagNotes(g, (me + 1) % 4), conn: conn, me: uid,
                                   sideWidth: unit * 0.7, side: 1).frame(width: unit * 0.7).zIndex(2)
                         // الطاولة مائلة: شكلها ~٧٨٪ من مربعها، وطرفها القريب يكبر فتنزل لتحت. نرفعها شوي ونحجز لها ٨٠٪:
                         // كل الطاولة داخل مكانها بالضبط، فما تغطي الأزرار تحتها ولا اسم الشريك فوقها
@@ -785,7 +789,7 @@ struct BalootBoard: View {
                                         .fixedSize().offset(y: -28).accessibilityHidden(true)
                                 }
                             }
-                        PlayerTag(v: v, g: g, seat: (me + 3) % 4, faces: shownFaces((me + 3) % 4), kind: g.sawaHands == nil ? text.kinds((me + 3) % 4) : nil, note: seatNote(g, (me + 3) % 4), conn: conn, me: uid,
+                        PlayerTag(v: v, g: g, seat: (me + 3) % 4, faces: shownFaces((me + 3) % 4), kind: g.sawaHands == nil ? text.kinds((me + 3) % 4) : nil, notes: tagNotes(g, (me + 3) % 4), conn: conn, me: uid,
                                   sideWidth: unit * 0.7, side: 3).frame(width: unit * 0.7).zIndex(2)
                     }
                 }
@@ -810,7 +814,7 @@ struct BalootBoard: View {
                 .frame(maxWidth: .infinity, minHeight: BALOOT_ACTIONS_SLOT, maxHeight: BALOOT_ACTIONS_SLOT)
                 // يد اللاعب
                 if let mine = mySeat {
-                    handTitle(seatNote(g, mine).map { "أنت: \($0)" }, mine, size: 13)
+                    handTitle(nil, mine, size: 13)
                     // أوراقك في أسفل الشاشة، أكبر قليلاً من أوراق الطاولة
                     // أوراقك مروحة على قوس كأنها في يدك: كل ورقة فوق التي على يسارها، فيبقى رمزها (في زاويتها اليسرى) ظاهراً
                     let hand = sortHand(g.myHand)
@@ -873,7 +877,7 @@ struct BalootBoard: View {
                     }
                 } else {
                     // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
-                    PlayerTag(v: v, g: g, seat: 0, faces: shownFaces(0), kind: g.sawaHands == nil ? text.kinds(0) : nil, note: seatNote(g, 0), wide: true, conn: conn, me: uid, projectAbove: true)
+                    PlayerTag(v: v, g: g, seat: 0, faces: shownFaces(0), kind: g.sawaHands == nil ? text.kinds(0) : nil, notes: tagNotes(g, 0), wide: true, conn: conn, me: uid, projectAbove: true)
                 }
             }
         }
@@ -947,12 +951,6 @@ struct BalootBoard: View {
                 slotFocus = max(g.myHand.count - 1, 0)
             }
         }
-    }
-
-    /// بعد آخر ورقة في الأكلة: نبقي الأوراق الأربع ظاهرة لحظة قبل أن تذهب لصاحبها
-    private func holdTrick() {
-        let n = g.trickNo
-        DispatchQueue.main.asyncAfter(deadline: .now() + TRICK_HOLD) { releasedTrick = n }
     }
 
     /// وسط الطاولة: الوصول له يقرأ كل الأوراق ومن لعبها، والنقر مرتين يعيد قراءتها.
@@ -1125,22 +1123,82 @@ private struct ScoreBox: View {
 /// تحت اسم اللاعب قبل توزيع بقية الورق: «الموزع»، ونوع ما اشتراه (حكم، صن، أشكل).
 /// أول ما تتوزع بقية الأوراق تختفي كلها.
 func seatNote(_ g: GameView, _ seat: Int) -> String? {
-    guard g.phase == "bidding" || g.phase == "doubling" else { return nil }
-    var parts: [String] = []
-    if g.dealer == seat { parts.append("الموزع") }
+    let notes = tagNotes(g, seat)
+    return notes.isEmpty ? nil : notes.map(\.text).joined(separator: "، ")
+}
+
+/// ملاحظة تحت اسم اللاعب. pill: شريط ذهبي واضح (وش اشترى، والدبل)
+struct TagNote: Equatable {
+    let text: String
+    var suit: String? = nil
+    var pill = true
+}
+
+/// تحت اسم كل لاعب: وش اشترى من أول ما يضغط (حتى قبل ما يتأكد) ويبقى طول الصكة، وآخر دبل عند صاحبه، و«الموزع» وقت الشراء
+func tagNotes(_ g: GameView, _ seat: Int) -> [TagNote] {
+    var out: [TagNote] = []
     if let c = g.contract {
         if c.buyer == seat {
-            // الحكم الثاني: بعد ما يحدد اللون ينكتب نوعه
-            if c.mode == "hokm" && (g.bidRound == 2 || g.secondHokmSeat == seat) { parts.append("حكم ثاني \(SUIT_NAMES[c.trump ?? ""] ?? "")") }
-            else { parts.append(c.mode == "hokm" ? "اشترى حكم" : c.qabaTo != c.buyer ? "اشترى أشكل" : "اشترى صن") }
+            if c.mode == "hokm" {
+                let suit = SUIT_NAMES[c.trump ?? ""] ?? ""
+                out.append(TagNote(text: (g.bidRound == 2 || g.secondHokmSeat == seat ? "حكم ثاني " : "حكم ") + suit, suit: c.trump))
+            } else { out.append(TagNote(text: c.qablak ? "قبلك صن" : c.qabaTo != c.buyer ? "أشكل" : "صن")) }
         }
-    } else if g.secondHokmSeat == seat {
-        // الحكم الثاني قبل ما يحدد اللون
-        parts.append("حكم ثاني")
-    } else if let k = g.hokmBidKey?.first, Int(String(k)) == seat {
-        parts.append("اشترى حكم")
+        let d = g.doubling
+        // الدبل والفور من المدبّل، والثري والقهوة من المشتري
+        let doubler = !d.gahwa && d.level % 2 == 0 ? d.doubler : c.buyer
+        if d.level > 1 || d.gahwa, doubler == seat {
+            let lock = c.mode == "hokm" && !d.gahwa && d.lockPending == nil ? (d.locked ? " مقفل" : " مفتوح") : ""
+            out.append(TagNote(text: (d.gahwa ? "قهوة" : [2: "دبل", 3: "ثري", 4: "فور"][d.level] ?? "") + lock))
+        }
+    } else if let p = g.pendingBuy, p.seat == seat {
+        // ما تأكد بعد: ينكتب من أول ما يضغط
+        switch p.kind {
+        case "sun": out.append(TagNote(text: "صن"))
+        case "ashkal": out.append(TagNote(text: "أشكل"))
+        case "qablak": out.append(TagNote(text: "قبلك صن"))
+        case "secondHokm": out.append(TagNote(text: "حكم ثاني"))
+        default:
+            let suit = String((g.hokmBidKey ?? "").dropFirst())
+            if let n = SUIT_NAMES[suit] { out.append(TagNote(text: "حكم \(n)", suit: suit)) } else { out.append(TagNote(text: "حكم")) }
+        }
     }
-    return parts.isEmpty ? nil : parts.joined(separator: "، ")
+    if g.dealer == seat, g.phase == "bidding" || g.phase == "doubling" { out.append(TagNote(text: "الموزع", pill: false)) }
+    return out
+}
+
+/// ملاحظات اللاعب: سطر محجوز دائماً. اللاعب على الجنب خانته ضيقة: الثانية تنزل تحت الأولى بدون ما تحرك شي
+private struct NotesLine: View {
+    let notes: [TagNote]
+    var stacked = false
+    var body: some View {
+        Group {
+            if stacked {
+                Color.clear.overlay(alignment: .top) {
+                    VStack(spacing: 2) { ForEach(notes, id: \.text) { item($0) } }.fixedSize()
+                }
+            } else {
+                HStack(spacing: 5) { ForEach(notes, id: \.text) { item($0) } }
+            }
+        }
+        .frame(height: 18)
+    }
+    @ViewBuilder private func item(_ n: TagNote) -> some View {
+        if n.pill {
+            HStack(spacing: 3) {
+                Text(trSpoken(n.text)).lineLimit(1)
+                if let s = n.suit {
+                    Text(SUIT_SYMBOLS[s] ?? "").foregroundColor(s == "H" || s == "D" ? Color(red: 0.72, green: 0.05, blue: 0.05) : Color(red: 0.1, green: 0.06, blue: 0)).accessibilityHidden(true)
+                }
+            }
+            .font(.system(size: fsT(12), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0))
+            .padding(.horizontal, 8).frame(height: 18)
+            .background(LinearGradient(colors: [Color(red: 0.961, green: 0.843, blue: 0.478), Color(red: 0.788, green: 0.584, blue: 0.18)], startPoint: .top, endPoint: .bottom), in: Capsule())
+            .fixedSize()
+        } else {
+            Text(trSpoken(n.text)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).lineLimit(1).fixedSize()
+        }
+    }
 }
 
 /// ارتفاع خانة أزرار البلوت الثابتة: سطر أزرار (سطرين كانت تدف أوراقك تحت أزرار المايك والدردشة)
@@ -1171,7 +1229,7 @@ private struct PlayerTag: View {
     var faces: [Card] = []
     /// اسم المشروع (سرا، خمسين…) في شريط ذهبي فوق صورته
     var kind: String? = nil
-    var note: String? = nil
+    var notes: [TagNote] = []
     var partner = false
     /// مكان عريض (فوق أو تحت): أوراق المشروع جنب بعض بدون ما تتراكب
     var wide = false
@@ -1217,8 +1275,7 @@ private struct PlayerTag: View {
                 .background(Color.black.opacity(0.78), in: Capsule())
                 .accessibilityLabel(Text(trSpoken(label)))
             // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
-            if let note { Text(trSpoken(note)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7) }
-            else { Text(" ").font(.system(size: fsT(12))) }
+            NotesLine(notes: notes, stacked: !(wide || partner))
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         // إجراءات VoiceOver على اللاعب (سحب لفوق أو لتحت): أوراقه المكشوفة، صداقة، وللمالك كتم الصوت والطرد

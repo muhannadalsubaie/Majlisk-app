@@ -16,7 +16,7 @@ fun parseVoice(a: org.json.JSONArray?): List<VoiceMember> = a.objects().map {
     VoiceMember(it.optString("uid"), it.optString("username"), it.optString("sessionId"), it.optBoolean("muted"), it.optBoolean("mic"), it.optBoolean("blocked"))
 }
 data class PlayedCard(val seat: Int, val card: Card)
-data class Contract(val mode: String, val trump: String?, val buyer: Int, val qabaTo: Int)
+data class Contract(val mode: String, val trump: String?, val buyer: Int, val qabaTo: Int, val qablak: Boolean = false)
 data class Doubling(
     val level: Int, val gahwa: Boolean, val locked: Boolean,
     /** مين يقرر الدبل الحين: لاعب واحد، أو فريق (إلا اللي قال بس)، وما فيه أحد وقت اختيار مقفل/مفتوح */
@@ -265,7 +265,7 @@ data class TableView(
                 qaba = Card.from(g.optJSONObject("qaba")),
                 bidRound = g.optInt("bidRound", 1),
                 contract = g.optJSONObject("contract")?.let {
-                    Contract(it.optString("mode"), it.optStringOrNull("trump"), it.optInt("buyer"), it.optInt("qabaTo"))
+                    Contract(it.optString("mode"), it.optStringOrNull("trump"), it.optInt("buyer"), it.optInt("qabaTo"), it.optBoolean("qablak"))
                 },
                 doubling = Doubling(d.optInt("level", 1), d.optBoolean("gahwa"), d.optBoolean("locked"), d.optIntOrNull("awaitingSeat"), d.optIntOrNull("awaitingTeam"), d.optJSONArray("passed").ints(), d.optIntOrNull("lockPending"), d.optIntOrNull("doubler")),
                 trick = played(g.optJSONArray("trick")),
@@ -310,7 +310,7 @@ data class TableView(
                 hokmBidKey = hokmBid?.let { "${it.optInt("seat")}${it.optString("suit")}" },
                 secondHokmSeat = g.optIntOrNull("secondHokmSeat"),
                 dealing = g.optBoolean("dealing"),
-                pendingBuy = g.optJSONObject("pendingBuy")?.let { it.optInt("seat") to it.optString("kind") },
+                pendingBuy = g.optJSONObject("pendingBuy")?.let { it.optInt("seat") to (if (it.optBoolean("qablak")) "qablak" else it.optString("kind")) },
                 sawaHands = g.optJSONObject("sawaReveal")?.optJSONArray("hands")?.let { hs ->
                     (0 until hs.length()).map { i -> hs.optJSONArray(i).objects().mapNotNull { Card.from(it) } }
                 },

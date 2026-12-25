@@ -35,7 +35,7 @@ class BalootText(private val view: TableView, private val g: GameView, private v
             val ground = g.qaba?.let { "، ورقة الأرض ${it.label}" }.orEmpty()
             // اشترى أحد وما تأكد بعد (حكم ينتظر التأكيد، صن/أشكل ممكن ياخذه اللي قبله، حكم ثاني)
             g.pendingBuy?.let { (seat, k) ->
-                val kind = when (k) { "sun" -> "صن"; "ashkal" -> "أشكل"; "secondHokm" -> "حكم ثاني"; else -> "حكم" }
+                val kind = when (k) { "sun", "qablak" -> "صن"; "ashkal" -> "أشكل"; "secondHokm" -> "حكم ثاني"; else -> "حكم" }
                 val who = if (seat == mySeat) "أنت اشتريت $kind" else "${name(seat)} اشترى $kind، ${teamWord(seat)}"
                 return "$who$ground، ${start()}"
             }
@@ -120,14 +120,4 @@ class BalootText(private val view: TableView, private val g: GameView, private v
         return if (!d.gahwa && d.level % 2 == 0) d.doubler else c.buyer
     }
     private fun by(): String = lastDoubler()?.let { if (it == mySeat) " منك" else " من ${name(it)}" }.orEmpty()
-
-    fun statusLine(): String? {
-        val c = g.contract ?: return null
-        val mode = if (c.mode == "sun") "صن" else "حكم ${SUIT_NAMES[c.trump]} ${SUIT_SYMBOLS[c.trump]}"
-        val level = if (g.doubling.gahwa) "قهوة" else mapOf(2 to "دبل", 3 to "ثري", 4 to "فور")[g.doubling.level]
-        val lock = if (c.mode == "hokm" && g.doubling.level > 1 && !g.doubling.gahwa) (if (g.doubling.locked) " (مقفل)" else " (مفتوح)") else ""
-        // المشتري ونوع اللعب جنبه، طول الجولة
-        val kind = if (c.mode == "sun" && c.qabaTo != c.buyer) "أشكل" else mode
-        return "المشتري ${name(c.buyer)} — $kind${level?.let { " — $it${by()}" }.orEmpty()}$lock"
-    }
 }

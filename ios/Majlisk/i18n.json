@@ -13206,5 +13206,33 @@
  "تحرك أي حجر على اللوحة 5 للأمام، إلا حجر غيرك اللي لسا على قاعدته": {
   "en": "Move any marble on the board 5 forward, except someone else's still on its base",
   "fr": "Avancez n'importe quelle bille du plateau de 5, sauf celle d'un autre encore sur sa case de départ"
+ },
+ "قبلك صن": {
+  "en": "Before you, Sun",
+  "fr": "Avant vous, Sun"
+ },
+ "دبل مقفل": {
+  "en": "Double, locked",
+  "fr": "Double, fermé"
+ },
+ "دبل مفتوح": {
+  "en": "Double, open",
+  "fr": "Double, ouvert"
+ },
+ "ثري مقفل": {
+  "en": "Three, locked",
+  "fr": "Trois, fermé"
+ },
+ "ثري مفتوح": {
+  "en": "Three, open",
+  "fr": "Trois, ouvert"
+ },
+ "فور مقفل": {
+  "en": "Four, locked",
+  "fr": "Quatre, fermé"
+ },
+ "فور مفتوح": {
+  "en": "Four, open",
+  "fr": "Quatre, ouvert"
  }
 }

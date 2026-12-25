@@ -65,7 +65,7 @@ struct VoiceMember: Equatable {
     }
 }
 struct PlayedCard: Equatable { let seat: Int; let card: Card }
-struct Contract: Equatable { let mode: String; let trump: String?; let buyer: Int; let qabaTo: Int }
+struct Contract: Equatable { let mode: String; let trump: String?; let buyer: Int; let qabaTo: Int; var qablak = false }
 struct Doubling: Equatable {
     let level: Int; let gahwa: Bool; let locked: Bool
     /** مين يقرر الدبل الحين: لاعب واحد، أو فريق (إلا اللي قال بس)، وما فيه أحد وقت اختيار مقفل/مفتوح */
@@ -319,7 +319,7 @@ struct TableView {
             dealer: g.int("dealer"),
             qaba: Card(g.obj("qaba")),
             bidRound: g.int("bidRound", 1),
-            contract: g.obj("contract").map { Contract(mode: $0.str("mode"), trump: $0.strOrNil("trump"), buyer: $0.int("buyer"), qabaTo: $0.int("qabaTo")) },
+            contract: g.obj("contract").map { Contract(mode: $0.str("mode"), trump: $0.strOrNil("trump"), buyer: $0.int("buyer"), qabaTo: $0.int("qabaTo"), qablak: $0.bool("qablak")) },
             doubling: Doubling(level: d.int("level", 1), gahwa: d.bool("gahwa"), locked: d.bool("locked"), awaitingSeat: d.intOrNil("awaitingSeat"), awaitingTeam: d.intOrNil("awaitingTeam"), passed: d.ints("passed"), lockPending: d.intOrNil("lockPending"), doubler: d.intOrNil("doubler")),
             trick: played(g.objs("trick")),
             lastTrick: g.obj("lastTrick").map { played($0.objs("cards")) },
@@ -355,7 +355,7 @@ struct TableView {
             hokmBidKey: hokmBid.map { "\($0.int("seat"))\($0.str("suit"))" },
             secondHokmSeat: g.intOrNil("secondHokmSeat"),
             dealing: g.bool("dealing"),
-            pendingBuy: g.obj("pendingBuy").map { (seat: $0.int("seat"), kind: $0.str("kind")) },
+            pendingBuy: g.obj("pendingBuy").map { (seat: $0.int("seat"), kind: $0.bool("qablak") ? "qablak" : $0.str("kind")) },
             sawaHands: g.obj("sawaReveal").map { r in r.arr("hands").map { (($0 as? [Any]) ?? []).compactMap { ($0 as? JSON).flatMap { Card($0) } } } },
             kindDeclared: g.objs("kindDeclared").map { (seat: $0.int("seat"), kind: $0.str("kind")) },
             qaidCorrect: g.obj("qaidResult").map { $0.bool("correct") }

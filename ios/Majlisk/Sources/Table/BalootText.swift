@@ -41,7 +41,7 @@ struct BalootText {
             let ground = g.qaba.map { "، ورقة الأرض \($0.label)" } ?? ""
             // اشترى أحد وما تأكد بعد (حكم ينتظر التأكيد، صن/أشكل ممكن ياخذه اللي قبله، حكم ثاني)
             if let p = g.pendingBuy {
-                let kind = ["sun": "صن", "ashkal": "أشكل", "secondHokm": "حكم ثاني"][p.kind] ?? "حكم"
+                let kind = ["sun": "صن", "ashkal": "أشكل", "secondHokm": "حكم ثاني", "qablak": "صن"][p.kind] ?? "حكم"
                 let who = p.seat == mySeat ? "أنت اشتريت \(kind)" : "\(name(p.seat)) اشترى \(kind)، \(teamWord(p.seat))"
                 return "\(who)\(ground)، \(start())"
             }
@@ -121,15 +121,5 @@ struct BalootText {
     private func by() -> String {
         guard let s = lastDoubler() else { return "" }
         return s == mySeat ? " منك" : " من \(name(s))"
-    }
-
-    func statusLine() -> String? {
-        guard let c = g.contract else { return nil }
-        let mode = c.mode == "sun" ? "صن" : "حكم \(SUIT_NAMES[c.trump ?? ""] ?? "") \(SUIT_SYMBOLS[c.trump ?? ""] ?? "")"
-        let level = g.doubling.gahwa ? "قهوة" : [2: "دبل", 3: "ثري", 4: "فور"][g.doubling.level]
-        let lock = c.mode == "hokm" && g.doubling.level > 1 && !g.doubling.gahwa ? (g.doubling.locked ? " (مقفل)" : " (مفتوح)") : ""
-        // المشتري ونوع اللعب جنبه، طول الجولة
-        let kind = c.mode == "sun" && c.qabaTo != c.buyer ? "أشكل" : mode
-        return "المشتري \(name(c.buyer)) — \(kind)\(level.map { " — \($0)\(by())" } ?? "")\(lock)"
     }
 }
