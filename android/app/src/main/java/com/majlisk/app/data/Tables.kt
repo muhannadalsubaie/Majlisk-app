@@ -427,7 +427,7 @@ class TableConnection(val tableId: String) {
         val p = Session.profile.value
         val user = JSONObject().put("uid", myUid).put("username", p?.username.orEmpty()).put("pro", p?.isPro == true)
         _connected.value = true
-        LocalEngine.create(user, kind, variant, ::localOut)
+        LocalEngine.create(user, kind, variant, LocalTable.isQuick(tableId), ::localOut)
     }
 
     /** رسائل المحرك المحلي: نفس معالجة رسائل الخادم، ونجدول دور الروبوت أو المؤقت الجاي */

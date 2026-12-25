@@ -13822,5 +13822,41 @@
  "موقع مجلسك": {
   "en": "Majlisk website",
   "fr": "Site Majlisk"
+ },
+ "➕ إنشاء بطولة فورية": {
+  "en": "➕ Create instant tournament",
+  "fr": "➕ Créer un tournoi instantané"
+ },
+ "إنشاء بطولة فورية": {
+  "en": "Create instant tournament",
+  "fr": "Créer un tournoi instantané"
+ },
+ "{0}، {1} عملة": {
+  "en": "{0}, {1} coins",
+  "fr": "{0}, {1} pièces"
+ },
+ "وصلت الحد: {0} بطولات هذا الشهر": {
+  "en": "Limit reached: {0} tournaments this month",
+  "fr": "Limite atteinte : {0} tournois ce mois-ci"
+ },
+ "باقي لك {0} بطولات مجانية هذا الشهر": {
+  "en": "Free tournaments left this month: {0}",
+  "fr": "Tournois gratuits restants ce mois-ci : {0}"
+ },
+ "خلصت المجانية. باقي لك {0} من {1} بطولات هذا الشهر، كل وحدة بـ{2} عملة": {
+  "en": "No free ones left. {0} of {1} tournaments left this month, {2} coins each",
+  "fr": "Plus de tournois gratuits. Il en reste {0} sur {1} ce mois-ci, à {2} pièces chacun"
+ },
+ "وصلت حد البطولات هذا الشهر": {
+  "en": "You've reached this month's tournament limit",
+  "fr": "Vous avez atteint la limite de tournois du mois"
+ },
+ "السعر تغيّر، شوف الزر واضغطه مرة ثانية": {
+  "en": "The price changed. Check the button and press it again",
+  "fr": "Le prix a changé. Vérifiez le bouton et appuyez à nouveau"
+ },
+ "بدون نت: اختر اللعبة وتبدأ على طول مع الروبوتات": {
+  "en": "Offline: choose a game and start right away with bots",
+  "fr": "Hors ligne : choisissez un jeu et commencez tout de suite avec des robots"
  }
 }

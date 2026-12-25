@@ -35,9 +35,8 @@ var shortScreen: Bool { UIScreen.main.bounds.height < 740 }
 
 /// زر «اللعب السريع» الذهبي في الرئيسية
 struct QuickButton: View {
-    @ObservedObject private var net = Net.shared
     let action: () -> Void
-    var body: some View { Big3D(text: "⚡ اللعب السريع", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20, action: action).needsNet(!net.online, "اللعب السريع") }
+    var body: some View { Big3D(text: "⚡ اللعب السريع", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20, action: action) }
 }
 
 /// زر عريض بارز (إنشاء طاولة / انضمام)
@@ -209,6 +208,8 @@ struct CreateTableScreen: View {
     private func pick(_ k: String) {
         guard quick else { picked = k; variant = "classic"; return }
         guard !busy else { return }
+        // بدون نت: على طول مع الروبوتات، بدون انتظار
+        if !net.online { openTable(LocalTable.quickId(k)); return }
         busy = true; error = ""
         Task { @MainActor in
             do { openTable(try await Tables.quick(k)) }
@@ -273,7 +274,8 @@ struct CreateTableScreen: View {
             Screen {
                 TopBar(quick ? "⚡ اللعب السريع" : "اختر اللعبة", onBack: { navigate(.menu) })
                 if quick {
-                    Note(priced("اختر اللعبة وتدخل على طول", 1)).accessibilityLabel(spokenText(pricedSpoken("اختر اللعبة وتدخل على طول")))
+                    let offText = "بدون نت: اختر اللعبة وتبدأ على طول مع الروبوتات"
+                    Note(net.online ? priced("اختر اللعبة وتدخل على طول", 1) : offText).accessibilityLabel(spokenText(net.online ? pricedSpoken("اختر اللعبة وتدخل على طول") : offText))
                     // مكانها محجوز: الخطأ ما يحرك الألعاب
                     Text(error.isEmpty ? AttributedString(busy ? tr("جارٍ الدخول…") : " ") : trSpoken(error)).font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft)
                         .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)

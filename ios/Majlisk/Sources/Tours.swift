@@ -61,7 +61,24 @@ final class Tours: ObservableObject {
 
     static func list() async throws -> [JSON] { try await Api.post("/tours/public").objs("tours") }
     static func get(_ id: String) async throws -> JSON { try await Api.post("/tours/get", ["id": id]).obj("tour") ?? [:] }
-    static func quota() async throws -> JSON { try await Api.post("/tours/quota") }
+    /// كم سوى هالشهر، والبطولة الجاية بكم (المجانية ثم بعملات لين الحد)
+    struct Quota {
+        let unlimited: Bool, free: Int, left: Int, price: Int, cap: Int
+        var full: Bool { !unlimited && left <= 0 }
+        /// الكلام اللي على الزر: السعر يطلع بعد ما تخلص المجانية (حتى للمشترك)
+        func button(_ text: String) -> String { full ? "وصلت الحد: \(cap) بطولات هذا الشهر" : !unlimited && price > 0 ? "\(text)، \(price) عملة" : text }
+        var note: String {
+            unlimited ? "بطولاتك هذا الشهر بلا حد" : full ? "وصلت الحد: \(cap) بطولات هذا الشهر"
+                : price > 0 ? "خلصت المجانية. باقي لك \(left) من \(cap) بطولات هذا الشهر، كل وحدة بـ\(price) عملة"
+                : "باقي لك \(free) بطولات مجانية هذا الشهر"
+        }
+    }
+    @Published var quota: Quota?
+    static func loadQuota() async {
+        guard let q = try? await Api.post("/tours/quota") else { return }
+        let free = q["free"] == nil ? max(0, q.int("max") - q.int("made")) : q.int("free")
+        shared.quota = Quota(unlimited: q.bool("unlimited"), free: free, left: q["left"] == nil ? free : q.int("left"), price: q.int("price"), cap: q["cap"] == nil ? 3 : q.int("cap"))
+    }
     @discardableResult
     static func act(_ path: String, _ id: String, _ extra: JSON = [:]) async throws -> JSON {
         let r = try await Api.post("/tours/\(path)", extra.merging(["id": id]) { a, _ in a })
@@ -76,7 +93,9 @@ final class Tours: ObservableObject {
         if err.code.unicodeScalars.contains(where: { (0x0600...0x06FF).contains($0.value) }) { return err.code }
         switch err.code {
         case "pro-only": return "إنشاء البطولات للمشتركين في الباقة"
-        case "tour-quota": return "وصلت الحد: ٣ بطولات في الشهر"
+        case "tour-quota": return "وصلت حد البطولات هذا الشهر"
+        case "tour-price": return "السعر تغيّر، شوف الزر واضغطه مرة ثانية"
+        case "not-enough-coins": return "رصيدك من العملات لا يكفي"
         case "busy": return "لحظة، حاول مرة ثانية"
         case "forbidden": return "هذا للمطور بس"
         case "network": return "تأكد من اتصالك بالإنترنت"

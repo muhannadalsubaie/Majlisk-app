@@ -92,7 +92,7 @@ fun shortScreen() = androidx.compose.ui.platform.LocalConfiguration.current.scre
 @Composable
 fun QuickButton(onClick: () -> Unit) {
     val on by com.majlisk.app.data.Features.quick.collectAsState()
-    if (on) Big3D("⚡ اللعب السريع", Raised.gold, Raised.goldEdge, Palette.green900, 20, needsNet = isOffline(), onClick = onClick)
+    if (on) Big3D("⚡ اللعب السريع", Raised.gold, Raised.goldEdge, Palette.green900, 20, onClick = onClick)
 }
 
 /** زر عريض بارز (إنشاء طاولة / انضمام) */
@@ -257,6 +257,8 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
     val quick = remember { PendingGame.quick.also { PendingGame.quick = false } }
     val pick = { k: String ->
         if (!quick) { picked = k; variant = "classic" }
+        // بدون نت: على طول مع الروبوتات، بدون انتظار
+        else if (!com.majlisk.app.data.Net.online.value) openTable(com.majlisk.app.data.LocalTable.quickId(k))
         else if (!busy) {
             busy = true; error = ""
             scope.launch {
@@ -273,8 +275,9 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
         Screen {
             TopBar(if (quick) "⚡ اللعب السريع" else "اختر اللعبة", onBack = { navigate(Route.Menu) })
             if (quick) {
-                Text(com.majlisk.app.data.priced("اختر اللعبة وتدخل على طول", 1), color = Palette.textDim, fontSize = 14.sp,
-                    modifier = Modifier.describe(com.majlisk.app.data.pricedSpoken("اختر اللعبة وتدخل على طول")))
+                val off = isOffline(); val offText = "بدون نت: اختر اللعبة وتبدأ على طول مع الروبوتات"
+                Text(if (off) offText else com.majlisk.app.data.priced("اختر اللعبة وتدخل على طول", 1), color = Palette.textDim, fontSize = 14.sp,
+                    modifier = Modifier.describe(if (off) offText else com.majlisk.app.data.pricedSpoken("اختر اللعبة وتدخل على طول")))
                 // مكانها محجوز: الخطأ ما يحرك الألعاب
                 Text(error.ifEmpty { if (busy) "جارٍ الدخول…" else " " }, color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
             } else Spacer(Modifier.height(28.dp))

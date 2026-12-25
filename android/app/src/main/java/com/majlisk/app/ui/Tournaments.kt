@@ -90,7 +90,11 @@ private fun ToursList(profile: Profile?, navigate: (Route) -> Unit, onOpen: (Str
     }
     Screen {
         TopBar("البطولات", onBack = { navigate(Route.Menu) }, tabRoot = true)
-        if (profile?.isPro == true) PrimaryButton("➕ إنشاء بطولة فردية", { onCreate(1) })
+        if (profile?.isPro == true) {
+            val quota by Tours.quota.collectAsState()
+            LaunchedEffect(bump) { Tours.loadQuota() }
+            PrimaryButton(quota?.button("➕ إنشاء بطولة فورية") ?: "➕ إنشاء بطولة فورية", { onCreate(1) }, enabled = quota?.full != true)
+        }
         else Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.")
         if (profile?.dev == true) SecondaryButton("📣 بطولة عامة (للمطور)", { onCreate(2) }, fill = true)
         err?.let { Note(it) }
@@ -823,10 +827,9 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     val opts = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
     var hourPick by remember { mutableIntStateOf(0) } // ١ من، ٢ إلى
     var busy by remember { mutableStateOf(false) }
-    var quota by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(open) {
-        if (!open) runCatching { Tours.quota() }.onSuccess { quota = if (it.optBoolean("unlimited")) "بطولاتك هذا الشهر بلا حد" else "باقي لك ${(it.optInt("max") - it.optInt("made")).coerceAtLeast(0)} من ${it.optInt("max")} بطولات هذا الشهر" }
-    }
+    val quota0 by Tours.quota.collectAsState()
+    val quota = quota0.takeIf { !open }
+    LaunchedEffect(open) { if (!open) Tours.loadQuota() }
     val canTeams = kind in Tours.TEAMS; val canSolo = kind in Tours.SOLO
     val teamSize = if (canTeams && (teams || !canSolo)) 2 else 1
     val slots = listOf(30, 45, 60, 90, 120)
@@ -837,8 +840,8 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
     val count = if (open) max else if (now0) seats else all.size / teamSize
     val unit = if (teamSize == 2) "فرق" else "لاعبين"
     Screen {
-        TopBar(if (open) "بطولة عامة" else "إنشاء بطولة فردية", onBack = onBack)
-        quota?.let { Note(it) }
+        TopBar(if (open) "بطولة عامة" else "إنشاء بطولة فورية", onBack = onBack)
+        quota?.let { Note(it.note) }
         CreateCard("🏆 اسم البطولة") { Field("اسم البطولة", name, { name = it.take(24) }) }
         if (!open) CreateCard("⚡ البداية") {
             Note("أول ما يكتمل العدد الكل يدخل غرفة الانتظار، وتبدأ بعد ٣ دقايق، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة، أو تلغيها. وبعد ١٥ دقيقة تنلغي لحالها.")
@@ -987,7 +990,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                 Note(all.chunked(2).filter { it.size == 2 }.mapIndexed { i, p -> "الفريق ${i + 1}: ${nameOf(p[0])} و${nameOf(p[1])}" }.joinToString(" · "))
             }
         }
-        PrimaryButton(if (open) "إنشاء ونشر" else "إنشاء وإرسال الدعوات", {
+        PrimaryButton(if (open) "إنشاء ونشر" else quota?.button("إنشاء وإرسال الدعوات") ?: "إنشاء وإرسال الدعوات", {
             busy = true
             scope.launch {
                 val keys = expectedRounds(format, count).map { it.first }.toSet()
@@ -1006,14 +1009,14 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                     else if (open) com.majlisk.app.net.Api.post("/tours/create-open", jsonOf("spec" to spec, "max" to max, "closeAt" to closeAt, "openAt" to openAt))
                     else {
                         val pairs = JSONArray().apply { all.chunked(2).filter { it.size == 2 }.forEach { put(JSONArray(it)) } }
-                        com.majlisk.app.net.Api.post("/tours/create", jsonOf("spec" to spec, "invite" to JSONArray(invited.toList()), "play" to play, "teams" to pairs))
+                        com.majlisk.app.net.Api.post("/tours/create", jsonOf("spec" to spec, "invite" to JSONArray(invited.toList()), "play" to play, "teams" to pairs, "pay" to (quota?.price ?: 0)))
                     }
                 }
                 busy = false
                 r.onSuccess { Tours.bump.value++; Announcer.announce(if (open) "انشرت البطولة ووصل الإشعار للكل" else "انشأت البطولة ووصلت الدعوات"); onCreated(it.optString("id")); Tours.afterJoin(it.optString("id"), it) }
-                    .onFailure { Announcer.announce(Tours.error(it)) }
+                    .onFailure { Announcer.announce(Tours.error(it)); if (!open) Tours.loadQuota() }
             }
-        }, enabled = !busy && name.isNotBlank())
+        }, enabled = !busy && name.isNotBlank() && quota?.full != true)
     }
 }
 

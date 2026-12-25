@@ -54,7 +54,10 @@ private struct ToursList: View {
     var body: some View {
         Screen {
             TopBar("البطولات", onBack: { navigate(.menu) }, tabRoot: true)
-            if profile?.isPro == true { MButton("➕ إنشاء بطولة فردية", .primary) { onCreate(1) } }
+            if profile?.isPro == true {
+                MButton(tours.quota?.button("➕ إنشاء بطولة فورية") ?? "➕ إنشاء بطولة فورية", .primary, enabled: tours.quota?.full != true) { onCreate(1) }
+                    .task(id: tours.bump) { await Tours.loadQuota() }
+            }
             else { Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.") }
             if profile?.dev == true { MButton("📣 بطولة عامة (للمطور)") { onCreate(2) } }
             if let err { Note(err) }
@@ -775,7 +778,8 @@ struct TourCreateScreen: View {
     @State private var pick: RoundEdit?
     @State private var hourPick = 0
     @State private var busy = false
-    @State private var quota: String?
+    @ObservedObject private var tours = Tours.shared
+    private var quota: Tours.Quota? { open ? nil : tours.quota }
     private let slots = [30, 45, 60, 90, 120]
     private let slotNames = ["٣٠د", "٤٥د", "ساعة", "ساعة ونص", "ساعتين"]
 
@@ -792,8 +796,8 @@ struct TourCreateScreen: View {
         let gopts = gameOptsFor(kind, spanish: spanish, opts, teams: teamSize == 2)
         let gameName = Tours.kinds.first { $0.0 == kind }?.1 ?? ""
         Screen {
-            TopBar(open ? "بطولة عامة" : "إنشاء بطولة فردية", onBack: onBack)
-            if let quota { Note(quota) }
+            TopBar(open ? "بطولة عامة" : "إنشاء بطولة فورية", onBack: onBack)
+            if let quota { Note(quota.note) }
             CreateCard(title: "🏆 اسم البطولة") { Field(label: "اسم البطولة", text: $name) }
             if !open {
                 CreateCard(title: "⚡ البداية") {
@@ -956,7 +960,7 @@ struct TourCreateScreen: View {
                     }
                 }
             }
-            MButton(open ? "إنشاء ونشر" : "إنشاء وإرسال الدعوات", .primary, enabled: !busy && !name.trimmingCharacters(in: .whitespaces).isEmpty) { create() }
+            MButton(open ? "إنشاء ونشر" : quota?.button("إنشاء وإرسال الدعوات") ?? "إنشاء وإرسال الدعوات", .primary, enabled: !busy && quota?.full != true && !name.trimmingCharacters(in: .whitespaces).isEmpty) { create() }
         }
         .sheet(item: $pick) { p in
             RoundTimeSheet(edit: p, note: p.id.hasPrefix("@") ? "بتوقيت السعودية." : "بتوقيت السعودية. الجولات اللي بعدها تمشي بعدها.") { at in
@@ -973,8 +977,7 @@ struct TourCreateScreen: View {
             if startAt == 0 { startAt = roundHalf(nowMs() + (open ? 26 : 2) * 3_600_000); closeAt = roundHalf(nowMs() + 24 * 3_600_000); timed = open }
         }
         .task {
-            guard !open, let q = try? await Tours.quota() else { return }
-            quota = q.bool("unlimited") ? "بطولاتك هذا الشهر بلا حد" : "باقي لك \(max(0, q.int("max") - q.int("made"))) من \(q.int("max")) بطولات هذا الشهر"
+            if !open { await Tours.loadQuota() }
         }
     }
 
@@ -1000,12 +1003,12 @@ struct TourCreateScreen: View {
                     ? try await Api.post("/tours/create-open", ["spec": spec, "max": maxN, "hours": Double(hoursText) ?? 0])
                     : open
                     ? try await Api.post("/tours/create-open", ["spec": spec, "max": maxN, "closeAt": closeAt, "openAt": openAt])
-                    : try await Api.post("/tours/create", ["spec": spec, "invite": invited, "play": play, "teams": pairs])
+                    : try await Api.post("/tours/create", ["spec": spec, "invite": invited, "play": play, "teams": pairs, "pay": quota?.price ?? 0])
                 Tours.shared.bump += 1
                 Announcer.announce(open ? "انشرت البطولة ووصل الإشعار للكل" : "انشأت البطولة ووصلت الدعوات")
                 onCreated(r.str("id"))
                 Tours.shared.afterJoin(r.str("id"), r)
-            } catch { Announcer.announce(Tours.error(error)) }
+            } catch { Announcer.announce(Tours.error(error)); if !open { await Tours.loadQuota() } }
             busy = false
         }
     }

@@ -9,6 +9,13 @@ def say(*a): print(*a, flush=True); print(*a, file=log, flush=True)
 say(sh('id').strip()); say(sh('ls -lZ /dev/input/').strip())
 say('talkback:', sh('pm list packages | grep -i talkback').strip() or 'missing', '|', sh('dumpsys package com.google.android.marvin.talkback | grep versionName').strip())
 sh('wm size 1080x2400; wm density 420'); time.sleep(3)
+# ورقة من أوراق اللاعب في البلوت: مكانها على الشاشة (قبل تشغيل قارئ الشاشة)
+def acts(): sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo z-acts --ei demoColor 0 --ei demoBg 0')
+acts(); time.sleep(14); sh('uiautomator dump /sdcard/a.xml'); xml = sh('cat /sdcard/a.xml')
+cards = [tuple(map(int, m)) for m in re.findall(r'class="android.widget.Button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)]
+cards = [c for c in cards if c[1] > 1300 and 60 < c[2] - c[0] < 420 and c[3] - c[1] > 100]
+card = max(cards, key=lambda c: c[1]) if cards else (480, 1950, 600, 2100)
+say('card', card, 'of', len(cards))
 svc = 'com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService'
 sh(f'settings put secure enabled_accessibility_services {svc}; settings put secure accessibility_enabled 1'); time.sleep(8)
 def shot(n): open(f'{OUT}/{n}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
@@ -52,6 +59,18 @@ def tap2(x, y, fingers=1):
 def step(name, f, wait=2.2):
     adb('logcat', '-c'); e = f(); e and say('   ', e); time.sleep(wait)
     say(f'== {name}'); say('\n'.join(l.split(' D pool')[-1] for l in adb('logcat', '-d', '-s', 'pool:D').splitlines() if ' D pool' in l) or '   (nothing)')
+# إجراءات الورقة: تتغير الجولة والمؤشر في مكانه. لازم تطلع إجراءات الجولة الجديدة (0 = بدون الإصلاح للمقارنة)
+cx, cy = (card[0] + card[2]) // 2, (card[1] + card[3]) // 2
+for fix in (0, 1):
+    sh(f'settings put global majlisk_nofresh {1 - fix}'); acts(); t0 = time.time(); time.sleep(10)
+    step(f'acts fix={fix}: touch the card', lambda: run([{0: (cx, cy)}] * 25 + [{0: None}], 0.04)); shot(f'acts-{fix}-before')
+    for i in range(2):
+        step(f'acts fix={fix} round 1: swipe up', lambda: swipe(0, -500, y=1500)); step(f'acts fix={fix} round 1: double tap', lambda: tap2(540, 1200))
+    time.sleep(max(0, 50 - (time.time() - t0))); shot(f'acts-{fix}-after')
+    for i in range(4):
+        step(f'acts fix={fix} round 2: swipe up', lambda: swipe(0, -500, y=1500)); shot(f'acts-{fix}-r2-{i}'); step(f'acts fix={fix} round 2: double tap', lambda: tap2(540, 1200))
+sh('settings delete global majlisk_nofresh')
+sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo z-pool --ei demoColor 0 --ei demoBg 0'); time.sleep(9)
 step('explore: drag one finger slowly over the table', lambda: run([{0: (300 + i * 12, 900 + i * 14)} for i in range(40)] + [{0: None}], 0.04))
 step('one finger right (next)', lambda: swipe(420, 0)); step('one finger left (previous)', lambda: swipe(-420, 0))
 step('one finger down', lambda: swipe(0, 500)); step('one finger up', lambda: swipe(0, -500, y=1500))

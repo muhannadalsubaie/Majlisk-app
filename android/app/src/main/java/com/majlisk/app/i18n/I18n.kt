@@ -230,7 +230,10 @@ fun spoken(s: String): CharSequence {
 }
 
 /** إجراء قارئ الشاشة بعنوان مترجم */
-fun A11yAction(label: String, action: () -> Boolean) = androidx.compose.ui.semantics.CustomAccessibilityAction(tr(label), action)
+fun A11yAction(label: String, action: () -> Boolean) = androidx.compose.ui.semantics.CustomAccessibilityAction(tr(label)) {
+    if (com.majlisk.app.BuildConfig.DEBUG) android.util.Log.d("pool", "act $label")
+    action()
+}
 
 /** زر تغيير اللغة (🌐): قبل تسجيل الدخول فوق، وفي الإعدادات */
 @Composable

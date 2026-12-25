@@ -845,7 +845,7 @@ final class TableConnection: ObservableObject {
             guard let self else { return }
             let p = Session.shared.profile
             self.connected = true
-            self.localOut(LocalEngine.shared.create(user: ["uid": self.myUid, "username": p?.username ?? "", "pro": p?.isPro == true], kind: kind, variant: variant))
+            self.localOut(LocalEngine.shared.create(user: ["uid": self.myUid, "username": p?.username ?? "", "pro": p?.isPro == true], kind: kind, variant: variant, quick: LocalTable.isQuick(self.tableId)))
         }
     }
 

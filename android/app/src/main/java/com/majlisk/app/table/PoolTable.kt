@@ -355,6 +355,8 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 anim = null
                 ui?.let { place(it, true); if (it.can) aimDefault() else if (watch) aimWatch() }
                 help.invalidateRoot()
+                // ضربت من عناصر التصويب وهي اختفت: المؤشر يرجع لمربع الكورة بمحتواه الجديد
+                if (Announcer.readerOn && focused >= CELLS) focus(lastPick.coerceAtLeast(0))
             }
         } else if (settleFrom > 0) {
             val f = ((now - settleFrom) / 380f).coerceIn(0f, 1f)
@@ -563,7 +565,9 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private fun cellOf(x: Float, y: Float) = (y / (TH / 17)).toInt().coerceIn(0, 16) * 9 + (8 - (x / (TW / 9)).toInt()).coerceIn(0, 8)
     private fun cellX(id: Int) = (8 - id % 9 + 0.5f) * TW / 9
     private fun cellY(id: Int) = (id / 9 + 0.5f) * TH / 17
-    private fun ballsIn(id: Int) = ui?.balls.orEmpty().filter { cellOf(it.x, it.y) == id }
+    /** الكور الحين، والبيضاء في مكانها الجديد من لحظة ما تحطها (قبل رد الخادم) */
+    private fun ballsNow() = ui?.balls.orEmpty().map { b -> if (b.n == 0) cueSpot?.let { b.copy(x = it.first, y = it.second) } ?: b else b }
+    private fun ballsIn(id: Int) = ballsNow().filter { cellOf(it.x, it.y) == id }
     private fun pocketAt(id: Int): String? {
         val row = id / 9; val edge = id % 9 == 0 || id % 9 == 8
         return if (!edge) null else if (row == 0 || row == 16) "جيب الزاوية" else if (row == 8) "جيب النص" else null
@@ -671,7 +675,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         return true
     }
     private fun jump(down: Boolean) {
-        val ids = ui?.balls.orEmpty().map { cellOf(it.x, it.y) }.distinct().sorted()
+        val ids = ballsNow().map { cellOf(it.x, it.y) }.distinct().sorted()
         if (ids.isEmpty()) return
         val at = focused.takeIf { it in 0 until CELLS }
         val next = if (at == null) ids.first() else if (down) ids.firstOrNull { it > at } ?: ids.first() else ids.lastOrNull { it < at } ?: ids.last()
@@ -692,7 +696,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         if (spot == null) { Sounds.illegal(); say(if (ui?.hand == "kitchen" && id / 9 < 13) "حطها ورا الخط: الصفوف من 14 إلى 17" else "المكان مو فاضي"); return }
         cueSpot = spot; balls[0]?.let { it.x = spot.first; it.y = spot.second }
         send("p:${(spot.first * 1000).roundToInt()}:${(spot.second * 1000).roundToInt()}")
-        Sounds.pool("rail"); say("البيضاء صارت في ${POOL_FILES[id % 9]} ${id / 9 + 1}"); invalidate()
+        Sounds.pool("rail"); say("البيضاء صارت في ${POOL_FILES[id % 9]} ${id / 9 + 1}"); help.invalidateRoot(); invalidate()
     }
 
     /** إجراءات (اسحب لفوق أو لتحت ثم ضغطتين) */

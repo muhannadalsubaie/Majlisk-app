@@ -112,3 +112,14 @@ object Announcer {
     }
 
 }
+
+/** قارئ الشاشة يمسح نسخته المحفوظة من الشاشة ويقرا العناصر من جديد (بدون نطق ولا نقل المؤشر) */
+fun freshen(host: android.view.View) {
+    // نسخة التطوير: نقفلها وقت الفحص عشان نقارن (settings put global majlisk_nofresh 1)
+    if (com.majlisk.app.BuildConfig.DEBUG && android.provider.Settings.Global.getInt(host.context.contentResolver, "majlisk_nofresh", 0) == 1) return
+    val e = android.view.accessibility.AccessibilityEvent.obtain(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+    e.contentChangeTypes = android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
+    e.packageName = host.context.packageName
+    e.setSource(host)
+    host.parent?.requestSendAccessibilityEvent(host, e)
+}

@@ -91,10 +91,12 @@ object Net {
     }
 }
 
-/** طاولة بدون نت: معرّفها «local:اللعبة:النوع» */
+/** طاولة بدون نت: معرّفها «local:اللعبة:النوع»، و«:quick» = اللعب السريع (تبدأ على طول مع الروبوتات) */
 object LocalTable {
     const val PREFIX = "local:"
     fun id(kind: String, variant: String) = "$PREFIX$kind:$variant"
+    fun quickId(kind: String) = "$PREFIX$kind:classic:quick"
+    fun isQuick(id: String) = isLocal(id) && id.endsWith(":quick")
     fun isLocal(id: String?) = id?.startsWith(PREFIX) == true
     fun parse(id: String): Pair<String, String> {
         val p = id.removePrefix(PREFIX).split(":")
@@ -152,8 +154,8 @@ object LocalEngine {
 
     private fun q(s: String) = JSONObject.quote(s)
 
-    fun create(user: JSONObject, kind: String, variant: String, done: (List<String>, Long) -> Unit) =
-        call("MajliskLocal.create(${q(user.toString())},${q(kind)},${q(variant)})", done)
+    fun create(user: JSONObject, kind: String, variant: String, quick: Boolean, done: (List<String>, Long) -> Unit) =
+        call("MajliskLocal.create(${q(user.toString())},${q(kind)},${q(variant)},$quick)", done)
     fun message(raw: String, done: (List<String>, Long) -> Unit) = call("MajliskLocal.message(${q(raw)})", done)
     fun tick(done: (List<String>, Long) -> Unit) = call("MajliskLocal.tick()", done)
     fun close() = main.post { if (ready) web?.evaluateJavascript("MajliskLocal.close()", null) }

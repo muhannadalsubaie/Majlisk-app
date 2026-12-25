@@ -314,6 +314,7 @@ final class PoolTableUIView: UIView {
         } else if anim == nil && changed { place(p, smooth: true); sentAt = 0 }
         if anim == nil && p.can && (old == nil || old!.no != p.no || !old!.can) { aimDefault() }
         if anim == nil && watch && (old == nil || old!.no != p.no) { aimWatch() }
+        freshen()
         over.setNeedsDisplay(); wake()
     }
     private func setBalls(_ list: [(n: Int, x: Double, y: Double)]) {
@@ -385,6 +386,7 @@ final class PoolTableUIView: UIView {
         if t >= shot.dur + 0.1 {
             anim = nil
             if let p = ui { place(p, smooth: true); if p.can { aimDefault() } else if watch { aimWatch() } }
+            freshen()
             over.setNeedsDisplay()
         }
     }
@@ -562,7 +564,22 @@ final class PoolTableUIView: UIView {
     private func cellOf(_ x: Double, _ y: Double) -> Int { min(16, max(0, Int(y / (TH / 17)))) * 9 + min(8, max(0, 8 - Int(x / (TW / 9)))) }
     private func cellX(_ id: Int) -> Double { (Double(8 - id % 9) + 0.5) * TW / 9 }
     private func cellY(_ id: Int) -> Double { (Double(id / 9) + 0.5) * TH / 17 }
-    private func ballsIn(_ id: Int) -> [PoolBall] { (ui?.balls ?? []).filter { cellOf($0.x, $0.y) == id } }
+    /// الكور الحين، والبيضاء في مكانها الجديد من لحظة ما تحطها (قبل رد الخادم)
+    private var ballsNow: [PoolBall] { (ui?.balls ?? []).map { b in guard b.n == 0, let c = cueSpot else { return b }; var m = b; m.x = c.0; m.y = c.1; return m } }
+    /// VoiceOver يحفظ اسم العنصر وإجراءاته أول ما يوقف عليه وما يسأل عنها ثاني: لو تغيّر المربع اللي هو عليه نحدّثه له على طول
+    private var freshKey = ""
+    private func freshen() {
+        guard UIAccessibility.isVoiceOverRunning, anim == nil, window != nil else { return }
+        // ضربت من عناصر التصويب وهي اختفت: المؤشر يرجع لمربع الكورة بمحتواه الجديد
+        if mode == .grid && focusId >= CELLS { focusId = -1; focus(max(0, lastPick)); return }
+        guard mode == .grid, focusId >= 0 else { freshKey = ""; return }
+        let key = keyOf(focusId), was = freshKey
+        freshKey = key
+        guard was != key, was.hasPrefix("\(focusId)|"), cells[focusId].accessibilityElementIsFocused() else { return }
+        UIAccessibility.post(notification: .layoutChanged, argument: cells[focusId])
+    }
+    private func keyOf(_ id: Int) -> String { "\(id)|\(label(id))|" + actions(id).map { $0.0 }.joined(separator: "|") }
+    private func ballsIn(_ id: Int) -> [PoolBall] { ballsNow.filter { cellOf($0.x, $0.y) == id } }
     private func pocketAt(_ id: Int) -> String? {
         let r = id / 9, c = id % 9
         guard c == 0 || c == 8 else { return nil }
@@ -596,6 +613,7 @@ final class PoolTableUIView: UIView {
         guard id != focusId else { return }
         focusId = id
         guard id < CELLS else { return }
+        freshKey = keyOf(id)
         Sounds.shared.poolTone(id / 9 + 1, pan: 1 - 2 * Double(id % 9) / 8)
         let b = ballsIn(id), c = id % 9, r = id / 9
         if b.contains(where: { $0.n == 0 }) { buzz(hard, [0, 0.03, 0.06, 0.09]) }
@@ -686,7 +704,7 @@ final class PoolTableUIView: UIView {
         return true
     }
     private func jump(_ down: Bool) {
-        let ids = Array(Set((ui?.balls ?? []).map { cellOf($0.x, $0.y) })).sorted()
+        let ids = Array(Set(ballsNow.map { cellOf($0.x, $0.y) })).sorted()
         guard let first = ids.first, let last = ids.last else { return }
         if focusId < 0 || focusId >= CELLS { focus(first); return }
         focus(down ? ids.first { $0 > focusId } ?? first : ids.last { $0 < focusId } ?? last)
@@ -850,7 +868,7 @@ struct PoolBoard: View {
         if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents() }
         conn.send(["type": "cards", "action": ["op": "button", "id": id] as JSON])
     }
-    private var stamp: String { "\(p.no)|\(c.status)|\(c.over)|\(c.buttons.count)|" + c.seats.map { "\($0.name)\($0.note)\($0.turn)" }.joined() }
+    private var stamp: String { "\(p.no)|\(c.status)|\(c.over)|\(c.buttons.count)|" + c.seats.map { "\($0.name)\($0.note)\($0.turn)" }.joined() + c.readLeft }
 
     var body: some View {
         let seen = ref.seen ?? c

@@ -1454,7 +1454,7 @@ struct HandStrip: ViewModifier {
                 .accessibilityLabel(spokenText(label))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { tap() }
-                .accessibilityActions { ForEach(Array(actions.enumerated()), id: \.offset) { _, a in Button(a.0) { a.1() } } }
+                .accessibilityActions { ForEach(Array(actions.map { $0.0 }.enumerated()), id: \.element) { i, name in Button(name) { actions[i].1() } } }
                 .accessibilityFocused(focus, equals: id)
                 .accessibilitySortPriority(priority) }
         }

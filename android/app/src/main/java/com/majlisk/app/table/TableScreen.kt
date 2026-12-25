@@ -225,6 +225,11 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     LaunchedEffect(ownerNow) { if (lastOwner != null && lastOwner != ownerNow && ownerNow.isNotEmpty()) Sounds.ownerChange(); if (ownerNow.isNotEmpty()) lastOwner = ownerNow }
     // متابعة المنضمين للمحادثة الصوتية صارت في اتصال الطاولة نفسه (تشتغل والتطبيق في الخلفية)
 
+    // قارئ الشاشة يحفظ نسخة من العنصر اللي هو عليه (اسمه وإجراءاته): مع كل تغيّر في الطاولة نقول له يمسحها،
+    // فالإجراءات تطلع جديدة وهو في مكانه (بدون نطق)
+    val host = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(v) { if (Announcer.readerOn) { delay(250); com.majlisk.app.a11y.freshen(host) } }
+
     val leave = { conn.send("leave"); exit() }
 
     // ترتيب واحد لكل الألعاب: الدردشة والميكروفون علامات ثابتة فوق، واسم الطاولة والمالك سطر صغير فوق النقاط،

@@ -19,10 +19,12 @@ final class Net: ObservableObject {
     }
 }
 
-/// طاولة بدون نت: معرّفها «local:اللعبة:النوع»
+/// طاولة بدون نت: معرّفها «local:اللعبة:النوع»، و«:quick» = اللعب السريع (تبدأ على طول مع الروبوتات)
 enum LocalTable {
     static let prefix = "local:"
     static func id(_ kind: String, _ variant: String) -> String { "\(prefix)\(kind):\(variant)" }
+    static func quickId(_ kind: String) -> String { "\(prefix)\(kind):classic:quick" }
+    static func isQuick(_ id: String) -> Bool { isLocal(id) && id.hasSuffix(":quick") }
     static func isLocal(_ id: String?) -> Bool { id?.hasPrefix(prefix) == true }
     static func parse(_ id: String) -> (kind: String, variant: String) {
         let p = id.dropFirst(prefix.count).split(separator: ":").map(String.init)
@@ -54,9 +56,9 @@ final class LocalEngine {
         return (msgs, Int(next))
     }
 
-    func create(user: [String: Any], kind: String, variant: String) -> (msgs: [String], next: Int) {
+    func create(user: [String: Any], kind: String, variant: String, quick: Bool) -> (msgs: [String], next: Int) {
         let data = (try? JSONSerialization.data(withJSONObject: user)) ?? Data("{}".utf8)
-        return call("create", [String(data: data, encoding: .utf8) ?? "{}", kind, variant])
+        return call("create", [String(data: data, encoding: .utf8) ?? "{}", kind, variant, quick])
     }
     func message(_ raw: String) -> (msgs: [String], next: Int) { call("message", [raw]) }
     func tick() -> (msgs: [String], next: Int) { call("tick", []) }
