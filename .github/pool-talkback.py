@@ -89,7 +89,11 @@ def walk(demo):
     """صفين أوراق: المس كل ورقة وتأكد إن الإطار عليها هي بس، وبعدين امش بالسحب ورقة ورقة"""
     sh('settings put secure accessibility_enabled 0; settings delete secure enabled_accessibility_services'); time.sleep(2)
     sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo {demo} --ei demoColor 0 --ei demoBg 0'); time.sleep(8)
-    sh('uiautomator dump /sdcard/a.xml'); xml = sh('cat /sdcard/a.xml'); cards = []
+    cards = []
+    for _ in range(6):
+        sh('rm -f /sdcard/a.xml'); m = sh('uiautomator dump /sdcard/a.xml 2>&1').strip(); xml = sh('cat /sdcard/a.xml 2>/dev/null')
+        if PKG in xml: break
+        say('   dump:', m[:120]); time.sleep(2)
     for n in re.findall(r'<node [^>]*>', xml):
         g = lambda k: (re.search(r'\b' + k + '="([^"]*)"', n) or ['', ''])[1]
         b = tuple(map(int, re.findall(r'\d+', g('bounds')))); t = g('content-desc') or g('text')
@@ -102,8 +106,12 @@ def walk(demo):
         ok = g is not None and all(abs(p - q) <= 12 for p, q in zip(g, b)); bad += not ok
         say('  ', 'ok ' if ok else 'BAD', t[:26], b, 'frame', g)
     say(f'== walk {demo}: bad {bad}'); shot(f'walk-{demo}')
+    if not cards: return
     b = cards[0][1]; run([{0: ((b[0] + b[2]) // 2 - 6 + i, (b[1] + b[3]) // 2)} for i in range(12)] + [{0: None}], 0.05); time.sleep(0.7); seq = [green()]
-    for _ in cards[1:]: swipe(420, 0); time.sleep(0.7); seq.append(green())
+    for _ in range(3 * len(cards)):
+        swipe(420, 0, n=6, gap=0); time.sleep(0.9); g = green()
+        if g != seq[-1]: seq.append(g)
+        if g and all(abs(p - q) <= 12 for p, q in zip(g, cards[-1][1])): break
     say('   swipe order:', ' | '.join(next((t[:14] for t, b in cards if g and all(abs(p - q) <= 12 for p, q in zip(g, b))), f'?{g}') for g in seq))
 for d in ('z-trix13', 'z-lono24', 'z-konkan6', 'z-shayeb20'): walk(d)
 # إجراءات الورقة: تتغير الجولة والمؤشر في مكانه. لازم تطلع إجراءات الجولة الجديدة (0 = بدون الإصلاح للمقارنة)
