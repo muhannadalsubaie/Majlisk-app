@@ -558,7 +558,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                         Box(
                             Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset(p.x.dp, p.top.dp).zIndex(p.z).size(p.w.dp, p.boxH.dp).focusRequester(fr)
                                 .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button) { tapCard(i, h) }
-                                .semantics(mergeDescendants = true) {
+                                // clear مو merge: رسمة ورقة لونو داخلها عنصر، ومع merge يطلع للقارئ عنصر ثاني بحجم الورقة كاملة يركب على جاراتها
+                                .clearAndSetSemantics {
                                     contentDescription = tr(h.label + if (sel) "، محددة" else "")
                                     traversalIndex = i.toFloat()
                                     if (handActions.isNotEmpty()) customActions = handActions

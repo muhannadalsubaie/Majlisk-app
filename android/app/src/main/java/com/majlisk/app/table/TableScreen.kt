@@ -770,12 +770,16 @@ private fun BigTable(g: GameView, shownTrick: List<PlayedCard>, me: Int, text: B
         else -> androidx.compose.foundation.shape.GenericShape { s, _ -> addOval(androidx.compose.ui.geometry.Rect(0f, 0f, s.width, s.height)) }
     }
     val r = with(androidx.compose.ui.platform.LocalDensity.current) { (tableW / 2).dp.toPx() }
-    Box(
+    // الرسم مخفي عن قارئ الشاشة، ومربعه بين اسمي اللاعبين على الجنبين (كان بعرض الطاولة كلها ويركب عليهم)
+    Box(Modifier.fillMaxSize().clearAndSetSemantics { }) { Box(
         Modifier.fillMaxSize().shadow(14.dp, shape).background(Brush.radialGradient(look.rim, radius = r), shape).padding(11.dp)
             .background(Brush.radialGradient(look.felt, radius = r), shape).border(1.dp, Color(0x66D4AF37), shape)
-            .clip(shape).clickable { reads.getValue(SwipeDir.Left)() }
-            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr("وسط الطاولة: ${text.trick()}") },
-    )
+            .clip(shape).clickable { reads.getValue(SwipeDir.Left)() },
+    ) }
+    Box(Modifier.width((tableW - 112).coerceAtLeast(120f).dp).fillMaxHeight().semantics(mergeDescendants = true) {
+        contentDescription = com.majlisk.app.i18n.tr("وسط الطاولة: ${text.trick()}")
+        onClick { reads.getValue(SwipeDir.Left)(); true }
+    })
     if ((g.phase == "bidding" || g.phase == "doubling" || g.phase == "waraq") && g.qaba != null) {
         Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("ورقة الأرض", color = Palette.text.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 16.sp)
