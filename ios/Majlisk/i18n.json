@@ -13366,5 +13366,29 @@
  "اختر نوع الغلط": {
   "en": "Choose the type of foul",
   "fr": "Choisissez le type de faute"
+ },
+ "ما أخذ شي": {
+  "en": "took nothing",
+  "fr": "n'a rien pris"
+ },
+ "أخذ من الأبيض": {
+  "en": "took from White",
+  "fr": "a pris aux Blancs"
+ },
+ "أخذ من الأسود": {
+  "en": "took from Black",
+  "fr": "a pris aux Noirs"
+ },
+ "النقاط {0}": {
+  "en": "points {0}",
+  "fr": "points {0}"
+ },
+ "وقت الأبيض {0}": {
+  "en": "White's time {0}",
+  "fr": "temps des Blancs {0}"
+ },
+ "وقت الأسود {0}": {
+  "en": "Black's time {0}",
+  "fr": "temps des Noirs {0}"
  }
 }
