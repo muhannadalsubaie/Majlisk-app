@@ -121,9 +121,9 @@ object Sounds {
     fun capture(at: Double = 0.0) = play("capture", at = at, gain = 1f, vary = false)
 
     /** نغمة فتح التطبيق (قانون بمقام الراست) */
-    // الجوال صامت أو هزاز، أو صوت الوسائط صفر: ما تشتغل أبداً (كانت تطلع على صوت الوسائط، ومع الصفر يطلع «تك» من تشغيل السماعة)
+    // صوت الوسائط صفر: ما تشتغل (كان يطلع «تك» من تشغيل السماعة). الصامت والهزاز ما يكتمونها: صوت الوسائط هو اللي يحكم
     fun appOpen() {
-        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || mediaZero()) return
+        if (mediaZero()) return
         val id = ids["app-open"] ?: return
         if (id in loaded) play("app-open", vary = false) else openPending = true
     }

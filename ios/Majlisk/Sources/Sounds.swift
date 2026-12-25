@@ -60,7 +60,6 @@ final class Sounds {
         TableKeepAlive.shared.ensure()
         let run = { [weak self] in
             guard let self else { return }
-            self.endOpening()
             // مستوى المؤثرات من الإعدادات: الملفات مرفوعة ٣ ديسيبل، فـ70% = المستوى الأصلي و100% = أعلى بـ30%
             let g = min(1, gain * (vary ? Float.random(in: 0.9...1) : 1) * Float(Prefs.soundVolume(group)) / 100)
             // المحادثة الصوتية شغّالة: الصوت ينخلط في صوت المحادثة نفسه، فما ينخفض لما تفتح الميكروفون
@@ -101,33 +100,25 @@ final class Sounds {
     func capture(at: Double = 0) { play("capture", at: at, gain: 1, vary: false) }
 
     /// نغمة فتح التطبيق (قانون بمقام الراست)
-    /// تحترم وضع الصامت، وما تطلع أبداً والتطبيق مو قدامك: على «ambient» الآيفون نفسه يكتمها في الصامت وفي الخلفية
-    /// (باقي الأصوات على «playback» مثل ما هي: تُسمع في الصامت، وتكمل في الخلفية وأنت في طاولة)
+    /// ما تطلع إلا والتطبيق مفتوح قدامك، وتوقف لو طلعت منه. الصامت والهزاز ما يكتمونها (مثل باقي الأصوات)
     private var opening: AVAudioPlayer?
     private var opened = false
     func appOpen() {
         guard !opened else { return }
         // لحظة نتأكد فيها إن التطبيق انفتح قدامك فعلاً (وقت النداء نفسه تكون الحالة لسا ما اكتملت)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
-            guard !opened, UIApplication.shared.applicationState == .active else { return }
+            guard !opened, UIApplication.shared.applicationState == .active,
+                  UIApplication.shared.connectedScenes.contains(where: { $0.activationState == .foregroundActive }) else { return }
             opened = true
             let group = SoundGroup.of("app-open")
             guard !Prefs.muted, Prefs.soundOn(group), VoiceAudioDevice.active == nil, let d = data["app-open"], let p = try? AVAudioPlayer(data: d) else { return }
-            try? AVAudioSession.sharedInstance().setCategory(.ambient)
             p.volume = min(1, 0.8 * Float(Prefs.soundVolume(group)) / 100)
             p.play()
             opening = p
-            DispatchQueue.main.asyncAfter(deadline: .now() + p.duration + 0.2) { [self] in endOpening() }
         }
     }
-    /// خلصت نغمة الفتح، أو جاء صوت ثاني، أو طلعت من التطبيق: نرجع لوضع أصوات اللعب
-    func endOpening() {
-        guard let p = opening else { return }
-        opening = nil
-        p.stop()
-        let s = AVAudioSession.sharedInstance()
-        if s.category == .ambient { try? s.setCategory(.playback, options: [.mixWithOthers]) }
-    }
+    /// طلعت من التطبيق: توقف وما تكمل بعدين
+    func endOpening() { opening?.stop(); opening = nil }
 
     /// لاعب انضم للطاولة أو رجع اتصاله (هارب يطلع) / غادرها أو انقطع اتصاله (فقاعتان تنزلان)
     func tableJoin() { play("table-join", gain: 0.7, vary: false) }
