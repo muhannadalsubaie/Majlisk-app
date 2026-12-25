@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -83,7 +86,10 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
         if (!p.practice) Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             seen.seats.forEach { s -> PlayerBox(v, s, seen.over, Modifier.weight(1f)) }
         }
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
+        // الطاولة من طرف الشاشة لطرفها، وتنزل لآخرها (هوامش الصفحة ما تنطبق عليها)
+        val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(LocalDensity.current)
+        val down = with(LocalDensity.current) { if (p.practice) 0 else 8.dp.roundToPx() + if (nav <= 32.dp.roundToPx()) (nav - 8.dp.roundToPx()).coerceAtLeast(0) else 0 }
+        Box(Modifier.fillMaxWidth().weight(1f).edgeToEdge(16.dp, down), contentAlignment = Alignment.BottomCenter) {
             AndroidView(
                 factory = { ctx -> PoolTableView(ctx) { send(it) }.also { t -> t.onCue = { m -> conn.sendCue(m) }; t.onMode = { aiming = it }; table = t } },
                 update = { it.update(p, v.mySeat, !p.can && !c.over && c.seats.any { s -> s.turn && s.seat != v.mySeat }) },
@@ -108,6 +114,13 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
             }
         }
     }
+}
+
+/** يكبر عن مكانه: يمين ويسار بقد هامش الصفحة، وتحت بقد [down] بكسل */
+private fun Modifier.edgeToEdge(side: androidx.compose.ui.unit.Dp, down: Int) = layout { m, c ->
+    val e = side.roundToPx()
+    val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth + e * 2, c.maxHeight + down))
+    layout(c.maxWidth, c.maxHeight) { p.place(-e, 0) }
 }
 
 /** اسم اللاعب ونوع كوره وكم باقي له، واللي عليه الدور مضيء */

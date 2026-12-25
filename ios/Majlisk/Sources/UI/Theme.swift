@@ -126,6 +126,12 @@ struct RowButton: View {
     }
 }
 
+/// حدود المحتوى، وتنزل تحت بقد extra
+private struct DownRect: Shape {
+    let extra: CGFloat
+    func path(in r: CGRect) -> Path { Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height + extra)) }
+}
+
 /// شاشة كاملة قابلة للتمرير بخلفية التطبيق
 struct Screen<Content: View>: View {
     var scroll = true
@@ -137,6 +143,8 @@ struct Screen<Content: View>: View {
     var fitKey = ""
     /// الهامش تحت المحتوى (صفر = لوحة الأزرار تلصق آخر الشاشة)
     var bottomPad: CGFloat = 16
+    /// كم يقدر المحتوى ينزل تحت حد الأمان بدون ما ينقص (طاولة البلياردو تنزل لآخر الشاشة)
+    var bleed: CGFloat = 0
     /// الجوال القصير (وآيفون الصغير): لو المحتوى أطول من الشاشة نصغّره كله على قدها، بدل ما تنزل أوراقك تحت الميكروفون
     @State private var fits: [String: CGFloat] = [:]
     /// كل طول شاشة له قياسه: لو صغرت لحظة (الكيبورد) ورجعت، يرجع المقاس الأصلي على طول
@@ -175,7 +183,7 @@ struct Screen<Content: View>: View {
                             .frame(width: geo.size.width / fit, height: h / fit, alignment: .top)
                             .scaleEffect(fit, anchor: .top)
                             .frame(width: geo.size.width, height: h, alignment: .top)
-                            .clipped()
+                            .clipShape(DownRect(extra: bleed))
                     } else {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 14) { content() }.padding(16)

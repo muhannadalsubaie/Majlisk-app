@@ -52,7 +52,13 @@ private const val TH = 2.54f
 private const val BR = 0.028575f
 /** صورة الطاولة: مقاسها، وكم بكسل للمتر، ومكان ركن اللعب فيها */
 private const val IMG_W = 1200f
-private const val IMG_H = 2288f
+/** واجهة الطاولة الأمامية (تحت الخشب) تنضغط، فالمساحة تروح للعب */
+private const val FRONT_Y = 2206f
+private const val FRONT_END = 2280f
+private const val FRONT_K = 0.4f
+private const val FULL_H = FRONT_Y + (FRONT_END - FRONT_Y) * FRONT_K
+/** كم يقدر العرض يختلف عن الطول عشان تملأ الشاشة (أكثر من كذا يبان التمطيط) */
+private const val STRETCH = 1.12f
 private const val IMG_S = 783.3239f
 private const val IMG_X = 102.5893f
 private const val IMG_Y = 132.134f
@@ -156,16 +162,21 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val dst = RectF()
+    private val part = Rect()
 
-    // العرض: مقياس الصورة ومكانها
-    private var k = 1f
+    // العرض: مقياس الصورة ومكانها. العرض له مقياس والطول له مقياس (تملأ الشاشة)، والكور والعصا مقاسها بينهم فتبقى دائرية
+    private var kx = 1f
+    private var ky = 1f
     private var ox = 0f
     private var oy = 0f
-    private val s get() = IMG_S * k
-    private fun px(x: Float) = ox + (IMG_X + x * IMG_S) * k
-    private fun py(y: Float) = oy + (IMG_Y + y * IMG_S) * k
-    private fun mx(px: Float) = ((px - ox) / k - IMG_X) / IMG_S
-    private fun my(py: Float) = ((py - oy) / k - IMG_Y) / IMG_S
+    private val s get() = IMG_S * sqrt(kx * ky)
+    private fun px(x: Float) = ox + (IMG_X + x * IMG_S) * kx
+    private fun py(y: Float) = oy + (IMG_Y + y * IMG_S) * ky
+    private fun mx(px: Float) = ((px - ox) / kx - IMG_X) / IMG_S
+    private fun my(py: Float) = ((py - oy) / ky - IMG_Y) / IMG_S
+    /** زاوية اللعب كيف تبان على الشاشة، والعكس: اتجاه الإصبع من البيضاء بزاوية اللعب */
+    private fun onScreen(a: Float): Float { val r = a * PI.toFloat() / 180; return deg(cos(r) * kx, sin(r) * ky) }
+    private fun degAt(e: MotionEvent, c: PoolBall) = deg(mx(e.x) - c.x, my(e.y) - c.y)
 
     // الحركة
     private var shown = -1
@@ -288,16 +299,34 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private fun deg(dx: Float, dy: Float) = (atan2(dy, dx) * 180 / PI).toFloat()
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        k = min(w / IMG_W, h / IMG_H)
-        ox = (w - IMG_W * k) / 2; oy = (h - IMG_H * k) / 2
+        val k = min(w / IMG_W, h / FULL_H)
+        kx = min(w / IMG_W, k * STRETCH); ky = min(h / FULL_H, k * STRETCH)
+        ox = (w - IMG_W * kx) / 2; oy = (h - FULL_H * ky) / 2
         balls.values.forEach { it.bmp = null; it.dirty = true }
         help.invalidateRoot()
+    }
+
+    /** الطاولة واصلة لأطراف الشاشة: السحب من عند العصا ما ينحسب «رجوع» من الجوال */
+    private var edgeY = -1
+    private fun keepEdges() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return
+        val c = if (canShoot && !Announcer.readerOn) cue() else null
+        val y = if (c == null) -1 else (py(c.y) - sin(onScreen(angle) * PI.toFloat() / 180) * 0.5f * s).toInt().coerceIn(0, height)
+        if (y == edgeY || (y >= 0 && edgeY >= 0 && abs(y - edgeY) < 12 * dp)) return
+        edgeY = y
+        val h = (100 * dp).toInt(); val w = (36 * dp).toInt()
+        systemGestureExclusionRects = if (y < 0) emptyList() else listOf(Rect(0, max(0, y - h), w, min(height, y + h)), Rect(width - w, max(0, y - h), width, min(height, y + h)))
     }
 
     // ───── الرسم ─────
     override fun onDraw(c: Canvas) {
         val now = SystemClock.uptimeMillis()
-        table?.let { dst.set(ox, oy, ox + IMG_W * k, oy + IMG_H * k); c.drawBitmap(it, null, dst, bmpPaint) }
+        table?.let {
+            val seam = (oy + FRONT_Y * ky).roundToInt().toFloat()
+            part.set(0, 0, it.width, FRONT_Y.toInt()); dst.set(ox, oy, ox + IMG_W * kx, seam); c.drawBitmap(it, part, dst, bmpPaint)
+            part.set(0, FRONT_Y.toInt(), it.width, FRONT_END.toInt()); dst.set(ox, seam, ox + IMG_W * kx, oy + FULL_H * ky); c.drawBitmap(it, part, dst, bmpPaint)
+        }
+        keepEdges()
         step(now)
         val p = ui ?: return
         val following = watch && !moving && follow(now)
@@ -401,14 +430,15 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private fun drawCue(c: Canvas, x: Float, y: Float, ang: Float, pull: Float, alpha: Float, tx: Float = 0f, ty: Float = 0f) {
         val d = 2 * BR * s
         val len = 1.05f * s
+        val sa = onScreen(ang)
         val g = d * (0.62f - 0.24f * ty) + pull * s
         val w0 = d * 0.2f; val w1 = d * 0.46f
         c.save()
         c.translate(px(x), py(y))
-        c.rotate(ang + 180)
+        c.rotate(sa + 180)
         c.translate(0f, -d * 0.3f * tx)
         // الظل يميل مع الإضاءة، مو مع العصا
-        val rad = -(ang + 180) * PI.toFloat() / 180
+        val rad = -(sa + 180) * PI.toFloat() / 180
         val shx = d * 0.22f; val shy = d * 0.42f
         val dx = g + shx * cos(rad) - shy * sin(rad); val dy = shx * sin(rad) + shy * cos(rad)
         seg.rewind(); seg.moveTo(dx, dy - w0 / 2); seg.lineTo(dx + len, dy - w1 / 2); seg.lineTo(dx + len, dy + w1 / 2); seg.lineTo(dx, dy + w0 / 2); seg.close()
@@ -477,14 +507,14 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 if (ui?.call == true) { val i = POCKETS.indices.minByOrNull { hypot(mx(e.x) - POCKETS[it].first, my(e.y) - POCKETS[it].second) }!!
                     if (hypot(mx(e.x) - POCKETS[i].first, my(e.y) - POCKETS[i].second) < 0.11f) { call = i; Sounds.pool("tick"); invalidate(); return true } }
                 val dx = e.x - px(c.x); val dy = e.y - py(c.y)
-                val rad = angle * PI.toFloat() / 180
+                val rad = onScreen(angle) * PI.toFloat() / 180
                 val behind = -(dx * cos(rad) + dy * sin(rad)); val side = abs(-dx * sin(rad) + dy * cos(rad))
                 touch = when {
                     hypot(dx, dy) < max(20 * dp, BR * s * 1.5f) -> Touch.Ball
                     behind > 0 && behind < 1.15f * s && side < 30 * dp -> Touch.Cue
                     else -> Touch.Aim
                 }
-                prevA = deg(dx, dy)
+                prevA = degAt(e, c)
                 // كم يقدر إصبعك يرجع لورا قبل طرف الشاشة
                 val loc = IntArray(2); getLocationOnScreen(loc)
                 val sw = resources.displayMetrics.widthPixels; val sh = resources.displayMetrics.heightPixels
@@ -497,27 +527,27 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 if (hypot(e.x - downX, e.y - downY) > 7 * dp) moved = true
                 when (touch) {
                     Touch.Cue -> if (moved) {
-                        val rad = angle * PI.toFloat() / 180; val dx = e.x - downX; val dy = e.y - downY
+                        val rad = onScreen(angle) * PI.toFloat() / 180; val dx = e.x - downX; val dy = e.y - downY
                         val back = -(dx * cos(rad) + dy * sin(rad)); val side = abs(-dx * sin(rad) + dy * cos(rad))
                         touch = if (back > side) Touch.Pull else Touch.Turn
-                        prevA = deg(e.x - px(c.x), e.y - py(c.y))
+                        prevA = degAt(e, c)
                     }
                     // ماسك العصا نفسها: تمشي مع إصبعك بالضبط، لفة كاملة
                     Touch.Turn -> {
-                        val a = deg(e.x - px(c.x), e.y - py(c.y))
+                        val a = degAt(e, c)
                         if (hypot(e.x - px(c.x), e.y - py(c.y)) > 14 * dp) angle = (angle + a - prevA + 720) % 360
                         prevA = a
                     }
                     Touch.Aim -> if (moved) {
                         // حركة الإصبع حول البيضاء تدوّر العصا نصها: كل ما بعد إصبعك صار أدق
-                        val a = deg(e.x - px(c.x), e.y - py(c.y))
+                        val a = degAt(e, c)
                         var d = a - prevA; if (d > 180) d -= 360; if (d < -180) d += 360
                         angle = (angle + d * 0.5f + 360) % 360; prevA = a
                     }
-                    Touch.Pull -> { val rad = angle * PI.toFloat() / 180; power = (-((e.x - downX) * cos(rad) + (e.y - downY) * sin(rad)) / room * 100).coerceIn(0f, 100f) }
+                    Touch.Pull -> { val rad = onScreen(angle) * PI.toFloat() / 180; power = (-((e.x - downX) * cos(rad) + (e.y - downY) * sin(rad)) / room * 100).coerceIn(0f, 100f) }
                     Touch.Ball -> if (moved && ui?.hand != null) moveCue(mx(e.x), my(e.y))
                         // البيضاء مو بيدك: السحب من عندها يدوّر العصا
-                        else if (moved && hypot(e.x - px(c.x), e.y - py(c.y)) > 30 * dp) { touch = Touch.Aim; prevA = deg(e.x - px(c.x), e.y - py(c.y)) }
+                        else if (moved && hypot(e.x - px(c.x), e.y - py(c.y)) > 30 * dp) { touch = Touch.Aim; prevA = degAt(e, c) }
                     Touch.Spin -> setSpin(e.x, e.y)
                     else -> {}
                 }
@@ -525,7 +555,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             }
             MotionEvent.ACTION_UP -> {
                 when (touch) {
-                    Touch.Aim -> if (!moved && c != null) angle = (deg(e.x - px(c.x), e.y - py(c.y)) + 360) % 360
+                    Touch.Aim -> if (!moved && c != null) angle = (degAt(e, c) + 360) % 360
                     Touch.Pull -> if (power >= 4) shoot(power) else power = 0f
                     Touch.Ball -> if (!moved) spinOpen = true else cueSpot?.let { send("p:${(it.first * 1000).roundToInt()}:${(it.second * 1000).roundToInt()}") }
                     else -> {}

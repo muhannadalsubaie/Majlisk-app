@@ -48,6 +48,10 @@ func poolWait(_ s: PoolShot, _ mySeat: Int?) -> Double { (s.seat == mySeat ? 0 :
 private let CELLS = 153
 private let TW = 1.27, TH = 2.54, BR = 0.028575
 /// صورة الطاولة: مقاسها، وكم بكسل للمتر، ومكان ركن اللعب فيها
+/// واجهة الطاولة الأمامية (تحت الخشب) تنضغط، فالمساحة تروح للعب
+private let FRONT_Y = 2206.0, FRONT_END = 2280.0, FULL_H = 2206.0 + 74.0 * 0.4
+/// كم يقدر العرض يختلف عن الطول عشان تملأ الشاشة (أكثر من كذا يبان التمطيط)
+private let STRETCH = 1.12
 private let IMG_W = 1200.0, IMG_H = 2288.0, IMG_S = 783.3239, IMG_X = 102.5893, IMG_Y = 132.134
 /// فتحات الجيوب (نفس ترتيب الخادم)
 private let POCKETS: [(Double, Double)] = [(0.012, 0.012), (TW - 0.012, 0.012), (-0.002, TH / 2), (TW + 0.002, TH / 2), (0.012, TH - 0.012), (TW - 0.012, TH - 0.012)]
@@ -166,19 +170,22 @@ final class PoolTableUIView: UIView {
     var send: (String) -> Void = { _ in }
     private var ui: PoolView?
     /// لون الطاولة المختار من «المظهر» (المشترك)، وغيره الأخضر
-    private let table = UIImageView(image: PoolArt.table(Look.poolTable))
+    private let table = UIImageView(image: PoolArt.table(Look.poolTable)), front = UIImageView()
     private let shadows = CALayer(), top = CALayer(), cueLayer = CALayer(), cueShadow = CALayer()
     private let over = PoolOverlay()
     private var balls: [Int: Ball] = [:]
     private var link: CADisplayLink?
 
-    // العرض: مقياس الصورة ومكانها
-    private var k = 1.0, ox = 0.0, oy = 0.0
-    fileprivate var s: Double { IMG_S * k }
-    fileprivate func px(_ x: Double) -> Double { ox + (IMG_X + x * IMG_S) * k }
-    fileprivate func py(_ y: Double) -> Double { oy + (IMG_Y + y * IMG_S) * k }
-    private func mx(_ p: Double) -> Double { ((p - ox) / k - IMG_X) / IMG_S }
-    private func my(_ p: Double) -> Double { ((p - oy) / k - IMG_Y) / IMG_S }
+    // العرض: مقياس الصورة ومكانها. العرض له مقياس والطول له مقياس (تملأ الشاشة)، والكور والعصا مقاسها بينهم فتبقى دائرية
+    private var kx = 1.0, ky = 1.0, ox = 0.0, oy = 0.0
+    fileprivate var s: Double { IMG_S * (kx * ky).squareRoot() }
+    fileprivate func px(_ x: Double) -> Double { ox + (IMG_X + x * IMG_S) * kx }
+    fileprivate func py(_ y: Double) -> Double { oy + (IMG_Y + y * IMG_S) * ky }
+    private func mx(_ p: Double) -> Double { ((p - ox) / kx - IMG_X) / IMG_S }
+    private func my(_ p: Double) -> Double { ((p - oy) / ky - IMG_Y) / IMG_S }
+    /// زاوية اللعب كيف تبان على الشاشة (راديان)، والعكس: اتجاه الإصبع من البيضاء بزاوية اللعب
+    private func onScreen(_ a: Double) -> Double { let r: Double = a * .pi / 180; let x: Double = cos(r) * kx, y: Double = sin(r) * ky; return atan2(y, x) }
+    private func degAt(_ p: CGPoint, _ c: PoolBall) -> Double { deg(mx(p.x) - c.x, my(p.y) - c.y) }
 
     // الحركة
     private var shown = -1
@@ -211,7 +218,10 @@ final class PoolTableUIView: UIView {
         super.init(frame: frame)
         isMultipleTouchEnabled = false
         table.contentMode = .scaleToFill
-        addSubview(table)
+        table.layer.contentsRect = CGRect(x: 0, y: 0, width: 1, height: FRONT_Y / IMG_H)
+        front.image = table.image; front.contentMode = .scaleToFill
+        front.layer.contentsRect = CGRect(x: 0, y: FRONT_Y / IMG_H, width: 1, height: (FRONT_END - FRONT_Y) / IMG_H)
+        addSubview(table); addSubview(front)
         for l in [shadows, cueShadow, top, cueLayer] { layer.addSublayer(l) }
         cueShadow.opacity = 0.35
         over.table = self; over.isOpaque = false; over.backgroundColor = .clear; over.isUserInteractionEnabled = false
@@ -232,9 +242,12 @@ final class PoolTableUIView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        k = min(bounds.width / IMG_W, bounds.height / IMG_H)
-        ox = (bounds.width - IMG_W * k) / 2; oy = (bounds.height - IMG_H * k) / 2
-        table.frame = CGRect(x: ox, y: oy, width: IMG_W * k, height: IMG_H * k)
+        let w = Double(bounds.width), h = Double(bounds.height), k = min(w / IMG_W, h / FULL_H)
+        kx = min(w / IMG_W, k * STRETCH); ky = min(h / FULL_H, k * STRETCH)
+        ox = (w - IMG_W * kx) / 2; oy = (h - FULL_H * ky) / 2
+        let sc = Double(window?.screen.scale ?? 3), seam = ((oy + FRONT_Y * ky) * sc).rounded() / sc
+        table.frame = CGRect(x: ox, y: oy, width: IMG_W * kx, height: seam - oy)
+        front.frame = CGRect(x: ox, y: seam, width: IMG_W * kx, height: oy + FULL_H * ky - seam)
         over.frame = bounds
         balls.values.forEach { $0.dirty = true }
         buildCue()
@@ -344,7 +357,7 @@ final class PoolTableUIView: UIView {
 
     // ───── كل إطار ─────
     fileprivate func tick() {
-        guard let p = ui, k > 0, bounds.width > 0 else { link?.isPaused = true; return }
+        guard let p = ui, kx > 0, bounds.width > 0 else { link?.isPaused = true; return }
         let t = now()
         CATransaction.begin(); CATransaction.setDisableActions(true)
         if let shot = anim { step(shot, t) } else if settleFrom > 0 { settle(t) }
@@ -423,7 +436,7 @@ final class PoolTableUIView: UIView {
 
     /// صورة العصا (راسها على اليسار)، ترسم مرة لكل مقاس
     private func buildCue() {
-        guard k > 0, bounds.width > 0 else { return }
+        guard kx > 0, bounds.width > 0 else { return }
         let d = 2 * BR * s, len = 1.05 * s, w0 = d * 0.2, w1 = d * 0.46
         let size = CGSize(width: len, height: w1)
         CATransaction.begin(); CATransaction.setDisableActions(true)
@@ -435,7 +448,7 @@ final class PoolTableUIView: UIView {
     }
     /// العصا خلف البيضاء: pull كم رجعت لورا (متر). وراسها على نقطة الضرب: tx يمين ويسار، وty فوق (يركب على الكورة) وتحت (يبعد عنها)
     private func placeCue(_ x: Double, _ y: Double, _ ang: Double, _ pull: Double, _ alpha: Double, _ tx: Double = 0, _ ty: Double = 0) {
-        let d = 2 * BR * s, r = (ang + 180) * .pi / 180
+        let d = 2 * BR * s, r = onScreen(ang) + .pi
         let mid = d * (0.62 - 0.24 * ty) + pull * s + 0.525 * s, side = d * 0.3 * tx
         let p = CGPoint(x: px(x) + cos(r) * mid + sin(r) * side, y: py(y) + sin(r) * mid - cos(r) * side)
         cueLayer.position = p; cueLayer.setAffineTransform(CGAffineTransform(rotationAngle: r)); cueLayer.opacity = Float(max(0, alpha))
@@ -467,12 +480,12 @@ final class PoolTableUIView: UIView {
         }
         if u.call, let i = POCKETS.indices.min(by: { hypot(mx(p.x) - POCKETS[$0].0, my(p.y) - POCKETS[$0].1) < hypot(mx(p.x) - POCKETS[$1].0, my(p.y) - POCKETS[$1].1) }),
            hypot(mx(p.x) - POCKETS[i].0, my(p.y) - POCKETS[i].1) < 0.11 { callPocket = i; Sounds.shared.pool("tick"); over.setNeedsDisplay(); return }
-        let dx = p.x - px(c.x), dy = p.y - py(c.y), r = angle * .pi / 180
+        let dx = p.x - px(c.x), dy = p.y - py(c.y), r = onScreen(angle)
         let behind = -(dx * cos(r) + dy * sin(r)), side = abs(-dx * sin(r) + dy * cos(r))
         if hypot(dx, dy) < max(20, BR * s * 1.5) { touch = .ball }
         else if behind > 0 && behind < 1.15 * s && side < 30 { touch = .cue }
         else { touch = .aim }
-        prevA = deg(dx, dy)
+        prevA = degAt(p, c)
         // كم يقدر إصبعك يرجع لورا قبل طرف الشاشة
         let g = convert(p, to: nil), b = window?.bounds ?? bounds, bx = -cos(r), by = -sin(r)
         let ex = bx > 0.01 ? (b.width - g.x) / bx : bx < -0.01 ? -g.x / bx : 1e6
@@ -486,28 +499,28 @@ final class PoolTableUIView: UIView {
         switch touch {
         case .cue:
             guard moved else { break }
-            let r = CGFloat(angle * .pi / 180), mx = p.x - down.x, my = p.y - down.y
+            let r = CGFloat(onScreen(angle)), mx = p.x - down.x, my = p.y - down.y
             let back = -(mx * cos(r) + my * sin(r)), side = abs(-mx * sin(r) + my * cos(r))
             touch = back > side ? .pull : .turn
-            if touch == .turn { prevA = deg(p.x - px(c.x), p.y - py(c.y)) }
+            if touch == .turn { prevA = degAt(p, c) }
         case .turn:
             // ماسك العصا نفسها: تمشي مع إصبعك بالضبط، لفة كاملة
-            let a = deg(p.x - px(c.x), p.y - py(c.y))
+            let a = degAt(p, c)
             if hypot(p.x - px(c.x), p.y - py(c.y)) > 14 { angle = wrap(angle + a - prevA) }
             prevA = a
         case .aim:
             guard moved else { break }
             // حركة الإصبع حول البيضاء تدوّر العصا نصها: كل ما بعد إصبعك صار أدق
-            let a = deg(p.x - px(c.x), p.y - py(c.y))
+            let a = degAt(p, c)
             var d = a - prevA; if d > 180 { d -= 360 }; if d < -180 { d += 360 }
             angle = wrap(angle + d * 0.5); prevA = a
         case .pull:
-            let r = angle * .pi / 180
+            let r = onScreen(angle)
             power = min(100, max(0, -((p.x - down.x) * cos(r) + (p.y - down.y) * sin(r)) / room * 100)); over.setNeedsDisplay()
         case .ball:
             if moved, ui?.hand != nil { moveCue(mx(p.x), my(p.y)) }
             // البيضاء مو بيدك: السحب من عندها يدوّر العصا
-            else if moved, hypot(p.x - px(c.x), p.y - py(c.y)) > 30 { touch = .aim; prevA = deg(p.x - px(c.x), p.y - py(c.y)) }
+            else if moved, hypot(p.x - px(c.x), p.y - py(c.y)) > 30 { touch = .aim; prevA = degAt(p, c) }
         case .spin: setSpin(p)
         case .none: break
         }
@@ -518,7 +531,7 @@ final class PoolTableUIView: UIView {
         guard let p = t.first?.location(in: self) else { return }
         let was = touch; touch = .none
         switch was {
-        case .aim: if !moved, let c = cue() { angle = wrap(deg(p.x - px(c.x), p.y - py(c.y))) }
+        case .aim: if !moved, let c = cue() { angle = wrap(degAt(p, c)) }
         case .pull: if power >= 4 { shoot(power) } else { power = 0 }
         case .ball: if !moved { spinOpen = true } else if let c = cueSpot { send("p:\(Int((c.0 * 1000).rounded())):\(Int((c.1 * 1000).rounded()))") }
         default: break
@@ -885,6 +898,11 @@ struct PoolBoard: View {
     @ObservedObject var conn: TableConnection
     let isOwner: Bool
     @StateObject private var ref = PoolRef()
+    /// كم تنزل الطاولة تحت حد الأمان (يبقى مكان خط الجهاز)
+    static var bleed: CGFloat {
+        let w = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
+        return max(0, (w?.safeAreaInsets.bottom ?? 0) - 12)
+    }
 
     private func send(_ id: String) {
         if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents() }
@@ -901,6 +919,8 @@ struct PoolBoard: View {
             PoolTableRep(p: p, mySeat: v.mySeat, watching: !p.can && !c.over && c.seats.contains { $0.turn && $0.seat != v.mySeat }, ref: ref, conn: conn, send: send)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottom) { if !seen.buttons.isEmpty || seen.over { panel(seen) } }
+                // من طرف الشاشة لطرفها، وتنزل لآخرها (هوامش الصفحة ما تنطبق عليها)
+                .padding(.horizontal, -16).padding(.bottom, p.practice ? 0 : -(8 + PoolBoard.bleed))
             // التدريب: أزراره ثابتة تحت الطاولة
             if p.practice {
                 ButtonsBar {

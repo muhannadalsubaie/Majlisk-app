@@ -166,7 +166,7 @@ struct TableScreen: View {
         let chess = v.hasGame && v.cards?.chess != nil
         let bar = hasBar(v)
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)", bottomPad: bar || v.game != nil ? 0 : v.hasGame ? 8 : 16, backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)", bottomPad: bar || v.game != nil ? 0 : v.hasGame ? 8 : 16, bleed: v.cards?.pool != nil && !bar ? PoolBoard.bleed : 0, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
