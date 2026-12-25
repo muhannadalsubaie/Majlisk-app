@@ -1152,7 +1152,7 @@ struct TourCreateScreen: View {
                     ? try await Api.post("/tours/create-open", ["spec": spec, "max": maxN, "hours": Double(hoursText) ?? 0])
                     : open
                     ? try await Api.post("/tours/create-open", ["spec": spec, "max": maxN, "closeAt": closeAt, "openAt": openAt])
-                    : try await Api.post("/tours/create", ["spec": spec, "invite": invited, "play": play, "teams": pairs, "pay": quota?.price ?? 0])
+                    : try await Api.post("/tours/create", ["spec": spec, "invite": invited, "play": play, "teams": pairs])
                 Tours.shared.bump += 1
                 Announcer.announce(open ? "انشرت البطولة ووصل الإشعار للكل" : "انشأت البطولة ووصلت الدعوات")
                 onCreated(r.str("id"))

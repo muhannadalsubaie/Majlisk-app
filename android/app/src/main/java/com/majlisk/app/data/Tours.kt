@@ -62,23 +62,21 @@ object Tours {
     var demo: JSONArray? = null
     suspend fun list(): JSONArray = demo ?: Api.post("/tours/public").optJSONArray("tours") ?: JSONArray()
     suspend fun get(id: String): JSONObject = Api.post("/tours/get", jsonOf("id" to id)).getJSONObject("tour")
-    /** كم سوى هالشهر، والبطولة الجاية بكم (المجانية ثم بعملات لين الحد) */
-    class Quota(val unlimited: Boolean, val free: Int, val left: Int, val price: Int, val cap: Int) {
+    /** كم باقي له بطولات هالأسبوع (تتجدد كل يوم أحد) */
+    class Quota(val unlimited: Boolean, val left: Int, val cap: Int) {
         val full get() = !unlimited && left <= 0
-        /** الكلام اللي على الزر: السعر يطلع بعد ما تخلص المجانية (حتى للمشترك) */
-        fun button(text: String) = if (full) "وصلت الحد: $cap بطولات هذا الشهر" else if (!unlimited && price > 0) "$text، $price عملة" else text
+        /** الكلام اللي على الزر */
+        fun button(text: String) = if (full) "وصلت الحد: $cap بطولات هذا الأسبوع" else text
         val note get() = when {
-            unlimited -> "بطولاتك هذا الشهر بلا حد"
-            full -> "وصلت الحد: $cap بطولات هذا الشهر"
-            price > 0 -> "خلصت المجانية. باقي لك $left من $cap بطولات هذا الشهر، كل وحدة بـ$price عملة"
-            else -> "باقي لك $free بطولات مجانية هذا الشهر"
+            unlimited -> "بطولاتك هذا الأسبوع بلا حد"
+            full -> "وصلت الحد: $cap بطولات هذا الأسبوع. تتجدد يوم الأحد."
+            else -> "باقي لك $left من $cap بطولات هذا الأسبوع"
         }
     }
     val quota = kotlinx.coroutines.flow.MutableStateFlow<Quota?>(null)
     suspend fun loadQuota() {
         val q = runCatching { Api.post("/tours/quota") }.getOrNull() ?: return
-        val free = q.optInt("free", (q.optInt("max") - q.optInt("made")).coerceAtLeast(0))
-        quota.value = Quota(q.optBoolean("unlimited"), free, q.optInt("left", free), q.optInt("price"), q.optInt("cap", 3))
+        quota.value = Quota(q.optBoolean("unlimited"), (q.optInt("max") - q.optInt("made")).coerceAtLeast(0), q.optInt("max"))
     }
     suspend fun act(path: String, id: String, vararg pairs: Pair<String, Any?>): JSONObject =
         Api.post("/tours/$path", jsonOf("id" to id, *pairs)).also { bump.value++ }
@@ -90,8 +88,7 @@ object Tours {
         if (err.code.any { it in '\u0600'..'\u06FF' }) return err.code
         return when (err.code) {
             "pro-only" -> "إنشاء البطولات للمشتركين في الباقة"
-            "tour-quota" -> "وصلت حد البطولات هذا الشهر"
-            "tour-price" -> "السعر تغيّر، شوف الزر واضغطه مرة ثانية"
+            "tour-quota" -> "وصلت حد البطولات هذا الأسبوع"
             "not-enough-coins" -> "رصيدك من العملات لا يكفي"
             "busy" -> "لحظة، حاول مرة ثانية"
             "forbidden" -> "هذا للمطور بس"

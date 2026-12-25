@@ -1116,7 +1116,7 @@ private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (Stri
                     else if (open) com.majlisk.app.net.Api.post("/tours/create-open", jsonOf("spec" to spec, "max" to max, "closeAt" to closeAt, "openAt" to openAt))
                     else {
                         val pairs = JSONArray().apply { all.chunked(2).filter { it.size == 2 }.forEach { put(JSONArray(it)) } }
-                        com.majlisk.app.net.Api.post("/tours/create", jsonOf("spec" to spec, "invite" to JSONArray(invited.toList()), "play" to play, "teams" to pairs, "pay" to (quota?.price ?: 0)))
+                        com.majlisk.app.net.Api.post("/tours/create", jsonOf("spec" to spec, "invite" to JSONArray(invited.toList()), "play" to play, "teams" to pairs))
                     }
                 }
                 busy = false

@@ -11135,10 +11135,6 @@
   "en": "Left",
   "fr": "Restant"
  },
- "باقي لك {0} من {1} بطولات هذا الشهر": {
-  "en": "{0} of {1} tournaments left this month",
-  "fr": "Il vous reste {0} tournois sur {1} ce mois-ci"
- },
  "بالغياب: {0}": {
   "en": "By forfeit: {0}",
   "fr": "Par forfait : {0}"
@@ -13471,10 +13467,6 @@
   "en": "{0}, one coin",
   "fr": "{0}, une pièce"
  },
- "بطولاتك هذا الشهر بلا حد": {
-  "en": "Unlimited tournaments this month",
-  "fr": "Tournois illimités ce mois-ci"
- },
  "مواعيد الجولات على {0} {1} إذا سجّل أقل تنشال الجولات الأولى الزايدة.": {
   "en": "Round times are for {0} {1}. If fewer sign up, the extra first rounds are removed.",
   "fr": "Les horaires des tours sont prévus pour {0} {1}. S'il y a moins d'inscrits, les premiers tours en trop sont supprimés."
@@ -13835,26 +13827,6 @@
   "en": "{0}, {1} coins",
   "fr": "{0}, {1} pièces"
  },
- "وصلت الحد: {0} بطولات هذا الشهر": {
-  "en": "Limit reached: {0} tournaments this month",
-  "fr": "Limite atteinte : {0} tournois ce mois-ci"
- },
- "باقي لك {0} بطولات مجانية هذا الشهر": {
-  "en": "Free tournaments left this month: {0}",
-  "fr": "Tournois gratuits restants ce mois-ci : {0}"
- },
- "خلصت المجانية. باقي لك {0} من {1} بطولات هذا الشهر، كل وحدة بـ{2} عملة": {
-  "en": "No free ones left. {0} of {1} tournaments left this month, {2} coins each",
-  "fr": "Plus de tournois gratuits. Il en reste {0} sur {1} ce mois-ci, à {2} pièces chacun"
- },
- "وصلت حد البطولات هذا الشهر": {
-  "en": "You've reached this month's tournament limit",
-  "fr": "Vous avez atteint la limite de tournois du mois"
- },
- "السعر تغيّر، شوف الزر واضغطه مرة ثانية": {
-  "en": "The price changed. Check the button and press it again",
-  "fr": "Le prix a changé. Vérifiez le bouton et appuyez à nouveau"
- },
  "بدون نت: اختر اللعبة وتبدأ على طول مع الروبوتات": {
   "en": "Offline: choose a game and start right away with bots",
   "fr": "Hors ligne : choisissez un jeu et commencez tout de suite avec des robots"
@@ -13994,5 +13966,25 @@
  "ادخل": {
   "en": "Enter",
   "fr": "Entrer"
+ },
+ "باقي لك {0} من {1} بطولات هذا الأسبوع": {
+  "en": "{0} of {1} tournaments left this week",
+  "fr": "Il vous reste {0} tournois sur {1} cette semaine"
+ },
+ "بطولاتك هذا الأسبوع بلا حد": {
+  "en": "Unlimited tournaments this week",
+  "fr": "Tournois illimités cette semaine"
+ },
+ "وصلت الحد: {0} بطولات هذا الأسبوع": {
+  "en": "Limit reached: {0} tournaments this week",
+  "fr": "Limite atteinte : {0} tournois cette semaine"
+ },
+ "تتجدد يوم الأحد.": {
+  "en": "Renews on Sunday.",
+  "fr": "Renouvellement dimanche."
+ },
+ "وصلت حد البطولات هذا الأسبوع": {
+  "en": "You've reached this week's tournament limit",
+  "fr": "Vous avez atteint la limite de tournois de la semaine"
  }
 }
