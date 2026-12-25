@@ -13406,5 +13406,57 @@
  "الساعة واقفة": {
   "en": "the clock is stopped",
   "fr": "la pendule est arrêtée"
+ },
+ "تحديد المشروع يدوي": {
+  "en": "Choose project cards yourself",
+  "fr": "Choisir soi-même les cartes de l'annonce"
+ },
+ "اللاعب يحدد أوراق مشروعه بنفسه وقت الفرش، والناقص أو الغلط ينمسك بتسجيلة «مشروع غلط». يشغّل معه إعلان المشاريع يدوي": {
+  "en": "Players choose their own project cards when showing them, and an incomplete or wrong one is caught with a “Wrong project” foul. Turns on manual project declaration too",
+  "fr": "Chaque joueur choisit lui-même les cartes de son annonce ; une annonce incomplète ou fausse est sanctionnée par la faute « Annonce erronée ». Active aussi la déclaration manuelle"
+ },
+ "في اللفة اللي بعدها اضغط «فرش المشروع» وحدد أوراقه بنفسك.": {
+  "en": "In the next trick, tap “Show project” and choose its cards yourself.",
+  "fr": "Au pli suivant, touchez « Montrer l'annonce » et choisissez ses cartes vous-même."
+ },
+ "حدد كل أوراق المشروع بنفسك، ثم اضغط افرش. لو نقصت ورقة أو غلطت يقدر الخصم يسجّل عليك": {
+  "en": "Choose every card of the project yourself, then tap Show. If a card is missing or wrong, the opponent can call a foul on you",
+  "fr": "Choisissez vous-même toutes les cartes de l'annonce, puis touchez Montrer. S'il manque une carte ou si elle est fausse, l'adversaire peut signaler une faute"
+ },
+ "افرش مشروعك": {
+  "en": "Show your project",
+  "fr": "Montrez votre annonce"
+ },
+ "أعلنت: {0}": {
+  "en": "You declared: {0}",
+  "fr": "Vous avez annoncé : {0}"
+ },
+ "حدد أوراق المشروع": {
+  "en": "Choose the project cards",
+  "fr": "Choisissez les cartes de l'annonce"
+ },
+ "افرش {0} أوراق": {
+  "en": "Show {0} cards",
+  "fr": "Montrer {0} cartes"
+ },
+ "ما فرش مشروع": {
+  "en": "Showed no project",
+  "fr": "N'a montré aucune annonce"
+ },
+ "فرش {0}: {1}": {
+  "en": "Showed {0}: {1}",
+  "fr": "A montré {0} : {1}"
+ },
+ "حدد أوراق مشروعك": {
+  "en": "Choose your project cards",
+  "fr": "Choisissez les cartes de votre annonce"
+ },
+ "المشاريع تنفرش لحالها": {
+  "en": "Projects are shown automatically",
+  "fr": "Les annonces sont montrées automatiquement"
+ },
+ "تحديد المشروع يدوي: كل لاعب يحدد أوراق مشروعه بنفسه": {
+  "en": "Manual project cards: each player chooses their own project cards",
+  "fr": "Annonce manuelle : chaque joueur choisit lui-même les cartes de son annonce"
  }
 }

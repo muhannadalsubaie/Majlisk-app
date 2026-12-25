@@ -7,6 +7,7 @@ private let QAID_CARD_SHOW: Double = 1.5
 private let QAID_GOLD = Color(red: 1, green: 0.85, blue: 0.41)
 private let TRICK_NAMES = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"]
 private let FREE_KINDS = [("noTrump", "ما دق بالحكم"), ("noRaise", "ما طلع بالحكم"), ("revoke", "قاطع")]
+private let BAD_PROJECT = ("badProject", "مشروع غلط")
 
 /// القيد الحر فوق الطاولة: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة للكل
 struct FreeQaidLayer: View {
@@ -148,6 +149,15 @@ private struct FreeQaidPicker: View {
     @State private var card: Card?
     @State private var sent = false
 
+    /// «مشروع غلط» يطلع مع خيار «تحديد المشروع يدوي» بس
+    private var kinds: [(String, String)] { v.pickProject ? FREE_KINDS + [BAD_PROJECT] : FREE_KINDS }
+    /// وش يسوي الحين. ومع «مشروع غلط»: الأوراق اللي فرشها، عشان يعرف الناقصة
+    private var hint: String {
+        guard kind == BAD_PROJECT.0 else { return "اختر نوع الغلط، ثم الورقة اللي تثبته" }
+        let shown = g.declared.filter { $0.seat == pick.target && !$0.faces.isEmpty }
+        if shown.isEmpty { return "ما فرش مشروع" }
+        return shown.map { "فرش \($0.kinds.joined(separator: " و")): \($0.faces.map(\.label).joined(separator: "، "))" }.joined(separator: ". ")
+    }
     private var tricks: [[PlayedCard]] { pick.tricks ?? [] }
     private func name(_ s: Int) -> String { v.seat(s)?.username ?? "لاعب" }
     /// اللي تسجّل عليه أول، ثم الباقين، وأنت آخر واحد
@@ -165,7 +175,7 @@ private struct FreeQaidPicker: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(trSpoken("تسجيلة على \(name(pick.target))")).font(.system(size: 21, weight: .heavy)).foregroundColor(Palette.goldSoft).accessibilityAddTraits(.isHeader)
-                    Text(trSpoken("اختر نوع الغلط، ثم الورقة اللي تثبته")).font(.system(size: 13)).foregroundColor(Palette.textDim)
+                    Text(trSpoken(hint)).font(.system(size: 13)).foregroundColor(Palette.textDim)
                 }
                 .lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 0)
@@ -173,11 +183,11 @@ private struct FreeQaidPicker: View {
             }
             .accessibilitySortPriority(5)
             HStack(spacing: 7) {
-                ForEach(FREE_KINDS, id: \.0) { k, label in
+                ForEach(kinds, id: \.0) { k, label in
                     let on = kind == k
                     Button { kind = k } label: {
-                        Text(trSpoken(label)).font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-                            .foregroundColor(on ? Palette.green900 : Palette.text).padding(.horizontal, 6)
+                        Text(trSpoken(label)).font(.system(size: 15, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                            .foregroundColor(on ? Palette.green900 : Palette.text).padding(.horizontal, 4)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 13).fill(on ? QAID_GOLD : Palette.green700))
                             .overlay(RoundedRectangle(cornerRadius: 13).stroke(on ? Color.white.opacity(0.7) : Palette.gold.opacity(0.45), lineWidth: 1))
@@ -207,7 +217,7 @@ private struct FreeQaidPicker: View {
     }
 
     private var label: String {
-        guard let k = FREE_KINDS.first(where: { $0.0 == kind })?.1 else { return "اختر النوع والورقة" }
+        guard let k = kinds.first(where: { $0.0 == kind })?.1 else { return "اختر النوع والورقة" }
         guard let card else { return "اختر الورقة" }
         return "سجّل: \(k)، \(card.label)"
     }
@@ -302,5 +312,46 @@ private struct FreeQaidPicker: View {
             .accessibilityLabel(spokenText(said))
             .accessibilityAddTraits(card == c ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { card = c }
+    }
+}
+
+/// نافذة «افرش مشروعك» مفتوحة؟ (من الزر، أو من إجراءات قارئ الشاشة على أوراقك)
+final class ProjectPick: ObservableObject {
+    static let shared = ProjectPick()
+    @Published var open = false
+}
+
+/// تحديد المشروع يدوي: يحدد أوراق مشروعه بنفسه. ما فيه تنبيه لو ناقص أو غلط، الخصم هو اللي يمسكه
+struct ProjectPickSheet: View {
+    let v: TableView
+    let g: GameView
+    let act: (JSON) -> Void
+    let close: () -> Void
+    @State private var chosen: [Card] = []
+    /// المشاريع اللي أعلنها ولسا ما فرشها
+    private var kinds: [String] {
+        var left = g.kindDeclared.filter { $0.seat == v.mySeat }.map(\.kind)
+        for d in g.declared where d.seat == v.mySeat { for k in d.kinds { if let i = left.firstIndex(of: k) { left.remove(at: i) } } }
+        return left
+    }
+    var body: some View {
+        Sheet(title: "افرش مشروعك", onBack: close) {
+            Text(trSpoken("أعلنت: \(kinds.joined(separator: " و"))")).font(.system(size: 18, weight: .bold)).foregroundColor(Palette.goldSoft).frame(maxWidth: .infinity)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 12) {
+                ForEach(sortHand(g.myInitial).reversed(), id: \.self) { c in
+                    let on = chosen.contains(c)
+                    Button { if on { chosen.removeAll { $0 == c } } else { chosen.append(c) } } label: { QaidCardFace(card: c, w: 66, selected: on) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(spokenText(c.label))
+                        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                }
+            }
+            .frame(maxWidth: 420).frame(maxWidth: .infinity)
+            MButton(chosen.isEmpty ? "حدد أوراق المشروع" : "افرش \(chosen.count) أوراق", .primary, enabled: (1...5).contains(chosen.count)) {
+                close()
+                act(["type": "showProject", "cards": chosen.map(\.json)])
+            }
+            Note("حدد كل أوراق المشروع بنفسك، ثم اضغط افرش. لو نقصت ورقة أو غلطت يقدر الخصم يسجّل عليك")
+        }
     }
 }

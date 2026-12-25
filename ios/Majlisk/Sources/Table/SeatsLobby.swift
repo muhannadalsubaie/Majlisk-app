@@ -467,6 +467,7 @@ struct StartMatchSheet: View {
     @State private var manual: Bool
     @State private var qaid: Bool
     @State private var freeQaid: Bool
+    @State private var pickProject: Bool
     @State private var sawa = true
     @State private var autoLast = true
     /// التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
@@ -486,6 +487,7 @@ struct StartMatchSheet: View {
         _manual = State(initialValue: v.manualProjects)
         _qaid = State(initialValue: v.qaid)
         _freeQaid = State(initialValue: v.freeQaid)
+        _pickProject = State(initialValue: v.pickProject)
         _twos = State(initialValue: v.optTwos)
         _chessMins = State(initialValue: v.chessMins)
         _tog = State(initialValue: Dictionary(v.optControls.filter { $0.kind == "toggle" }.map { ($0.key, $0.value == 1) }, uniquingKeysWith: { a, _ in a }))
@@ -547,9 +549,10 @@ struct StartMatchSheet: View {
             }
             if v.kind == "baloot" {
                 if pro {
-                    SwitchRow(label: "إعلان المشاريع يدوي", isOn: manual, onChange: { manual = $0 })
+                    SwitchRow(label: "إعلان المشاريع يدوي", isOn: manual, onChange: { manual = $0; if !$0 { pickProject = false } })
                     SwitchRow(label: "القيد والقطع", isOn: qaid, onChange: { qaid = $0 })
                     if qaid { SwitchRow(label: "قيد حر، تحديد الأوراق يدوي", isOn: freeQaid, onChange: { freeQaid = $0 }, description: "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته خلال 15 ثانية. لو اختار غلط تنحسب عليه") }
+                    if qaid && freeQaid { SwitchRow(label: "تحديد المشروع يدوي", isOn: pickProject, onChange: { pickProject = $0; if $0 { manual = true } }, description: "اللاعب يحدد أوراق مشروعه بنفسه وقت الفرش، والناقص أو الغلط ينمسك بتسجيلة «مشروع غلط». يشغّل معه إعلان المشاريع يدوي") }
                     SwitchRow(label: "زر سوا", isOn: sawa, onChange: { sawa = $0 })
                     SwitchRow(label: "السحب التلقائي للورقة الأخيرة", isOn: autoLast, onChange: { autoLast = $0 })
                     Note("🔒 هذي الخيارات تتفعل بس لو كل اللاعبين مشتركين في الباقة، وتنضبط قبل بداية المباراة بس. بعد ما تبدأ يتغير المؤقت فقط.")
@@ -561,7 +564,7 @@ struct StartMatchSheet: View {
                 close()
                 for oc in toggles { let on = tog[oc.key] == true; if on != (oc.value == 1) { conn.send("setOptions", ["key": oc.key, "value": on ? 1 : 0]) } }
                 for oc in startNums { let n = nums[oc.key] ?? oc.value; if n != oc.value { conn.send("setOptions", ["key": oc.key, "value": n]) } }
-                conn.send("start", ["turnLimit": v.kind == "chess" ? 0 : turnLimit, "chessClock": v.kind == "chess" ? chessMins : 0, "manualProjects": pro && manual, "qaid": pro && qaid, "freeQaid": pro && qaid && freeQaid, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
+                conn.send("start", ["turnLimit": v.kind == "chess" ? 0 : turnLimit, "chessClock": v.kind == "chess" ? chessMins : 0, "manualProjects": pro && manual, "qaid": pro && qaid, "freeQaid": pro && qaid && freeQaid, "pickProject": pro && qaid && freeQaid && pickProject, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
             }
         }
     }

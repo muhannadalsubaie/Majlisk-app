@@ -78,6 +78,7 @@ private const val QAID_CARD_SHOW_MS = 1500L
 private val QaidGold = Color(0xFFFFD968)
 private val TRICK_NAMES = listOf("الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة")
 private val FREE_KINDS = listOf("noTrump" to "ما دق بالحكم", "noRaise" to "ما طلع بالحكم", "revoke" to "قاطع")
+private val BAD_PROJECT = "badProject" to "مشروع غلط"
 
 private fun TableView.nameOf(seat: Int) = seats.getOrNull(seat)?.username ?: "لاعب"
 
@@ -184,6 +185,13 @@ private fun FreeQaidPicker(v: TableView, g: GameView, pick: QaidPick, hands: Lis
     var sent by remember { mutableStateOf(false) }
     // ما وصلت (انقطع الاتصال): يقدر يضغط مرة ثانية
     LaunchedEffect(sent) { if (sent) { delay(3000); sent = false } }
+    // «مشروع غلط» يطلع مع خيار «تحديد المشروع يدوي» بس
+    val kinds = if (v.pickProject) FREE_KINDS + BAD_PROJECT else FREE_KINDS
+    // وش يسوي الحين. ومع «مشروع غلط»: الأوراق اللي فرشها، عشان يعرف الناقصة
+    val spread = g.declared.filter { it.seat == pick.target && it.faces.isNotEmpty() }
+    val hint = if (kind != BAD_PROJECT.first) "اختر نوع الغلط، ثم الورقة اللي تثبته"
+        else if (spread.isEmpty()) "ما فرش مشروع"
+        else spread.joinToString(". ") { d -> "فرش ${d.kinds.joinToString(" و")}: ${d.faces.joinToString("، ") { it.label }}" }
     Dialog({}, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B2530), Color(0xFF0B0F14)))).padding(horizontal = 14.dp, vertical = 10.dp),
@@ -192,23 +200,23 @@ private fun FreeQaidPicker(v: TableView, g: GameView, pick: QaidPick, hands: Lis
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("تسجيلة على ${v.nameOf(pick.target)}", color = Palette.goldSoft, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                    Text("اختر نوع الغلط، ثم الورقة اللي تثبته", color = Palette.textDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(hint, color = Palette.textDim, fontSize = if (hint.length > 44) 11.sp else 13.sp, lineHeight = 16.sp, minLines = if (v.pickProject) 2 else 1, maxLines = if (v.pickProject) 2 else 1, overflow = TextOverflow.Ellipsis)
                 }
                 QaidClock(pick.deadline)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                FREE_KINDS.forEach { (k, label) ->
+                kinds.forEach { (k, label) ->
                     val on = kind == k
                     Box(
                         Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(13.dp)).background(if (on) QaidGold else Palette.green700)
                             .border(1.dp, if (on) Color(0xB3FFFFFF) else Palette.gold.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
                             .clickable(role = Role.Button) { kind = k }.semantics { selected = on }.padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, color = if (on) Palette.green900 else Palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+                    ) { Text(label, color = if (on) Palette.green900 else Palette.text, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = if (kinds.size > 3) 2 else 1, softWrap = kinds.size > 3) }
                 }
             }
             CardsGrid(v, g, pick, hands, card, Modifier.weight(1f).fillMaxWidth()) { card = it }
-            val kindName = FREE_KINDS.firstOrNull { it.first == kind }?.second
+            val kindName = kinds.firstOrNull { it.first == kind }?.second
             val c = card
             RaisedButton(
                 if (kindName == null) "اختر النوع والورقة" else if (c == null) "اختر الورقة" else "سجّل: $kindName، ${c.label}",
@@ -307,5 +315,40 @@ private fun TrickCell(v: TableView, pick: QaidPick, i: Int, t: List<PlayedCard>,
                 }
             }
         }
+    }
+}
+
+/** نافذة «افرش مشروعك» مفتوحة؟ (من الزر، أو من إجراءات قارئ الشاشة على أوراقك) */
+internal object ProjectPick { var open by mutableStateOf(false) }
+
+/** تحديد المشروع يدوي: يحدد أوراق مشروعه بنفسه. ما فيه تنبيه لو ناقص أو غلط، الخصم هو اللي يمسكه */
+@Composable
+internal fun ProjectPickDialog(v: TableView, g: GameView, act: (org.json.JSONObject) -> Unit) {
+    var chosen by remember { mutableStateOf(listOf<Card>()) }
+    // المشاريع اللي أعلنها ولسا ما فرشها
+    val left = g.kindDeclared.filter { it.first == v.mySeat }.map { it.second }.toMutableList()
+    g.declared.filter { it.seat == v.mySeat }.forEach { d -> d.kinds.forEach { left.remove(it) } }
+    val close = { ProjectPick.open = false }
+    com.majlisk.app.ui.MajliskDialog("افرش مشروعك", close, onBack = close) {
+        Text("أعلنت: ${left.joinToString(" و")}", color = Palette.goldSoft, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val w = minOf(70f, (maxWidth.value - 30) / 4).dp
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                sortHand(g.myInitial).reversed().chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { c ->
+                            val on = c in chosen
+                            val flip = { chosen = if (on) chosen - c else chosen + c }
+                            QaidCardFace(c, w, on, Modifier.clickable { flip() }.clearAndSetSemantics { contentDescription = tr(c.label); role = Role.Button; selected = on; onClick { flip(); true } })
+                        }
+                    }
+                }
+            }
+        }
+        com.majlisk.app.ui.PrimaryButton(if (chosen.isEmpty()) "حدد أوراق المشروع" else "افرش ${chosen.size} أوراق", {
+            close()
+            act(jsonOf("type" to "showProject", "cards" to org.json.JSONArray(chosen.map { jsonOf("suit" to it.suit, "rank" to it.rank) })))
+        }, enabled = chosen.size in 1..5)
+        com.majlisk.app.ui.Note("حدد كل أوراق المشروع بنفسك، ثم اضغط افرش. لو نقصت ورقة أو غلطت يقدر الخصم يسجّل عليك")
     }
 }

@@ -527,7 +527,7 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         if (g.actions.canProject && v.manualProjects) add("مشروع" to { act(jsonOf("type" to "declareProject")) })
         // القيد: إعلان المشروع بالإيماءة (سحب لفوق أو تحت على أوراقك)
         g.actions.declareKinds.forEach { k -> add("مشروع ${PROJECT_KIND_NAMES[k] ?: k}" to { act(jsonOf("type" to "declareKind", "kind" to k)) }) }
-        if (g.actions.canShowProject) add("فرش المشروع" to { act(jsonOf("type" to "showProject")) })
+        if (g.actions.canShowProject) add("فرش المشروع" to { if (v.pickProject) ProjectPick.open = true else act(jsonOf("type" to "showProject")) })
         if (g.actions.waraqDecision) add("بس" to { act(jsonOf("type" to "waraq", "call" to false)) })
         if (g.actions.canWaraq) add("ورق" to { act(jsonOf("type" to "waraq", "call" to true)) })
         if (g.actions.chooseLock) {
@@ -1340,8 +1340,8 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
         val empty = @Composable { Spacer(Modifier.weight(1f)) }
         // الترتيب ثابت: المشروع يمين (إعلانه، وبعده فرشه في نفس المكان)، وتسجيلة في النص، وسوا يسار
         if (g.actions.declareKinds.isNotEmpty()) btn("إعلان مشروع", { projectOpen = true })
-        // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله. ما تضغطه = تلعب عادي ويروح المشروع
-        else if (g.actions.canShowProject) btn("فرش المشروع", { act(jsonOf("type" to "showProject")) })
+        // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله (أو يحدد أوراقه بنفسه لو الخيار شغال). ما تضغطه = تلعب عادي ويروح المشروع
+        else if (g.actions.canShowProject) btn("فرش المشروع", { if (v.pickProject) ProjectPick.open = true else act(jsonOf("type" to "showProject")) })
         else if (g.actions.canProject && v.manualProjects) btn("إعلان مشروع", { act(jsonOf("type" to "declareProject")) })
         else empty()
         if (g.actions.qaidTargets.isNotEmpty()) btn("تسجيلة", { target = null; qaidOpen = true }) else empty()
@@ -1368,8 +1368,11 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
                 com.majlisk.app.ui.SmallButton(PROJECT_KIND_NAMES[k] ?: k, { projectOpen = false; act(jsonOf("type" to "declareKind", "kind" to k)) }, primary = true)
             }
         }
-        Note("في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
+        Note(if (v.pickProject) "في اللفة اللي بعدها اضغط «فرش المشروع» وحدد أوراقه بنفسك." else "في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
     }
+    // راح وقته: النافذة تقفل
+    LaunchedEffect(g.actions.canShowProject) { if (!g.actions.canShowProject) ProjectPick.open = false }
+    if (ProjectPick.open && g.actions.canShowProject) ProjectPickDialog(v, g, act)
 }
 
 /** تنبيه لحظة فوق الطاولة (٤ ثواني)، وقارئ الشاشة يقرأه من نفسه */

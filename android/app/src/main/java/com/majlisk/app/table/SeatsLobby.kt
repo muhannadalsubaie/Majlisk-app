@@ -292,6 +292,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     var manual by remember { mutableStateOf(v.manualProjects) }
     var qaid by remember { mutableStateOf(v.qaid) }
     var freeQaid by remember { mutableStateOf(v.freeQaid) }
+    var pickProject by remember { mutableStateOf(v.pickProject) }
     var sawa by remember { mutableStateOf(true) }
     var autoLast by remember { mutableStateOf(true) }
     // التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
@@ -351,9 +352,10 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
             com.majlisk.app.ui.SwitchRow("كشف الثنينات", twos, { twos = it }, description = "في عقد التركس تنكشف أوراق ٢ للكل طول العقد")
         if (v.kind == "baloot") {
             if (pro) {
-                com.majlisk.app.ui.SwitchRow("إعلان المشاريع يدوي", manual, { manual = it }, description = "كل لاعب يعلن مشروعه بنفسه قبل ورقته الأولى")
+                com.majlisk.app.ui.SwitchRow("إعلان المشاريع يدوي", manual, { manual = it; if (!it) pickProject = false }, description = "كل لاعب يعلن مشروعه بنفسه قبل ورقته الأولى")
                 com.majlisk.app.ui.SwitchRow("القيد والقطع", qaid, { qaid = it }, description = "اللعب حر، واللي يغلط يتسجّل عليه بزر تسجيلة")
                 if (qaid) com.majlisk.app.ui.SwitchRow("قيد حر، تحديد الأوراق يدوي", freeQaid, { freeQaid = it }, description = "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته خلال 15 ثانية. لو اختار غلط تنحسب عليه")
+                if (qaid && freeQaid) com.majlisk.app.ui.SwitchRow("تحديد المشروع يدوي", pickProject, { pickProject = it; if (it) manual = true }, description = "اللاعب يحدد أوراق مشروعه بنفسه وقت الفرش، والناقص أو الغلط ينمسك بتسجيلة «مشروع غلط». يشغّل معه إعلان المشاريع يدوي")
                 com.majlisk.app.ui.SwitchRow("زر سوا", sawa, { sawa = it }, description = "زر سوا يطلع للكل، ولو توقفه ما يطلع لأحد في هالمباراة")
                 com.majlisk.app.ui.SwitchRow("السحب التلقائي للورقة الأخيرة", autoLast, { autoLast = it }, description = "في آخر أكلة تنزل ورقة كل لاعب لحالها، ولو توقفه كل واحد يلعب ورقته الأخيرة بنفسه")
                 Note("🔒 هذي الخيارات تتفعل بس لو كل اللاعبين مشتركين في الباقة، وتنضبط قبل بداية المباراة بس. بعد ما تبدأ يتغير المؤقت فقط.")
@@ -363,7 +365,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
         PrimaryButton("ابدأ", { onDismiss()
             toggles.forEach { oc -> val on = tog[oc.key] == true; if (on != (oc.value == 1)) conn.send("setOptions", "key" to oc.key, "value" to (if (on) 1 else 0)) }
             startNums.forEach { oc -> val n = nums[oc.key] ?: oc.value; if (n != oc.value) conn.send("setOptions", "key" to oc.key, "value" to n) }
-            conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "freeQaid" to (pro && qaid && freeQaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
+            conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "freeQaid" to (pro && qaid && freeQaid), "pickProject" to (pro && qaid && freeQaid && pickProject), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
     }
 }
 

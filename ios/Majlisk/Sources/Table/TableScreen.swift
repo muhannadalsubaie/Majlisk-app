@@ -756,7 +756,7 @@ struct BalootBoard: View {
         if g.actions.canProject && v.manualProjects { out.append(("مشروع", { act(["type": "declareProject"]) })) }
         // القيد: إعلان المشروع بالإيماءة (سحب لفوق أو تحت على أوراقك)، وفرشه، والتسجيلة من الأزرار
         for k in g.actions.declareKinds { out.append(("مشروع \(PROJECT_KIND_NAMES[k] ?? k)", { act(["type": "declareKind", "kind": k]) })) }
-        if g.actions.canShowProject { out.append(("فرش المشروع", { act(["type": "showProject"]) })) }
+        if g.actions.canShowProject { out.append(("فرش المشروع", { if v.pickProject { ProjectPick.shared.open = true } else { act(["type": "showProject"]) } })) }
         if g.actions.waraqDecision { out.append(("بس", { act(["type": "waraq", "call": false]) })) }
         if g.actions.canWaraq { out.append(("ورق", { act(["type": "waraq", "call": true]) })) }
         if g.actions.chooseLock {
@@ -1474,6 +1474,7 @@ private struct QaidButtons: View {
     @State private var target: Int?
     @State private var projectOpen = false
     @ObservedObject private var hub = ProjectSpot.shared
+    @ObservedObject private var spread = ProjectPick.shared
     @Environment(\.barButton) private var bar
     /// اسم اللاعب يوقف اللعب عند الكل ويفتح شاشة الاختيار على طول (FreeQaidLayer). القيد الحر لو يمكن فيه «تربيع بحكم مقفل» أو «سوا غلط» (ما يحتاجون ورقة) يختار قبل
     private var special: [String] { !v.freeQaid ? [] : (g.doubling.locked ? ["lockedLead"] : []) + (g.sawaHands != nil ? ["badSawa"] : []) }
@@ -1487,8 +1488,8 @@ private struct QaidButtons: View {
         HStack(spacing: 8) {
             // الترتيب ثابت: المشروع يمين (إعلانه، وبعده فرشه في نفس المكان)، وتسجيلة في النص، وسوا يسار
             if !g.actions.declareKinds.isEmpty { SmallButton("إعلان مشروع", primary: true) { projectOpen = true } }
-            // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله. ما تضغطه = تلعب عادي ويروح المشروع
-            else if g.actions.canShowProject { SmallButton("فرش المشروع", primary: true) { act(["type": "showProject"]) } }
+            // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله (أو يحدد أوراقه بنفسه لو الخيار شغال). ما تضغطه = تلعب عادي ويروح المشروع
+            else if g.actions.canShowProject { SmallButton("فرش المشروع", primary: true) { if v.pickProject { spread.open = true } else { act(["type": "showProject"]) } } }
             else if g.actions.canProject && v.manualProjects { SmallButton("إعلان مشروع", primary: true) { act(["type": "declareProject"]) } }
             else { empty }
             if !g.actions.qaidTargets.isEmpty { SmallButton("تسجيلة", primary: true) { target = nil; qaidOpen = true } } else { empty }
@@ -1523,9 +1524,12 @@ private struct QaidButtons: View {
                         SmallButton(PROJECT_KIND_NAMES[k] ?? k, primary: true) { projectOpen = false; act(["type": "declareKind", "kind": k]) }
                     }
                 }
-                Note("في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
+                Note(v.pickProject ? "في اللفة اللي بعدها اضغط «فرش المشروع» وحدد أوراقه بنفسك." : "في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.")
             }
         }
+        .sheet(isPresented: $spread.open) { ProjectPickSheet(v: v, g: g, act: act) { spread.open = false } }
+        // راح وقته: النافذة تقفل
+        .onChange(of: g.actions.canShowProject) { can in if !can { spread.open = false } }
         // نوافذها أزرارها عادية (مو عريضة)
         .environment(\.barButton, false)
     }

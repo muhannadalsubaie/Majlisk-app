@@ -212,7 +212,9 @@ struct DemoRoot: View {
         for (i, g) in Look.bgGames.enumerated() { Look.shared.gameBg[g] = (look + i) % Look.bgs.count }
         // look-pool-N وz-pool-N: شكل البلياردو رقم N (الطاولة والعصا)
         if screen.contains("-pool-"), let n = Int(screen.suffix(1)) { Look.shared.poolTableI = n; Look.shared.poolCueI = n; Look.shared.poolShapeI = n % 4 }
-        // baloot-big: البلوت بترتيب «أوراق كبيرة»
+        // z-projectpick: نافذة «افرش مشروعك» مفتوحة
+        if screen.hasPrefix("z-projectpick") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { ProjectPick.shared.open = true } }
+        // baloot-big: البلوت بترتيب «الأزرار تحت الأوراق»
         Look.shared.balootLayout = screen.hasSuffix("-big") ? 1 : 0
         Look.pro = !free
         Palette.goldMode = !free

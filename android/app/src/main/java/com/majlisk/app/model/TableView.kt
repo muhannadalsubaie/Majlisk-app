@@ -184,6 +184,7 @@ data class TableView(
     val manualProjects: Boolean = false,
     val qaid: Boolean = false,
     val freeQaid: Boolean = false,
+    val pickProject: Boolean = false,
     /** زر سوا مسموح في هالمباراة */
     val sawaOn: Boolean = true,
     /** كل اللاعبين مشتركين: المالك يقدر يغير المؤقت أثناء اللعب */
@@ -257,6 +258,7 @@ data class TableView(
             manualProjects = o.optBoolean("manualProjects"),
             qaid = o.optBoolean("qaid"),
             freeQaid = o.optBoolean("freeQaid"),
+            pickProject = o.optBoolean("pickProject"),
             sawaOn = o.optBoolean("sawaOn", true),
             allPro = o.optBoolean("allPro"),
             pinned = o.optBoolean("pinned"),

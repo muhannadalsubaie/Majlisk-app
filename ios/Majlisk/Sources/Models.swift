@@ -249,6 +249,7 @@ struct TableView {
     var manualProjects = false
     var qaid = false
     var freeQaid = false
+    var pickProject = false
     /// زر سوا مسموح في هالمباراة
     var sawaOn = true
     /// كل اللاعبين مشتركين: المالك يقدر يغير المؤقت أثناء اللعب
@@ -311,6 +312,7 @@ struct TableView {
         manualProjects = o.bool("manualProjects")
         qaid = o.bool("qaid")
         freeQaid = o.bool("freeQaid")
+        pickProject = o.bool("pickProject")
         sawaOn = (o["sawaOn"] as? Bool) ?? true
         allPro = o.bool("allPro")
         pinned = o.bool("pinned")
