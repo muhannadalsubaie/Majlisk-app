@@ -2,7 +2,9 @@ package com.majlisk.app.data
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.SoundPool
+import com.majlisk.app.MajliskApp
 import android.os.Handler
 import android.os.Looper
 import kotlin.random.Random
@@ -68,13 +70,17 @@ object Sounds {
         pool.setOnLoadCompleteListener { p, id, status ->
             if (status != 0) return@setOnLoadCompleteListener
             loaded += id
-            if (openPending && id == ids["app-open"]) { openPending = false; if (!Prefs.muted && Prefs.soundOn(SoundGroup.GAME)) { val g = 0.8f * level(SoundGroup.GAME); p.play(id, g, g, 1, 0, 1f) } }
+            if (openPending && id == ids["app-open"]) { openPending = false; if (!mediaZero() && !Prefs.muted && Prefs.soundOn(SoundGroup.GAME)) { val g = 0.8f * level(SoundGroup.GAME); p.play(id, g, g, 1, 0, 1f) } }
         }
         for (name in FILES) {
             runCatching { c.assets.openFd("sounds/$name.mp3").use { ids[name] = pool.load(it, 1) } }
             runCatching { c.assets.openFd("sounds/$name.mp3").use { callIds[name] = callPool.load(it, 1) } }
         }
     }
+
+    private val audio by lazy { MajliskApp.instance.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    /** صوت الوسائط صفر: ما نشغّل شي (الصوت ما ينسمع، بس تشغيل السماعة نفسه يطلع «تك») */
+    private fun mediaZero() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
 
     private fun play(name: String, at: Double = 0.0, gain: Float = 0.8f, rate: Float = 1f, vary: Boolean = true, pan: Float = 0f) {
         if (Prefs.muted) return
@@ -85,7 +91,7 @@ object Sounds {
         val r = (rate * if (vary) 0.95f + Random.nextFloat() * 0.1f else 1f).coerceIn(0.5f, 2f)
         val g = (gain * level(group)).coerceIn(0f, 1f)
         // pan: من اليسار (-1) لليمين (1)
-        val run = Runnable { pool.play(id, g * (1 - pan).coerceIn(0.12f, 1f), g * (1 + pan).coerceIn(0.12f, 1f), 1, 0, r) }
+        val run = Runnable { if (inCall || !mediaZero()) pool.play(id, g * (1 - pan).coerceIn(0.12f, 1f), g * (1 + pan).coerceIn(0.12f, 1f), 1, 0, r) }
         if (at <= 0) run.run() else main.postDelayed(run, (at * 1000).toLong())
     }
 
@@ -115,7 +121,9 @@ object Sounds {
     fun capture(at: Double = 0.0) = play("capture", at = at, gain = 1f, vary = false)
 
     /** نغمة فتح التطبيق (قانون بمقام الراست) */
+    // الجوال صامت أو هزاز، أو صوت الوسائط صفر: ما تشتغل أبداً (كانت تطلع على صوت الوسائط، ومع الصفر يطلع «تك» من تشغيل السماعة)
     fun appOpen() {
+        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || mediaZero()) return
         val id = ids["app-open"] ?: return
         if (id in loaded) play("app-open", vary = false) else openPending = true
     }

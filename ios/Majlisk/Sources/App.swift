@@ -80,13 +80,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     /// أول ظهور فعلي للتطبيق قدام المستخدم: نغمة الفتح مرة وحدة
-    private static var openPlayed = false
     func sceneDidBecomeActive(_ scene: UIScene) {
         // (ما نشيك applicationState: وقت هالنداء أول مرة يكون لسا inactive فكانت النغمة ما تنعزف أبداً)
-        guard !Self.openPlayed else { return }
-        Self.openPlayed = true
         Sounds.shared.appOpen()
     }
+
+    func sceneDidEnterBackground(_ scene: UIScene) { Sounds.shared.endOpening() }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         NotificationCenter.default.post(name: .appForeground, object: nil)
