@@ -737,7 +737,7 @@ private struct CardsTableArea: View {
         // التركس: مكان الأوراق الخطرة والعداد محجوز في كل العقود (فيه عقود فيها أوراق خطرة وعقود لا)،
         // فالطاولة بنفس الحجم والأكلة بنفس المكان طول اللعبة، ما تكبر وتصغر مع تغيّر العقد
         let trix = c.game == "trix"
-        let h: CGFloat = !marks.isEmpty || trix ? 200 : hasRows ? (SHORT_SCREEN ? 84 : 112) : 160
+        let h: CGFloat = !marks.isEmpty || trix ? (SHORT_SCREEN ? 186 : 200) : hasRows ? (SHORT_SCREEN ? 84 : 112) : 160
         // التركس: شكل الطاولة من «تخصيص الشكل» (الزوايا بس، والمقاس نفسه)
         let ovalShape = trix ? Look.trixShape(oval: true) : AnyShape(RoundedRectangle(cornerRadius: 70))
         let oval = ZStack {

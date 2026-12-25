@@ -146,14 +146,16 @@ struct CardsMarksRow: View {
 /// صفوف التركس على الطاولة: كل نوع صف، والخانة الفاضية مكان الورقة اللي تنزل بعدها (ذهبية إذا معك)
 struct TrixRows: View {
     let rows: [CardsBoardInfo.RowInfo]
+    /// ورقة الصف: أصغر شوي في الجوال القصير عشان الأزرار تحت ما تلزق في حافة الشاشة
+    private let ch: CGFloat = SHORT_SCREEN ? 31 : 34
     private func slot(_ label: String, _ mine: Bool) -> some View {
         Text(trSpoken(label)).font(.system(size: fsT(9))).foregroundColor(mine ? Palette.gold : Palette.textDim).lineLimit(1).minimumScaleFactor(0.6)
-            .frame(width: 24, height: 34)
+            .frame(width: 24, height: ch)
             .background(RoundedRectangle(cornerRadius: 6).fill(mine ? Palette.gold.opacity(0.35) : Color.white.opacity(0.06)))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(mine ? Palette.gold : Color.white.opacity(0.33), style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
     }
     var body: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: SHORT_SCREEN ? 4 : 5) {
             ForEach(rows, id: \.id) { r in
                 let red = r.id.hasSuffix("H") || r.id.hasSuffix("D")
                 HStack(spacing: 6) {
@@ -161,7 +163,7 @@ struct TrixRows: View {
                     HStack(spacing: 3) {
                         if let low = r.low { slot(low, r.lowMine) }
                         HStack(spacing: r.cards.count > 6 ? -11 : 2) {
-                            ForEach(Array(r.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: 24, h: 34) }
+                            ForEach(Array(r.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: 24, h: ch) }
                         }
                         if let high = r.high { slot(high, r.highMine) }
                     }

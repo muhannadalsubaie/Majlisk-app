@@ -68,11 +68,25 @@ private struct HowToWeb: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         let host: String?
         init(host: String?) { self.host = host }
+        /// الصفحة من ملفات التطبيق: /guide.html و/howto/<لعبة>.html و/howto/<لغة>/<صفحة>.html
+        static func bundled(_ u: URL) -> String? {
+            let parts = u.path.split(separator: "/").map(String.init).filter { $0 != "howto" }
+            guard let last = parts.last else { return nil }
+            let dir = (["HowTo"] + parts.dropLast()).joined(separator: "/")
+            guard let f = Bundle.main.url(forResource: (last as NSString).deletingPathExtension, withExtension: "html", subdirectory: dir) else { return nil }
+            return try? String(contentsOf: f, encoding: .utf8)
+        }
         // الروابط داخل الصفحة (المحتويات والرجوع للدليل) تفتح هنا، وأي موقع ثاني (حساباتنا والمتجر) يفتح برا
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             let u = action.request.url
             let inside = u?.host == host || u?.scheme == "about"
             if !inside, action.navigationType == .linkActivated, let u, u.scheme == "https" { UIApplication.shared.open(u) }
+            // روابط الدليل وصفحات الألعاب بينها: من النسخة اللي داخل التطبيق (تفتح بدون نت)
+            if inside, action.navigationType == .linkActivated, let u, u.pathExtension == "html", u.path != webView.url?.path, let html = Self.bundled(u) {
+                decisionHandler(.cancel)
+                webView.loadHTMLString(html, baseURL: u)
+                return
+            }
             decisionHandler(inside ? .allow : .cancel)
         }
     }

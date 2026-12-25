@@ -636,7 +636,6 @@ struct JackarooBoard: View {
                     burnLine(z).frame(width: z.w, height: z.burn)
                     hand(z).frame(width: z.w, height: z.hand, alignment: .top)
                         .accessibilityElement(children: .contain)
-                        .accessibilityHidden(sevenOpen)
                     // تحت أوراقك: لوحة الأزرار (أحجار السبعة، أو اختيار الحركة) مكانها محجوز دايماً
                     ButtonsBar(wide: false) { barContent }.zIndex(2)
                 }
@@ -777,6 +776,8 @@ struct JackarooBoard: View {
                 handCard(slot, z.card).rotationEffect(.degrees(Double(t) * 2.5)).padding(.top, 2 + abs(t) * 2.5)
                     .environment(\.layoutDirection, .leftToRight)
                     .modifier(HandStrip(label: slot.h.card.spoken(v.optComplex), width: last ? z.card : min(step, z.card), height: z.card * 1.45 + 6, priority: Double(n - slot.id), focus: $slotFocus, id: slot.id, tap: { tapCard(slot) }))
+                    // قائمة السبعة مفتوحة فوق الأوراق: القارئ ما يشوفها (على كل ورقة، لأن الإخفاء على الصف كله ما يمسك)
+                    .accessibilityHidden(sevenOpen)
                     .environment(\.layoutDirection, .leftToRight)
                     .zIndex(Double(t))
             }

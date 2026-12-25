@@ -89,6 +89,14 @@ fun PageViewer(url: String, title: String, close: () -> Unit) {
                                 com.majlisk.app.data.AuthService.openUrl(ctx, req.url.toString())
                                 return true
                             }
+                            // روابط الدليل وصفحات الألعاب بينها: من النسخة اللي داخل التطبيق (تفتح بدون نت)
+                            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): android.webkit.WebResourceResponse? {
+                                val path = req.url.path ?: return null
+                                if (req.url.host != android.net.Uri.parse(url).host || !path.endsWith(".html")) return null
+                                return try {
+                                    android.webkit.WebResourceResponse("text/html", "utf-8", ctx.assets.open("howto/" + path.removePrefix("/").removePrefix("howto/")))
+                                } catch (_: Exception) { null }
+                            }
                         }
                     }
                 },
