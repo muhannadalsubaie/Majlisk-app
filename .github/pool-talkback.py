@@ -58,6 +58,8 @@ def run(frames, gap):
     subprocess.run(['rm', '-rf', d])
     return sh(f'for i in $(ls /data/local/tmp/ev); do cat /data/local/tmp/ev/$i > {dev}; sleep {gap}; done 2>&1 | sort | uniq -c | head -3').strip()
 def swipe(dx, dy, fingers=1, x=540, y=1300, n=10, gap=0.012):
+    # إصبع واحد: لازم تكون سريعة، والبطيئة يحسبها TalkBack استكشاف باللمس
+    if fingers == 1: n, gap = 6, 0
     fs = []
     for i in range(n + 1): fs.append({s: (x + s * 170 + dx * i / n, y + dy * i / n) for s in range(fingers)})
     return run(fs + [{s: None for s in range(fingers)}], gap)
