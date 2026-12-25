@@ -184,12 +184,30 @@ struct RootOrDemo: View {
 #if DEBUG
 /// فحص قارئ الشاشة: يكتب العناصر بنفس الترتيب اللي يعطيه التطبيق لـVoiceOver (من شجرة الوصول نفسها، مو من أماكن الرسم)
 enum AXOrder {
+    /// نفس السؤال اللي يسأله VoiceOver لما تلمس الشاشة: وش العنصر في هالنقطة؟ (للتطوير بس)
+    private static func axHit(_ w: UIWindow, _ p: CGPoint) -> NSObject? {
+        typealias F = @convention(c) (AnyObject, Selector, CGPoint, UIEvent?) -> AnyObject?
+        for n in ["_accessibilityHitTest:withEvent:", "accessibilityHitTest:withEvent:"] {
+            let sel = NSSelectorFromString(n)
+            var v: UIView? = w.hitTest(p, with: nil) ?? w
+            while let x = v {
+                if x.responds(to: sel), let m = x.method(for: sel) {
+                    let r = unsafeBitCast(m, to: F.self)(x, sel, x.convert(p, from: w), nil) as? NSObject
+                    if let r, r.isAccessibilityElement { return r }
+                }
+                v = x.superview
+            }
+        }
+        return nil
+    }
     static func dump(to path: String) {
         var out: [String] = []
+        var frames: [(CGRect, String)] = []
         func walk(_ o: NSObject, _ depth: Int) {
             if depth > 60 || o.accessibilityElementsHidden { return }
             if o.isAccessibilityElement {
                 let f = o.accessibilityFrame
+                frames.append((f, (o.accessibilityLabel ?? "").replacingOccurrences(of: "\n", with: " ")))
                 out.append("\(f.minX),\(f.minY),\(f.width),\(f.height)|\((o.accessibilityLabel ?? "").replacingOccurrences(of: "\n", with: " "))")
                 return
             }
@@ -199,6 +217,16 @@ enum AXOrder {
             if let v = o as? UIView { for s in v.subviews where !s.isHidden { walk(s, depth + 1) } }
         }
         for s in UIApplication.shared.connectedScenes { for w in (s as? UIWindowScene)?.windows ?? [] where w.isKeyWindow { walk(w, 0) } }
+        // لمسة VoiceOver: العنصر اللي يرجع لطرفي كل زر تحت (يسار ويمين) ووسطه، لازم يكون هو نفسه
+        for s in UIApplication.shared.connectedScenes { for w in (s as? UIWindowScene)?.windows ?? [] where w.isKeyWindow {
+            for (f, l) in frames where f.minY > w.bounds.height * 0.5 && f.width > 0 {
+                for (n, p) in [("L", CGPoint(x: f.minX + max(2, f.width / 8), y: f.midY)), ("C", CGPoint(x: f.midX, y: f.midY)), ("R", CGPoint(x: f.maxX - max(2, f.width / 8), y: f.midY))] {
+                    let hit = axHit(w, p)
+                    let g = hit?.accessibilityFrame ?? .zero
+                    out.append("HIT|\(n)|\(f.minX),\(f.minY),\(f.width),\(f.height)|\(g.minX),\(g.minY),\(g.width),\(g.height)|\(l)|\((hit?.accessibilityLabel ?? "nil").replacingOccurrences(of: "\n", with: " "))")
+                }
+            }
+        } }
         try? out.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
 }

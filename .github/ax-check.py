@@ -22,11 +22,12 @@ for s, els in data.items():
             if ow > 2 and oh > 2: print(f'   OVERLAP {ow:.0f}x{oh:.0f}: «{els[i][2][:40]}» {a[0]:.0f},{a[1]:.0f} {a[2]:.0f}x{a[3]:.0f} / «{els[j][2][:40]}» {b[0]:.0f},{b[1]:.0f} {b[2]:.0f}x{b[3]:.0f}')
 
 # ترتيب المشي: أوراقك لازم الصف الأول كامل من طرفه لطرفه، وبعده الصف الثاني، بدون ما يرجع ولا ينط
-orders = {}
+orders = {}; hits = {}
 for line in open(sys.argv[1], encoding='utf-8', errors='replace'):
     i = line.find('ORD|')
     if i < 0: continue
     p = line[i:].rstrip('\n').split('|', 3)
+    if len(p) == 4 and p[2] == 'HIT': hits.setdefault(p[1], []).append(p[3].split('|')); continue
     if len(p) < 4: print('!! ', line.strip()); continue
     orders.setdefault(p[1], []).append((tuple(float(v) for v in p[2].split(',')), p[3]))
 for s, seq in orders.items():
@@ -51,3 +52,8 @@ for s, seq in orders.items():
     for f, l in seq:
         if (key(f), l) in seen: print(f'   TWICE «{l[:40]}»')
         seen.add((key(f), l))
+# اللمس: طرفي ووسط كل عنصر تحت لازم يعطي نفس العنصر
+for s, hs in hits.items():
+    wrong = [h for h in hs if len(h) < 5 or h[1] != h[2] or h[3] != h[4]]
+    print(f'## TOUCH {s}: {len(hs)} points, wrong {len(wrong)}')
+    for h in wrong[:12]: print('   WRONG', ' | '.join(h)[:200])
