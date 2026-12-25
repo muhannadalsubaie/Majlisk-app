@@ -172,7 +172,7 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
           Box(Modifier.fillMaxWidth().zIndex(1f), contentAlignment = Alignment.Center) {
             BoxWithConstraints(
                 Modifier.size(cellW * 8 + 6.dp, cellH * 8 + 6.dp)
-                    .shadow(14.dp)
+                    .shadow(14.dp, clip = false)
                     .background(Brush.linearGradient(listOf(Color(0xFF2E2E30), Color(0xFF0F0F11), Color(0xFF222224))))
                     .padding(3.dp),
             ) {
