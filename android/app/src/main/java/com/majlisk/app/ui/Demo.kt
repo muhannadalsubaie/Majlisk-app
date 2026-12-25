@@ -70,6 +70,7 @@ fun DemoRoot(screen: String) {
         "free" -> MainMenuScreen(profile, {}, {})
         "pro" -> ProScreen(profile, {}, {})
         "look" -> GoldTabs(Route.Look, {}) { LookScreen {} }
+        "about" -> GoldTabs(Route.Settings, {}) { SettingsScreen(onBack = {}, embedded = false, startOpen = "about") }
         "settings" -> GoldTabs(Route.Settings, {}) { SettingsScreen(onBack = {}, embedded = false) }
         "shop" -> ShopScreen(profile, {})
         "profile" -> GoldTabs(Route.Profile, {}) { ProfileScreen(profile) {} }

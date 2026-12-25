@@ -3,6 +3,8 @@ package com.majlisk.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import com.majlisk.app.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -36,7 +41,7 @@ import kotlinx.coroutines.launch
  * مقسمة أقسام تنفتح وتنقفل. الخروج وحذف الحساب في «حسابي».
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
+fun SettingsScreen(onBack: () -> Unit, embedded: Boolean, startOpen: String? = null) {
     var muted by remember { mutableStateOf(Prefs.muted) }
     var support by remember { mutableStateOf(false) }
     if (support) {
@@ -54,7 +59,7 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
     val site = Api.SITE
 
     // قسم واحد مفتوح بالمرة (الضغط على المفتوح يقفله)
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf(startOpen) }
     val toggle = { k: String -> open = if (open == k) null else k }
     val body = @Composable {
         TopBar("الإعدادات", onBack = onBack)
@@ -130,6 +135,7 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
         if (guideOpen) com.majlisk.app.table.PageViewer("$site/guide.html", "دليل الاستخدام") { guideOpen = false }
         LinkSection("🛟", "المساعدة والدعم") { support = true }
         FoldSection("ℹ️", "عن التطبيق", open == "about", { toggle("about") }) {
+            SocialLinks()
             SecondaryButton("الشروط والأحكام", { AuthService.openUrl(context, "$site/terms.html") }, fill = true)
             SecondaryButton("سياسة الخصوصية", { AuthService.openUrl(context, "$site/privacy.html") }, fill = true)
             // رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
@@ -142,6 +148,33 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
         }
     }
     if (embedded) Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) { body() } else Screen { body() }
+}
+
+/** «تابعنا»: أيقونة كل حساب، وضغطة عليها تفتحه على طول (في تطبيقه لو موجود، وإلا المتصفح) */
+@Composable
+private fun SocialLinks() {
+    val context = LocalContext.current
+    Text("تابعنا", color = Palette.gold, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().semantics { heading() })
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        listOf(
+            Triple("إنستقرام", com.majlisk.app.R.drawable.social_instagram, "https://www.instagram.com/playmajlisak"),
+            Triple("منصة إكس", com.majlisk.app.R.drawable.social_x, "https://x.com/playmajlisak"),
+            Triple("تيليقرام", com.majlisk.app.R.drawable.social_telegram, "https://t.me/playmajlisak"),
+            Triple("موقع مجلسك", com.majlisk.app.R.drawable.logo, "https://majlisk.app"),
+        ).forEach { (name, icon, url) ->
+            Column(
+                Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { AuthService.openUrl(context, url) }
+                    .padding(vertical = 8.dp).semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(name) },
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            ) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), contentDescription = null,
+                    modifier = Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+                Text(name, color = Palette.text, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.clearAndSetSemantics { })
+            }
+        }
+    }
 }
 
 /** متجر العملات: الباقات بأسعار Google Play، والشراء عبره */

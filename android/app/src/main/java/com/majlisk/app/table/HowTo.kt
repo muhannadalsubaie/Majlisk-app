@@ -82,10 +82,12 @@ fun PageViewer(url: String, title: String, close: () -> Unit) {
                         setBackgroundColor(android.graphics.Color.parseColor("#0a2219"))
                         settings.javaScriptEnabled = false
                         webViewClient = object : WebViewClient() {
-                            // الروابط داخل الصفحة (المحتويات والرجوع للدليل) تفتح هنا، وأي موقع ثاني ما ينفتح
+                            // الروابط داخل الصفحة (المحتويات والرجوع للدليل) تفتح هنا، وأي موقع ثاني (حساباتنا والمتجر) يفتح برا
                             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                                 val host = req.url.host ?: return true
-                                return host != android.net.Uri.parse(url).host
+                                if (host == android.net.Uri.parse(url).host) return false
+                                com.majlisk.app.data.AuthService.openUrl(ctx, req.url.toString())
+                                return true
                             }
                         }
                     }

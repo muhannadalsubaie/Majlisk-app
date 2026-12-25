@@ -13802,5 +13802,25 @@
  "السحب، {0} ورقة، اضغط تسحب {1}": {
   "en": "Draw pile, {0} cards, tap to draw {1}",
   "fr": "Pioche, {0} cartes, touchez pour piocher {1}"
+ },
+ "تابعنا": {
+  "en": "Follow us",
+  "fr": "Suivez-nous"
+ },
+ "إنستقرام": {
+  "en": "Instagram",
+  "fr": "Instagram"
+ },
+ "منصة إكس": {
+  "en": "X",
+  "fr": "X"
+ },
+ "تيليقرام": {
+  "en": "Telegram",
+  "fr": "Telegram"
+ },
+ "موقع مجلسك": {
+  "en": "Majlisk website",
+  "fr": "Site Majlisk"
  }
 }

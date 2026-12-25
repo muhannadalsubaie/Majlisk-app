@@ -105,6 +105,7 @@ struct SettingsScreen: View {
                 .sheet(isPresented: $guideOpen) { HowToView(url: URL(string: Api.site + "/guide.html")!, title: "دليل الاستخدام") { guideOpen = false } }
             LinkSection(icon: "🛟", title: "المساعدة والدعم") { support = true }
             FoldSection(icon: "ℹ️", title: "عن التطبيق", open: open == "about", onToggle: { toggle("about") }) {
+                SocialLinks()
                 MButton("الشروط والأحكام") { UIApplication.shared.open(URL(string: Api.site + "/terms.html")!) }
                 MButton("سياسة الخصوصية") { UIApplication.shared.open(URL(string: Api.site + "/privacy.html")!) }
                 // رخصة صور الكروت (LGPL) تشترط ذكرها مع رابط المصدر والرخصة
@@ -114,6 +115,38 @@ struct SettingsScreen: View {
                     .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
                 Link(tr("رخصة صور الكروت"), destination: URL(string: "https://www.gnu.org/licenses/lgpl-3.0.html")!)
                     .font(.system(size: fs(10))).foregroundColor(Palette.textDim)
+            }
+        }
+    }
+}
+
+/// «تابعنا»: أيقونة كل حساب، وضغطة عليها تفتحه على طول (في تطبيقه لو موجود، وإلا المتصفح)
+private struct SocialLinks: View {
+    private let items = [
+        ("إنستقرام", "social_instagram", "https://www.instagram.com/playmajlisak"),
+        ("منصة إكس", "social_x", "https://x.com/playmajlisak"),
+        ("تيليقرام", "social_telegram", "https://t.me/playmajlisak"),
+        ("موقع مجلسك", "logo", "https://majlisk.app"),
+    ]
+    var body: some View {
+        Text(trSpoken("تابعنا")).font(.system(size: fs(17), weight: .bold)).foregroundColor(Palette.gold)
+            .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+        HStack(alignment: .top, spacing: 6) {
+            ForEach(items, id: \.1) { name, icon, url in
+                Button { UIApplication.shared.open(URL(string: url)!) } label: {
+                    VStack(spacing: 6) {
+                        if let img = UIImage(contentsOfFile: Bundle.main.path(forResource: icon, ofType: "png", inDirectory: "Media") ?? "") {
+                            Image(uiImage: img).resizable().scaledToFit().frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        Text(trSpoken(name)).font(.system(size: fs(12))).foregroundColor(Palette.text).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 8).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenText(name))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { UIApplication.shared.open(URL(string: url)!) }
             }
         }
     }

@@ -68,10 +68,12 @@ private struct HowToWeb: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         let host: String?
         init(host: String?) { self.host = host }
-        // الروابط داخل الصفحة (المحتويات والرجوع للدليل) تفتح هنا، وأي موقع ثاني ما ينفتح
+        // الروابط داخل الصفحة (المحتويات والرجوع للدليل) تفتح هنا، وأي موقع ثاني (حساباتنا والمتجر) يفتح برا
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             let u = action.request.url
-            decisionHandler(u?.host == host || u?.scheme == "about" ? .allow : .cancel)
+            let inside = u?.host == host || u?.scheme == "about"
+            if !inside, action.navigationType == .linkActivated, let u, u.scheme == "https" { UIApplication.shared.open(u) }
+            decisionHandler(inside ? .allow : .cancel)
         }
     }
 }
