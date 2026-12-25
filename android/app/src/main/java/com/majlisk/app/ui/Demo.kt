@@ -64,8 +64,6 @@ fun DemoRoot(screen: String) {
     }
     // z-projectpick: نافذة «افرش مشروعك» مفتوحة
     if (screen.startsWith("z-projectpick")) androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(2000); com.majlisk.app.table.ProjectPick.open = true }
-    // baloot-big: البلوت بترتيب «الأزرار تحت الأوراق»
-    Look.balootLayout = if (screen.endsWith("-big")) 1 else 0
     when (screen) {
         "look-baloot" -> GoldTabs(Route.Look, {}) { LookScreen(start = "baloot") {} }
         "home" -> GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }

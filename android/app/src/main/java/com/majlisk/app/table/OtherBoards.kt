@@ -444,41 +444,6 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
     var lockAsk by remember { mutableStateOf(false) }
     // الإيماءات مسجّلة من لوحة الدومينو، وتشتغل في أي مكان في الشاشة
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
-        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
-            // فاز فريقك بالصكة: تختار من يبدأ (أنت أو شريكك)
-            if (d.starterOptions.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    d.starterOptions.forEach { (seat, text) ->
-                        RowButton(text, { act(conn, "domino", jsonOf("type" to "starter", "starter" to seat)) }, modifier = Modifier.weight(1f), primary = true)
-                    }
-                }
-            } else if (d.phase == "playing") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // زر «قفلة» ثابت طول اللعب: تعلنها في دورك قبل ما تلعب الحجر اللي يسدّ (عادي أو دبل)، وما تنلغي
-                    val lockLabel = when (d.myLockCall) { "double" -> "قفلة دبل معلنة"; "normal" -> "قفلة معلنة"; else -> "قفلة" }
-                    RowButton(lockLabel, {
-                        when {
-                            d.myLockCall != null -> Announcer.announceNow("أعلنت القفلة، العب حجرك")
-                            d.canLock -> { Sounds.dominoLock(); lockAsk = true }
-                            !d.myTurn -> Announcer.announceNow("القفلة بس في دورك")
-                            else -> Announcer.announceNow(d.lockText.ifEmpty { "ما تقدر تعلن قفلة الحين" })
-                        }
-                    }, modifier = Modifier.weight(1f))
-                    // «سحب» و«جلا» ثابتين طول الصكة (ما يطلعون ويختفون مع الدور فيقفز مؤشر قارئ الشاشة):
-                    // الضغط في غير وقتها يقول ليش. «سحب» ثابت حتى لو خلص البنك (عشان ما تتحرك الأزرار)
-                    RowButton("سحب من البنك", {
-                        when {
-                            d.boneyard <= 0 && !d.canDraw -> Announcer.announceNow("البنك فاضي")
-                            !d.myTurn -> Announcer.announceNow("ليس دورك")
-                            d.canDraw -> { Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "draw")) }
-                            else -> Announcer.announceNow("ما تحتاج تسحب، عندك قطعة تصلح")
-                        }
-                    }, modifier = Modifier.weight(1f), primary = true)
-                    RowButton("جلا", { if (d.myTurn && d.canPass) Announcer.interruptNextEvents(); dominoJala(conn, d) }, modifier = Modifier.weight(1f), primary = true)
-                }
-            }
-        }
         Text("قطعك", color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
         // مكان القطع محجوز لسطرين دائماً: لما تقل قطعك (أو تزيد بالسحب) ما تتحرك الشاشة
         val tileUnit = 24f * com.majlisk.app.data.Look.tileScale
@@ -518,6 +483,41 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
                             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h.label) }
                             .padding(4.dp),
                     ) { DominoTileView(h.tile, vertical = true, unit = 24f * com.majlisk.app.data.Look.tileScale, dim = d.myTurn && !h.legal) }
+                }
+            }
+        }
+        // تحت حجارك: مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
+        ButtonsBar {
+            // فاز فريقك بالصكة: تختار من يبدأ (أنت أو شريكك)
+            if (d.starterOptions.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    d.starterOptions.forEach { (seat, text) ->
+                        RowButton(text, { act(conn, "domino", jsonOf("type" to "starter", "starter" to seat)) }, modifier = Modifier.weight(1f), primary = true)
+                    }
+                }
+            } else if (d.phase == "playing") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // زر «قفلة» ثابت طول اللعب: تعلنها في دورك قبل ما تلعب الحجر اللي يسدّ (عادي أو دبل)، وما تنلغي
+                    val lockLabel = when (d.myLockCall) { "double" -> "قفلة دبل معلنة"; "normal" -> "قفلة معلنة"; else -> "قفلة" }
+                    RowButton(lockLabel, {
+                        when {
+                            d.myLockCall != null -> Announcer.announceNow("أعلنت القفلة، العب حجرك")
+                            d.canLock -> { Sounds.dominoLock(); lockAsk = true }
+                            !d.myTurn -> Announcer.announceNow("القفلة بس في دورك")
+                            else -> Announcer.announceNow(d.lockText.ifEmpty { "ما تقدر تعلن قفلة الحين" })
+                        }
+                    }, modifier = Modifier.weight(1f))
+                    // «سحب» و«جلا» ثابتين طول الصكة (ما يطلعون ويختفون مع الدور فيقفز مؤشر قارئ الشاشة):
+                    // الضغط في غير وقتها يقول ليش. «سحب» ثابت حتى لو خلص البنك (عشان ما تتحرك الأزرار)
+                    RowButton("سحب من البنك", {
+                        when {
+                            d.boneyard <= 0 && !d.canDraw -> Announcer.announceNow("البنك فاضي")
+                            !d.myTurn -> Announcer.announceNow("ليس دورك")
+                            d.canDraw -> { Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "draw")) }
+                            else -> Announcer.announceNow("ما تحتاج تسحب، عندك قطعة تصلح")
+                        }
+                    }, modifier = Modifier.weight(1f), primary = true)
+                    RowButton("جلا", { if (d.myTurn && d.canPass) Announcer.interruptNextEvents(); dominoJala(conn, d) }, modifier = Modifier.weight(1f), primary = true)
                 }
             }
         }
@@ -604,9 +604,9 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
         val seated = mySeat != null
         val full = w - 6
         val burnH = if (h < 520) 30f else 38f
-        val cw = ((h - full - JK_TAG - burnH - 18) / 1.45f).coerceIn(58f, 84f)
+        val cw = ((h - full - JK_TAG - burnH - JK_GAP - 18) / 1.45f).coerceIn(58f, 84f)
         val handH = if (seated) cw * 1.45f + 12 else 0f
-        val area = h - handH - (if (seated) burnH else 26f)
+        val area = h - handH - (if (seated) burnH + JK_GAP else 26f)
         // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
         val tall = area - JK_TAG >= full * 0.97f
         val headH = if (tall) JK_TAG else 34f
@@ -654,15 +654,8 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                 }
             }
             if (seated) {
-                // سطر محجوز دائماً فوق أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
-                Box(Modifier.fillMaxWidth().height(burnH.dp).zIndex(2f), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(JK_GAP.dp).zIndex(2f), contentAlignment = Alignment.Center) {
                     Text("أوراقك${if (j.burning) "، اختر ورقة لحرقها" else ""}", color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
-                    if (j.burning) Box(
-                        Modifier.clearAndSetSemantics { }.height((burnH - 4).dp)
-                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE8432F), Color(0xFFA81C10))), RoundedCornerShape(50))
-                            .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 20.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                     // السبعة على الأرض: أزرار الأحجار فوق أوراقك
                     j.seven?.let { k ->
                         Box(Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
@@ -723,6 +716,15 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                         }
                     }
                 }
+                // سطر محجوز دائماً تحت أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
+                Box(Modifier.fillMaxWidth().height(burnH.dp), contentAlignment = Alignment.Center) {
+                    if (j.burning) Box(
+                        Modifier.clearAndSetSemantics { }.height((burnH - 4).dp)
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE8432F), Color(0xFFA81C10))), RoundedCornerShape(50))
+                            .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 20.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                }
             }
         }
     }
@@ -739,8 +741,11 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
 /** ارتفاع بطاقة اللاعب حول لوحة الجاكارو (الصورة والاسم وعدد أحجار الأمان) */
 private const val JK_TAG = 82f
 
+/** فراغ بسيط بين اللوحة وأوراقك (السبعة تطلع منه لفوق) */
+private const val JK_GAP = 6f
+
 /** تعريض العنصر برا هوامش الصفحة من الجهتين */
-private fun Modifier.wide(pad: androidx.compose.ui.unit.Dp) = layout { m, c ->
+internal fun Modifier.wide(pad: androidx.compose.ui.unit.Dp) = layout { m, c ->
     val e = pad.roundToPx()
     val p = m.measure(c.copy(minWidth = c.maxWidth + e * 2, maxWidth = c.maxWidth + e * 2))
     layout(c.maxWidth, p.height) { p.place(-e, 0) }

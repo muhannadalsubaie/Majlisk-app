@@ -226,13 +226,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
 
     val leave = { conn.send("leave"); exit() }
 
-    // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
-    val under = v.hasGame && v.game != null && com.majlisk.app.data.Look.buttonsUnder
-    // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
+    // ترتيب واحد لكل الألعاب: الدردشة والميكروفون علامات ثابتة فوق، واسم الطاولة والمالك سطر صغير فوق النقاط،
+    // وتحت: أوراقك وبعدها لوحة الأزرار (وقت اللعب بس، وصفحة المقاعد ما تتغير)
     val chess = v.cards?.chess != null && v.hasGame
-    // (وألعاب الورق والدومينو والجاكارو في الجوال القصير: صف الدردشة تحت كان ياخذ من الطاولة وتنضغط)
-    val roomy = v.game != null || v.domino != null || v.jackaroo != null || (v.cards != null && v.cards.chess == null && v.cards.pool == null)
-    val big = under || (v.hasGame && roomy && shortScreen())
+    val big = v.hasGame
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة
     Box(Modifier.fillMaxSize().tableGestureArea()) {
@@ -289,7 +286,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 }
                 if (big) {
                     // الدردشة والميكروفون علامات بس، فوق في الزاوية
-                    Spacer(Modifier.weight(1f))
+                    // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
+                    if (chess) FitText(v.cards?.status.orEmpty().ifEmpty { " " }, 14f, Palette.goldSoft, Modifier.weight(1f).semantics { heading() }, bold = true)
+                    else Spacer(Modifier.weight(1f))
                     if (conn.local) {
                         NetPill("الدردشة", TableIcons.chat)
                         NetPill("المحادثة الصوتية", TableIcons.mic)
@@ -297,11 +296,6 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                         if (v.tour?.chat != false && chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn, icon = true) { chatOpen = true; conn.chatOpen = true }
                         if (v.tour == null || !v.tour.player || v.tour.voice) VoiceButton(v.id, uid, glass = true)
                     }
-                } else if (chess) Column(Modifier.weight(1f)) {
-                    // الشطرنج: الدور فوق اسم الطاولة، فما ياخذ سطر من مساحة الرقعة
-                    Text(v.cards?.status.orEmpty().ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().semantics { heading() })
-                    headline(Modifier.fillMaxWidth(), TextAlign.End)
                 } else headline(Modifier.weight(1f), TextAlign.End)
             }
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
@@ -321,15 +315,13 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 v.ludo != null -> LudoBoard(v, v.ludo, conn, v.ownerUid == uid)
                 // ألعاب الورق الجديدة: لوحة وحدة للأربع، تملأ المساحة الباقية
                 v.cards != null -> CardsBoard(v, v.cards, conn, v.ownerUid == uid, Modifier.weight(1f))
-                v.game != null -> BalootBoard(v, v.game, uid, conn, Modifier.weight(1f), under = under)
+                v.game != null -> BalootBoard(v, v.game, uid, conn, Modifier.weight(1f))
             }
-            // زر الميكروفون أسفل يسار الشاشة، بعد الأوراق مباشرة في ترتيب قارئ الشاشة
-            // (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
-            // للمشاهد (بلا أوراق) يبقى الزر في أسفل الشاشة
+            // اللودو والدومينو: الباقي من المساحة تحت الطاولة
             if (v.hasGame && v.domino == null && v.cards == null && v.jackaroo == null && v.game == null) Spacer(Modifier.weight(1f))
-            // الدومينو: قطعك تحت فوق الميكروفون
+            // الدومينو: قطعك وتحتها أزرارك
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
-            // اللودو مع قارئ الشاشة: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)
+            // اللودو مع قارئ الشاشة: اختيار الرقم والحجر عائم آخر الشاشة (ما يحرك الطاولة)
             v.ludo?.let { LudoFloatingChoices(v, it, conn) }
             // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)
             if (!big) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
@@ -355,7 +347,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         // («الأزرار تحت الأوراق»: تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق)
         if (!chatOpen) ChatToast(conn, if (big) Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 50.dp) else Modifier.align(Alignment.BottomStart))
         // اللعب السريع خلص: العب مرة ثانية أو خروج
-        if (v.quick?.phase == "over" && v.mySeat != null) QuickOver(v.quick, conn, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 70.dp)) { leave() }
+        if (v.quick?.phase == "over" && v.mySeat != null) QuickOver(v.quick, conn, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 12.dp)) { leave() }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         NoticeBanner(Modifier.align(Alignment.TopCenter).padding(top = 100.dp))
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)
@@ -418,9 +410,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     }
 }
 
-/** under: ترتيب الطاولة (من المظهر) — الأزرار تحت الأوراق، وإلا فوقها */
 @Composable
-internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConnection, area: Modifier, under: Boolean) {
+internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConnection, area: Modifier) {
     val mySeat = v.mySeat
     val me = mySeat ?: 0
     val myTeam = teamOf(me)
@@ -601,16 +592,31 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             }
         }
     }
-    BigBaloot(v, g, uid, conn, area, under, text, shownTrick, reads, hand, cardActions, slotFocus, usLabel to us, themLabel to them, { playedPos = it }, playCard, buttons, matchOver)
+    BigBaloot(v, g, uid, conn, area, text, shownTrick, reads, hand, cardActions, slotFocus, usLabel to us, themLabel to them, { playedPos = it }, playCard, buttons, matchOver)
+}
+
+/** لوحة الأزرار آخر الشاشة: تكمل بنفس اللون لتحت (تحت شريط الجهاز) */
+private fun Modifier.barPanel() = drawBehind {
+    val r = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx())
+    val tall = size.copy(height = size.height + 200.dp.toPx())
+    drawRoundRect(Brush.verticalGradient(listOf(Palette.green800, Palette.green900), endY = size.height), size = tall, cornerRadius = r)
+    drawRoundRect(Palette.gold.copy(alpha = 0.5f), size = tall, cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+}
+
+/** لوحة الأزرار تحت الأوراق في كل الألعاب (مثل البلوت): مكانها وطولها محجوزين دايماً، من طرف الشاشة لطرفها */
+@Composable
+internal fun ButtonsBar(wide: Boolean = true, content: @Composable () -> Unit) {
+    val short = shortScreen()
+    Box(Modifier.fillMaxWidth().then(if (wide) Modifier.wide(16.dp) else Modifier).height(if (short) 51.dp else 58.dp).barPanel().padding(top = if (short) 7.dp else 12.dp, start = 12.dp, end = 12.dp), contentAlignment = Alignment.TopCenter) { content() }
 }
 
 /**
- * النقاط سطر واحد، والطاولة كبيرة واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها أو فوقها (under).
+ * النقاط سطر واحد، والطاولة كبيرة واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها.
  * المقاسات كلها من المساحة الموجودة، فأي جوال (قصير أو طويل) تطلع فيه الشاشة كاملة بدون تمرير.
  */
 @Composable
 private fun BigBaloot(
-    v: TableView, g: GameView, uid: String, conn: TableConnection, area: Modifier, under: Boolean, text: BalootText, shownTrick: List<PlayedCard>, reads: Map<SwipeDir, () -> Unit>,
+    v: TableView, g: GameView, uid: String, conn: TableConnection, area: Modifier, text: BalootText, shownTrick: List<PlayedCard>, reads: Map<SwipeDir, () -> Unit>,
     hand: List<Card>, cardActions: List<Pair<String, () -> Unit>>, slotFocus: MutableMap<Int, FocusRequester>, us: Pair<String, Int>, them: Pair<String, Int>,
     onPlayed: (Int) -> Unit, playCard: (Card) -> Unit, buttons: @Composable ((Float) -> Modifier) -> Unit, matchOver: @Composable (Modifier) -> Unit,
 ) {
@@ -619,7 +625,7 @@ private fun BigBaloot(
     val seated = mySeat != null
     // هوامش الصفحة (١٦ على الجنب و١٢ تحت) تنلغى: الأوراق ولوحة الأزرار من طرف الشاشة لطرفها
     androidx.compose.foundation.layout.BoxWithConstraints(area.fillMaxWidth().layout { m, c ->
-        val x = 16.dp.roundToPx(); val y = if (under) 12.dp.roundToPx() else 0
+        val x = 16.dp.roundToPx(); val y = 12.dp.roundToPx()
         val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth + x * 2, c.maxHeight + y))
         layout(c.maxWidth, c.maxHeight) { p.place(-x, 0) }
     }.twoFingerSwipes { reads[it]?.invoke() }) {
@@ -630,7 +636,7 @@ private fun BigBaloot(
         val scoresH = if (short) 38 else 44
         val partnerH = if (short) 96 else 110
         val noteH = if (short) 18 else 20
-        val barH = if (!under) 52 else if (short) 58 else 72
+        val barH = if (short) 58 else 72
         val card = minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)
         val handW = minOf(w, card * 5.2f)
         val handH = if (seated) card * 1.45f + (if (short) 12 else 16) else 104f
@@ -693,16 +699,10 @@ private fun BigBaloot(
             // صف الأزرار: مكانه محجوز دائماً. تحت الأوراق يصير لوحة تكمل بنفس اللون لآخر الشاشة (تحت شريط الجهاز)
             val bar = @Composable {
                 Row(
-                    (if (!under) Modifier.fillMaxWidth().height(barH.dp) else Modifier.fillMaxWidth().height(barH.dp).drawBehind {
-                        val r = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx())
-                        val tall = size.copy(height = size.height + 200.dp.toPx())
-                        drawRoundRect(Brush.verticalGradient(listOf(Palette.green800, Palette.green900), endY = size.height), size = tall, cornerRadius = r)
-                        drawRoundRect(Palette.gold.copy(alpha = 0.5f), size = tall, cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                    }).padding(horizontal = 12.dp).widthIn(max = 560.dp),
+                    Modifier.fillMaxWidth().height(barH.dp).barPanel().padding(horizontal = 12.dp).widthIn(max = 560.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 ) { buttons { Modifier.weight(it) } }
             }
-            if (!under) bar()
             // سطر ملاحظتك (اشتريت، دبلت…) أو «دورك»: محجوز دائماً فأوراقك ما تتحرك
             Box(Modifier.fillMaxWidth().height(noteH.dp), contentAlignment = Alignment.Center) {
                 MyNotes(g, mySeat, true)
@@ -712,12 +712,12 @@ private fun BigBaloot(
                 })
             }
             BigHand(g, hand, cardActions, slotFocus, card, handW, handH, onPlayed, playCard)
-            if (under) bar()
+            bar()
         }
     }
 }
 
-/** أوراقك (في الترتيبين): card عرض الورقة، وhandW عرض الصف كامل */
+/** أوراقك: card عرض الورقة، وhandW عرض الصف كامل */
 @Composable
 private fun BigHand(
     g: GameView, hand: List<Card>, cardActions: List<Pair<String, () -> Unit>>, slotFocus: MutableMap<Int, FocusRequester>,

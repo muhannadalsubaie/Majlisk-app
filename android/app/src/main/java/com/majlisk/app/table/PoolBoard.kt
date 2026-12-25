@@ -80,13 +80,8 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
     BackHandler(aiming) { table?.back() }
 
     Column(modifier.fillMaxWidth().twoFingerSwipes { table?.swipe(it, seen.readLeft to seen.readRight) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (p.practice) {
-                // التدريب: ما فيه خصم، فمكان اللاعبين فيه أزرار التدريب (ثابتة)
-                val can = p.can
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SmallButton("رتّب الكور من جديد", { send("rack") }, enabled = can, compact = true) }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SmallButton("ارجع قبل الضربة", { send("undo") }, enabled = can && p.undo, compact = true) }
-            } else seen.seats.forEach { s -> PlayerBox(v, s, seen.over, Modifier.weight(1f)) }
+        if (!p.practice) Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            seen.seats.forEach { s -> PlayerBox(v, s, seen.over, Modifier.weight(1f)) }
         }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             AndroidView(
@@ -102,6 +97,14 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
                 Text(seen.status, color = Palette.goldSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 b.forEach { x -> if (x.primary) PrimaryButton(x.label, { send(x.id) }) else SecondaryButton(x.label, { send(x.id) }) }
                 if (seen.over && isOwner) NewMatchButton("مباراة جديدة", v, conn)
+            }
+        }
+        // التدريب: أزراره ثابتة تحت الطاولة
+        if (p.practice) ButtonsBar {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val can = p.can
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SmallButton("رتّب الكور من جديد", { send("rack") }, enabled = can, compact = true) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SmallButton("ارجع قبل الضربة", { send("undo") }, enabled = can && p.undo, compact = true) }
             }
         }
     }

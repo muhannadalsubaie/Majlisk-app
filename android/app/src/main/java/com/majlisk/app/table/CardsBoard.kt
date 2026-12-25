@@ -368,10 +368,9 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // فاركل (ما فيه يد): الطاولة والأزرار في نص الشاشة
         if (c.game == "farkle") Spacer(Modifier.weight(1f))
         if (wide) WideTable(v, c, centerShown, { press(it, false) }, if (c.game != "farkle") Modifier.weight(10f) else Modifier)
-        else Column(
+        // الطاولة في نص المساحة الباقية: أوراقك والأزرار دايماً آخر الشاشة، ولو ضاقت الشاشة الطاولة هي اللي تصغر (مو أوراقك)
+        else Box(if (hasRows) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Column(
             Modifier.fillMaxWidth()
-                // الشاشة ما كفّت: الطاولة هي اللي تصغر شوي (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
-                .then(if (!hasRows) Modifier.weight(10f, fill = false) else Modifier)
                 .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x661B4D39), Color.Transparent)), RoundedCornerShape(24.dp))
                 .padding(vertical = if (short) 2.dp else 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 4.dp else 6.dp),
@@ -458,7 +457,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             }
             // المشاهد: أول لاعب تحت الطاولة
             if (myIdx < 0 && !konkanBoxes && trixRows.isEmpty()) c.seats.firstOrNull()?.let { CardsSeatTag(v, it) }
-        }
+        } }
         // المجموعات (تنزيلات الكنكان، صفوف التركس): تنضغط في الكنكان للصق المحدد عليها
         // التنزيلات تتمرر داخل مكانها الثابت (ما تكبر وتدفع الطاولة)
         // مكانها محجوز في الكنكان بس (وأي لعبة فيها مجموعات): الألعاب الثانية ما تحجز مكان فاضي ياخذ من الطاولة
@@ -498,27 +497,6 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     modifier = Modifier.align(Alignment.TopEnd).clearAndSetSemantics { })
             }
         } else board?.progress?.let { KonkanProgress(it) }
-        // الأزرار: مكان محجوز دايماً
-        // أزرار كثيرة (اختيار العقد في التركس): أصغر وفي صف واحد.
-        // الأزرار ما تاخذ إلا مكانها المحجوز (44)، ولو طلعت أطول ترتفع فوق طرف الطاولة وتغطيه
-        // (مؤقتة، تختفي قبل اللعب)، فالطاولة ما تصغر ولا اليد تنقص
-        // كلها في صف واحد بارتفاع ثابت: لو ما كفّت تتمرر جنب (ما تنزل لسطر ثاني وتدف الطاولة)
-        val compactButtons = visibleButtons.size >= 5 || visibleButtons.sumOf { it.label.length } > 26
-        val reservedButtons = if (watcher && !(c.over && isOwner)) 0.dp else 44.dp
-        Box(Modifier.fillMaxWidth().height(reservedButtons), contentAlignment = Alignment.Center) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
-                visibleButtons.forEach { b ->
-                    // لونو، تغيير اللون واسحب 4: الزر كله بلون الورقة اللي تختاره
-                    val lono = when (b.id) { "color:R" -> LonoColor.Red; "color:Y" -> LonoColor.Yellow; "color:G" -> LonoColor.Green; "color:B" -> LonoColor.Blue; else -> null }
-                    if (lono != null) com.majlisk.app.ui.RaisedButton(b.label, { press(b.id, b.needsSelection) }, Modifier.widthIn(min = 76.dp), base = Color(lono.argb),
-                        content = if (lono == LonoColor.Yellow) Color(0xFF1A1200) else Color.White, border = Color.White, minHeight = 44.dp,
-                        padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp), fontSize = 16.sp, maxLines = 1)
-                    else com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons)
-                }
-                if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
-            }
-        }
         if (c.game == "farkle") Spacer(Modifier.weight(1f))
         // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
         // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
@@ -604,6 +582,23 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                         }
                     }
                 }
+            }
+        }
+        // الأزرار تحت أوراقك: لوحة مكانها محجوز دايماً، وكلها في صف واحد (لو ما كفّت تتمرر جنب)
+        // أزرار كثيرة (اختيار العقد في التركس): أصغر
+        val compactButtons = visibleButtons.size >= 5 || visibleButtons.sumOf { it.label.length } > 26
+        if (!watcher || (c.over && isOwner)) ButtonsBar {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
+                visibleButtons.forEach { b ->
+                    // لونو، تغيير اللون واسحب 4: الزر كله بلون الورقة اللي تختاره
+                    val lono = when (b.id) { "color:R" -> LonoColor.Red; "color:Y" -> LonoColor.Yellow; "color:G" -> LonoColor.Green; "color:B" -> LonoColor.Blue; else -> null }
+                    if (lono != null) com.majlisk.app.ui.RaisedButton(b.label, { press(b.id, b.needsSelection) }, Modifier.widthIn(min = 76.dp), base = Color(lono.argb),
+                        content = if (lono == LonoColor.Yellow) Color(0xFF1A1200) else Color.White, border = Color.White, minHeight = 44.dp,
+                        padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp), fontSize = 16.sp, maxLines = 1)
+                    else com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons)
+                }
+                if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
             }
         }
     }

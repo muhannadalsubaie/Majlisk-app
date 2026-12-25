@@ -94,8 +94,8 @@ private fun pieceName(p: String): String {
 @Composable
 internal fun shortScreen() = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 730
 
-/** ارتفاع صف الاستسلام تحت الرقعة */
-private const val RESIGN_H = 44
+/** ارتفاع لوحة الأزرار تحت الرقعة (الاستسلام والتعادل): نفس ButtonsBar */
+private const val RESIGN_H = 58
 
 /** سؤال «تبغى تستسلم؟» (زره تحت الرقعة في المنتصف) */
 internal object ChessAsk { var resign by mutableStateOf(false) }
@@ -148,7 +148,7 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
 
     // كل شي مكانه ثابت: شريط الخصم، الرقعة، شريطك، الأزرار. والمقاسات من المساحة الموجودة:
     // الرقعة بعرض الشاشة كامل (هوامش الصفحة تنلغى)، ومربعاتها تطول لين تملأ المساحة بين الشريطين،
-    // والاستسلام آخر شي تحت في المنتصف (فوق الدردشة والميكروفون على طول)
+    // والاستسلام في لوحة الأزرار آخر الشاشة (مثل كل الألعاب)
     BoxWithConstraints(modifier.fillMaxWidth().layout { m, k ->
         val x = 16.dp.roundToPx()
         val p = m.measure(k.copy(minWidth = k.maxWidth + x * 2, maxWidth = k.maxWidth + x * 2))
@@ -285,19 +285,19 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
         }
         ChessStrip(v, c, ch, myColor, stripH)
     }
-        // الاستسلام (وبعد المباراة «مباراة جديدة»): مكانه محجوز دائماً، في المنتصف فوق الدردشة والميكروفون على طول
+        // الاستسلام (وبعد المباراة «مباراة جديدة»): مكانه محجوز دائماً في لوحة الأزرار
         // وعلى جنبيه عرض التعادل (أو قبوله ورفضه): تطلع بس لو الخادم أرسلها
         val drawButton = @Composable { id: String, primary: Boolean ->
             c.buttons.firstOrNull { it.id == id }?.let { b ->
                 com.majlisk.app.ui.SmallButton(b.label, { conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", id))) }, primary = primary)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = gap.dp).height(RESIGN_H.dp).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        ButtonsBar(wide = false) { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { drawButton("drawYes", true) }
             if (c.buttons.any { it.id == "resign" }) com.majlisk.app.ui.SmallButton("استسلام", { ChessAsk.resign = true })
             if (c.over && isOwner) NewMatchButton("مباراة جديدة", v, conn)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { drawButton("draw", false); drawButton("drawNo", false) }
-        }
+        } }
     }
     }
     if (promoChoices.isNotEmpty()) MajliskDialog("الجندي يترقى إلى", { promoChoices = emptyList() }) {
