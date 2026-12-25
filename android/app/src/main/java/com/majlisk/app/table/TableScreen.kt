@@ -108,7 +108,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** كم تبقى الأكلة المكتملة ظاهرة قبل أن تذهب لصاحبها */
-private const val TRICK_HOLD_MS = 1500L
+internal const val TRICK_HOLD_MS = 1500L
 /** كم يبقى اسم الورقة اللي انتقل لها المؤشر بعد حركتك مخفياً (حتى تُقرأ إعلانات اللعب) */
 
 @Composable
