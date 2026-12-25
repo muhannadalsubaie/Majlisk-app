@@ -87,7 +87,7 @@ struct JackarooSeven: View {
         keyRow(keys)
             // الأرقام قائمة صغيرة فوق اللوحة على طول (فوق أوراقك لين تختار)، وما تحرك شي
             .overlay(alignment: .top) {
-                if let a { strip("\(shown(a)): كم يمشي؟", steps).fixedSize(horizontal: false, vertical: true).alignmentGuide(.top) { $0[.bottom] + 14 } }
+                if let a { strip("\(shown(a)): كم يمشي؟", steps).fixedSize(horizontal: false, vertical: true).frame(height: 0, alignment: .bottom).offset(y: -14) }
             }
         .disabled(sent)
         .environment(\.layoutDirection, I18n.direction)
