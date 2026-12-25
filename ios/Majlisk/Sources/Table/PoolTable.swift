@@ -486,7 +486,7 @@ final class PoolTableUIView: UIView {
         switch touch {
         case .cue:
             guard moved else { break }
-            let r = angle * .pi / 180, mx = p.x - down.x, my = p.y - down.y
+            let r = CGFloat(angle * .pi / 180), mx = p.x - down.x, my = p.y - down.y
             let back = -(mx * cos(r) + my * sin(r)), side = abs(-mx * sin(r) + my * cos(r))
             touch = back > side ? .pull : .turn
             if touch == .turn { prevA = deg(p.x - px(c.x), p.y - py(c.y)) }
