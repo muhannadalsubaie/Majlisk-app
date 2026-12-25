@@ -27,3 +27,5 @@ for size in "small 720x1280 320" "large 1080x2400 420" "tablet 1600x2560 320"; d
     adb logcat -d -t 400 AndroidRuntime:E '*:S' > "shots/android/$NAME/$screen.log" || true
   done
 done
+# أي مربعين داخلين على بعض (نفس اللي يمشي عليه قارئ الشاشة)
+for n in small large; do echo "######## $n"; python3 .github/ax-android.py shots/android/$n/*.xml; done

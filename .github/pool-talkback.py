@@ -89,15 +89,14 @@ def walk(demo):
     """صفين أوراق: المس كل ورقة وتأكد إن الإطار عليها هي بس، وبعدين امش بالسحب ورقة ورقة"""
     sh('settings put secure accessibility_enabled 0; settings delete secure enabled_accessibility_services'); time.sleep(2)
     sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo {demo} --ei demoColor 0 --ei demoBg 0'); time.sleep(8)
-    cards = []
-    for _ in range(6):
-        sh('rm -f /sdcard/a.xml'); m = sh('uiautomator dump /sdcard/a.xml 2>&1').strip(); xml = sh('cat /sdcard/a.xml 2>/dev/null')
-        if PKG in xml: break
-        say('   dump:', m[:120]); time.sleep(2)
-    for n in re.findall(r'<node [^>]*>', xml):
-        g = lambda k: (re.search(r'\b' + k + '="([^"]*)"', n) or ['', ''])[1]
-        b = tuple(map(int, re.findall(r'\d+', g('bounds')))); t = g('content-desc') or g('text')
-        if t and g('clickable') == 'true' and b[1] > 1300: cards.append((t, b))
+    for _ in range(8):
+        cards = []; sh('rm -f /sdcard/a.xml'); m = sh('uiautomator dump /sdcard/a.xml 2>&1').strip(); xml = sh('cat /sdcard/a.xml 2>/dev/null')
+        for n in re.findall(r'<node [^>]*>', xml):
+            g = lambda k: (re.search(r'\b' + k + '="([^"]*)"', n) or ['', ''])[1]
+            b = tuple(map(int, re.findall(r'\d+', g('bounds')))); t = g('content-desc') or g('text')
+            if t and g('clickable') == 'true' and b[1] > 1300: cards.append((t, b))
+        if len(cards) > 6: break
+        say('   dump:', m[:100], len(xml), 'items', len(cards)); time.sleep(2)
     sh(f'settings put secure enabled_accessibility_services {svc}; settings put secure accessibility_enabled 1'); time.sleep(7)
     say(f'== walk {demo}: {len(cards)} items'); bad = 0
     for t, b in cards:
@@ -113,10 +112,10 @@ def walk(demo):
         if g != seq[-1]: seq.append(g)
         if g and all(abs(p - q) <= 12 for p, q in zip(g, cards[-1][1])): break
     say('   swipe order:', ' | '.join(next((t[:14] for t, b in cards if g and all(abs(p - q) <= 12 for p, q in zip(g, b))), f'?{g}') for g in seq))
-for d in ('z-trix13', 'z-lono24', 'z-konkan6', 'z-shayeb20'): walk(d)
+for d in ('z-lono24', 'z-lono14', 'z-tarneeb13'): walk(d)
 # إجراءات الورقة: تتغير الجولة والمؤشر في مكانه. لازم تطلع إجراءات الجولة الجديدة (0 = بدون الإصلاح للمقارنة)
 # نسحب الإصبع ببطء على الورقة الوسطى (على شاشة 1080×2400) عشان المؤشر يوقف عليها
-for fix in (0, 1):
+for fix in (0, 1, 0, 1):
     sh(f'settings put global majlisk_nofresh {1 - fix}'); acts(); t0 = time.time(); time.sleep(10)
     # نحاول نسحب على الورقة، وإذا ما وقف المؤشر عليها نمشي عنصر عنصر لين نوصلها
     step(f'acts fix={fix}: touch the card', lambda: run([{0: (560 - i, 1300 + i * 14)} for i in range(42)] + [{0: None}], 0.04))
