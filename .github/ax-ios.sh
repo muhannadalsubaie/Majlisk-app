@@ -17,4 +17,4 @@ run() { xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$1" 
 BIG=$(pick 'iPhone' 'Pro Max')
 run "$SMALL" small & run "$MID" mid & wait
 run "$BIG" big
-for d in small mid big; do echo "######## $d"; grep -E "error:|TEST (EXECUTE )?(SUCC|FAIL)|with 0 failures" "ax-$d.log" | head; python3 .github/ax-check.py "ax-$d.log"; grep -q "AX|" "ax-$d.log" || tail -40 "ax-$d.log" | cut -c1-400; done
+for d in small mid big; do echo "######## $d"; grep -E "error:|TEST (EXECUTE )?(SUCC|FAIL)|with 0 failures" "ax-$d.log" | head; python3 .github/ax-check.py "ax-$d.log"; grep -o "HITTABLE|.*" "ax-$d.log"; grep -q "AX|" "ax-$d.log" || tail -40 "ax-$d.log" | cut -c1-400; done

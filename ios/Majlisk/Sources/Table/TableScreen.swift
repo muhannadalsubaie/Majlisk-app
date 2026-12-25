@@ -1055,7 +1055,18 @@ struct ButtonsBar<Content: View>: View {
             .frame(height: Self.height)
             .background(BarPanel())
             .padding(.horizontal, wide ? -16 : 0)
-            .accessibilityElement(children: .contain)
+            .modifier(BarContain())
+    }
+}
+/// مجموعة وحدة لـVoiceOver. (التطوير: -axVar 1 بدونها، للمقارنة في فحص اللمس)
+struct BarContain: ViewModifier {
+    #if DEBUG
+    static let v = ProcessInfo.processInfo.arguments.firstIndex(of: "-axVar").map { ProcessInfo.processInfo.arguments[$0 + 1] } ?? ""
+    #else
+    static let v = ""
+    #endif
+    @ViewBuilder func body(content: Content) -> some View {
+        if Self.v.contains("1") { content } else { content.accessibilityElement(children: .contain) }
     }
 }
 

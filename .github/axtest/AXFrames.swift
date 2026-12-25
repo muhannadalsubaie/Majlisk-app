@@ -8,7 +8,9 @@ final class AXFrames: XCTestCase {
         for screen in try String(contentsOfFile: path, encoding: .utf8).split(whereSeparator: \.isWhitespace) {
             let app = XCUIApplication()
             let order = "/tmp/axorder-\(ProcessInfo.processInfo.environment["SIMULATOR_UDID"] ?? "x")-\(screen).txt"
-            app.launchArguments = ["-demo", String(screen), "-demoColor", "0", "-demoBg", "0", "-axOrder", order]
+            // «الشاشة@1»: نسخة مقارنة من لوحة الأزرار (BarContain)
+            let part = screen.split(separator: "@")
+            app.launchArguments = ["-axVar", part.count > 1 ? String(part[1]) : "", "-demo", String(part[0]), "-demoColor", "0", "-demoBg", "0", "-axOrder", order]
             try? FileManager.default.removeItem(atPath: order)
             app.launch()
             Thread.sleep(forTimeInterval: 4)
@@ -19,6 +21,9 @@ final class AXFrames: XCTestCase {
             // الترتيب من داخل التطبيق: ننتظر آخر كتابة (بعد ما اشتغلت شجرة الوصول)
             Thread.sleep(forTimeInterval: 5)
             for l in ((try? String(contentsOfFile: order, encoding: .utf8)) ?? "FAILED").split(separator: "\n") { print("ORD|\(screen)|\(l)") }
+            // رأي النظام نفسه: الزر ينلمس في مكانه؟
+            for l in ["باس", "نزّل المحدد", "ارمِ المحدد"] { let b = app.buttons[l].firstMatch; if b.exists { print("HITTABLE|\(screen)|\(l)|\(b.isHittable)|\(b.frame)") } }
+            let a = XCTAttachment(screenshot: app.screenshot()); a.lifetime = .keepAlways; add(a)
         }
     }
     private func walk(_ e: XCUIElementSnapshot, _ screen: String) {

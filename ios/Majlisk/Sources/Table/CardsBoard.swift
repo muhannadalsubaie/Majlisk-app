@@ -621,11 +621,11 @@ struct CardsBoard: View {
             if !watcher || (c.over && isOwner) {
                 let compactButtons = shownButtons.count >= 5
                 ButtonsBar {
-                    ViewThatFits(in: .horizontal) {
+                    if BarContain.v.contains("2") { actionsRow(compactButtons) } else { ViewThatFits(in: .horizontal) {
                         actionsRow(compactButtons)
                         actionsRow(true)
                         ScrollView(.horizontal, showsIndicators: false) { actionsRow(true).padding(.horizontal, 2) }
-                    }
+                    } }
                 }
                 .layoutPriority(1)
             }
