@@ -880,7 +880,8 @@ private func bigHandSpots(_ n: Int, _ width: CGFloat, _ height: CGFloat, ratio: 
     let h = w * ratio
     let avail = width - (two ? 0 : 10)
     var out: [HandSpot] = []
-    for (row, m) in (two ? [(n + 1) / 2, n / 2] : [n]).enumerated() {
+    let counts: [Int] = two ? [(n + 1) / 2, n / 2] : [n]
+    for (row, m) in counts.enumerated() {
         let step: CGFloat = m > 1 ? min((avail - w) / CGFloat(m - 1), w + 4) : 0
         let left = (width - w - step * CGFloat(m - 1)) / 2
         let top = two ? height - h - (row == 0 ? w * off : 0) : height - h - 10
