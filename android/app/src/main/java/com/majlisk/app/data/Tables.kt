@@ -175,7 +175,7 @@ object Tables {
         var fresh = false
         // آخر طاولات الخادم الأساسي (من Firestore): نرجعها على طول لما ترجع من التجريبي
         var mainRows: List<TableRow>? = null
-        val emit = { if (fresh) onRows(fire.filterNot { it.locked } + hidden) }
+        val emit = { if (fresh) onRows((fire.filterNot { it.locked } + hidden).distinctBy { it.id }) }
         val job = Session.scope.launch {
             var last = Prefs.staging
             var nextVisible = 0L

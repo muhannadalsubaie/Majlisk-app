@@ -567,7 +567,7 @@ enum Tables {
         let box = TablesListener()
         // Firestore يعطي أول شي نسخة قديمة محفوظة في الجهاز (طاولات انتهت من زمان)، ثم الحقيقية من الخادم:
         // ما نعرض القائمة إلا بعد ما توصل النسخة الحقيقية، عشان ما تطلع طاولات وهمية وتختفي
-        let emit = { DispatchQueue.main.async { if box.fresh { onRows(box.fire.filter { !$0.locked } + box.hidden) } } }
+        let emit = { DispatchQueue.main.async { if box.fresh { var seen = Set<String>(); onRows((box.fire.filter { !$0.locked } + box.hidden).filter { seen.insert($0.id).inserted }) } } }
         box.task = Task {
             var wasStaging = Server.staging
             while !Task.isCancelled {
