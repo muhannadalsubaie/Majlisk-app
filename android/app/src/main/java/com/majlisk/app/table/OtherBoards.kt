@@ -686,7 +686,9 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                 LaunchedEffect(sevenClosed) { if (sevenClosed > 0) { delay(350); runCatching { slotFocus[minOf(sevenPos, slotFocus.size - 1)]?.requestFocus() } } }
                 val played: (Int) -> Unit = { i -> if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i } }
                 val step = if (handSize > 1) minOf(cw + 5, (w - 20 - cw) / (handSize - 1)) else 0f
-                Box(Modifier.fillMaxWidth().height(handH.dp), contentAlignment = Alignment.TopCenter) {
+                // قائمة أرقام السبعة فوق أوراقك: القارئ يمشي عليها بس، والأوراق ترجع له لما تتسكر
+                var sevenOpen by remember { mutableStateOf(false) }
+                Box(Modifier.fillMaxWidth().height(handH.dp).then(if (sevenOpen) Modifier.clearAndSetSemantics { } else Modifier), contentAlignment = Alignment.TopCenter) {
                     j.hand.forEachIndexed { i, h2 ->
                         androidx.compose.runtime.key(i) {
                             val fr = remember { FocusRequester() }
@@ -729,7 +731,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                 Box(Modifier.zIndex(2f)) { ButtonsBar(wide = false) {
                     val k = j.seven
                     val h = picked?.takeIf { it.moves.size <= BAR_MOVES }
-                    if (k != null) JackarooSeven(j, k, open = com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven") { m, done ->
+                    if (k != null) JackarooSeven(j, k, open = com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven", listOpen = { sevenOpen = it }) { m, done ->
                         act(conn, "jackaroo", jsonOf("type" to "play", "card" to JackarooCard("7", j.pile.lastOrNull()?.suit.orEmpty()).json(), "move" to m))
                         if (done) sevenClosed++
                     } else if (h != null) BarChoices("${h.label.substringBefore("،")}: اختر الحركة", h.moves.map { m -> m.text to { playMove(h, m) } })

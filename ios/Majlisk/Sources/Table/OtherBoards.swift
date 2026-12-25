@@ -601,6 +601,8 @@ struct JackarooBoard: View {
     }
     /// أماكن الأحجار: تفتح بسحبة من فوق لتحت
     @State private var posOpen = false
+    /// قائمة أرقام السبعة فوق أوراقك: القارئ يمشي عليها بس، والأوراق ترجع له لما تتسكر
+    @State private var sevenOpen = false
 
     private func act(_ a: JSON) { conn.send(["type": "jackaroo", "action": a]) }
     private func short(_ label: String) -> String { label.components(separatedBy: "،").first ?? label }
@@ -635,6 +637,7 @@ struct JackarooBoard: View {
                     burnLine(z).frame(width: z.w, height: z.burn)
                     hand(z).frame(width: z.w, height: z.hand, alignment: .top)
                         .accessibilityElement(children: .contain)
+                        .accessibilityHidden(sevenOpen)
                     // تحت أوراقك: لوحة الأزرار (أحجار السبعة، أو اختيار الحركة) مكانها محجوز دايماً
                     ButtonsBar(wide: false) { barContent }.zIndex(2)
                 }
@@ -733,7 +736,7 @@ struct JackarooBoard: View {
 
     @ViewBuilder private var barContent: some View {
         if let k = j.seven {
-            JackarooSeven(j: j, k: k, open: v.id == "demo-seven") { m, done in
+            JackarooSeven(j: j, k: k, open: v.id == "demo-seven", listOpen: { sevenOpen = $0 }) { m, done in
                 act(["type": "play", "card": JackarooCard(rank: "7", suit: j.pile.last?.suit ?? "").json, "move": m])
                 if done { focusHand() }
             }

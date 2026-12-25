@@ -42,6 +42,8 @@ struct JackarooSeven: View {
     let k: SevenRest
     /// للصور: قائمة أول حجر مفتوحة
     var open = false
+    /// قائمة الأرقام مفتوحة (فوق أوراقك)
+    var listOpen: (Bool) -> Void = { _ in }
     /// الحركة، وهل خلص اللي عليك
     let play: (JSON, Bool) -> Void
     @State private var first: SevenMarble?
@@ -94,6 +96,8 @@ struct JackarooSeven: View {
         .accessibilityElement(children: .contain)
         .onAppear { if open && first == nil { first = can.first } }
         .task(id: row) { kept = row }
+        .task(id: a != nil) { listOpen(a != nil) }
+        .onDisappear { listOpen(false) }
         // المؤشر لأول خيار مع كل خطوة
         .task(id: "\(a?.index ?? -1)-\(k.moved == nil)") { try? await Task.sleep(nanoseconds: 250_000_000); focus = (a == nil ? keys : steps).first { !$0.off }?.id }
     }

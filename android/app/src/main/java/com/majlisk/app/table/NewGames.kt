@@ -507,7 +507,7 @@ fun LonoCenter(b: CardsBoardInfo, take4: Boolean, onStock: () -> Unit) {
                     .semantics(mergeDescendants = true) { contentDescription = tr(b.stock?.text.orEmpty() + if (take4) "، اضغط تسحب 4" else "") },
                 contentAlignment = Alignment.Center,
             ) {
-                LonoCard(LonoColor.Wild, "0", if (shortScreen()) 42.dp else 54.dp, faceUp = false, highlighted = can)
+                LonoCard(LonoColor.Wild, "0", if (shortScreen()) 42.dp else 54.dp, modifier = Modifier.clearAndSetSemantics { }, faceUp = false, highlighted = can)
                 Text("${b.stock?.count ?: 0}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.BottomCenter).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp).clearAndSetSemantics { })
             }

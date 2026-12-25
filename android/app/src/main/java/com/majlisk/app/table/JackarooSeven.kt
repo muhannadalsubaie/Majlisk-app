@@ -91,7 +91,7 @@ private class SevenItem(val text: String, val spoken: String, val place: String 
  * اللي تضغطه بعده يمشي الباقي (واللي مشى ما ينضغط). ولو ما فيه إلا حجر واحد يكمل، يمشي لحاله
  */
 @Composable
-fun JackarooSeven(j: JackarooView, k: SevenRest, /** للصور: قائمة أول حجر مفتوحة */ open: Boolean = false, /** الحركة، وهل خلص اللي عليك */ play: (JSONObject, Boolean) -> Unit) {
+fun JackarooSeven(j: JackarooView, k: SevenRest, /** للصور: قائمة أول حجر مفتوحة */ open: Boolean = false, /** قائمة الأرقام مفتوحة (فوق أوراقك) */ listOpen: (Boolean) -> Unit = {}, /** الحركة، وهل خلص اللي عليك */ play: (JSONObject, Boolean) -> Unit) {
     val plan = remember(k.options) { SevenPlan(k.options) }
     val moved = k.moved?.let { SevenMarble(it.first, it.second) }
     // نفس الأزرار ومكانها قبل وبعد ما يمشي الأول
@@ -100,6 +100,8 @@ fun JackarooSeven(j: JackarooView, k: SevenRest, /** للصور: قائمة أو
     LaunchedEffect(marbles) { row = marbles }
     var first by remember { mutableStateOf(if (open) plan.marbles.firstOrNull() else null) }
     val a = first?.takeIf { moved == null && it in plan.marbles }
+    LaunchedEffect(a != null) { listOpen(a != null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { listOpen(false) } }
     var sent by remember(j.moveSig, moved) { mutableStateOf(false) }
     // انرسلت وما وصل رد (النت): ترجع الأزرار تشتغل
     LaunchedEffect(sent) { if (sent) { delay(3000); sent = false } }
