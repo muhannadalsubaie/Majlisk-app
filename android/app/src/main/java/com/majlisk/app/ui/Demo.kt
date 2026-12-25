@@ -79,7 +79,7 @@ fun DemoRoot(screen: String) {
         "profile" -> GoldTabs(Route.Profile, {}) { ProfileScreen(profile) {} }
         "more" -> GoldTabs(Route.More, {}) { MoreScreen {} }
         "tours-0", "tours-1", "tours-2", "tours-3" -> {
-            com.majlisk.app.data.Tours.demo = remember {
+            com.majlisk.app.data.Tours.demo = androidx.compose.runtime.remember {
                 val now = System.currentTimeMillis()
                 // الأوقات في الملف بالساعات من الآن
                 fun fix(o: org.json.JSONObject) {

@@ -185,7 +185,7 @@ private fun TourRow(t: JSONObject, tab: Int, watch: (String) -> Unit, go: () -> 
         if (phase == "done") {
             if (tab == 3) {
                 listOf("champ" to "الأول", "second" to "الثاني", "third" to "الثالث").forEach { (k, n) -> t.optString(k).takeIf { it.isNotEmpty() && it != "null" }?.let { add("$n: $it") } }
-            } else if (t.optString("champ").isNotEmpty()) add("البطل ${t.optString("champ")}")
+            } else if (!t.isNull("champ") && t.optString("champ").isNotEmpty()) add("البطل ${t.optString("champ")}")
         } else if (phase == "invite") {
             if (open != null) add(if (open.optLong("openAt") > now) "التسجيل يفتح ${Tours.whenText(open.optLong("openAt"))}، وينقفل ${Tours.whenText(open.optLong("closeAt"))}." else "التسجيل مفتوح لين ${Tours.whenText(open.optLong("closeAt"))}.")
             if (t.optLong("startAt", 0) > 0) add("تبدأ ${Tours.whenText(t.optLong("startAt"))}")
