@@ -247,7 +247,7 @@ struct DemoRoot: View {
         case "home": GoldTabs(current: .menu, navigate: { _ in }) { GoldMenuScreen(profile: session.profile, openTable: { _ in }) { _ in } }
         case "free": MainMenuScreen(profile: session.profile) { _ in }
         case "update-must": UpdateScreen(d: .init(id: 1, must: true, text: "يجب تحديث التطبيق للمتابعة.", url: ""))
-        case "update-later": UpdateScreen(d: .init(id: 1, must: false, text: "يجب تحديث التطبيق للمتابعة.", url: ""))
+        case "update-later": UpdateScreen(d: .init(id: 1, must: false, text: "فيه تحديث جديد. حدّث التطبيق من المتجر.", url: ""))
         case "update-panel": Screen { UpdatePanel() }
         case "pro": ProScreen(profile: session.profile, onBack: {}, onGift: {})
         case "look": GoldTabs(current: .look, navigate: { _ in }) { LookScreen {} }

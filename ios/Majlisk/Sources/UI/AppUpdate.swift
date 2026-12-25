@@ -90,7 +90,11 @@ struct UpdatePanel: View {
 
     @ViewBuilder private var screen: some View {
         SectionTitle("شاشة التحديث (من 2.0.11 وطالع)")
-        Segmented(label: "شاشة التحديث", choices: ["مطفية", "اختيارية", "إجبارية"], value: mode, isOwner: true) { mode = $0 }
+        Segmented(label: "شاشة التحديث", choices: ["مطفية", "اختيارية", "إجبارية"], value: mode, isOwner: true) { m in
+            mode = m
+            // النص الجاهز يناسب النوع (لو ما غيّره المطور)
+            if m == 1 && text == "يجب تحديث التطبيق للمتابعة." { text = "فيه تحديث جديد. حدّث التطبيق من المتجر." } else if m == 2 && text == "فيه تحديث جديد. حدّث التطبيق من المتجر." { text = "يجب تحديث التطبيق للمتابعة." }
+        }
         if mode != 0 {
             Note(mode == 2 ? "إجبارية: فيها زر «تحديث» بس، وما يقدر يتخطاها." : "اختيارية: فيها «تحديث» و«ذكرني لاحقاً»، وترجع له بعد يوم.")
             Segmented(label: "تطلع في", choices: ["الكل", "الآيفون", "الأندرويد"], value: on, isOwner: true) { on = $0 }

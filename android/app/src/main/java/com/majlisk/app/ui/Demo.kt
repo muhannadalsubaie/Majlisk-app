@@ -69,7 +69,7 @@ fun DemoRoot(screen: String) {
         "home" -> GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }
         "free" -> MainMenuScreen(profile, {}, {})
         "update-must" -> UpdateScreen(AppUpdate.Due(1, true, "يجب تحديث التطبيق للمتابعة.", ""))
-        "update-later" -> UpdateScreen(AppUpdate.Due(1, false, "يجب تحديث التطبيق للمتابعة.", ""))
+        "update-later" -> UpdateScreen(AppUpdate.Due(1, false, "فيه تحديث جديد. حدّث التطبيق من المتجر.", ""))
         "update-panel" -> Screen { UpdatePanel() }
         "pro" -> ProScreen(profile, {}, {})
         "look" -> GoldTabs(Route.Look, {}) { LookScreen {} }
