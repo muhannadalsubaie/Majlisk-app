@@ -288,12 +288,12 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { pick("konkan") }
                 CardsGameTile(name: "شايب\u{200F}", cards: CARD_FANS["shayeb"]!) { pick("shayeb") }
                 // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
-                if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { pick("chess") } }
-                if features.stagingGames.contains("pool") { CardsGameTile(name: "بلياردو", cards: [("🎱", "")]) { pick("pool") } }
-                if features.stagingGames.contains("lono") { CardsGameTile(name: "لونو", cards: CARD_FANS["lono"]!) { pick("lono") } }
-                if features.stagingGames.contains("n99") { CardsGameTile(name: "99", cards: CARD_FANS["n99"]!) { pick("n99") } }
-                if features.stagingGames.contains("farkle") { CardsGameTile(name: "فاركل", cards: [("⚅", ""), ("⚀", ""), ("⚄", "")]) { pick("farkle") } }
-                if features.stagingGames.contains("scopa") { CardsGameTile(name: "سكوبا", cards: CARD_FANS["scopa"]!) { pick("scopa") } }
+                if features.shownGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { pick("chess") } }
+                if features.shownGames.contains("pool") { CardsGameTile(name: "بلياردو", cards: [("🎱", "")]) { pick("pool") } }
+                if features.shownGames.contains("lono") { CardsGameTile(name: "لونو", cards: CARD_FANS["lono"]!) { pick("lono") } }
+                if features.shownGames.contains("n99") { CardsGameTile(name: "99", cards: CARD_FANS["n99"]!) { pick("n99") } }
+                if features.shownGames.contains("farkle") { CardsGameTile(name: "فاركل", cards: [("⚅", ""), ("⚀", ""), ("⚄", "")]) { pick("farkle") } }
+                if features.shownGames.contains("scopa") { CardsGameTile(name: "سكوبا", cards: CARD_FANS["scopa"]!) { pick("scopa") } }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية

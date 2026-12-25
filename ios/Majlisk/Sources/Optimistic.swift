@@ -47,18 +47,21 @@ enum Optimistic {
         case "jackaroo":
             guard let c = action.obj("card") else { return nil }
             let card = JackarooCard(rank: c.str("rank"), suit: c.str("suit"))
+            let move = action.obj("move"), sevenDown = view.jackaroo?.seven != nil, second = view.jackaroo?.seven?.moved != nil
             f = { v in
-                // الحجر الثاني من السبعة: الأزرار تتسكر على طول
-                if var j = v.jackaroo, j.seven != nil, card.rank == "7" {
-                    j.seven = nil; j.myTurn = false; j.prompt = ""
+                // حجر من السبعة اللي على الأرض: تبقى أزرار اللي يكمل، وإلا تتسكر على طول
+                if sevenDown {
+                    guard var j = v.jackaroo, let k = j.seven, (k.moved != nil) == second else { return nil }
+                    j.seven = k.after(move); j.myTurn = false; j.prompt = ""
                     var out = v
                     out.jackaroo = j
                     return out
                 }
                 guard var j = v.jackaroo, j.myTurn, let i = j.hand.firstIndex(where: { $0.card == card && $0.usable }) else { return nil }
                 var out = v
-                // الأول من السبعة: تبقى أزرار الأحجار اللي تكمل
-                j.seven = SevenRest.after(j.hand[i], action.obj("move"))
+                // السبعة نزلت: أزرار الأحجار تطلع على طول
+                j.seven = move?.str("kind") == "open" ? SevenRest(left: 7, moved: nil, options: j.hand[i].moves) : nil
+                j.pile.append(card)
                 j.hand.remove(at: i)
                 j.handCounts = minus(j.handCounts)
                 j.myTurn = false; j.prompt = ""
@@ -66,7 +69,7 @@ enum Optimistic {
                 return out
             }
             guard f(view) != nil else { return nil }
-            if view.jackaroo?.seven == nil { Sounds.shared.jackarooCard() }
+            if !sevenDown { Sounds.shared.jackarooCard() }
             Sounds.shared.markLocal("jackaroo")
             return f
         default:

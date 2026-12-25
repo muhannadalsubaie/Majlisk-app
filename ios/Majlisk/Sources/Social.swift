@@ -392,6 +392,8 @@ final class Features: ObservableObject {
     @Published private(set) var stagingGames: [String] = (UserDefaults.standard.stringArray(forKey: "stagingGamesCache") ?? []).filter { STAGING_CARD_GAMES.contains($0) } {
         didSet { UserDefaults.standard.set(stagingGames, forKey: "stagingGamesCache") }
     }
+    /// اللي يطلع للاعب: بدون نت كل الألعاب (محركها داخل التطبيق)، حتى لو ما وصلت القائمة ولا مرة
+    var shownGames: [String] { Net.shared.online ? stagingGames : STAGING_CARD_GAMES }
     /// رقم آخر طلب: طلب جديد يلغي إعادات المحاولة القديمة
     private var turn = 0
     /// إعادة المحاولة لو فشل الطلب (بالثواني)

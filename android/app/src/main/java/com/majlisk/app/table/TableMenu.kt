@@ -204,7 +204,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             if (!conn.local && !com.majlisk.app.data.Look.pro) Note("تغيير اللعبة بعملتين 🪙")
             // اسم اللعبة بس (الألعاب الثمان كلها)
             // والألعاب الجديدة (شطرنج، لونو، 99، فاركل، سكوبا) لما يعرضها الخادم: النسخة الجديدة بس
-            val newGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
+            val newGames = if (conn.local) com.majlisk.app.data.STAGING_CARD_GAMES else com.majlisk.app.ui.shownNewGames()
             (listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES + com.majlisk.app.data.STAGING_CARD_GAMES.filter { it in newGames }).filter { it != v.kind }.forEach { k ->
                 // بلون الواجهة اللي اختاره (ليلي، بنفسجي…) مثل أزرار القائمة
                 SecondaryButton(if (k == "n99") "99" else com.majlisk.app.data.gameTitle(k, "classic"), { conn.send("changeGame", "kind" to k); onClose() }, fill = true)

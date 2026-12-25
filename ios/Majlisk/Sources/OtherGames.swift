@@ -108,21 +108,22 @@ struct SevenMarble: Hashable {
     init?(_ o: JSON?) { guard let o else { return nil }; owner = o.int("owner"); index = o.int("index") }
 }
 
-/// السبعة بعد ما مشى الحجر الأول: كم الباقي، ومين مشى، والأحجار اللي تكمل (ونص حركتها)
+/// السبعة على الأرض: moved = nil لسا ما مشى شي (options كل حركاتها)،
+/// وبعدها moved = الحجر اللي مشى، وleft الباقي، وoptions اللي تكمل
 struct SevenRest {
-    let left: Int; let moved: SevenMarble; let options: [JackarooMove]
-    /// مشى الأول الحين (قبل رد الخادم): مين يقدر يكمل. nil = واحد بس (يمشي لحاله)
-    static func after(_ h: JackarooHandCard, _ move: JSON?) -> SevenRest? {
-        guard h.card.rank == "7", let move, move.str("kind") == "forward", move.int("steps") < 7, let a = SevenMarble(move.obj("marble")) else { return nil }
-        let left = 7 - move.int("steps")
-        var options: [JackarooMove] = []
-        for m in h.moves {
+    let left: Int; let moved: SevenMarble?; let options: [JackarooMove]
+    /// مشى الأول الحين (قبل رد الخادم): مين يقدر يكمل. nil = ما بقى عليك شي
+    func after(_ move: JSON?) -> SevenRest? {
+        guard moved == nil, let move, move.str("kind") == "forward", move.int("steps") < 7, let a = SevenMarble(move.obj("marble")) else { return nil }
+        let rest = 7 - move.int("steps")
+        var next: [JackarooMove] = []
+        for m in options {
             let p = m.move.objs("parts")
-            guard p.count == 2, SevenMarble(p[0].obj("marble")) == a, p[1].int("steps") == left, let b = SevenMarble(p[1].obj("marble")) else { continue }
+            guard p.count == 2, SevenMarble(p[0].obj("marble")) == a, p[1].int("steps") == rest, let b = SevenMarble(p[1].obj("marble")) else { continue }
             let texts = m.text.components(separatedBy: "، و")
-            options.append(JackarooMove(id: options.count, move: ["kind": "forward", "marble": b.json, "steps": left], text: texts.count > 1 ? texts[1] : ""))
+            next.append(JackarooMove(id: next.count, move: ["kind": "forward", "marble": b.json, "steps": rest], text: texts.count > 1 ? texts[1] : ""))
         }
-        return options.count < 2 ? nil : SevenRest(left: left, moved: a, options: options)
+        return next.count < 2 ? nil : SevenRest(left: rest, moved: a, options: next)
     }
 }
 
@@ -146,14 +147,14 @@ struct JackarooView {
     let boardText: String, oppText: String, mineText: String
     var prompt: String
     /// الأوراق الملعوبة في هذا التوزيع بالترتيب
-    let pile: [JackarooCard]
+    var pile: [JackarooCard]
     /// المقاعد اللي تلعب (لاعبين أو ثلاثة أو أربعة)، وفريقين أو كل واحد لنفسه، والفائز في الفردي
     let active: [Int]
     let teams: Bool
     let winner: Int?
-    /// السبعة نصها وعليك تختار الحجر الثاني
+    /// السبعة على الأرض وعليك تختار الأحجار
     var seven: SevenRest?
-    /// آخر حركة تكملة السبعة (ما فيها ورقة جديدة)
+    /// آخر حركة حجر من السبعة (ما فيها ورقة جديدة)
     let lastRest: Bool
     /// أوراق اللفة الحالية في وسط الطاولة: تتجمع حتى عدد اللاعبين، ثم تنمسح وتبدأ اللفة التالية
     var centerCards: [JackarooCard] { pile.isEmpty ? [] : Array(pile.suffix((pile.count - 1) % max(active.count, 1) + 1)) }
@@ -190,10 +191,7 @@ struct JackarooView {
         } else { lastSteps = 0 }
         lastRest = s.obj("lastMove")?.str("seven") == "rest"
         seven = ui.obj("seven").map { k in
-            let m = k.obj("moved") ?? [:]
-            return SevenRest(left: k.int("left"), moved: SevenMarble(owner: m.int("owner"), index: m.int("index")), options: k.objs("options").enumerated().map { i, o in
-                JackarooMove(id: i, move: ["kind": "forward", "marble": o.obj("marble") ?? [:], "steps": k.int("left")], text: o.str("text"))
-            })
+            SevenRest(left: k.int("left"), moved: SevenMarble(k.obj("moved")), options: k.objs("options").enumerated().map { i, o in JackarooMove(id: i, move: o.obj("move") ?? [:], text: o.str("text")) })
         }
         myTurn = ui.bool("myTurn"); burning = ui.bool("burning")
         let uiHand = ui.objs("hand")

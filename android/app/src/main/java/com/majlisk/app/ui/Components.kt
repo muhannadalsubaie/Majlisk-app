@@ -434,6 +434,10 @@ object Raised {
 /** بدون نت: الزر باهت ومكتوب تحته «يحتاج إنترنت»، والضغط يقولها بس (ما يفتح شي) */
 const val NEEDS_NET = "يحتاج إنترنت"
 
+/** الألعاب الجديدة اللي تطلع: بدون نت كلها (محركها داخل التطبيق)، حتى لو ما وصلت القائمة ولا مرة */
+@Composable
+fun shownNewGames(): List<String> = com.majlisk.app.data.Features.stagingGames.collectAsState().value.let { if (isOffline()) com.majlisk.app.data.STAGING_CARD_GAMES else it }
+
 /** ما فيه نت الحين */
 @Composable
 fun isOffline(): Boolean = !com.majlisk.app.data.Net.online.collectAsState().value

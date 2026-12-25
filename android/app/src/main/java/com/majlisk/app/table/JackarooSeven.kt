@@ -36,14 +36,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.majlisk.app.i18n.Text
-import com.majlisk.app.model.JackarooHandCard
 import com.majlisk.app.model.JackarooMove
 import com.majlisk.app.model.JackarooView
 
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.draw.alpha
-import com.majlisk.app.model.JackarooCard
+import com.majlisk.app.model.SevenRest
 import kotlinx.coroutines.delay
 import com.majlisk.app.ui.Palette
 import org.json.JSONObject
@@ -83,19 +82,24 @@ private class SevenPlan(moves: List<JackarooMove>) {
 }
 
 /** زر: السطر الأول (حجر 1، أو الرقم)، وتحته رقم خانته */
-private class SevenItem(val text: String, val spoken: String, val place: String = "", /** ما ينضغط (الحجر اللي مشى) */ val off: Boolean = false, val go: () -> Unit)
+private class SevenItem(val text: String, val spoken: String, val place: String = "", /** ما ينضغط */ val off: Boolean = false, val on: Boolean = false, val go: () -> Unit = {})
 
 /**
- * رقم 7 في الجاكارو (للكل): أزرار فوق أوراقك على طول بمكان ثابت (عائمة، ما تحرك الشاشة):
- * تختار الحجر، ثم كم يمشي، فيمشي عند الكل على طول. والباقي للحجر الثاني: لو واحد بس يمشي لحاله بعده،
- * ولو أكثر تبقى الأزرار وتختاره (اللي مشى ما ينضغط)
+ * السبعة على الأرض (للكل): أزرار الأحجار فوق أوراقك على طول بمكان ثابت (عائمة، ما تحرك الشاشة).
+ * تضغط حجر فتطلع فوقه قائمة صغيرة من 1 إلى 7، تختار فتتسكر ويمشي عند الكل على طول، والأحجار تبقى قدامك:
+ * اللي تضغطه بعده يمشي الباقي (واللي مشى ما ينضغط). ولو ما فيه إلا حجر واحد يكمل، يمشي لحاله
  */
 @Composable
-fun JackarooSeven(j: JackarooView, /** ورقة السبعة (null: انلعبت ومشى الأول) */ h: JackarooHandCard?, /** الحركة، والورقة، وهل خلص اللي عليك */ play: (JSONObject, JackarooCard, Boolean) -> Unit, close: () -> Unit) {
-    val rest = j.seven
-    val plan = remember(h?.moves) { SevenPlan(h?.moves.orEmpty()) }
-    var first by remember { mutableStateOf<SevenMarble?>(null) }
-    var sent by remember(j.moveSig, rest != null) { mutableStateOf(false) }
+fun JackarooSeven(j: JackarooView, k: SevenRest, /** للصور: قائمة أول حجر مفتوحة */ open: Boolean = false, /** الحركة، وهل خلص اللي عليك */ play: (JSONObject, Boolean) -> Unit) {
+    val plan = remember(k.options) { SevenPlan(k.options) }
+    val moved = k.moved?.let { SevenMarble(it.first, it.second) }
+    // نفس الأزرار ومكانها قبل وبعد ما يمشي الأول
+    var row by remember { mutableStateOf(emptyList<SevenMarble>()) }
+    val marbles = (row + plan.marbles + listOfNotNull(moved)).distinct().sortedWith(compareBy({ it.owner }, { it.index }))
+    LaunchedEffect(marbles) { row = marbles }
+    var first by remember { mutableStateOf(if (open) plan.marbles.firstOrNull() else null) }
+    val a = first?.takeIf { moved == null && it in plan.marbles }
+    var sent by remember(j.moveSig, moved) { mutableStateOf(false) }
     // انرسلت وما وصل رد (النت): ترجع الأزرار تشتغل
     LaunchedEffect(sent) { if (sent) { delay(3000); sent = false } }
     val focus = remember { FocusRequester() }
@@ -103,70 +107,61 @@ fun JackarooSeven(j: JackarooView, /** ورقة السبعة (null: انلعبت
     val at = { m: SevenMarble -> j.marbles.getOrNull(m.owner)?.getOrNull(m.index) }
     val shown = { m: SevenMarble -> at(m).let { x -> if (x == null) name(m) else if (x.zone == "safe") "${name(m)} (الأمان ${x.pos + 1})" else "${name(m)} (${x.pos})" } }
     val spoken = { m: SevenMarble -> at(m).let { x -> if (x == null) name(m) else if (x.zone == "safe") "${name(m)}، في الأمان ${x.pos + 1}" else "${name(m)}، في الخانة ${x.pos}" } }
-    val send = { m: JSONObject, c: JackarooCard, done: Boolean -> if (!sent) { sent = true; play(m, c, done) } }
-    // اخترت الحجر وعدده: يمشي عند الكل، والباقي للثاني
-    val choose = { a: SevenMarble, k: Int ->
-        val o = plan.others(a, k)
-        val m = plan.find(a, k, o.firstOrNull())
-        if (m != null && h != null) {
-            // (نادر: ما ينفع إلا الثاني يمشي قبله، فتنرسل كاملة بترتيبها)
-            if (k == 7 || !plan.aFirst(m, a)) send(m.move, h.card, true)
-            else send(JSONObject().put("kind", "forward").put("marble", JSONObject().put("owner", a.owner).put("index", a.index)).put("steps", k), h.card, o.size == 1)
-        }
-    }
     val place = { m: SevenMarble -> at(m).let { x -> if (x == null) "" else if (x.zone == "safe") "الأمان ${x.pos + 1}" else "${x.pos}" } }
-    val back = { if (rest != null || sent) Unit else if (first != null) first = null else close() }
-    androidx.activity.compose.BackHandler(rest == null) { back() }
-    val a = first
-    val items = when {
-        rest != null -> {
-            val left = SevenPlan(rest.options)
-            val moved = SevenMarble(rest.movedOwner, rest.moved)
-            (left.marbles + moved).sortedWith(compareBy({ it.owner }, { it.index })).map { b ->
-                if (b == moved) SevenItem(name(b), "${spoken(b)}، مشى", place(b), off = true) { }
-                else { val m = left.find(b, rest.left, null); SevenItem(name(b), "${spoken(b)}، يمشي ${rest.left} ويوصل ${left.landing(m, b)}", place(b)) { if (m != null) send(m.move, JackarooCard("7", sevenSuit(j)), true) } }
+    val send = { m: JSONObject, done: Boolean -> if (!sent) { sent = true; first = null; play(m, done) } }
+    val numbers = if (a == null) emptyList() else { val can = plan.steps(a); (1..7).map { s ->
+        val o = plan.others(a, s)
+        val m = plan.find(a, s, o.firstOrNull())
+        if (s !in can || m == null) SevenItem("$s", "$s", off = true)
+        else {
+            val tail = if (s == 7) "" else if (o.size == 1) "، والباقي ${7 - s} لـ${name(o[0])}" else "، والباقي ${7 - s} لحجر ثاني تختاره"
+            SevenItem("$s", "حرك $s، يوصل ${plan.landing(m, a)}$tail") {
+                // (نادر: ما ينفع إلا الثاني يمشي قبله، فتنرسل كاملة بترتيبها)
+                if (s == 7 || !plan.aFirst(m, a)) send(m.move, true)
+                else send(JSONObject().put("kind", "forward").put("marble", JSONObject().put("owner", a.owner).put("index", a.index)).put("steps", s), o.size == 1)
             }
         }
-        a != null -> plan.steps(a).map { s ->
-            val o = plan.others(a, s)
-            val m = plan.find(a, s, o.firstOrNull())
-            val tail = if (s == 7) "" else if (o.size == 1) "، والباقي ${7 - s} لـ${name(o[0])}" else "، والباقي ${7 - s} لحجر ثاني تختاره"
-            SevenItem("$s", "حرك $s، يوصل ${plan.landing(m, a)}$tail") { choose(a, s) }
+    } }
+    val keys = marbles.map { b ->
+        when {
+            b == moved -> SevenItem(name(b), "${spoken(b)}، مشى", place(b), off = true)
+            b !in plan.marbles -> SevenItem(name(b), spoken(b), place(b), off = true)
+            moved == null -> SevenItem(name(b), spoken(b), place(b), on = b == a) { first = b }
+            else -> { val m = plan.find(b, k.left, null); SevenItem(name(b), "${spoken(b)}، يمشي ${k.left} ويوصل ${plan.landing(m, b)}", place(b)) { if (m != null) send(m.move, true) } }
         }
-        else -> plan.marbles.map { b -> SevenItem(name(b), spoken(b), place(b)) { first = b } }
     }
-    val focusAt = items.indexOfFirst { !it.off }
     // المؤشر لأول خيار مع كل خطوة
-    LaunchedEffect(a, rest != null) { delay(150); runCatching { focus.requestFocus() } }
-    // شريط مستطيل نحيف: سطر صغير، وتحته كل الأزرار في صف واحد (يكفي 4 أحجار، أو 7 أرقام)
+    LaunchedEffect(a, moved) { delay(150); runCatching { focus.requestFocus() } }
     val shape = RoundedCornerShape(12.dp)
-    Column(
-        Modifier.padding(horizontal = 6.dp).widthIn(max = 420.dp).fillMaxWidth().background(Color(0xF50B1A14), shape).border(1.5.dp, Palette.gold, shape).padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(if (rest != null) "اختر الحجر اللي يمشي ${rest.left}" else if (a == null) "اختر الحجر" else "${shown(a)}: كم يمشي؟", color = Palette.goldSoft, fontSize = 12.sp, lineHeight = 15.sp,
-            fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
-        Row(Modifier.height(42.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            items.forEachIndexed { i, x -> SevenKey(x, Modifier.weight(1f).then(if (i == focusAt) Modifier.focusRequester(focus) else Modifier)) }
+    val box = Modifier.padding(horizontal = 6.dp).widthIn(max = 420.dp).fillMaxWidth().background(Color(0xF50B1A14), shape).border(1.5.dp, Palette.gold, shape).padding(horizontal = 6.dp, vertical = 4.dp)
+    val strip = @Composable { title: String, items: List<SevenItem>, focused: Boolean ->
+        val focusAt = if (focused) items.indexOfFirst { !it.off } else -1
+        Column(box, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = Palette.goldSoft, fontSize = 12.sp, lineHeight = 15.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
+            Row(Modifier.height(42.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                items.forEachIndexed { i, x -> SevenKey(x, Modifier.weight(1f).then(if (i == focusAt) Modifier.focusRequester(focus) else Modifier)) }
+            }
         }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (a != null) strip("${shown(a)}: كم يمشي؟", numbers, true)
+        strip(if (moved != null) "اختر الحجر اللي يمشي ${k.left}" else "اختر الحجر", keys, a == null)
     }
 }
 
-/** زات السبعة اللي على الأرض (الورقة آخر وحدة نزلت) */
-private fun sevenSuit(j: JackarooView) = j.pile.lastOrNull()?.suit.orEmpty()
-
 @Composable
-private fun SevenKey(x: SevenItem, modifier: Modifier, dark: Boolean = false) {
+private fun SevenKey(x: SevenItem, modifier: Modifier) {
     val shape = RoundedCornerShape(9.dp)
-    val ink = if (dark) Palette.text else Palette.green900
+    val ink = if (x.on) Palette.text else Palette.green900
     Column(
-        modifier.fillMaxHeight().background(if (dark) Palette.green700 else Palette.gold, shape).border(1.dp, if (dark) Palette.gold else Palette.goldSoft, shape)
+        modifier.fillMaxHeight().background(if (x.on) Palette.green700 else Palette.gold, shape).border(1.dp, if (x.on) Palette.gold else Palette.goldSoft, shape)
             .alpha(if (x.off) 0.4f else 1f)
             .clickable(enabled = !x.off, role = Role.Button, onClick = x.go)
             .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(x.spoken); role = Role.Button; if (x.off) disabled() else onClick { x.go(); true } },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(x.text, color = ink, fontSize = if (x.place.isEmpty() && !dark) 18.sp else 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        Text(x.text, color = ink, fontSize = if (x.place.isEmpty()) 18.sp else 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         if (x.place.isNotEmpty()) Text(x.place, color = ink, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
     }
 }

@@ -590,10 +590,6 @@ struct JackarooBoard: View {
     let conn: TableConnection
     let isOwner: Bool
     @State private var picked: JackarooHandCard?
-    /// رقم 7: أزرار فوق الأوراق بدل القائمة (للكل)
-    @State private var seven: JackarooCard?
-    /// ضغطت السبعة ثاني مرة: تبدأ الاختيار من جديد
-    @State private var sevenTry = 0
     /// كل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
     @AccessibilityFocusState private var slotFocus: Int?
     @State private var playedPos: Int?
@@ -642,16 +638,13 @@ struct JackarooBoard: View {
                 if v.mySeat != nil {
                     burnLine(z).frame(width: z.w, height: z.burn)
                         .overlay(alignment: .bottom) {
-                            let h = j.myTurn ? j.hand.first { $0.card == seven } : nil
-                            if h != nil || j.seven != nil {
-                                JackarooSeven(j: j, h: h) { m, card, done in
-                                    if h != nil { played(playedPos) }
-                                    act(["type": "play", "card": card.json, "move": m])
-                                    seven = nil
+                            // السبعة على الأرض: أزرار الأحجار فوق أوراقك
+                            if let k = j.seven {
+                                JackarooSeven(j: j, k: k, open: v.id == "demo-seven") { m, done in
+                                    act(["type": "play", "card": JackarooCard(rank: "7", suit: j.pile.last?.suit ?? "").json, "move": m])
                                     if done { focusHand() }
-                                } close: { seven = nil; focusHand() }
-                                    .id(sevenTry)
-                                    .fixedSize(horizontal: false, vertical: true).frame(width: z.w)
+                                }
+                                .fixedSize(horizontal: false, vertical: true).frame(width: z.w)
                             }
                         }
                         .zIndex(2)
@@ -671,9 +664,6 @@ struct JackarooBoard: View {
         }
         .onAppear {
             Gestures.shared.set("jackaroo") { read($0) }
-            #if DEBUG
-            if v.id == "demo-seven" { seven = j.hand.first { $0.card.rank == "7" }?.card }
-            #endif
         }
         .onDisappear { Gestures.shared.clear("jackaroo") }
         .sheet(isPresented: $posOpen) {
@@ -780,12 +770,13 @@ struct JackarooBoard: View {
         let on = h.usable || j.burning
         return Button {
             if !j.myTurn { Announcer.announceNow("ليس دورك") }
-            else if j.seven != nil { Sounds.shared.illegal() } // السبعة نصها: كمّلها أول
+            else if j.seven != nil { Sounds.shared.illegal() } // السبعة على الأرض: كمّلها أول
             else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
             else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-            else if h.moves.count == 1 { seven = nil; played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
-            else if h.card.rank == "7" { playedPos = slot.id; seven = h.card; sevenTry += 1 }
-            else { seven = nil; playedPos = slot.id; picked = h }
+            else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
+            // السبعة تنزل على الأرض عند الكل (بلا تراجع)، وبعدها تختار الأحجار
+            else if h.card.rank == "7" { playedPos = slot.id; act(["type": "play", "card": h.card.json, "move": ["kind": "open"] as JSON]) }
+            else { playedPos = slot.id; picked = h }
         } label: {
             TableCard(card: h.card.face, width: w, height: w * 1.45, corner: 7)
                 .overlay { if j.myTurn && !on { RoundedRectangle(cornerRadius: 7).fill(Color.black.opacity(0.4)) } }

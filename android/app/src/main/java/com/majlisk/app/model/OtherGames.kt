@@ -118,22 +118,23 @@ data class JackarooCard(val rank: String, val suit: String) {
 data class JackarooMove(val move: JSONObject, val text: String)
 data class JackarooHandCard(val card: JackarooCard, val label: String, val usable: Boolean, val moves: List<JackarooMove>)
 
-/** السبعة بعد ما مشى الحجر الأول: كم الباقي، ومين مشى، والأحجار اللي تكمل (ونص حركتها) */
-data class SevenRest(val left: Int, val movedOwner: Int, val moved: Int, val options: List<JackarooMove>) {
-    companion object {
-        /** مشى الأول الحين (قبل رد الخادم): مين يقدر يكمل. null = واحد بس (يمشي لحاله) */
-        fun after(h: JackarooHandCard, move: JSONObject?): SevenRest? {
-            val a = move?.optJSONObject("marble")
-            if (h.card.rank != "7" || a == null || move.optString("kind") != "forward" || move.optInt("steps") >= 7) return null
-            val left = 7 - move.optInt("steps")
-            val same = { x: JSONObject?, y: JSONObject? -> x?.optInt("owner") == y?.optInt("owner") && x?.optInt("index") == y?.optInt("index") }
-            val options = h.moves.mapNotNull { m ->
-                val p = m.move.optJSONArray("parts").objects()
-                if (p.size != 2 || !same(p[0].optJSONObject("marble"), a) || p[1].optInt("steps") != left) null
-                else JackarooMove(JSONObject().put("kind", "forward").put("marble", p[1].optJSONObject("marble")).put("steps", left), m.text.split("، و").getOrElse(1) { "" })
-            }
-            return if (options.size < 2) null else SevenRest(left, a.optInt("owner"), a.optInt("index"), options)
+/**
+ * السبعة على الأرض: moved = null لسا ما مشى شي (options كل حركاتها)،
+ * وبعدها moved = الحجر اللي مشى (صاحبه ورقمه)، وleft الباقي، وoptions اللي تكمل
+ */
+data class SevenRest(val left: Int, val moved: Pair<Int, Int>?, val options: List<JackarooMove>) {
+    /** مشى الأول الحين (قبل رد الخادم): مين يقدر يكمل. null = ما بقى عليك شي */
+    fun after(move: JSONObject?): SevenRest? {
+        val a = move?.optJSONObject("marble")
+        if (moved != null || a == null || move.optString("kind") != "forward" || move.optInt("steps") >= 7) return null
+        val rest = 7 - move.optInt("steps")
+        val id = { x: JSONObject? -> (x?.optInt("owner") ?: -1) to (x?.optInt("index") ?: -1) }
+        val next = options.mapNotNull { m ->
+            val p = m.move.optJSONArray("parts").objects()
+            if (p.size != 2 || id(p[0].optJSONObject("marble")) != id(a) || p[1].optInt("steps") != rest) null
+            else JackarooMove(JSONObject().put("kind", "forward").put("marble", p[1].optJSONObject("marble")).put("steps", rest), m.text.split("، و").getOrElse(1) { "" })
         }
+        return if (next.size < 2) null else SevenRest(rest, id(a), next)
     }
 }
 
@@ -169,9 +170,9 @@ data class JackarooView(
     val teams: Boolean = true,
     /** الفائز في اللعب الفردي */
     val winner: Int? = null,
-    /** السبعة نصها وعليك تختار الحجر الثاني */
+    /** السبعة على الأرض وعليك تختار الأحجار */
     val seven: SevenRest? = null,
-    /** آخر حركة تكملة السبعة (ما فيها ورقة جديدة) */
+    /** آخر حركة حجر من السبعة (ما فيها ورقة جديدة) */
     val lastRest: Boolean = false,
 ) {
     /** أوراق اللفة الحالية في وسط الطاولة: تتجمع حتى عدد اللاعبين، ثم تنمسح وتبدأ اللفة التالية */
@@ -230,10 +231,8 @@ data class JackarooView(
                 mineText = ui.optString("mineText"),
                 prompt = ui.optString("prompt"),
                 seven = ui.optJSONObject("seven")?.let { k ->
-                    val m = k.optJSONObject("moved") ?: JSONObject()
-                    SevenRest(k.optInt("left"), m.optInt("owner"), m.optInt("index"), k.optJSONArray("options").objects().map {
-                        JackarooMove(JSONObject().put("kind", "forward").put("marble", it.optJSONObject("marble") ?: JSONObject()).put("steps", k.optInt("left")), it.optString("text"))
-                    })
+                    SevenRest(k.optInt("left"), k.optJSONObject("moved")?.let { it.optInt("owner") to it.optInt("index") },
+                        k.optJSONArray("options").objects().map { JackarooMove(it.optJSONObject("move") ?: JSONObject(), it.optString("text")) })
                 },
                 lastRest = s.optJSONObject("lastMove")?.optString("seven") == "rest",
                 pile = s.optJSONArray("pile").objects().map { JackarooCard(it.optString("rank"), it.optString("suit")) },

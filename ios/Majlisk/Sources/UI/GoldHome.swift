@@ -171,7 +171,7 @@ struct GoldMenuScreen: View {
                         GameCard(name: "شايب\u{200F}", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
                     // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
-                    let tiles = STAGING_CARD_GAMES.filter { newFeatures.stagingGames.contains($0) }
+                    let tiles = STAGING_CARD_GAMES.filter { newFeatures.shownGames.contains($0) }
                     ForEach(Array(stride(from: 0, to: tiles.count, by: 2)), id: \.self) { i in
                         HStack(spacing: 14) {
                             ForEach(tiles[i..<min(i + 2, tiles.count)], id: \.self) { g in

@@ -202,7 +202,7 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
                 GameCard("شايب\u200F", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
             }
             // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
-            val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
+            val stagingGames = shownNewGames()
             // كل صف لعبتين
             val tiles = listOfNotNull(
                 if ("chess" in stagingGames) "chess" else null, if ("lono" in stagingGames) "lono" else null,

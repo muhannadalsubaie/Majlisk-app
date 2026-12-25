@@ -288,7 +288,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { pick("konkan") }
             CardsGameTile("شايب\u200F", CARD_FANS.getValue("shayeb")) { pick("shayeb") }
             // ألعاب الخادم التجريبي (الجديدة): تطلع بس وأنت متصل فيه بحساب مسموح
-            val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
+            val stagingGames = shownNewGames()
             if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { pick("chess") }
             if ("pool" in stagingGames) CardsGameTile("بلياردو", listOf("🎱" to "")) { pick("pool") }
             if ("lono" in stagingGames) CardsGameTile("لونو", CARD_FANS.getValue("lono")) { pick("lono") }

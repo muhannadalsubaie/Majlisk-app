@@ -98,7 +98,7 @@ fun LookScreen(start: String = "ui", onBack: () -> Unit) {
         val items = listOf("ui" to "الواجهة", "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
             "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب\u200F") +
             // ألعاب الخادم التجريبي: بس للي يشوفها
-            com.majlisk.app.data.Features.stagingGames.collectAsState().value.let { sg -> listOf("lono" to "لونو", "n99" to "99", "farkle" to "فاركل", "scopa" to "سكوبا", "pool" to "بلياردو").filter { it.first in sg } }
+            shownNewGames().let { sg -> listOf("lono" to "لونو", "n99" to "99", "farkle" to "فاركل", "scopa" to "سكوبا", "pool" to "بلياردو").filter { it.first in sg } }
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val label = (items.firstOrNull { it.first == game } ?: items[0]).second
         var open by remember { mutableStateOf(false) }

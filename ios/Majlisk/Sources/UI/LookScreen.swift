@@ -59,7 +59,7 @@ struct LookScreen: View {
     @ObservedObject private var theme = UiTheme.shared
     private var items: [(String, String)] {
         // ألعاب الخادم التجريبي: بس للي يشوفها
-        let sg = Features.shared.stagingGames
+        let sg = Features.shared.shownGames
         return LookScreen.items + [("lono", "لونو"), ("n99", "99"), ("farkle", "فاركل"), ("scopa", "سكوبا"), ("pool", "بلياردو")].filter { sg.contains($0.0) }
     }
     // «الواجهة»: لون الواجهة الذهبية وخلفيتها (أول تبويب)

@@ -222,7 +222,7 @@ struct TableMenu: View {
                 if !conn.local && !Look.pro { Note("تغيير اللعبة بعملتين 🪙") }
                 // اسم اللعبة بس
                 // والألعاب الجديدة (شطرنج، لونو، 99، فاركل، سكوبا) لما يعرضها الخادم: النسخة الجديدة بس
-                ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES + STAGING_CARD_GAMES.filter { Features.shared.stagingGames.contains($0) }).filter { $0 != view.kind }, id: \.self) { k in
+                ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES + STAGING_CARD_GAMES.filter { conn.local || Features.shared.shownGames.contains($0) }).filter { $0 != view.kind }, id: \.self) { k in
                     // بلون الواجهة اللي اختاره (ليلي، بنفسجي…) مثل أزرار القائمة
                     MButton(k == "n99" ? "99" : gameTitle(k, "classic")) { conn.send("changeGame", ["kind": k]); onClose() }
                 }
