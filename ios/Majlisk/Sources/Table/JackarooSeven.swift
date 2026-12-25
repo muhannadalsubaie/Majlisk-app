@@ -90,9 +90,6 @@ struct JackarooSeven: View {
                 .frame(maxWidth: .infinity).frame(height: 15).accessibilityAddTraits(.isHeader)
             HStack(spacing: 4) {
                 ForEach(row) { x in key(x).accessibilityFocused($focus, equals: x.id) }
-                // مشى الأول: ما فيه رجوع (ومكان الزر محجوز)
-                key(SevenItem(id: -1, text: "رجوع", spoken: "رجوع") { back() }, dark: true).frame(width: 50)
-                    .opacity(j.seven == nil ? 1 : 0).disabled(j.seven != nil).accessibilityHidden(j.seven != nil)
             }
             .frame(height: 42).disabled(sent)
         }

@@ -148,8 +148,6 @@ fun JackarooSeven(j: JackarooView, /** ورقة السبعة (null: انلعبت
             fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
         Row(Modifier.height(42.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items.forEachIndexed { i, x -> SevenKey(x, Modifier.weight(1f).then(if (i == focusAt) Modifier.focusRequester(focus) else Modifier)) }
-            // مشى الأول: ما فيه رجوع (ومكان الزر محجوز)
-            if (rest == null) SevenKey(SevenItem("رجوع", "رجوع") { back() }, Modifier.width(50.dp), dark = true) else Box(Modifier.width(50.dp))
         }
     }
 }

@@ -592,6 +592,8 @@ struct JackarooBoard: View {
     @State private var picked: JackarooHandCard?
     /// رقم 7: أزرار فوق الأوراق بدل القائمة (للكل)
     @State private var seven: JackarooCard?
+    /// ضغطت السبعة ثاني مرة: تبدأ الاختيار من جديد
+    @State private var sevenTry = 0
     /// كل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
     @AccessibilityFocusState private var slotFocus: Int?
     @State private var playedPos: Int?
@@ -648,6 +650,7 @@ struct JackarooBoard: View {
                                     seven = nil
                                     if done { focusHand() }
                                 } close: { seven = nil; focusHand() }
+                                    .id(sevenTry)
                                     .fixedSize(horizontal: false, vertical: true).frame(width: z.w)
                             }
                         }
@@ -777,11 +780,12 @@ struct JackarooBoard: View {
         let on = h.usable || j.burning
         return Button {
             if !j.myTurn { Announcer.announceNow("ليس دورك") }
+            else if j.seven != nil { Sounds.shared.illegal() } // السبعة نصها: كمّلها أول
             else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
             else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-            else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
-            else if h.card.rank == "7" { playedPos = slot.id; seven = h.card }
-            else { playedPos = slot.id; picked = h }
+            else if h.moves.count == 1 { seven = nil; played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
+            else if h.card.rank == "7" { playedPos = slot.id; seven = h.card; sevenTry += 1 }
+            else { seven = nil; playedPos = slot.id; picked = h }
         } label: {
             TableCard(card: h.card.face, width: w, height: w * 1.45, corner: 7)
                 .overlay { if j.myTurn && !on { RoundedRectangle(cornerRadius: 7).fill(Color.black.opacity(0.4)) } }

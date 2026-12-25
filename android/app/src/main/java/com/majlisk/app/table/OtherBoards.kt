@@ -556,6 +556,8 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     // رقم 7: أزرار فوق الأوراق بدل القائمة (للكل)
     var seven by remember { mutableStateOf(if (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven") j.hand.firstOrNull { it.card.rank == "7" }?.card else null) }
     var sevenPos by remember { mutableStateOf(0) }
+    // ضغطت السبعة ثاني مرة: تبدأ الاختيار من جديد
+    var sevenTry by remember { mutableStateOf(0) }
     var sevenClosed by remember { mutableStateOf(0) }
     // أماكن الأحجار (من فوق لتحت): أحجارك أولاً ثم كل لاعب
     var posOpen by remember { mutableStateOf(false) }
@@ -651,12 +653,12 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                     ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 20.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                     val h7 = if (j.myTurn) j.hand.firstOrNull { it.card == seven } else null
                     if (h7 != null || j.seven != null) Box(Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
-                        JackarooSeven(j, h7, play = { m, card, done ->
+                        androidx.compose.runtime.key(sevenTry) { JackarooSeven(j, h7, play = { m, card, done ->
                             if (h7 != null) Announcer.interruptNextEvents()
                             act(conn, "jackaroo", jsonOf("type" to "play", "card" to card.json(), "move" to m))
                             seven = null
                             if (done) sevenClosed++
-                        }, close = { seven = null; sevenClosed++ })
+                        }, close = { seven = null; sevenClosed++ }) }
                     }
                 }
                 // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر.
@@ -691,11 +693,12 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                                     .clickable(role = Role.Button) {
                                         when {
                                             !j.myTurn -> Announcer.announceNow("ليس دورك")
+                                            j.seven != null -> Sounds.illegal() // السبعة نصها: كمّلها أول
                                             j.burning -> { played(i); act(conn, "jackaroo", jsonOf("type" to "burn", "card" to h2.card.json())) }
                                             h2.moves.isEmpty() -> Sounds.illegal() // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-                                            h2.moves.size == 1 -> { played(i); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h2.card.json(), "move" to h2.moves[0].move)) }
-                                            h2.card.rank == "7" -> { sevenPos = i; seven = h2.card }
-                                            else -> { playedPos = i; picked = h2 }
+                                            h2.moves.size == 1 -> { seven = null; played(i); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h2.card.json(), "move" to h2.moves[0].move)) }
+                                            h2.card.rank == "7" -> { sevenPos = i; seven = h2.card; sevenTry++ }
+                                            else -> { seven = null; playedPos = i; picked = h2 }
                                         }
                                     }
                                     .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h2.label) },
