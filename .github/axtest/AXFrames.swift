@@ -7,13 +7,18 @@ final class AXFrames: XCTestCase {
         let path = Bundle(for: AXFrames.self).path(forResource: "screens", ofType: "txt")!
         for screen in try String(contentsOfFile: path, encoding: .utf8).split(whereSeparator: \.isWhitespace) {
             let app = XCUIApplication()
-            app.launchArguments = ["-demo", String(screen), "-demoColor", "0", "-demoBg", "0"]
+            let order = "/tmp/axorder-\(ProcessInfo.processInfo.environment["SIMULATOR_UDID"] ?? "x")-\(screen).txt"
+            app.launchArguments = ["-demo", String(screen), "-demoColor", "0", "-demoBg", "0", "-axOrder", order]
+            try? FileManager.default.removeItem(atPath: order)
             app.launch()
             Thread.sleep(forTimeInterval: 4)
             guard let root = try? app.snapshot() else { print("AX|\(screen)|FAILED"); continue }
             let f = root.frame
             print("AX|\(screen)|screen|\(f.minX),\(f.minY),\(f.width),\(f.height)|")
             walk(root, String(screen))
+            // الترتيب من داخل التطبيق: ننتظر آخر كتابة (بعد ما اشتغلت شجرة الوصول)
+            Thread.sleep(forTimeInterval: 5)
+            for l in ((try? String(contentsOfFile: order, encoding: .utf8)) ?? "FAILED").split(separator: "\n") { print("ORD|\(screen)|\(l)") }
         }
     }
     private func walk(_ e: XCUIElementSnapshot, _ screen: String) {

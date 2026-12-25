@@ -182,6 +182,27 @@ struct RootOrDemo: View {
 }
 
 #if DEBUG
+/// فحص قارئ الشاشة: يكتب العناصر بنفس الترتيب اللي يعطيه التطبيق لـVoiceOver (من شجرة الوصول نفسها، مو من أماكن الرسم)
+enum AXOrder {
+    static func dump(to path: String) {
+        var out: [String] = []
+        func walk(_ o: NSObject, _ depth: Int) {
+            if depth > 60 || o.accessibilityElementsHidden { return }
+            if o.isAccessibilityElement {
+                let f = o.accessibilityFrame
+                out.append("\(f.minX),\(f.minY),\(f.width),\(f.height)|\((o.accessibilityLabel ?? "").replacingOccurrences(of: "\n", with: " "))")
+                return
+            }
+            if let list = o.accessibilityElements, !list.isEmpty { for e in list { if let e = e as? NSObject { walk(e, depth + 1) } }; return }
+            let n = o.accessibilityElementCount()
+            if n != NSNotFound && n > 0 { for i in 0..<n { if let e = o.accessibilityElement(at: i) as? NSObject { walk(e, depth + 1) } }; return }
+            if let v = o as? UIView { for s in v.subviews where !s.isHidden { walk(s, depth + 1) } }
+        }
+        for s in UIApplication.shared.connectedScenes { for w in (s as? UIWindowScene)?.windows ?? [] where w.isKeyWindow { walk(w, 0) } }
+        try? out.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
+    }
+}
+
 /// شاشة حقيقية من التطبيق بملف لاعب ثابت وحالة لعب محفوظة (Media/demo) بدل الخادم — لصور المتجر فقط
 struct DemoRoot: View {
     let screen: String
@@ -189,6 +210,10 @@ struct DemoRoot: View {
 
     init(screen: String, args: [String]) {
         self.screen = screen
+        if let i = args.firstIndex(of: "-axOrder"), i + 1 < args.count {
+            let path = args[i + 1]
+            for t in [4.0, 6.0, 8.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { AXOrder.dump(to: path) } }
+        }
         func int(_ k: String) -> Int { args.firstIndex(of: k).flatMap { $0 + 1 < args.count ? Int(args[$0 + 1]) : nil } ?? 0 }
         let free = args.contains("-demoFree")
         Session.shared.demoProfile(Profile(username: "أبو فهد", coins: 1250, loaded: true,
