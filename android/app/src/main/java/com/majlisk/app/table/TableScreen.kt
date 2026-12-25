@@ -736,11 +736,14 @@ private fun BigHand(
                     slotFocus[i] = fr
                     onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
                 }
+                // العنصر مستطيل مستقيم بارتفاع واحد لكل الأوراق (والميلان والنزول للرسم بس): اللي فوقه يقص منه بالضبط،
+                // فمربع قارئ الشاشة على الجزء الظاهر من الورقة ولا يغطي اللي جنبها
+                val dy = k * k * (if (n > 5) 0.75f else 1.7f) * card / 104
                 HandCard(
-                    c, legal = g.actions.legal.contains(c), fanAngle = k * (if (n > 5) 1.5f else 2f), actions = cardActions, pivot = 0.5f, corner = 9.dp,
+                    c, legal = g.actions.legal.contains(c), fanAngle = k * (if (n > 5) 1.5f else 2f), actions = cardActions, corner = 9.dp, size = card, dy = dy,
                     modifier = Modifier.align(Alignment.TopCenter).zIndex(if (mirror) -i.toFloat() else i.toFloat())
-                        .absoluteOffset((k * step).dp, (k * k * (if (n > 5) 0.75f else 1.7f) * card / 104).dp)
-                        .size(card.dp, (card * 1.45f).dp).focusRequester(fr).semantics { traversalIndex = (n - i).toFloat() },
+                        .absoluteOffset((k * step).dp, 0.dp)
+                        .size(card.dp, handH.dp).focusRequester(fr).semantics { traversalIndex = (n - i).toFloat() },
                 ) {
                     if (Announcer.readerOn) { Announcer.interruptNextEvents(); onPlayed(i) }
                     playCard(c)
@@ -1221,26 +1224,26 @@ internal fun CardFaceBox(card: Card, modifier: Modifier = Modifier.size(58.dp, 8
  * لا نعلن "غير متاحة" كحالة: تغيّرها لحظة انتهاء دورك كان يجعل قارئ الشاشة يعيد قراءة الورقة المحددة.
  */
 @Composable
-private fun HandCard(card: Card, legal: Boolean, fanAngle: Float, modifier: Modifier, actions: List<Pair<String, () -> Unit>> = emptyList(), pivot: Float = 2.6f, corner: androidx.compose.ui.unit.Dp = 6.dp, onPlay: () -> Unit) {
+private fun HandCard(card: Card, legal: Boolean, fanAngle: Float, modifier: Modifier, actions: List<Pair<String, () -> Unit>> = emptyList(), corner: androidx.compose.ui.unit.Dp = 6.dp, size: Float, dy: Float, onPlay: () -> Unit) {
     val tap = { if (legal) onPlay() else { Sounds.illegal(); Announcer.announceNow("غير متاحة") } }
     Box(
         modifier
-            // مكانها في المروحة (تدور حول نقطة تحت اليد)، والمسموح لعبها بإطار ذهبي فقط فيبقى شكل المروحة واحداً
-            .graphicsLayer {
-                rotationZ = fanAngle
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, pivot)
-            }
-            .then(if (legal) Modifier.border(3.dp, Palette.goldSoft, RoundedCornerShape(corner)) else Modifier)
             .focusable()
             // اسم الورقة دائماً (ما نفرّغه أبداً: كان يُقرأ "فاضي" أو "مسافة")
-            .clickable { tap() }.semantics(mergeDescendants = true) {
+            .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { tap() }.semantics(mergeDescendants = true) {
                 contentDescription = com.majlisk.app.i18n.tr(card.label)
                 role = Role.Button
                 onClick { tap(); true }
                 // الشراء والدبل كإجراءات على الورقة (للمكفوفين: ما يحتاجون يروحون للأزرار)
                 if (actions.isNotEmpty()) customActions = actions.map { (label, run) -> com.majlisk.app.i18n.A11yAction(label) { run(); true } }
             },
-    ) { CardFaceBox(card, Modifier.fillMaxSize(), corner) }
+    ) {
+        // ميلانها ونزولها، والمسموح لعبها بإطار ذهبي فقط فيبقى شكل المروحة واحداً
+        Box(
+            Modifier.absoluteOffset(0.dp, dy.dp).size(size.dp, (size * 1.45f).dp).graphicsLayer { rotationZ = fanAngle }
+                .then(if (legal) Modifier.border(3.dp, Palette.goldSoft, RoundedCornerShape(corner)) else Modifier),
+        ) { CardFaceBox(card, Modifier.fillMaxSize(), corner) }
+    }
 }
 
 /**

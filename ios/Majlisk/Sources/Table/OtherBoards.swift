@@ -764,33 +764,40 @@ struct JackarooBoard: View {
         return HStack(alignment: .top, spacing: step - z.card) {
             ForEach(slots) { slot in
                 // الورقة الأولى يمين بالعربي، ولو تراكبت يبان رقم كل ورقة (زاويتها اليسار)
-                let t = (CGFloat(slot.id) - CGFloat(n - 1) / 2) * (I18n.shared.rtl ? -1 : 1)
-                handCard(slot, z.card).rotationEffect(.degrees(Double(t) * 2.5)).padding(.top, 2 + abs(t) * 2.5).zIndex(Double(t))
+                let rtl = I18n.shared.rtl
+                let t = (CGFloat(slot.id) - CGFloat(n - 1) / 2) * (rtl ? -1 : 1)
+                let last = slot.id == (rtl ? 0 : n - 1)
+                handCard(slot, z.card).rotationEffect(.degrees(Double(t) * 2.5)).padding(.top, 2 + abs(t) * 2.5)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .modifier(HandStrip(label: slot.h.label, width: last ? z.card : min(step, z.card), height: z.card * 1.45 + 6, priority: Double(n - slot.id), focus: $slotFocus, id: slot.id, tap: { tapCard(slot) }))
+                    .environment(\.layoutDirection, .leftToRight)
+                    .zIndex(Double(t))
             }
         }
+    }
+
+    private func tapCard(_ slot: JackarooSlot) {
+        let h = slot.h
+        picked = nil
+        if !j.myTurn { Announcer.announceNow("ليس دورك") }
+        else if j.seven != nil { Sounds.shared.illegal() } // السبعة على الأرض: كمّلها أول
+        else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
+        else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
+        else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
+        // السبعة تنزل على الأرض عند الكل (بلا تراجع)، وبعدها تختار الأحجار
+        else if h.card.rank == "7" { playedPos = slot.id; act(["type": "play", "card": h.card.json, "move": ["kind": "open"] as JSON]) }
+        else { playedPos = slot.id; picked = h }
     }
 
     private func handCard(_ slot: JackarooSlot, _ w: CGFloat) -> some View {
         let h = slot.h
         let on = h.usable || j.burning
-        return Button {
-            picked = nil
-            if !j.myTurn { Announcer.announceNow("ليس دورك") }
-            else if j.seven != nil { Sounds.shared.illegal() } // السبعة على الأرض: كمّلها أول
-            else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
-            else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-            else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
-            // السبعة تنزل على الأرض عند الكل (بلا تراجع)، وبعدها تختار الأحجار
-            else if h.card.rank == "7" { playedPos = slot.id; act(["type": "play", "card": h.card.json, "move": ["kind": "open"] as JSON]) }
-            else { playedPos = slot.id; picked = h }
-        } label: {
+        return Button { tapCard(slot) } label: {
             TableCard(card: h.card.face, width: w, height: w * 1.45, corner: 7)
                 .overlay { if j.myTurn && !on { RoundedRectangle(cornerRadius: 7).fill(Color.black.opacity(0.4)) } }
                 .overlay { if on { RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.gold, lineWidth: 3) } }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(spokenText(h.label))
-        .accessibilityFocused($slotFocus, equals: slot.id)
     }
 
     /// لاعب حول اللوحة: صورته بلونه (والمؤقت فوقها وقت دوره)، واسمه، وكم حجر دخّل منطقة الأمان. مقاسه ثابت

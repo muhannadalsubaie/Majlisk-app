@@ -303,19 +303,56 @@ struct CardsBoard: View {
         if fit < slotW { slotW = fit }
         keptRows = max(keptRows, konkan ? 2 : 1, handRowsCount(sizes, planned: planned, avail: handWidth, slot: slotW))
     }
+    private func tapCard(_ slot: CardsSlot) {
+        let h = slot.h, sel = selected.contains(h.face.id)
+        if c.select { if sel { selected.remove(h.face.id) } else { selected.insert(h.face.id) }; Announcer.announceNow(sel ? "شلت التحديد" : "محددة") }
+        else if !c.myTurn { Announcer.announceNow("ليس دورك") }
+        else if !h.legal { Sounds.shared.illegal() }
+        else { if UIAccessibility.isVoiceOverRunning { playedPos = slot.id }
+            // لونو و99 وسكوبا: صوت الورقة يجي من الخادم حسب نوعها
+            if !["lono", "n99", "scopa"].contains(c.game) { Sounds.shared.cardsFx([(c.board?.rows ?? []).isEmpty ? "c-card" : "c-row"], won: nil); Sounds.shared.markLocal("cards") }
+            send(["op": "card", "id": h.face.id]) }
+    }
+
+    /// ألعاب الأوراق الكثيرة: أوراق كبيرة متراكبة مثل البلوت (صف واحد، ولو زادت عن ٨ صفين)، ومكانها محجوز
+    private var bigHand: Bool { BIG_HAND.contains(c.game) }
+    private func bigCards(_ width: CGFloat) -> some View {
+        let height = bigHandHeight(c.game, width)
+        let rtl = layoutDir == .rightToLeft
+        let spots = bigHandSpots(c.hand.count, width, height, ratio: c.game == "lono" ? 1 / LonoCards.ratio : 1.45, lift: c.select || ["konkan", "shayeb"].contains(c.game), rtl: rtl)
+        var acts: [(String, () -> Void)] = []
+        if let d = c.board?.draw { for k in 0..<d.count { acts.append((tr("اسحب كرت \(k + 1)"), { press("draw:\(k)", false) })) } }
+        for b in shownButtons { acts.append((tr(b.label), { press(b.id, b.needsSelection) })) }
+        return ZStack(alignment: .topLeading) {
+            ForEach(0..<c.hand.count, id: \.self) { i in
+                let h = c.hand[i], p = spots[i]
+                let sel = selected.contains(h.face.id)
+                let shape = RoundedRectangle(cornerRadius: p.w * 0.08)
+                let tap = { tapCard(CardsSlot(id: i, h: h)) }
+                CardsFace(c: h.face, w: p.w, h: p.h)
+                    .overlay { if c.myTurn && !c.select && !h.legal { shape.fill(Color.black.opacity(0.45)) } }
+                    .overlay { if sel { shape.fill(Color(red: 0.96, green: 0.83, blue: 0.35).opacity(0.33)) } }
+                    .overlay { if sel || (h.legal && !c.select) { shape.strokeBorder(Palette.gold, lineWidth: 3) } }
+                    .overlay(alignment: .bottom) { if !h.tip.isEmpty && c.myTurn { HandTip(tip: h.tip) } }
+                    .shadow(color: .black.opacity(0.35), radius: 3, x: -1, y: 2)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: tap)
+                    .rotationEffect(.degrees(p.rot))
+                    .offset(y: p.drop - (sel ? HAND_LIFT : 0))
+                    .modifier(HandStrip(label: h.label + (sel ? "، محددة" : ""), width: p.seenW, height: p.seenH, priority: Double(c.hand.count - i), actions: acts, focus: $slotFocus, id: i, tap: tap))
+                    .offset(x: p.x, y: p.top)
+                    .zIndex(p.z)
+            }
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityElement(children: .contain)
+    }
     /// ورقة في يدك: مربوطة بمكانها (المؤشر ما يقفز بعد ما تلعب)
     @ViewBuilder private func handCard(_ slot: CardsSlot) -> some View {
         let h = slot.h
             let sel = selected.contains(h.face.id)
-            let tap: () -> Void = {
-                if c.select { if sel { selected.remove(h.face.id) } else { selected.insert(h.face.id) }; Announcer.announceNow(sel ? "شلت التحديد" : "محددة") }
-                else if !c.myTurn { Announcer.announceNow("ليس دورك") }
-                else if !h.legal { Sounds.shared.illegal() }
-                else { if UIAccessibility.isVoiceOverRunning { playedPos = slot.id }
-                    // لونو و99 وسكوبا: صوت الورقة يجي من الخادم حسب نوعها
-                    if !["lono", "n99", "scopa"].contains(c.game) { Sounds.shared.cardsFx([(c.board?.rows ?? []).isEmpty ? "c-card" : "c-row"], won: nil); Sounds.shared.markLocal("cards") }
-                    send(["op": "card", "id": h.face.id]) }
-            }
+            let tap = { tapCard(slot) }
             Button(action: tap) {
                 CardsFace(c: h.face, w: slotW - 4, h: slotW * 1.4 - 4, dim: c.myTurn && !c.select && !h.legal, selected: sel)
                     .overlay(alignment: .bottom) { if !h.tip.isEmpty && c.myTurn { HandTip(tip: h.tip) } }
@@ -532,6 +569,14 @@ struct CardsBoard: View {
             // لو ما كفّى السطر تنزل لسطر تحته. المكان ثابت طول اللعبة فالشاشة ما تطلع وتنزل
             // العرض من GeometryReader نفسه (عرض الشاشة)، مو من الأوراق: كان قبل ما يُعرف العرض يحط اليد كلها
             // في سطر واحد أعرض من الشاشة، فتتمدد الشاشة كلها لبرا (وتنقص من الجنبين)
+            Group {
+            if bigHand {
+                if !(watcher && c.hand.isEmpty) {
+                    GeometryReader { geo in bigCards(geo.size.width).onAppear { handWidth = geo.size.width }.onChange(of: geo.size.width) { w in handWidth = w } }
+                        .frame(height: bigHandHeight(c.game, handWidth > 0 ? handWidth : 366))
+                        .layoutPriority(1)
+                }
+            } else {
             GeometryReader { geo in
                 let rows = packRows(avail: geo.size.width)
                 // كل ورقة عنصر مربوط بمكانها في اليد كلها (مو بمجموعتها ولا سطرها)، واليد مجموعة وحدة مثل البلوت:
@@ -557,6 +602,9 @@ struct CardsBoard: View {
             // الشاشة ما كفّت: الطاولة هي اللي تصغر (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
             .layoutPriority(1)
             .onChange(of: c.hand.count) { _ in planHand() }
+            .onChange(of: c.game) { _ in keptRows = 1; slotW = HAND_SLOTS[0]; planHand() }
+            }
+            }
             // الاسم يجي مع القيمة الجديدة نفسها: داخل onChange «c» ممكن تكون اليد القديمة (ما فيها الورقة الجديدة)،
             // فكان ما يلقى الورقة وما يقول شي
             .onChange(of: c.hand.map { HandEntry(id: $0.face.id, label: $0.label) }) { hand in
@@ -568,7 +616,6 @@ struct CardsBoard: View {
                 }
             }
             .onAppear { prevIds = Set(c.hand.map { $0.face.id }) }
-            .onChange(of: c.game) { _ in keptRows = 1; slotW = HAND_SLOTS[0]; planHand() }
             // الأزرار تحت أوراقك: لوحة مكانها محجوز دايماً، وكلها في صف واحد
             // (لو ما كفّت تصغر، ولو ما كفّت بعد تتمرر جنب)
             if !watcher || (c.over && isOwner) {
@@ -807,6 +854,46 @@ final class CardsGameSounds {
 }
 
 /// عرض خانة الورقة في اليد (من الأكبر للأصغر): أكبر حجم يخلي اليد في صفين (ولو ما صار ففي ٣)
+/// ألعاب أوراقها كبيرة ومتراكبة بعرض الشاشة (مثل البلوت)
+private let BIG_HAND: Set<String> = ["lono", "konkan", "shayeb", "trix", "tarneeb"]
+/// المحددة ترتفع شوي (مكان الرفع محجوز فوق الأوراق)
+private let HAND_LIFT: CGFloat = 12
+
+/// ارتفاع مكان الأوراق الكبيرة: ثابت مهما زادت الأوراق أو نقصت، فالطاولة ما تتحرك
+private func bigHandHeight(_ game: String, _ width: CGFloat) -> CGFloat {
+    let s = min(width / 366, 1.3)
+    let h: CGFloat = game == "lono" ? (SHORT_SCREEN ? 166 : 206) : game == "konkan" ? (SHORT_SCREEN ? 146 : 190) : game == "trix" ? (SHORT_SCREEN ? 130 : 176) : (SHORT_SCREEN ? 156 : 200)
+    return s * h
+}
+
+/// مكان ورقة: x وtop، وdrop وrot للرسم، وz مين فوق، وseen الجزء الظاهر منها
+private struct HandSpot { let x, top, w, h, drop: CGFloat; let rot, z: Double; let seenW, seenH: CGFloat }
+
+/// أماكن الأوراق: إلى ٨ صف واحد كبير، وأكثر صفين متراكبين. رقم كل ورقة (زاويتها اليسار) ظاهر دايماً
+private func bigHandSpots(_ n: Int, _ width: CGFloat, _ height: CGFloat, ratio: CGFloat, lift: Bool, rtl: Bool) -> [HandSpot] {
+    let s = min(width / 366, 1.3)
+    let base: CGFloat = s * (n <= 8 ? 104 : n <= 16 ? 84 : 74)
+    let room = height - (lift ? HAND_LIFT : 0)
+    let two = n > 8
+    let off: CGFloat = two ? min(0.98, max(0.6, room / base - ratio)) : 0
+    let w = two ? min(base, room / (ratio + off)) : min(base, (room - 10) / ratio)
+    let h = w * ratio
+    let avail = width - (two ? 0 : 10)
+    var out: [HandSpot] = []
+    for (row, m) in (two ? [(n + 1) / 2, n / 2] : [n]).enumerated() {
+        let step: CGFloat = m > 1 ? min((avail - w) / CGFloat(m - 1), w + 4) : 0
+        let left = (width - w - step * CGFloat(m - 1)) / 2
+        let top = two ? height - h - (row == 0 ? w * off : 0) : height - h - 10
+        for i in 0..<m {
+            let p = rtl ? m - 1 - i : i
+            let t = CGFloat(p) - CGFloat(m - 1) / 2
+            out.append(HandSpot(x: left + CGFloat(p) * step, top: top, w: w, h: h, drop: two ? 0 : t * t * 0.75, rot: two ? 0 : Double(t) * 1.3, z: Double(row * 100 + p),
+                                seenW: p == m - 1 ? w : min(step, w), seenH: two && row == 0 ? w * off : h))
+        }
+    }
+    return out
+}
+
 private let HAND_SLOTS: [CGFloat] = [54, 52, 50, 48, 46, 44, 42, 40, 38, 36, 34, 31]
 private let HAND_CARD_GAP: CGFloat = 2
 private let HAND_GROUP_GAP: CGFloat = 8

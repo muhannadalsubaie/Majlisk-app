@@ -1,5 +1,10 @@
 package com.majlisk.app.table
 
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
@@ -522,7 +527,53 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // (المكان يكبر بس لو احتاج، وما يصغر)، فالشاشة ما تطلع وتنزل
         var keptRows by remember(c.game) { mutableStateOf(1) }
         var slotW by remember(c.game) { mutableStateOf(if (short && c.game in SHORT_HAND) SHORT_HAND.getValue(c.game) else HAND_SLOTS.first()) }
-        if (c.game != "farkle") androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tapCard = { i: Int, h: com.majlisk.app.model.CardsHandCard ->
+            val sel = h.face.id in selected
+            when {
+                c.select -> { selected = if (sel) selected - h.face.id else selected + h.face.id; Announcer.announceNow(if (sel) "شلت التحديد" else "محددة") }
+                !c.myTurn -> Announcer.announceNow("ليس دورك")
+                !h.legal -> Sounds.illegal()
+                else -> { playedPos = i; if (c.game !in LOCAL_SOUND_SKIP) { Sounds.cardsFx(listOf(if (c.board?.rows.isNullOrEmpty()) "c-card" else "c-row"), null); Sounds.markLocal("cards") }; send(jsonOf("op" to "card", "id" to h.face.id)) }
+            }
+        }
+        // ألعاب الأوراق الكثيرة: أوراق كبيرة متراكبة مثل البلوت (صف واحد، ولو زادت عن ٨ صفين)، ومكانها محجوز
+        if (c.game in BIG_HAND) {
+            if (!(watcher && c.hand.isEmpty())) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val handH = bigHandHeight(c.game, maxWidth.value, short)
+                val spots = bigHandSpots(c.hand.size, maxWidth.value, handH, if (c.game == "lono") 1f / LonoCards.RATIO else 1.45f, c.select || c.game in SELECT_GAMES, com.majlisk.app.i18n.I18n.rtl)
+                Box(Modifier.fillMaxWidth().height(handH.dp).semantics { isTraversalGroup = true }) {
+                    c.hand.forEachIndexed { i, h -> key(i) {
+                        val p = spots[i]
+                        val fr = remember { FocusRequester() }
+                        DisposableEffect(Unit) {
+                            slotFocus[i] = fr
+                            onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
+                        }
+                        val sel = h.face.id in selected
+                        val shape = RoundedCornerShape((p.w * 0.08f).dp)
+                        // العنصر لقارئ الشاشة مستطيل مستقيم على قد مكان الورقة (الميلان والرفع للرسم بس):
+                        // كذا اللي فوقه يقص منه بالضبط، فمربع المؤشر على الجزء الظاهر من الورقة ولا يغطي اللي جنبها
+                        Box(
+                            Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset(p.x.dp, p.top.dp).zIndex(p.z).size(p.w.dp, p.boxH.dp).focusRequester(fr)
+                                .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button) { tapCard(i, h) }
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = tr(h.label + if (sel) "، محددة" else "")
+                                    traversalIndex = i.toFloat()
+                                    if (handActions.isNotEmpty()) customActions = handActions
+                                },
+                        ) {
+                            Box(Modifier.absoluteOffset(0.dp, (p.drop - if (sel) HAND_LIFT else 0f).dp).size(p.w.dp, p.h.dp).graphicsLayer { rotationZ = p.rot }.shadow(4.dp, shape)) {
+                                CardsFace(h.face, p.w.toInt(), p.h.toInt())
+                                if (c.myTurn && !c.select && !h.legal) Box(Modifier.matchParentSize().background(Color(0x73000000), shape))
+                                if (sel) Box(Modifier.matchParentSize().background(Color(0x55F6D35A), shape))
+                                if (sel || (h.legal && !c.select)) Box(Modifier.matchParentSize().border(3.dp, Palette.gold, shape))
+                                if (h.tip.isNotEmpty() && c.myTurn) HandTip(h.tip, Modifier.align(Alignment.BottomCenter))
+                            }
+                        }
+                    } }
+                }
+            }
+        } else if (c.game != "farkle") androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val avail = maxWidth
             val sizes = handGroups.map { it.size }
             // الكونكان: ورقة زيادة لما تسحب، فنحجز مكانها من البداية
@@ -557,14 +608,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                                                 .size(slotW, cardH)
                                                 .border(if (sel) 3.dp else 2.dp, if (sel) Palette.gold else if (h.legal && !c.select) Palette.gold.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(8.dp))
                                                 .padding(if (sel) 1.dp else 2.dp)
-                                                .clickable(role = Role.Button) {
-                                                    when {
-                                                        c.select -> { selected = if (sel) selected - h.face.id else selected + h.face.id; Announcer.announceNow(if (sel) "شلت التحديد" else "محددة") }
-                                                        !c.myTurn -> Announcer.announceNow("ليس دورك")
-                                                        !h.legal -> Sounds.illegal()
-                                                        else -> { playedPos = i; if (c.game !in LOCAL_SOUND_SKIP) { Sounds.cardsFx(listOf(if (c.board?.rows.isNullOrEmpty()) "c-card" else "c-row"), null); Sounds.markLocal("cards") }; send(jsonOf("op" to "card", "id" to h.face.id)) }
-                                                    }
-                                                }
+                                                .clickable(role = Role.Button) { tapCard(i, h) }
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = tr(h.label + if (sel) "، محددة" else "")
                                                     // الأزرار والسحب كإجراءات على الورقة (مثل الشراء في البلوت): الكفيف ما يحتاج يروح للأزرار
@@ -604,6 +648,43 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
 
 /** ألعاب صوت الورقة فيها يجي من الخادم (لونو: صوت حسب نوع الورقة، سكوبا: أكل أو نزول، 99: حسب الورقة) */
 private val LOCAL_SOUND_SKIP = setOf("lono", "n99", "scopa")
+
+/** ألعاب أوراقها كبيرة ومتراكبة بعرض الشاشة (مثل البلوت) */
+private val BIG_HAND = setOf("lono", "konkan", "shayeb", "trix", "tarneeb")
+/** المحددة ترتفع شوي (مكان الرفع محجوز فوق الأوراق) */
+private const val HAND_LIFT = 12f
+
+/** ارتفاع مكان الأوراق الكبيرة: ثابت مهما زادت الأوراق أو نقصت، فالطاولة ما تتحرك */
+private fun bigHandHeight(game: String, width: Float, short: Boolean): Float {
+    val s = minOf(width / 366f, 1.3f)
+    return s * when { game == "lono" -> if (short) 166f else 206f; game == "konkan" -> if (short) 146f else 190f; game == "trix" -> if (short) 130f else 176f; else -> if (short) 156f else 200f }
+}
+
+/** مكان ورقة: x وtop وboxH مستطيلها، وdrop وrot للرسم داخله، وz مين فوق */
+private class HandSpot(val x: Float, val top: Float, val w: Float, val h: Float, val boxH: Float, val drop: Float, val rot: Float, val z: Float)
+
+/** أماكن الأوراق: إلى ٨ صف واحد كبير، وأكثر صفين متراكبين. رقم كل ورقة (زاويتها اليسار) ظاهر دايماً */
+private fun bigHandSpots(n: Int, width: Float, height: Float, ratio: Float, lift: Boolean, rtl: Boolean): List<HandSpot> {
+    val s = minOf(width / 366f, 1.3f)
+    val base = s * (if (n <= 8) 104f else if (n <= 16) 84f else 74f)
+    val room = height - if (lift) HAND_LIFT else 0f
+    val two = n > 8
+    val off = if (two) (room / base - ratio).coerceIn(0.6f, 0.98f) else 0f
+    val w = if (two) minOf(base, room / (ratio + off)) else minOf(base, (room - 10f) / ratio)
+    val h = w * ratio
+    val rows = if (two) listOf((n + 1) / 2, n / 2) else listOf(n)
+    val avail = width - if (two) 0f else 10f
+    return rows.flatMapIndexed { row, m ->
+        val step = if (m > 1) minOf((avail - w) / (m - 1), w + 4f) else 0f
+        val left = (width - w - step * (m - 1)) / 2
+        val top = if (two) height - h - (if (row == 0) w * off else 0f) else height - h - 10f
+        List(m) { i ->
+            val p = if (rtl) m - 1 - i else i
+            val t = p - (m - 1) / 2f
+            HandSpot(left + p * step, top, w, h, if (two) h else h + 10f, if (two) 0f else t * t * 0.75f, if (two) 0f else t * 1.3f, row * 100f + p)
+        }
+    }
+}
 
 /** ألعاب فوق طاولتها وتحتها أشياء كثيرة: أوراق اليد تبدأ أصغر في الجوال القصير */
 private val SHORT_HAND = mapOf("konkan" to 42.dp, "shayeb" to 46.dp, "trix" to 42.dp)

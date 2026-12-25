@@ -271,18 +271,18 @@ object LonoCards {
                 if (rot == 1) cv.rotate(180f, w / 2, h / 2)
                 cv.drawPath(Path().apply {
                     val a = w * .035f
-                    moveTo(a, a); lineTo(w * .27f, a); lineTo(w * .27f, w * .36f - w * .12f)
-                    quadTo(w * .27f, w * .36f, w * .27f - w * .12f, w * .36f); lineTo(a, w * .36f); close()
+                    moveTo(a, a); lineTo(w * .31f, a); lineTo(w * .31f, w * .43f - w * .12f)
+                    quadTo(w * .31f, w * .43f, w * .31f - w * .12f, w * .43f); lineTo(a, w * .43f); close()
                 }, fill(CREAM))
-                val tx = w * .15f; val ty = w * .15f
+                val tx = w * .17f; val ty = w * .17f
                 when {
-                    digit -> cv.centered(value, tx, ty, text(dark, w * .15f))
-                    value == "draw2" || value == "wild4" -> cv.centered(if (value == "draw2") "+2" else "+4", tx, ty, text(dark, w * .12f))
-                    value == "wild" -> cv.diamond4(tx, ty, w * .06f)
-                    value == "skip" -> cv.skipIcon(tx, ty, w * .17f, dark)
-                    value == "reverse" -> cv.reverseIcon(tx, ty, w * .17f, dark)
+                    digit -> cv.centered(value, tx, ty, text(dark, w * .24f))
+                    value == "draw2" || value == "wild4" -> cv.centered(if (value == "draw2") "+2" else "+4", tx, ty, text(dark, w * .16f))
+                    value == "wild" -> cv.diamond4(tx, ty, w * .08f)
+                    value == "skip" -> cv.skipIcon(tx, ty, w * .22f, dark)
+                    value == "reverse" -> cv.reverseIcon(tx, ty, w * .22f, dark)
                 }
-                if (!wild) cv.suitShape(color, tx, w * .28f, w * .075f, dark)
+                if (!wild) cv.suitShape(color, tx, w * .345f, w * .085f, dark)
                 cv.restore()
             }
         }

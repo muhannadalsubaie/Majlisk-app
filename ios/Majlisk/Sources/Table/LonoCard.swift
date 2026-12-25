@@ -230,17 +230,17 @@ enum LonoCards {
                 if rot == 1 { c.translateBy(x: w, y: h); c.rotate(by: .pi) }
                 let a = w * 0.035
                 c.beginPath()
-                c.move(to: CGPoint(x: a, y: a)); c.addLine(to: CGPoint(x: w * 0.27, y: a)); c.addLine(to: CGPoint(x: w * 0.27, y: w * 0.36 - w * 0.12))
-                c.addQuadCurve(to: CGPoint(x: w * 0.27 - w * 0.12, y: w * 0.36), control: CGPoint(x: w * 0.27, y: w * 0.36))
-                c.addLine(to: CGPoint(x: a, y: w * 0.36)); c.closePath()
+                c.move(to: CGPoint(x: a, y: a)); c.addLine(to: CGPoint(x: w * 0.31, y: a)); c.addLine(to: CGPoint(x: w * 0.31, y: w * 0.43 - w * 0.12))
+                c.addQuadCurve(to: CGPoint(x: w * 0.31 - w * 0.12, y: w * 0.43), control: CGPoint(x: w * 0.31, y: w * 0.43))
+                c.addLine(to: CGPoint(x: a, y: w * 0.43)); c.closePath()
                 c.setFillColor(ui(cream).cgColor); c.fillPath()
-                let tx = w * 0.15, ty = w * 0.15
-                if digit { text(value, tx, ty, size: w * 0.15, color: dark) }
-                else if value == "draw2" || value == "wild4" { text(value == "draw2" ? "+2" : "+4", tx, ty, size: w * 0.12, color: dark) }
-                else if value == "wild" { diamond4(c, tx, ty, w * 0.06) }
-                else if value == "skip" { skipIcon(c, tx, ty, w * 0.17, dark) }
-                else if value == "reverse" { reverseIcon(c, tx, ty, w * 0.17, dark) }
-                if !wild { suitShape(c, color, tx, w * 0.28, w * 0.075, dark) }
+                let tx = w * 0.17, ty = w * 0.17
+                if digit { text(value, tx, ty, size: w * 0.24, color: dark) }
+                else if value == "draw2" || value == "wild4" { text(value == "draw2" ? "+2" : "+4", tx, ty, size: w * 0.16, color: dark) }
+                else if value == "wild" { diamond4(c, tx, ty, w * 0.08) }
+                else if value == "skip" { skipIcon(c, tx, ty, w * 0.22, dark) }
+                else if value == "reverse" { reverseIcon(c, tx, ty, w * 0.22, dark) }
+                if !wild { suitShape(c, color, tx, w * 0.345, w * 0.085, dark) }
                 c.restoreGState()
             }
         }

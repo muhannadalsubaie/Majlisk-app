@@ -606,15 +606,20 @@ struct BalootBoard: View {
             ForEach(0..<n, id: \.self) { i in
                 let c = hand[i]
                 let k = (CGFloat(i) - CGFloat(n - 1) / 2) * (mirror ? -1 : 1)
-                HandCard(card: c, legal: g.actions.legal.contains(c), actions: cardActions, width: card) {
+                let legal = g.actions.legal.contains(c)
+                let tap = {
+                    guard legal else { Sounds.shared.illegal(); Announcer.announceNow("غير متاحة"); return }
                     if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents(); playedPos = i }
                     playCard(c)
                 }
-                    .accessibilityFocused($slotFocus, equals: i)
+                // آخر ورقة يمين هي اللي فوق (تبان كاملة)، والباقي يبان منها قد الخطوة
+                let last = i == (mirror ? 0 : n - 1)
+                HandCard(card: c, legal: legal, width: card, tap: tap)
                     .rotationEffect(.degrees(Double(k) * (n > 5 ? 1.5 : 2)))
-                    .offset(x: k * step, y: k * k * (n > 5 ? 0.75 : 1.7) * card / 104)
+                    .offset(y: k * k * (n > 5 ? 0.75 : 1.7) * card / 104)
+                    .modifier(HandStrip(label: c.label, width: last ? card : min(step, card), height: handH, priority: Double(i), actions: cardActions, focus: $slotFocus, id: i, tap: tap))
+                    .offset(x: k * step)
                     .zIndex(mirror ? -Double(i) : Double(i))
-                    .accessibilitySortPriority(Double(i))
             }
         }
         .frame(maxWidth: .infinity)
@@ -1428,16 +1433,38 @@ struct TableCard: View {
 /// ورقة في اليد. لا نعلن "غير متاحة" كحالة (تغيّرها لحظة انتهاء دورك قد يعيد قراءة الورقة المحددة).
 /// الاسم والنوع (زر) ثابتين دائماً: تغييرهما وهي محددة كان يخلي VoiceOver يقول «زر» فجأة،
 /// وتفريغ الاسم كان يشيلها من قائمة العناصر فيقفز المؤشر لوسط الشاشة.
+/// عنصر قارئ الشاشة لورقة متراكبة: مستطيل على الجزء الظاهر منها بس (اللي بعدها ما تغطيه)،
+/// فمربع المؤشر والسحب واللمس كلها على الورقة نفسها بدون لخبطة. الرسم تحته مخفي عن القارئ
+struct HandStrip: ViewModifier {
+    let label: String
+    let width: CGFloat, height: CGFloat
+    let priority: Double
+    var actions: [(String, () -> Void)] = []
+    let focus: AccessibilityFocusState<Int?>.Binding
+    let id: Int
+    let tap: () -> Void
+    func body(content: Content) -> some View {
+        content.accessibilityHidden(true).overlay(alignment: .topLeading) {
+            Color.clear.frame(width: width, height: height)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: tap)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenText(label))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { tap() }
+                .accessibilityActions { ForEach(Array(actions.enumerated()), id: \.offset) { _, a in Button(a.0) { a.1() } } }
+                .accessibilityFocused(focus, equals: id)
+                .accessibilitySortPriority(priority)
+        }
+    }
+}
+
 private struct HandCard: View {
     let card: Card
     let legal: Bool
-    /// الشراء والدبل كإجراءات على الورقة (للمكفوفين: ما يحتاجون يروحون للأزرار)
-    var actions: [(String, () -> Void)] = []
-    /// سحب لفوق/تحت على الورقة (وقت اللعب): ينقلك للورقة اللي بعدها/قبلها
-    var step: ((AccessibilityAdjustmentDirection) -> Void)? = nil
     /// عرض الورقة على قد الشاشة
     let width: CGFloat
-    let play: () -> Void
+    let tap: () -> Void
     var body: some View {
         let corner: CGFloat = 9
         TableCard(card: card, width: width, height: width * 1.45, corner: corner)
@@ -1445,18 +1472,6 @@ private struct HandCard: View {
             .overlay(RoundedRectangle(cornerRadius: corner).stroke(legal ? Palette.goldSoft : .clear, lineWidth: 3))
             .contentShape(Rectangle())
             .onTapGesture { tap() }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText(card.label))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { tap() }
-            .accessibilityActions {
-                ForEach(Array(actions.enumerated()), id: \.offset) { _, a in Button(a.0) { a.1() } }
-            }
-            .modifier(StepAdjust(step: step))
-    }
-
-    private func tap() {
-        if legal { play() } else { Sounds.shared.illegal(); Announcer.announceNow("غير متاحة") }
     }
 }
 

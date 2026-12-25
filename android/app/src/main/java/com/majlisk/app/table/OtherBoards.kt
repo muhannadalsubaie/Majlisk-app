@@ -694,10 +694,9 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                             val t = (i - (handSize - 1) / 2f) * (if (com.majlisk.app.i18n.I18n.rtl) -1 else 1)
                             val shape = RoundedCornerShape(7.dp)
                             Box(
-                                Modifier.absoluteOffset((t * step).dp, (2 + kotlin.math.abs(t) * 2.5f).dp).zIndex(t).size(cw.dp, (cw * 1.45f).dp)
-                                    .graphicsLayer { rotationZ = t * 2.5f }
+                                Modifier.absoluteOffset((t * step).dp, 0.dp).zIndex(t).size(cw.dp, handH.dp)
                                     .focusRequester(fr)
-                                    .clickable(role = Role.Button) {
+                                    .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button) {
                                         picked = null
                                         when {
                                             !j.myTurn -> Announcer.announceNow("ليس دورك")
@@ -712,9 +711,12 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                                     }
                                     .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h2.label) },
                             ) {
-                                CardFaceBox(h2.card.face, Modifier.fillMaxSize(), 7.dp)
-                                if (j.myTurn && !h2.usable && !j.burning) Box(Modifier.fillMaxSize().background(Color(0x66000000), shape))
-                                if (h2.usable || j.burning) Box(Modifier.fillMaxSize().border(3.dp, Palette.gold, shape))
+                                // الميلان للرسم بس، ومربع قارئ الشاشة مستقيم على الجزء الظاهر من الورقة
+                                Box(Modifier.absoluteOffset(0.dp, (2 + kotlin.math.abs(t) * 2.5f).dp).size(cw.dp, (cw * 1.45f).dp).graphicsLayer { rotationZ = t * 2.5f }) {
+                                    CardFaceBox(h2.card.face, Modifier.fillMaxSize(), 7.dp)
+                                    if (j.myTurn && !h2.usable && !j.burning) Box(Modifier.fillMaxSize().background(Color(0x66000000), shape))
+                                    if (h2.usable || j.burning) Box(Modifier.fillMaxSize().border(3.dp, Palette.gold, shape))
+                                }
                             }
                         }
                     }
