@@ -6,6 +6,11 @@ def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, text=T
 def sh(c): return adb('shell', c)
 log = open(f'{OUT}/log.txt', 'w')
 def say(*a): print(*a, flush=True); print(*a, file=log, flush=True)
+say(adb('root').strip()); time.sleep(4); adb('wait-for-device'); sh('setenforce 0')
+say('installed:', sh('pm list packages | grep -iE "talkback|accessib"').strip() or 'none')
+apk = sorted(__import__('glob').glob('android/app/build/outputs/apk/debug/*.apk'))[0]
+say('install:', adb('install', '-r', '-g', apk).strip())
+if 'talkback' not in sh('pm list packages'): raise SystemExit('NO TALKBACK ON THIS IMAGE')
 say(sh('id').strip()); say(sh('ls -lZ /dev/input/').strip())
 say('talkback:', sh('pm list packages | grep -i talkback').strip() or 'missing', '|', sh('dumpsys package com.google.android.marvin.talkback | grep versionName').strip())
 sh('wm size 1080x2400; wm density 420'); time.sleep(3)
