@@ -1311,8 +1311,8 @@ private struct ProjectSpotlight: View {
             // ميزة للمشتركين في الباقة الاحترافية بس (غيرهم يشوفون الأوراق الصغيرة تحت الاسم)
             if Palette.goldMode, let spot = hub.spot { SpotPanel(spot: spot).id(spot.id) }
         }
-        .onAppear { scan() }
-        .onChange(of: faces.map(\.count)) { _ in scan() }
+        // task(id:) تاخذ الحالة الجديدة نفسها (onChange تقرأ اللي قبلها، فكانت اللوحة تتأخر)
+        .task(id: faces.map(\.count)) { scan() }
         .onChange(of: hub.spot?.id) { _ in next() }
     }
     private func scan() {

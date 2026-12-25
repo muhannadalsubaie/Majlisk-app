@@ -61,10 +61,16 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
     val send by rememberUpdatedState(press)
     // النتيجة والدور يبانون بعد ما توقف الكور، مو قبل
     var seen by remember { mutableStateOf(c) }
+    // لو وصل تحديث ثاني والكور تتحرك: يكمل نفس الانتظار وما يبدأ من جديد
+    val until = remember { longArrayOf(p.no.toLong(), 0L) }
     LaunchedEffect(c) {
         val old = seen.pool
         val last = p.last
-        if (last != null && old != null && p.no > old.no) delay(poolWait(last, v.mySeat))
+        if (p.no.toLong() != until[0]) {
+            until[1] = if (last != null && old != null && p.no > old.no) android.os.SystemClock.uptimeMillis() + poolWait(last, v.mySeat) else 0L
+            until[0] = p.no.toLong()
+        }
+        delay((until[1] - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0))
         seen = c
     }
     var table by remember { mutableStateOf<PoolTableView?>(null) }

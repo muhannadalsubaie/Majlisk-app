@@ -873,7 +873,8 @@ struct PoolBoard: View {
             }
         }
         .onDisappear { Gestures.shared.clear("pool") }
-        .onChange(of: stamp) { _ in ref.push(c, v.mySeat) }
+        // task(id:) تاخذ الحالة الجديدة نفسها (onChange كانت تعطي الحالة اللي قبلها، فيطلع الدور والنتيجة مقلوبين)
+        .task(id: stamp) { ref.push(c, v.mySeat) }
     }
 
     private func panel(_ seen: CardsView) -> some View {

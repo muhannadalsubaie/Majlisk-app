@@ -1302,7 +1302,8 @@ struct LudoBoard: View {
         }
         .onAppear { Gestures.shared.set("ludo") { read($0) }; noteRoll() }
         .onDisappear { Gestures.shared.clear("ludo") }
-        .onChange(of: l.moveSig) { _ in noteRoll() }
+        // task(id:) تاخذ الحالة الجديدة نفسها (onChange تقرأ اللي قبلها، فيتأخر النرد رمية)
+        .task(id: l.moveSig) { noteRoll() }
         .sheet(isPresented: $logOpen) {
             let cur = conn.view?.ludo ?? l
             // قائمة فيها كل لاعب وأحجاره في أي خانة، تتنقل فيها

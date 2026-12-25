@@ -16,6 +16,8 @@ struct RoundResultLayer: View {
     let demo: Bool
     @State private var shown: RoundResult?
     @State private var turn = 0
+    @State private var ready = false
+    @State private var last: RoundResult?
     private var current: RoundResult? { g.phase == "matchOver" ? nil : g.roundResult }
 
     var body: some View {
@@ -30,7 +32,11 @@ struct RoundResultLayer: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         // أول ما توصل النتيجة (مو لو دخلت الطاولة بعدها)
-        .onChange(of: current) { r in
+        // task(id:) تاخذ الحالة الجديدة نفسها (onChange تقرأ اللي قبلها، فما يعرف إن فيه بطاقة قيد)
+        .task(id: current) {
+            let r = current
+            guard ready, r != last else { ready = true; last = r; return }
+            last = r
             turn += 1
             shown = nil
             guard let r else { return }

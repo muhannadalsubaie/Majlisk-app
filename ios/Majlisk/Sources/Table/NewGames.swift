@@ -337,9 +337,10 @@ private struct ScopaTable: View {
             if myIdx == nil, let s = seats.first { opponent(s, vertical: false) }
         }
         .padding(8)
-        .onAppear { seenKey = b.lastCapKey }
-        .onChange(of: b.lastCapKey) { key in
-            guard !key.isEmpty, key != seenKey else { seenKey = key; return }
+        // task(id:) تاخذ الحالة الجديدة نفسها (onChange تقرأ اللي قبلها، فتطلع أوراق الأخذة السابقة)
+        .task(id: b.lastCapKey) {
+            let key = b.lastCapKey
+            guard seenKey != nil, !key.isEmpty, key != seenKey else { seenKey = key; return }
             seenKey = key
             capCards = b.lastCapCards; capDir = dir(b.lastCapSeat); landed = false; flown = false
             withAnimation(.easeOut(duration: 0.45)) { landed = true }
