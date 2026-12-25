@@ -94,7 +94,7 @@ data class TableRow(
 
 object Tables {
     val ERRORS = mapOf(
-        "needs-update" to "حدّث التطبيق عشان تقدر تدخل",
+        "needs-update" to "يجب تحديث التطبيق للانضمام",
         "not-enough-coins" to "رصيدك من العملات لا يكفي",
         "no-username" to "اختر اسم مستخدم أولاً",
         "table-full" to "الطاولة ممتلئة",
@@ -151,7 +151,8 @@ object Tables {
             (0 until a.length()).map { a.getJSONObject(it).let { o -> o.optString("name") to o.optString("role") } }
         }.getOrDefault(emptyList()),
         score = (g("score") as? String).orEmpty(),
-        locked = g("locked") == true,
+        // لعبة جديدة: مقفلة بس عن النسخ القديمة (gen = أقل جيل يدعمها)
+        locked = g("locked") == true && ((g("gen") as? Number)?.toInt() ?: 0) !in 1..com.majlisk.app.net.APP_GEN.toInt(),
         title = (g("title") as? String).orEmpty(),
         seats = (g("seats") as? Number)?.toInt() ?: 0,
         quick = g("quick") == true,

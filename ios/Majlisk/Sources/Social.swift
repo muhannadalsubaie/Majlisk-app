@@ -492,7 +492,7 @@ struct TableRow: Identifiable {
 
 enum Tables {
     static let errors = [
-        "needs-update": "حدّث التطبيق عشان تقدر تدخل",
+        "needs-update": "يجب تحديث التطبيق للانضمام",
         "not-enough-coins": "رصيدك من العملات لا يكفي",
         "no-username": "اختر اسم مستخدم أولاً",
         "table-full": "الطاولة ممتلئة",
@@ -555,7 +555,8 @@ enum Tables {
                 .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? [])
                 .map { (name: $0["name"] as? String ?? "", role: $0["role"] as? String ?? "") },
             score: x["score"] as? String ?? "",
-            locked: x["locked"] as? Bool == true,
+            // لعبة جديدة: مقفلة بس عن النسخ القديمة (gen = أقل جيل يدعمها)
+            locked: x["locked"] as? Bool == true && !(1...(Int(appGen) ?? 0)).contains((x["gen"] as? NSNumber)?.intValue ?? 0),
             tableName: x["title"] as? String ?? "",
             seats: (x["seats"] as? NSNumber)?.intValue ?? 0,
             tourTitle: tour == nil ? "" : "🏆 \(tourName)\(tourLabel.isEmpty ? "" : " · \(tourLabel)")",
