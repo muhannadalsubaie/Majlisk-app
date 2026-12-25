@@ -1515,15 +1515,6 @@ struct FlowLayout: Layout {
     }
 }
 
-
-/// سحب لفوق/تحت على الورقة بس لما يكون فيه خطوة (وقت اللعب)؛ وقت القرار السحب يروح للإجراءات
-private struct StepAdjust: ViewModifier {
-    let step: ((AccessibilityAdjustmentDirection) -> Void)?
-    func body(content: Content) -> some View {
-        if let step { content.accessibilityAdjustableAction(step) } else { content }
-    }
-}
-
 private let PROJECT_KIND_NAMES = ["sira": "سرا", "fifty": "خمسين", "hundred": "مية", "fourHundred": "أربعمية"]
 let QAID_OPTIONS: [(String, String)] = [
     ("noRaise", "ما طلع بالحكم"), ("noTrump", "ما دق بالحكم"), ("revoke", "قاطع"),

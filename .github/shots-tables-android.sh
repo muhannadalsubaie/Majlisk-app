@@ -22,6 +22,8 @@ for size in "small 720x1280 320" "large 1080x2400 420" "tablet 1600x2560 320"; d
     case "$screen" in *-break) for i in 1 2 3 4 5 6; do sleep 1; adb exec-out screencap -p > "shots/android/$NAME/$screen-$i.png"; done;; esac
     sleep 7
     adb exec-out screencap -p > "shots/android/$NAME/$screen.png"
+    # مربعات قارئ الشاشة ونصوصها بالترتيب (نفس الشجرة اللي يقراها TalkBack)
+    [ "$NAME" = tablet ] || { adb shell uiautomator dump /sdcard/ax.xml >/dev/null 2>&1 && adb pull /sdcard/ax.xml "shots/android/$NAME/$screen.xml" >/dev/null 2>&1; }
     adb logcat -d -t 400 AndroidRuntime:E '*:S' > "shots/android/$NAME/$screen.log" || true
   done
 done
