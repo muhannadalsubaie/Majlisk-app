@@ -39,6 +39,15 @@ for s, seq in orders.items():
     for f, l in hand:
         if not rows or abs(rows[-1][-1][0][1] - f[1]) > 8: rows.append([])
         rows[-1].append((f, l))
-    good = all(all(a[0][0] + a[0][2] <= b[0][0] + 1.5 for a, b in zip(r, r[1:])) for r in rows) and all(r[0][0][1] < q[0][0][1] for r, q in zip(rows, rows[1:]))
+    # كل الصفوف بنفس الاتجاه (يمين أو يسار)، بدون رجعة
+    way = lambda r, d: all((a[0][0] < b[0][0]) if d else (a[0][0] > b[0][0]) for a, b in zip(r, r[1:]))
+    good = any(all(way(r, d) for r in rows) for d in (True, False)) and all(r[0][0][1] < q[0][0][1] for r, q in zip(rows, rows[1:]))
     print(f'## ORDER {s}: {len(seq)} in order, hand {len(hand)} of {len(btn)}, rows {[len(r) for r in rows]} -> {"OK" if good and hand else "CHECK"}')
     print('   ' + ' > '.join(l[:22] for _, l in seq))
+    # الشاشة كلها: رجعة لفوق (العنصر اللي بعده كله فوق اللي قبله)، أو عنصر يتكرر
+    for (f, l), (g, m) in zip(seq, seq[1:]):
+        if g[1] + g[3] <= f[1] + 2: print(f'   UP {f[1] - g[1]:.0f}: «{l[:32]}» {f[0]:.0f},{f[1]:.0f} -> «{m[:32]}» {g[0]:.0f},{g[1]:.0f}')
+    seen = set()
+    for f, l in seq:
+        if (key(f), l) in seen: print(f'   TWICE «{l[:40]}»')
+        seen.add((key(f), l))
