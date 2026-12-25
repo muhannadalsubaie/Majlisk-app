@@ -6,7 +6,9 @@ for line in open(sys.argv[1], encoding='utf-8', errors='replace'):
     if i < 0: continue
     p = line[i:].rstrip('\n').split('|', 4)
     if len(p) < 5: print('!!', line.strip()); continue
-    data.setdefault(p[1], []).append((p[2], tuple(float(v) for v in p[3].split(',')), p[4]))
+    e = (p[2], tuple(float(v) for v in p[3].split(',')), p[4])
+    got = data.setdefault(p[1], [])
+    if e not in got and (e[2] or not got): got.append(e)
 for s, els in data.items():
     W, H = els[0][1][2:]; els = els[1:]
     print(f'== {s} ({W:.0f}x{H:.0f}) {len(els)} elements')

@@ -6,7 +6,10 @@ import json,sys
 d=json.load(sys.stdin)['devices']
 c=[x for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('$1') and '$2' in x['name']]
 print(c[-1]['udid'] if c else '')"; }
-SMALL=$(pick 'iPhone SE' ''); [ -z "$SMALL" ] && SMALL=$(pick 'iPhone 16e' '')
+SMALL=$(pick 'iPhone SE' '')
+# الأجهزة الجديدة ما فيها SE جاهز: نسوي واحد
+[ -z "$SMALL" ] && SMALL=$(xcrun simctl create ax-small 'com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation' 2>&1 | tail -1)
+echo "small=$SMALL"
 # مقاس وسط (390x844): أضيق من الكبير، فاللي يضبط عليه يضبط على الأكبر
 MID=$(pick 'iPhone 16e' ''); [ -z "$MID" ] && MID=$(pick 'iPhone 14' ''); [ -z "$MID" ] && MID=$(pick 'iPhone 1' 'Pro')
 RUN=$(ls ios/build/Build/Products/*.xctestrun | head -1)
