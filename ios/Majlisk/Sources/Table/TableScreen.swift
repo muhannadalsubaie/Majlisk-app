@@ -152,7 +152,7 @@ struct TableScreen: View {
         let under = v.hasGame && v.game != nil && Look.buttonsUnder
         // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
         let chess = v.hasGame && v.cards?.chess != nil
-        let big = under || (v.hasGame && v.game != nil && SHORT_SCREEN)
+        let big = under || (v.hasGame && (v.game != nil || v.kind == "lono") && SHORT_SCREEN)
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
         Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: under ? 0 : chess ? 6 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
@@ -529,7 +529,7 @@ struct BalootBoard: View {
     @ViewBuilder private func tag(_ rel: Int, partner: Bool = false, wide: Bool = false, sideWidth: CGFloat = 92, above: Bool = false) -> some View {
         let s = (me + rel) % 4
         PlayerTag(v: v, g: g, seat: s, faces: shownFaces(s), kind: g.sawaHands == nil ? text.kinds(s) : nil, notes: tagNotes(g, s), partner: partner, wide: wide, conn: conn, me: uid,
-                  sideWidth: sideWidth, projectAbove: above, side: rel, avatar: 44)
+                  sideWidth: sideWidth, projectAbove: above, side: rel, avatar: 44, fanK: SHORT_SCREEN ? 0.7 : 0.88)
     }
 
     /// النقاط سطر واحد، والطاولة كبيرة واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها أو فوقها (من المظهر)
@@ -553,7 +553,8 @@ struct BalootBoard: View {
                 ZStack {
                     bigTable(z)
                     // مركز صورة اللاعب على حافة الطاولة (وما يطلع برا الشاشة)
-                    let dx = min(z.tableW / 2 - 12, z.w / 2 - 46)
+                    // (الجوال القصير طاولته صغيرة: اللاعبين لطرف الشاشة، فأوراق مشاريعهم ما تغطي الأوراق الملعوبة)
+                    let dx = SHORT_SCREEN ? z.w / 2 - 46 : min(z.tableW / 2 - 12, z.w / 2 - 46)
                     // اللاعب اللي بعدك يمين دايماً (مثل جهة ورقته)، بأي لغة
                     HStack(spacing: 0) {
                         tag(1).frame(width: 92)
@@ -1089,6 +1090,8 @@ private struct PlayerTag: View {
     /// اللاعب على الجنب: ١ أول الصف (بداية السطر)، ٣ آخره
     var side = 1
     var avatar: CGFloat = 40
+    /// حجم مروحة المشروع
+    var fanK: CGFloat = 1
     var body: some View {
         let s = v.seat(seat)
         let turn = g.turn == seat && g.phase != "matchOver"
@@ -1112,7 +1115,7 @@ private struct PlayerTag: View {
             TurnAvatar(v: v, seat: seat, turn: turn, uid: v.seatUid(seat), name: s?.username ?? "", size: avatar)
                 .background {
                     if fan {
-                        AvatarFan(sorted: faces, dir: wideSpot ? (projectAbove ? 270 : 90) : (side == 3 ? 180 : 0), radius: top ? 40 : wideSpot ? 44 : 55,
+                        AvatarFan(sorted: faces, dir: wideSpot ? (projectAbove ? 270 : 90) : (side == 3 ? 180 : 0), radius: (top ? 40 : wideSpot ? 44 : 55) * (1 + fanK) / 2, k: fanK,
                                   onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
                     }
                 }
@@ -1163,6 +1166,7 @@ private struct AvatarFan: View {
     let sorted: [Card]
     let dir: Double
     let radius: CGFloat
+    var k: CGFloat = 1
     var onTap: (() -> Void)? = nil
     @Environment(\.layoutDirection) private var ld
     var body: some View {
@@ -1171,7 +1175,7 @@ private struct AvatarFan: View {
         let spread = min(130, 21 * Double(n))
         // بالعربي (من اليمين) ينعكس الاتجاه، فتطلع المروحة دايماً لجهة الطاولة
         let d0 = ld == .rightToLeft ? 180 - dir : dir
-        let w: CGFloat = 36, h: CGFloat = w * 1.45
+        let w: CGFloat = 36 * k, h: CGFloat = w * 1.45
         ZStack {
             ForEach(0..<n, id: \.self) { i in
                 let a = d0 - spread / 2 + spread * (n == 1 ? 0.5 : Double(i) / Double(n - 1))

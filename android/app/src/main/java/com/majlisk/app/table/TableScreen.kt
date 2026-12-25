@@ -230,7 +230,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     val under = v.hasGame && v.game != null && com.majlisk.app.data.Look.buttonsUnder
     // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
     val chess = v.cards?.chess != null && v.hasGame
-    val big = under || (v.hasGame && v.game != null && shortScreen())
+    val big = under || (v.hasGame && (v.game != null || v.kind == "lono") && shortScreen())
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة
     Box(Modifier.fillMaxSize().tableGestureArea()) {
@@ -639,7 +639,7 @@ private fun BigBaloot(
         val tag: @Composable (Int, Modifier, Boolean, Boolean, Boolean) -> Unit = { r, m, partner, wide, above ->
             val s = (me + r) % 4
             PlayerTag(v, g, s, faces = g.sawaHands?.getOrNull(s) ?: text.faces(s), kind = if (g.sawaHands == null) text.kinds(s) else null, notes = tagNotes(g, s),
-                partner = partner, modifier = m, wide = wide, conn = conn, me = uid, projectAbove = above, side = r, avatar = 44.dp)
+                partner = partner, modifier = m, wide = wide, conn = conn, me = uid, projectAbove = above, side = r, avatar = 44.dp, fanK = if (short) 0.7f else 0.88f)
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap.dp)) {
             Row(
@@ -670,7 +670,8 @@ private fun BigBaloot(
                 tag(2, Modifier.zIndex(3f), seated, true, false)
                 // مركز صورة اللاعب على حافة الطاولة (وما يطلع برا الشاشة).
                 // اللاعب اللي بعدك يمين دايماً (مثل جهة ورقته)، بأي لغة
-                val dx = minOf(tableW / 2 - 12, w / 2 - 46)
+                // (الجوال القصير طاولته صغيرة: اللاعبين لطرف الشاشة، فأوراق مشاريعهم ما تغطي الأوراق الملعوبة)
+                val dx = if (short) w / 2 - 46 else minOf(tableW / 2 - 12, w / 2 - 46)
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
                     Row(Modifier.align(Alignment.BottomCenter).width((dx * 2 + 92).dp).height(tableH.dp).zIndex(2f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         tag(1, Modifier.width(92.dp), false, false, false)
@@ -917,7 +918,7 @@ private fun NotesLine(notes: List<TagNote>, stacked: Boolean = false) {
 }
 
 @Composable
-private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, notes: List<TagNote> = emptyList(), modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "", projectAbove: Boolean = false, kind: String? = null, side: Int = 1, avatar: androidx.compose.ui.unit.Dp = 40.dp) {
+private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = emptyList(), partner: Boolean = false, notes: List<TagNote> = emptyList(), modifier: Modifier = Modifier, wide: Boolean = partner, conn: TableConnection? = null, me: String = "", projectAbove: Boolean = false, kind: String? = null, side: Int = 1, avatar: androidx.compose.ui.unit.Dp = 40.dp, /** حجم مروحة المشروع */ fanK: Float = 1f) {
     val s = v.seats.getOrNull(seat)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val target = v.seatUids.getOrNull(seat)
@@ -992,7 +993,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             val fan = faces.isNotEmpty() && (!wide || g.sawaHands == null)
             if (top) NameRow(name, { NotesLine(notes) }, { if (fan && kind != null) kindTag(Modifier) })
             Box(contentAlignment = Alignment.Center) {
-                if (fan) AvatarFan(faces, dir = when { wide && projectAbove -> 270f; wide -> 90f; side == 3 -> 180f; else -> 0f }, radius = if (top) 40f else if (wide) 44f else 55f, onTap = onTap)
+                if (fan) AvatarFan(faces, dir = when { wide && projectAbove -> 270f; wide -> 90f; side == 3 -> 180f; else -> 0f }, radius = (if (top) 40f else if (wide) 44f else 55f) * (1 + fanK) / 2, k = fanK, onTap = onTap)
                 TurnAvatar(v, seat, turn, v.seatUids.getOrNull(seat), s?.username.orEmpty(), avatar)
                 if (fan && kind != null && !top) kindTag(Modifier.floatAt(if (wide && projectAbove) 34f else -34f))
             }
@@ -1028,11 +1029,11 @@ private fun Modifier.floatAt(dy: Float) = layout { m, c ->
 
 /** مروحة أوراق المشروع طالعة من صورة اللاعب باتجاه dir (درجات: ٠ لجهة النهاية، ٩٠ تحت، ١٨٠ لجهة البداية، ٢٧٠ فوق). ما تاخذ مكان */
 @Composable
-private fun AvatarFan(sorted: List<Card>, dir: Float, radius: Float, onTap: () -> Unit) {
+private fun AvatarFan(sorted: List<Card>, dir: Float, radius: Float, k: Float, onTap: () -> Unit) {
     val faces = if (com.majlisk.app.i18n.I18n.rtl) sorted else sorted.reversed()
     val n = faces.size
     val spread = minOf(130f, 21f * n)
-    val w = 36f; val h = w * 1.45f
+    val w = 36f * k; val h = w * 1.45f
     androidx.compose.ui.layout.Layout(
         content = { faces.forEach { c -> CardFaceBox(c, Modifier.size(w.dp, h.dp).pointerInput(faces) { detectTapGestures { if (Palette.goldMode) onTap() } }) } },
         modifier = Modifier.clearAndSetSemantics { },

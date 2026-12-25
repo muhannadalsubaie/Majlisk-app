@@ -344,8 +344,10 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                         .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), com.majlisk.app.data.Look.trixShapeOf(oval = false)),
                 ) { TrixRows(trixRows) }
             } else {
-                if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    topRow.forEach { CardsSeatTag(v, it) }
+                // لونو في الجوال القصير (إلى 6 لاعبين): اللي فوق بحجم أصغر عشان الطاولة ما تنضغط
+                val lonoShort = c.game == "lono" && shortScreen()
+                if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows || lonoShort) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    topRow.forEach { CardsSeatTag(v, it, small = lonoShort) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (!konkanBoxes) Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side1?.let { CardsSeatTag(v, it) } }
