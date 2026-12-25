@@ -73,6 +73,7 @@ import com.majlisk.app.data.Sounds
 import com.majlisk.app.data.TableConnection
 import com.majlisk.app.model.DominoHandTile
 import com.majlisk.app.model.DominoView
+import com.majlisk.app.model.JackarooCard
 import com.majlisk.app.model.JackarooHandCard
 import com.majlisk.app.model.JackarooView
 import com.majlisk.app.model.LudoView
