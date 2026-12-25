@@ -136,13 +136,13 @@ fun CardsMarksRow(b: CardsBoardInfo, small: Boolean = false) {
 
 /** خانة فاضية مكان الورقة اللي تنزل بعدها في صف التركس (ذهبية إذا معك) */
 @Composable
-private fun RowSlot(label: String, mine: Boolean, h: Int = 34) {
+private fun RowSlot(label: String, mine: Boolean, w: Int, h: Int) {
     Box(
-        Modifier.size(24.dp, h.dp)
+        Modifier.size(w.dp, h.dp)
             .background(if (mine) Palette.gold.copy(alpha = 0.35f) else Color(0x10FFFFFF), RoundedCornerShape(6.dp))
             .border(1.dp, if (mine) Palette.gold else Color(0x55FFFFFF), RoundedCornerShape(6.dp)),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (mine) Palette.gold else Palette.textDim, fontSize = 9.sp, maxLines = 1) }
+    ) { Text(label, color = if (mine) Palette.gold else Palette.textDim, fontSize = maxOf(9, w * 3 / 8).sp, maxLines = 1) }
 }
 
 /** صفوف التركس على الطاولة: كل نوع صف، الولد في النص، والأصغر من جهة والأكبر من الجهة الثانية */
@@ -150,7 +150,17 @@ private fun RowSlot(label: String, mine: Boolean, h: Int = 34) {
 fun TrixRows(rows: List<CardsRowInfo>) {
     // الجوال القصير: الصفوف متقاربة عشان الأربعة تبان كاملة
     val short = shortScreen()
-    val cardH = if (short) 31 else 34
+    // والجوال الطويل: تكبر في المساحة الفاضية حولها (المقاس من الشاشة بس، فما يتغير وقت اللعب)
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current
+    val cardH = if (short) 31 else 34 + ((conf.screenHeightDp - 700) / 9).coerceIn(0, 20)
+    val cardW = if (short) 24 else cardH * 24 / 34
+    // المسافة بين أوراق الصف: الصف الطويل يتراكب على قد العرض، ومكان الخانتين محسوب
+    fun gap(r: CardsRowInfo): Int {
+        val n = r.cards.size
+        if (short || n < 2) return if (n > 6) -11 else 2
+        val slots = listOfNotNull(r.low, r.high).size
+        return minOf(2, (conf.screenWidthDp - 100 - slots * (cardW + 3) - cardW) / (n - 1) - cardW)
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (short) 5.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(if (short) 2.dp else 5.dp)) {
         rows.forEach { r ->
             Row(
@@ -164,9 +174,9 @@ fun TrixRows(rows: List<CardsRowInfo>) {
                     Modifier.weight(1f).clearAndSetSemantics { },
                     horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    r.low?.let { RowSlot(it, r.lowMine, cardH) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(if (r.cards.size > 6) (-11).dp else 2.dp)) { r.cards.forEach { CardsFace(it, 24, cardH) } }
-                    r.high?.let { RowSlot(it, r.highMine, cardH) }
+                    r.low?.let { RowSlot(it, r.lowMine, cardW, cardH) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap(r).dp)) { r.cards.forEach { CardsFace(it, cardW, cardH) } }
+                    r.high?.let { RowSlot(it, r.highMine, cardW, cardH) }
                 }
             }
         }

@@ -147,10 +147,20 @@ struct CardsMarksRow: View {
 struct TrixRows: View {
     let rows: [CardsBoardInfo.RowInfo]
     /// ورقة الصف: أصغر شوي في الجوال القصير عشان الأزرار تحت ما تلزق في حافة الشاشة
-    private let ch: CGFloat = SHORT_SCREEN ? 31 : 34
+    /// والجوال الطويل: تكبر في المساحة الفاضية حولها (المقاس من الشاشة بس، فما يتغير وقت اللعب)
+    private let ch: CGFloat = SHORT_SCREEN ? 31 : 34 + min(20, max(0, (UIScreen.main.bounds.height - 700) / 9)).rounded(.down)
+    private var cw: CGFloat { SHORT_SCREEN ? 24 : (ch * 24 / 34).rounded(.down) }
+    /// المسافة بين أوراق الصف: الصف الطويل يتراكب على قد العرض، ومكان الخانتين محسوب
+    private func gap(_ r: CardsBoardInfo.RowInfo) -> CGFloat {
+        let n = CGFloat(r.cards.count)
+        if SHORT_SCREEN || n < 2 { return n > 6 ? -11 : 2 }
+        let slots = CGFloat((r.low == nil ? 0 : 1) + (r.high == nil ? 0 : 1))
+        let room = UIScreen.main.bounds.width - 100 - slots * (cw + 3) - cw
+        return min(2, (room / (n - 1)).rounded(.down) - cw)
+    }
     private func slot(_ label: String, _ mine: Bool) -> some View {
-        Text(trSpoken(label)).font(.system(size: fsT(9))).foregroundColor(mine ? Palette.gold : Palette.textDim).lineLimit(1).minimumScaleFactor(0.6)
-            .frame(width: 24, height: ch)
+        Text(trSpoken(label)).font(.system(size: fsT(SHORT_SCREEN ? 9 : ch * 0.26))).foregroundColor(mine ? Palette.gold : Palette.textDim).lineLimit(1).minimumScaleFactor(0.6)
+            .frame(width: cw, height: ch)
             .background(RoundedRectangle(cornerRadius: 6).fill(mine ? Palette.gold.opacity(0.35) : Color.white.opacity(0.06)))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(mine ? Palette.gold : Color.white.opacity(0.33), style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
     }
@@ -162,8 +172,8 @@ struct TrixRows: View {
                     Text(trSpoken(r.title)).font(.system(size: fsT(12), weight: .bold)).foregroundColor(red ? Color(red: 0.94, green: 0.6, blue: 0.6) : Palette.text).lineLimit(1).frame(width: 40, alignment: .leading)
                     HStack(spacing: 3) {
                         if let low = r.low { slot(low, r.lowMine) }
-                        HStack(spacing: r.cards.count > 6 ? -11 : 2) {
-                            ForEach(Array(r.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: 24, h: ch) }
+                        HStack(spacing: gap(r)) {
+                            ForEach(Array(r.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: cw, h: ch) }
                         }
                         if let high = r.high { slot(high, r.highMine) }
                     }
