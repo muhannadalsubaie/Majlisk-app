@@ -13202,5 +13202,9 @@
  "ترتيب الشاشة": {
   "en": "Screen layout",
   "fr": "Disposition de l'écran"
+ },
+ "تحرك أي حجر على اللوحة 5 للأمام، إلا حجر غيرك اللي لسا على قاعدته": {
+  "en": "Move any marble on the board 5 forward, except someone else's still on its base",
+  "fr": "Avancez n'importe quelle bille du plateau de 5, sauf celle d'un autre encore sur sa case de départ"
  }
 }
