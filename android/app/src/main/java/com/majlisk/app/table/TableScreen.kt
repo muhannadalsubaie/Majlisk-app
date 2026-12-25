@@ -227,7 +227,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     // البولينج: طلعت من المباراة الشغالة = مغادرة الطاولة (نفس باقي الألعاب)
 
     // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
-    val big = v.hasGame && v.game != null && com.majlisk.app.data.Look.buttonsUnder
+    val under = v.hasGame && v.game != null && com.majlisk.app.data.Look.buttonsUnder
+    // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت والشطرنج) عشان الطاولة تاخذ المساحة
+    val chessShort = v.cards?.chess != null && v.hasGame && shortScreen()
+    val big = under || chessShort || (v.hasGame && v.game != null && shortScreen())
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة
     Box(Modifier.fillMaxSize().tableGestureArea()) {
@@ -279,10 +282,13 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 when {
                     v.kind == "baloot" -> com.majlisk.app.ui.BackButton({ historyOpen = true }, "السجل")
                     v.domino != null -> com.majlisk.app.ui.BackButton({ dominoLogOpen = true }, "السجل")
+                    // الشطرنج في الجوال القصير: الاستسلام (وبعد المباراة «مباراة جديدة») هنا، فالرقعة تاخذ عرض الشاشة
+                    chessShort && v.cards?.over == true && v.ownerUid == uid -> Box(Modifier.width(128.dp)) { NewMatchButton("مباراة جديدة", v, conn) }
+                    chessShort && v.cards?.buttons?.any { it.id == "resign" } == true -> com.majlisk.app.ui.BackButton({ ChessAsk.resign = true }, "استسلام")
                     else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.BackButton({}, "السجل") }
                 }
                 if (big) {
-                    // «الأزرار تحت الأوراق»: الدردشة والميكروفون علامات بس، فوق في الزاوية
+                    // الدردشة والميكروفون علامات بس، فوق في الزاوية
                     Spacer(Modifier.weight(1f))
                     if (conn.local) {
                         NetPill("الدردشة", TableIcons.chat)
@@ -293,7 +299,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                     }
                 } else headline(Modifier.weight(1f), TextAlign.End)
             }
-            // «الأزرار تحت الأوراق»: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
+            // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
             if (big) headline(Modifier.fillMaxWidth().layout { m, c -> val p = m.measure(c); val up = 8.dp.roundToPx(); layout(p.width, (p.height - up * 2).coerceAtLeast(0)) { p.place(0, -up) } }, TextAlign.Center)
 
             // اللودو والجاكارو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
@@ -311,7 +317,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 v.ludo != null -> LudoBoard(v, v.ludo, conn, v.ownerUid == uid)
                 // ألعاب الورق الجديدة: لوحة وحدة للأربع، تملأ المساحة الباقية
                 v.cards != null -> CardsBoard(v, v.cards, conn, v.ownerUid == uid, Modifier.weight(1f))
-                v.game != null -> BalootBoard(v, v.game, uid, conn, Modifier.weight(1f), under = big)
+                v.game != null -> BalootBoard(v, v.game, uid, conn, Modifier.weight(1f), under = under)
             }
             // زر الميكروفون أسفل يسار الشاشة، بعد الأوراق مباشرة في ترتيب قارئ الشاشة
             // (الرجوع منه يعود للأوراق، لا لبداية الصفحة)

@@ -148,9 +148,12 @@ struct TableScreen: View {
 
     @ViewBuilder private func table(_ v: TableView) -> some View {
         // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
-        let big = v.hasGame && v.game != nil && Look.buttonsUnder
+        let under = v.hasGame && v.game != nil && Look.buttonsUnder
+        // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت والشطرنج) عشان الطاولة تاخذ المساحة
+        let chessShort = v.hasGame && v.cards?.chess != nil && SHORT_SCREEN
+        let big = under || chessShort || (v.hasGame && v.game != nil && SHORT_SCREEN)
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: big ? 0 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: under ? 0 : chessShort ? 6 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
@@ -184,6 +187,9 @@ struct TableScreen: View {
                 // فزر القائمة واسم الطاولة ما يتحركون لما تتغير اللعبة أو تبدأ
                 if v.kind == "baloot" { SmallButton("السجل") { historyOpen = true } }
                 else if v.domino != nil { SmallButton("السجل") { dominoLogOpen = true } }
+                // الشطرنج في الجوال القصير: الاستسلام (وبعد المباراة «مباراة جديدة») هنا، فالرقعة تاخذ عرض الشاشة
+                else if chessShort, let c = v.cards, c.over, v.ownerUid == uid { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
+                else if chessShort, let c = v.cards, c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { ChessAsk.shared.resign = true } }
                 else { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
                 if big {
                     Spacer(minLength: 0)
@@ -195,7 +201,7 @@ struct TableScreen: View {
                         .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
                 }
             }
-            // «الأزرار تحت الأوراق»: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
+            // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
             if big {
                 Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
                     .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4)
@@ -225,7 +231,7 @@ struct TableScreen: View {
                 if let p = c.pool { PoolBoard(v: v, c: c, p: p, conn: conn, isOwner: v.ownerUid == uid) }
                 else { CardsBoard(v: v, c: c, conn: conn, isOwner: v.ownerUid == uid) }
             } else if let g = v.game {
-                BalootBoard(v: v, g: g, uid: uid, conn: conn, under: big).padding(.horizontal, -16)
+                BalootBoard(v: v, g: g, uid: uid, conn: conn, under: under).padding(.horizontal, -16)
             }
             if v.hasGame && v.cards == nil && v.kind != "bowling" && v.game == nil { Spacer(minLength: 0) }
             // الدومينو: قطعك تحت فوق الميكروفون
@@ -237,7 +243,7 @@ struct TableScreen: View {
             // «الأزرار تحت الأوراق»: الدردشة والميكروفون فوق، وتحت لوحة الأزرار تكمل لآخر الشاشة
             if big {
                 Color.clear.frame(height: 1).frame(maxWidth: .infinity)
-                    .background(v.mySeat == nil ? Color.clear : BALOOT_BAR_BOTTOM, ignoresSafeAreaEdges: .bottom)
+                    .background(v.mySeat == nil || !under ? Color.clear : BALOOT_BAR_BOTTOM, ignoresSafeAreaEdges: .bottom)
             } else {
             // الدردشة الكتابية فقاعة فقط: زر الدردشة يفتح نافذتها (يختفي إن أطفأتها من الإعدادات)
             HStack(spacing: 10) {

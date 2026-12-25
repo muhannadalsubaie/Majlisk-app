@@ -90,6 +90,13 @@ private fun pieceName(p: String): String {
     return "${PIECE[p.substring(1)]} ${if (p[0] == 'w') (if (fem) "بيضاء" else "أبيض") else (if (fem) "سوداء" else "أسود")}"
 }
 
+/** الجوال القصير: ما فيه مساحة لصف الدردشة تحت الطاولة */
+@Composable
+internal fun shortScreen() = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 730
+
+/** سؤال «تبغى تستسلم؟» (زره تحت الرقعة، أو فوق في الجوال القصير) */
+internal object ChessAsk { var resign by mutableStateOf(false) }
+
 /**
  * الشطرنج: لوحة بمنظور مايل (ثلاثي)، والقطع لها ظل ولمعة، والقطعة تنرفع وتنزل بقوس وهي تتحرك.
  * اللمس: اضغط قطعتك ثم المربع. قارئ الشاشة: كل مربع عنصر (اسمه بحروف عربية ووش عليه)، تختار وتنقل بنفس الطريقة.
@@ -99,7 +106,10 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
     val flip = ch.color == 1
     var selected by remember { mutableStateOf<Int?>(null) }
     var promoChoices by remember { mutableStateOf<List<ChessMoveOpt>>(emptyList()) }
-    var askResign by remember { mutableStateOf(false) }
+    // الجوال القصير: الشريطين أنحف، والاستسلام فوق جنب «القائمة»، فالرقعة تاخذ عرض الشاشة
+    val short = shortScreen()
+    val stripH = if (short) 34 else 44
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ChessAsk.resign = false } }
     // الحركات تتغير مع كل حالة: لو المحدد ما عاد له حركات نمسحه
     val sel = selected?.takeIf { s -> ch.moves.any { it.from == s } }
     val targets = if (sel == null) emptySet() else ch.moves.filter { it.from == sel }.map { it.to }.toSet()
@@ -140,10 +150,10 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
         val p = m.measure(k.copy(minWidth = k.maxWidth + x * 2, maxWidth = k.maxWidth + x * 2))
         layout(k.maxWidth, p.height) { p.place(-x, 0) }
     }) {
-    val boardSide = if (constraints.hasBoundedHeight) minOf(maxWidth - 6.dp, maxHeight - (44 * 3 + 8 * 3 + 6).dp) else maxWidth - 6.dp
+    val boardSide = if (constraints.hasBoundedHeight) minOf(maxWidth - 6.dp, maxHeight - (if (short) stripH * 2 + 4 * 2 + 6 else 44 * 3 + 8 * 3 + 6).dp) else maxWidth - 6.dp
     val myColor = ch.color ?: 0
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-        ChessStrip(v, c, ch, 1 - myColor)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (short) 4.dp else 8.dp, Alignment.CenterVertically)) {
+        ChessStrip(v, c, ch, 1 - myColor, stripH)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
           // رقعة مسطحة بإطار أسود لامع ومربعات رخام أبيض وأسود (رأس القطعة العالية يطلع شوي فوق الصف الأول)
           Box(Modifier.fillMaxWidth().zIndex(1f), contentAlignment = Alignment.Center) {
@@ -259,10 +269,10 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
             }
           }
         }
-        ChessStrip(v, c, ch, myColor)
+        ChessStrip(v, c, ch, myColor, stripH)
         // أزرار: الاستسلام، ومباراة جديدة بعد ما تخلص
-        Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            if (c.buttons.any { it.id == "resign" }) com.majlisk.app.ui.SmallButton("استسلام", { askResign = true })
+        if (!short) Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            if (c.buttons.any { it.id == "resign" }) com.majlisk.app.ui.SmallButton("استسلام", { ChessAsk.resign = true })
             if (c.over && isOwner) NewMatchButton("مباراة جديدة", v, conn)
         }
     }
@@ -272,12 +282,12 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
             promoChoices.firstOrNull { it.promo == t }?.let { m -> SecondaryButton(PIECE[t].orEmpty(), { promoChoices = emptyList(); send(m) }, fill = true) }
         }
     }
-    if (askResign) MajliskDialog("تبغى تستسلم؟", { askResign = false }) {
+    if (ChessAsk.resign) MajliskDialog("تبغى تستسلم؟", { ChessAsk.resign = false }) {
         SecondaryButton("نعم، أستسلم", {
-            askResign = false
+            ChessAsk.resign = false
             conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", "resign")))
         }, fill = true)
-        SecondaryButton("لا", { askResign = false }, fill = true)
+        SecondaryButton("لا", { ChessAsk.resign = false }, fill = true)
     }
 }
 
@@ -298,7 +308,7 @@ private fun clockText(ms: Long): String { val sec = ((ms + 999) / 1000).toInt();
  * قارئ الشاشة: الشريط كله عنصر واحد، وينبهك لما يبقى لك دقيقة، ثم ٣٠ ثانية، ثم ١٠ ثواني.
  */
 @Composable
-private fun ChessStrip(v: TableView, c: CardsView, ch: ChessView, color: Int) {
+private fun ChessStrip(v: TableView, c: CardsView, ch: ChessView, color: Int, h: Int) {
     val clocks = v.chessMins > 0 && v.chessLeft.size == 2
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     if (clocks) LaunchedEffect(v.chessAt, v.chessSide) { while (true) { now = System.currentTimeMillis(); delay(250) } }
@@ -325,7 +335,7 @@ private fun ChessStrip(v: TableView, c: CardsView, ch: ChessView, color: Int) {
     val said = if (lost.isEmpty()) "ما أخذ شي" else "أخذ من $other: ${lost.joinToString("، ") { PIECE[it].orEmpty() }}"
     val clock = if (!clocks) "" else "، ${if (ch.color == color) "وقتك" else "وقت $who"} ${spokenTime(ms)}${if (v.chessSide == null) "، الساعة واقفة" else ""}"
     Row(
-        Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 8.dp)
+        Modifier.fillMaxWidth().height(h.dp).padding(horizontal = 8.dp)
             .background(if (turn) Palette.gold.copy(alpha = 0.14f) else Color(0x47000000), RoundedCornerShape(12.dp))
             .border(if (turn) 2.dp else 1.dp, if (turn) Palette.gold else Color(0x33FFFFFF), RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp)

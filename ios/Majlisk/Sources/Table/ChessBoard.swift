@@ -36,6 +36,15 @@ private func pieceName(_ p: String) -> String {
     return "\(PIECE[t] ?? "") \(p.hasPrefix("w") ? (fem ? "بيضاء" : "أبيض") : (fem ? "سوداء" : "أسود"))"
 }
 
+/// الجوال القصير (مثل SE): ما فيه مساحة لصف الدردشة تحت الطاولة
+let SHORT_SCREEN = max(UIScreen.main.bounds.width, UIScreen.main.bounds.height) < 700
+
+/// سؤال «تبغى تستسلم؟» (زره تحت الرقعة، أو فوق في الجوال القصير)
+final class ChessAsk: ObservableObject {
+    static let shared = ChessAsk()
+    @Published var resign = false
+}
+
 /// الشطرنج: لوحة بمنظور مايل (ثلاثي)، والقطع لها ظل ولمعة، والقطعة تنرفع وتنزل وهي تتحرك.
 /// اللمس: اضغط قطعتك ثم المربع. VoiceOver: كل مربع زر (اسمه بحروف عربية ووش عليه)، تختار وتنقل بنفس الطريقة.
 struct ChessBoardView: View {
@@ -46,7 +55,9 @@ struct ChessBoardView: View {
     let isOwner: Bool
     @State private var selected: Int?
     @State private var promo: [ChessView.Move] = []
-    @State private var askResign = false
+    @ObservedObject private var ask = ChessAsk.shared
+    /// الجوال القصير: الشريطين أنحف، والاستسلام فوق جنب «القائمة»، فالرقعة تاخذ عرض الشاشة
+    private let stripH: CGFloat = SHORT_SCREEN ? 34 : 44
     /// حركة القطعة الأخيرة: 0 = لسا في مكانها القديم (مرفوعة)، 1 = نزلت في مكانها الجديد
     @State private var anim: CGFloat = 1
 
@@ -80,10 +91,10 @@ struct ChessBoardView: View {
         // الرقعة بعرض الشاشة كامل، إلا لو الطول ما يكفي (الجوال القصير)
         GeometryReader { area in
         let mine = ch.color ?? 0
-        let side = max(160, min(area.size.width - 6, area.size.height - 44 * 3 - 8 * 3 - 6))
-        VStack(spacing: 8) {
+        let side = max(160, min(area.size.width - 6, area.size.height - (SHORT_SCREEN ? stripH * 2 + 4 * 4 : 44 * 3 + 8 * 5) - 6))
+        VStack(spacing: SHORT_SCREEN ? 4 : 8) {
             Spacer(minLength: 0)
-            ChessStrip(v: v, c: c, ch: ch, color: 1 - mine)
+            ChessStrip(v: v, c: c, ch: ch, color: 1 - mine, h: stripH)
             // رقعة مسطحة بإطار أسود لامع ومربعات رخام أبيض وأسود
             GeometryReader { geo in
                 let cell = geo.size.width / 8
@@ -134,12 +145,12 @@ struct ChessBoardView: View {
             .environment(\.layoutDirection, .leftToRight)
             // رأس القطعة العالية يطلع شوي فوق الصف الأول
             .zIndex(1)
-            ChessStrip(v: v, c: c, ch: ch, color: mine)
-            HStack(spacing: 8) {
-                if c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { askResign = true } }
+            ChessStrip(v: v, c: c, ch: ch, color: mine, h: stripH)
+            if !SHORT_SCREEN { HStack(spacing: 8) {
+                if c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { ask.resign = true } }
                 if c.over && isOwner { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
             }
-            .frame(maxWidth: .infinity).frame(height: 44)
+            .frame(maxWidth: .infinity).frame(height: 44) }
             Spacer(minLength: 0)
         }
         .frame(width: area.size.width, height: area.size.height)
@@ -157,7 +168,7 @@ struct ChessBoardView: View {
                 }
             }
         }
-        .alert(isPresented: $askResign) {
+        .alert(isPresented: $ask.resign) {
             Alert(title: Text(trSpoken("تبغى تستسلم؟")),
                   primaryButton: .destructive(Text(trSpoken("نعم، أستسلم"))) { conn.send(["type": "cards", "action": ["op": "button", "id": "resign"]]) },
                   secondaryButton: .cancel(Text(trSpoken("لا"))))
@@ -267,6 +278,7 @@ struct ChessStrip: View {
     let c: CardsView
     let ch: ChessView
     let color: Int
+    let h: CGFloat
     @State private var warned: Set<Int> = []
 
     private var clocks: Bool { v.chessMins > 0 && v.chessLeft.count == 2 }
@@ -306,7 +318,7 @@ struct ChessStrip: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(maxWidth: 560).frame(height: 44)
+        .frame(maxWidth: 560).frame(height: h)
         .background(RoundedRectangle(cornerRadius: 12).fill(turn ? Palette.gold.opacity(0.14) : Color.black.opacity(0.28)))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(turn ? Palette.gold : Color.white.opacity(0.2), lineWidth: turn ? 2 : 1))
         .padding(.horizontal, 8)
