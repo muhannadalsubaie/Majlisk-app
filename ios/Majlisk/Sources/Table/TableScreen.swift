@@ -226,8 +226,7 @@ struct TableScreen: View {
             } else if let d = v.domino {
                 DominoBoard(v: v, d: d, conn: conn, isOwner: v.ownerUid == uid) { dominoLogOpen = true }
             } else if let j = v.jackaroo {
-                // الجاكارو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها (الطويلة تملأ الشاشة بنفسها)
-                if !JK_TALL { Spacer(minLength: 0) }
+                // الجاكارو تملأ المساحة كلها بنفسها
                 JackarooBoard(v: v, j: j, conn: conn, isOwner: v.ownerUid == uid)
             } else if let l = v.ludo {
                 // اللودو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
@@ -240,7 +239,7 @@ struct TableScreen: View {
             } else if let g = v.game {
                 BalootBoard(v: v, g: g, uid: uid, conn: conn, under: under).padding(.horizontal, -16)
             }
-            if v.hasGame && v.cards == nil && v.kind != "bowling" && v.game == nil { Spacer(minLength: 0) }
+            if v.hasGame && v.cards == nil && v.kind != "bowling" && v.game == nil && v.jackaroo == nil { Spacer(minLength: 0) }
             // الدومينو: قطعك تحت فوق الميكروفون
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
         }
@@ -1091,36 +1090,37 @@ private struct PlayerTag: View {
         let label = (s?.username ?? "مقعد \(seat + 1)") + (s?.isBot == true ? " (روبوت)" : "") + (s?.away == true ? " (انقطع الاتصال)" : "") + (partner ? " (شريكك)" : "")
         // اللي عليه الدور: إطار على قد اللاعب نفسه (صورته واسمه) — مو على عرض المكان كله،
         // والمؤقت فوق صورته (بحجمها) ويروح للي بعده أول ما يلعب
-        let who = VStack(spacing: 4) {
-            // المشروع مروحة طالعة من صورته لجهة الطاولة (ما ياخذ مكان)، واسم المشروع شريط ذهبي فوق صورته
+        // اللي فوق: سطر واحد ثابت فوق صورته: اسمه في النص، وبعده نوع المشترى، وقبله اسم المشروع. كلها ما تحرك شي
+        let top = side == 2
+        let who = VStack(spacing: top ? 2 : 4) {
+            if top {
+                nameTag(s?.username, label)
+                    .overlay(alignment: .trailing) { NotesLine(notes: notes, stacked: false).fixedSize().alignmentGuide(.trailing) { $0[.leading] - 5 } }
+                    .overlay(alignment: .leading) {
+                        if let kind, !faces.isEmpty, g.sawaHands == nil { kindTag(kind).alignmentGuide(.leading) { $0[.trailing] + 5 } }
+                    }
+                    .frame(height: 20)
+            }
+            // المشروع مروحة طالعة من صورته لجهة الطاولة (ما ياخذ مكان)، واسم المشروع شريط ذهبي (عند اللي فوق: جنب اسمه)
             let wideSpot = wide || partner
             let fan = !faces.isEmpty && (!wideSpot || g.sawaHands == nil)
             TurnAvatar(v: v, seat: seat, turn: turn, uid: v.seatUid(seat), name: s?.username ?? "", size: avatar)
                 .background {
                     if fan {
-                        AvatarFan(sorted: faces, dir: wideSpot ? (projectAbove ? 270 : 90) : (side == 3 ? 180 : 0), radius: wideSpot ? 44 : 55,
+                        AvatarFan(sorted: faces, dir: wideSpot ? (projectAbove ? 270 : 90) : (side == 3 ? 180 : 0), radius: top ? 40 : wideSpot ? 44 : 55,
                                   onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
                     }
                 }
                 .overlay {
-                    if fan, let kind {
-                        Text(trSpoken(kind)).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0)).lineLimit(1)
-                            .padding(.horizontal, 8).padding(.vertical, 2)
-                            .background(LinearGradient(colors: [Color(red: 0.961, green: 0.843, blue: 0.478), Color(red: 0.788, green: 0.584, blue: 0.18)], startPoint: .top, endPoint: .bottom), in: Capsule())
-                            .fixedSize().offset(y: projectAbove ? 34 : -34).accessibilityHidden(true)
-                    }
+                    if fan, !top, let kind { kindTag(kind).offset(y: projectAbove ? 34 : -34) }
                 }
-            // الاسم بس (بلا «روبوت» و«شريكك» — قارئ الشاشة يقرأها) على خلفية سوداء فوق الأوراق
-            Text(trSpoken(s?.username ?? "مقعد \(seat + 1)"))
-                .font(.system(size: fsT(13), weight: .bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 9).padding(.vertical, 2)
-                .background(Color.black.opacity(0.78), in: Capsule())
-                .accessibilityLabel(Text(trSpoken(label)))
-            // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
-            NotesLine(notes: notes, stacked: !(wide || partner))
+            if !top {
+                nameTag(s?.username, label)
+                // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
+                NotesLine(notes: notes, stacked: !(wide || partner))
+            }
         }
-        .padding(.horizontal, 8).padding(.vertical, 6)
+        .padding(.horizontal, 8).padding(.vertical, top ? 2 : 6)
         // إجراءات VoiceOver على اللاعب (سحب لفوق أو لتحت): أوراقه المكشوفة، صداقة، وللمالك كتم الصوت والطرد
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text(trSpoken("أوراقه المكشوفة"))) {
@@ -1131,8 +1131,25 @@ private struct PlayerTag: View {
         // ميدالية الشهر في هاللعبة: VoiceOver يقرأها بعد الاسم
         .accessibilityValue(Players.shared.medalLabel(v.seatUid(seat)).map { tr($0) } ?? "")
         who
-            .padding(.horizontal, 4).padding(.vertical, 4)
+            .padding(.horizontal, 4).padding(.vertical, top ? 0 : 4)
             .frame(maxWidth: .infinity)
+    }
+
+    /// الاسم بس (بلا «روبوت» و«شريكك» — قارئ الشاشة يقرأها) على خلفية سوداء فوق الأوراق
+    private func nameTag(_ name: String?, _ label: String) -> some View {
+        Text(trSpoken(name ?? "مقعد \(seat + 1)"))
+            .font(.system(size: fsT(13), weight: .bold))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 9).padding(.vertical, 2)
+            .background(Color.black.opacity(0.78), in: Capsule())
+            .accessibilityLabel(Text(trSpoken(label)))
+    }
+
+    private func kindTag(_ kind: String) -> some View {
+        Text(trSpoken(kind)).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0)).lineLimit(1)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(LinearGradient(colors: [Color(red: 0.961, green: 0.843, blue: 0.478), Color(red: 0.788, green: 0.584, blue: 0.18)], startPoint: .top, endPoint: .bottom), in: Capsule())
+            .fixedSize().accessibilityHidden(true)
     }
 }
 
@@ -1368,7 +1385,7 @@ private struct SpotPanel: View {
 }
 
 /// ورقة بحجم أوراق الطاولة: خلفية بيضاء وزوايا وظل
-private struct TableCard: View {
+struct TableCard: View {
     let card: Card
     var width: CGFloat = 58
     var height: CGFloat = 84

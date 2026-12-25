@@ -57,10 +57,14 @@ final class Look: ObservableObject {
         LookOption(name: "أزرق", colors: [rgb(0x3A68AC), .white, rgb(0x1B3157)]),
     ]
     static let sizes: [(String, CGFloat)] = [("صغير", 0.85), ("وسط", 1), ("كبير", 1.15)]
+    /// لوحة الجاكارو (الألوان بس، والشكل واحد): [اللوحة ٢، الإطار ٢، عمق الخانات ٢، الخطوط والأرقام]
     static let jkBoards = [
-        LookOption(name: "أسود وخشب", colors: [rgb(0x1C1C1E), rgb(0x0B0B0C), rgb(0xE4C48F)]),
-        LookOption(name: "خشب وزمرد", colors: [rgb(0x7A4A22), rgb(0x4A2D13), rgb(0x2FA57B)]),
-        LookOption(name: "ليلي وذهب", colors: [rgb(0x1F3B66), rgb(0x0E1C33), rgb(0xD9B45A)]),
+        LookOption(name: "خشب", colors: [rgb(0xEFC987), rgb(0xD9A55C), rgb(0x8A5A30), rgb(0x5A3517), rgb(0x3F240C), rgb(0x8A5A28), rgb(0x5A3517)]),
+        LookOption(name: "زمردي", colors: [rgb(0x1F7A57), rgb(0x0F4A34), rgb(0x8A5A30), rgb(0x4A2D13), rgb(0x03140D), rgb(0x0D3A28), rgb(0xF1DDA0)]),
+        LookOption(name: "ليلي وذهب", colors: [rgb(0x2A4673), rgb(0x162A4A), rgb(0xD9B45A), rgb(0x8A6A22), rgb(0x050B16), rgb(0x132544), rgb(0xF1DDA0)]),
+        LookOption(name: "أسود وذهب", colors: [rgb(0x343438), rgb(0x1A1A1D), rgb(0xE4C48F), rgb(0x8A6232), rgb(0x000000), rgb(0x0E0E10), rgb(0xE4C48F)]),
+        LookOption(name: "عنابي", colors: [rgb(0x8A2A38), rgb(0x4F121C), rgb(0xD9B45A), rgb(0x8A6A22), rgb(0x1E0509), rgb(0x45101A), rgb(0xF1DDA0)]),
+        LookOption(name: "رمادي", colors: [rgb(0x66707C), rgb(0x3A414A), rgb(0x23272C), rgb(0x0B0F14), rgb(0x0C0E11), rgb(0x262B31), rgb(0xEEF1F5)]),
     ]
     static let dice = [
         LookOption(name: "عادي", colors: [.white, Color(white: 0.1)]),
@@ -97,14 +101,16 @@ final class Look: ObservableObject {
     static let trixShapes = ["دائرية", "ناعمة", "مثمّنة", "حادة"]
     /// ألعاب الورق الأربع (طرنيب، تريكس، كنكان، شايب): لون طاولة كل لعبة وحافتها
     static let cardGames = ["tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa"]
+    /// الألعاب اللي لها وجه ورق وإطار لحالها
+    static let faceGames = cardGames + ["jackaroo"]
     @Published var gameFelt: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Felt")) }) {
         didSet { gameFelt.forEach { save("\($0.key)Felt", $0.value) } }
     }
     /// وجه الورق وإطاره لكل لعبة ورق لحالها (البلوت: cardFace/cardEdge). أول مرة: نفس اختيار البلوت
-    @Published var gameFace: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Face", Look.saved("cardFace"))) }) {
+    @Published var gameFace: [String: Int] = Dictionary(uniqueKeysWithValues: Look.faceGames.map { ($0, Look.saved("\($0)Face", Look.saved("cardFace"))) }) {
         didSet { gameFace.forEach { save("\($0.key)Face", $0.value) } }
     }
-    @Published var gameEdge: [String: Int] = Dictionary(uniqueKeysWithValues: Look.cardGames.map { ($0, Look.saved("\($0)Edge", Look.saved("cardEdge"))) }) {
+    @Published var gameEdge: [String: Int] = Dictionary(uniqueKeysWithValues: Look.faceGames.map { ($0, Look.saved("\($0)Edge", Look.saved("cardEdge"))) }) {
         didSet { gameEdge.forEach { save("\($0.key)Edge", $0.value) } }
     }
     func faceOf(_ g: String) -> Int { g == "baloot" ? cardFace : gameFace[g] ?? cardFace }

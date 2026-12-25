@@ -10,26 +10,6 @@ import SwiftUI
 private func boardSide(_ full: CGFloat) -> CGFloat {
     min(full, max(170, logicalScreen.height - 550))
 }
-/// لوحة الجاكارو كبيرة: تاخذ عرض الشاشة لو فيه مكان بالطول
-/// حجم لوحة الجاكارو: الطويلة تاخذ عرض الشاشة وتتمدد بالطول على المساحة الباقية (لين ١٫٦ من العرض)
-private struct JkBoardSize: ViewModifier {
-    let player: Bool
-    func body(content: Content) -> some View {
-        if JK_TALL {
-            let s = logicalScreen
-            let w = s.width - 32
-            // باقي الشاشة: الحواف والعنوان ومربعات اللاعبين والأزرار، وأوراقك لو كنت لاعب
-            let h = min(max(s.height - (player ? 420 : 320), min(w, 260)), w * 1.6)
-            content.frame(width: w, height: h)
-        } else {
-            content.aspectRatio(1, contentMode: .fit).frame(maxWidth: jkSide())
-        }
-    }
-}
-
-private func jkSide() -> CGFloat {
-    min(440, max(220, logicalScreen.height - 490))
-}
 /// لوحة اللودو أكبر (شلنا النرد الكبير اللي تحتها): تاخذ عرض الشاشة لو فيه مكان بالطول
 func ludoSide(readerRoom: Bool = false) -> CGFloat {
     // نفس المقاس دايماً (مع VoiceOver وبدونه): مكان أزرار الأحجار فوق الميكروفون محجوز من الفراغ اللي تحت اللوحة
@@ -598,6 +578,12 @@ private struct JackarooSlot: Identifiable {
     let h: JackarooHandCard
 }
 
+/// ارتفاع بطاقة اللاعب حول لوحة الجاكارو (الصورة والاسم وعدد أحجار الأمان)
+private let JK_TAG: CGFloat = 82
+
+/// ورقة الجاكارو بصورتها الحقيقية (وجهها وإطارها من المظهر)
+private extension JackarooCard { var face: Card { Card(suit: suit, rank: rank) } }
+
 struct JackarooBoard: View {
     let v: TableView
     let j: JackarooView
@@ -618,104 +604,40 @@ struct JackarooBoard: View {
     private func act(_ a: JSON) { conn.send(["type": "jackaroo", "action": a]) }
     private func short(_ label: String) -> String { label.components(separatedBy: "،").first ?? label }
 
+    /// كل المقاسات من مساحة الشاشة بس (مو من حالة اللعب)، فما يتحرك شي وقت اللعب
+    private struct Sizes {
+        let w: CGFloat, burn: CGFloat, card: CGFloat, hand: CGFloat, area: CGFloat, tall: Bool, head: CGFloat, side: CGFloat, top: CGFloat, left: CGFloat
+        init(_ size: CGSize, seated: Bool) {
+            w = size.width
+            let h = size.height, full = size.width - 6
+            burn = h < 520 ? 30 : 38
+            card = min(84, max(58, (h - full - JK_TAG - burn - 18) / 1.45))
+            hand = seated ? card * 1.45 + 12 : 0
+            area = max(200, h - hand - (seated ? burn : 26))
+            // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
+            tall = area - JK_TAG >= full * 0.97
+            head = tall ? JK_TAG : 34
+            side = max(160, min(full, area - head))
+            top = head + max(0, (area - head - side) / 2)
+            left = (size.width - side) / 2
+        }
+    }
+
     var body: some View {
-        let names = seatNames(v)
-        let mySeat = v.mySeat
-        let myTeam = (mySeat ?? 0) % 2
-        let usLabel = mySeat == nil ? "فريق \(names[0])" : "فريقك"
-        let themLabel = mySeat == nil ? "فريق \(names[1])" : "الخصم"
-        VStack(spacing: 10) {
-            // مربعات فوق اللوحة بلون كل لاعب: اسمه وكم حجر دخّل منطقة الأمان من أحجاره الأربعة (وإطار ذهبي لما يكون دوره)
-            HStack(spacing: 8) {
-                ForEach(j.active, id: \.self) { o in
-                    let turn = j.turn == o && j.phase == "playing"
-                    let who = o == mySeat ? "أنت" : names[o]
-                    let color = JK_COLOR_NAMES[o].hasPrefix("ال") ? String(JK_COLOR_NAMES[o].dropFirst(2)) : JK_COLOR_NAMES[o]
-                    VStack(spacing: 0) {
-                        HStack(spacing: 3) {
-                            Text(trSpoken(who)).font(.system(size: fsT(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-                            TurnClock(v: v, seat: o, turn: turn)
-                        }
-                        Text(trSpoken("\(j.safeOf(o))/4")).font(.system(size: fsT(22), weight: .bold)).foregroundColor(Palette.goldSoft)
-                    }
-                    .padding(.vertical, 6).padding(.horizontal, 4)
-                    // أقصى 84: أربعة لاعبين في جوال ضيق يصغرون بدل ما يطلعون برا الشاشة
-                    .frame(maxWidth: 84)
-                    .background((turn ? Palette.gold : JK_COLORS[o]).opacity(0.18)).clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(turn ? Palette.gold : JK_COLORS[o], lineWidth: turn ? 3 : 2))
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(spokenText("\(who)، \(color)، \(j.safeOf(o)) من 4\(turn ? "، عليه الدور" : "")"))
+        GeometryReader { geo in
+            let z = Sizes(geo.size, seated: v.mySeat != nil)
+            VStack(spacing: 0) {
+                boardArea(z).frame(width: z.w, height: z.area, alignment: .topLeading)
+                    .environment(\.layoutDirection, .leftToRight).zIndex(1)
+                    .accessibilityElement(children: .contain)
+                if v.mySeat != nil {
+                    burnLine(z).frame(width: z.w, height: z.burn)
+                    hand(z).frame(width: z.w, height: z.hand, alignment: .top)
+                        .accessibilityElement(children: .contain)
                 }
-            }
-            .frame(maxWidth: .infinity)
-            // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
-            Group {
-                ZStack {
-                    Canvas { ctx, size in drawJackaroo(ctx, size, j, mySeat ?? 0) }
-                    // أوراق اللفة الحالية في وسط الطاولة (تنمسح مع كل لفة جديدة)
-                    HStack(spacing: -10) {
-                        ForEach(Array(j.centerCards.enumerated()), id: \.offset) { i, c in
-                            Text(trSpoken("\(c.rank)\(c.symbol)"))
-                                .font(.system(size: fsT(15), weight: .bold))
-                                .foregroundColor(c.red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
-                                .frame(width: 40, height: 58)
-                                .background(Color.white, ignoresSafeAreaEdges: []).clipShape(RoundedRectangle(cornerRadius: 6))
-                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(red: 0.73, green: 0.71, blue: 0.65), lineWidth: 1))
-                                .rotationEffect(.degrees(Double(i) * 8 - Double(j.centerCards.count - 1) * 4))
-                        }
-                    }
-                    .accessibilityHidden(true)
-                }
-                .modifier(JkBoardSize(player: mySeat != nil))
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
-            // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
-            .overlay {
-                if j.phase == "over" {
-                    let w = j.winnerTeam ?? 0
-                    let wonText = !j.teams ? (j.winner != nil && j.winner == mySeat ? "🎉 فزت!" : "فاز \(names[j.winner ?? 0])")
-                        : mySeat == nil ? "فاز فريق \(names[w]) و\(names[w + 2])" : w == myTeam ? "🎉 فاز فريقك!" : "فاز الفريق الآخر"
-                    VStack(spacing: 10) {
-                        Text(trSpoken(wonText)).font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
-                        if isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn) }
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                .frame(maxWidth: 300)
-                .background(RoundedRectangle(cornerRadius: 18).fill(Color(red: 0.04, green: 0.10, blue: 0.08).opacity(0.93)))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold, lineWidth: 1.5))
-                }
-            }
-            if mySeat != nil {
-                Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
-                // سطر محجوز دائماً (يطلع فيه تنبيه الحرق) فالشاشة ما تتحرك
-                Text(j.burning ? trSpoken("لا لعب صالح: اختر ورقة لحرقها") : AttributedString(" ")).foregroundColor(Palette.goldSoft).lineLimit(1).frame(maxWidth: .infinity).accessibilityHidden(true)
-                // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر
-                Wrap(items: j.hand.enumerated().map { JackarooSlot(id: $0.offset, h: $0.element) }, spacing: 8) { slot in
-                    let h = slot.h
-                    Button {
-                        if !j.myTurn { Announcer.announceNow("ليس دورك") }
-                        else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
-                        else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-                        else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
-                        else { playedPos = slot.id; picked = h }
-                    } label: {
-                        Text(trSpoken("\(h.card.rank)\(h.card.symbol)"))
-                            .font(.system(size: fsT(22), weight: .bold))
-                            .foregroundColor(h.card.red ? Color(red: 0.78, green: 0.16, blue: 0.16) : Color(white: 0.1))
-                            .frame(width: 58, height: 84)
-                            .background(j.myTurn && !h.usable ? Color(red: 0.81, green: 0.79, blue: 0.73) : .white, ignoresSafeAreaEdges: [])
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(h.usable ? Palette.gold : Color(red: 0.73, green: 0.71, blue: 0.65), lineWidth: 2))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(spokenText(h.label))
-                    .accessibilityFocused($slotFocus, equals: slot.id)
-                }
-                .frame(minHeight: 84, alignment: .top)
-                .accessibilityElement(children: .contain)
             }
         }
+        .padding(.horizontal, -16)
         // لعبت آخر ورقة في الصف (مكانها اختفى): المؤشر للمكان اللي قبله
         .onChange(of: j.hand.count) { n in
             guard let p = playedPos else { return }
@@ -751,25 +673,133 @@ struct JackarooBoard: View {
         }
     }
 
-    /// لاعب حول اللوحة: صورته بإطار لونه، واسمه وكم ورقة معه، وإطار ذهبي لما يكون دوره
-    @ViewBuilder private func seatTag(_ seat: Int?, names: [String], mySeat: Int?) -> some View {
-        if let seat {
-            let n = names[seat]
-            let cards = seat < j.handCounts.count ? j.handCounts[seat] : 0
-            let partner = j.teams && mySeat != nil && seat == (mySeat! + 2) % 4
-            let turn = j.turn == seat && j.phase == "playing"
-            VStack(spacing: 2) {
-                Avatar(uid: v.seatUid(seat), name: n, size: 32)
-                    .padding(2).overlay(Circle().stroke(JK_COLORS[seat], lineWidth: 2))
-                Text(trSpoken(n)).font(.system(size: fsT(12), weight: turn ? .bold : .regular)).foregroundColor(Palette.text).lineLimit(1)
-                Text(trSpoken("\(cards) أوراق")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
+    /// اللوحة واللاعبين حولها. الجهات على الشاشة: ٠ أنت تحت، ١ يسار، ٢ فوق (شريكك)، ٣ يمين
+    @ViewBuilder private func boardArea(_ z: Sizes) -> some View {
+        let edge: CGFloat = min(z.left + z.side - 36, z.w - 38)
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
+            ZStack {
+                Canvas { ctx, size in drawJackaroo(ctx, size, j, v.mySeat ?? 0) }
+                center(z.side * 0.112)
             }
-            .padding(4)
-            .background(Color.clear).clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.clear, lineWidth: 1))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText("\(seat == mySeat ? "أنت" : n)\(partner ? "، شريكك" : "")، \(JK_COLOR_NAMES[seat])، \(cards) أوراق\(turn ? "، عليه الدور" : "")"))
+            .frame(width: z.side, height: z.side).offset(x: z.left, y: z.top).accessibilityHidden(true)
+            tag(2, x: z.w / 2, y: z.top - z.head, compact: !z.tall)
+            tag(1, x: max(z.left + 36, 38), y: z.top - 30)
+            tag(3, x: edge, y: z.top - 30)
+            tag(0, x: edge, y: z.top + z.side - JK_TAG + 20)
+            // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
+            if j.phase == "over" { wonCard.frame(width: z.w, height: z.side).offset(y: z.top) }
         }
+    }
+
+    /// أوراق اللفة الحالية في وسط الطاولة (تنمسح مع كل لفة جديدة)
+    private func center(_ w: CGFloat) -> some View {
+        let cards = j.centerCards
+        return ZStack {
+            ForEach(Array(cards.enumerated()), id: \.offset) { i, c in
+                let t = CGFloat(i) - CGFloat(cards.count - 1) / 2
+                TableCard(card: c.face, width: w, height: w * 1.45, corner: 4).rotationEffect(.degrees(Double(t) * 9)).offset(x: t * w * 0.36)
+            }
+        }
+    }
+
+    private var wonCard: some View {
+        let names = seatNames(v)
+        let w = j.winnerTeam ?? 0
+        let wonText = !j.teams ? (j.winner != nil && j.winner == v.mySeat ? "🎉 فزت!" : "فاز \(names[j.winner ?? 0])")
+            : v.mySeat == nil ? "فاز فريق \(names[w]) و\(names[w + 2])" : w == (v.mySeat ?? 0) % 2 ? "🎉 فاز فريقك!" : "فاز الفريق الآخر"
+        return VStack(spacing: 10) {
+            Text(trSpoken(wonText)).font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
+            if isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn) }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: 300)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color(red: 0.04, green: 0.10, blue: 0.08).opacity(0.93)))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold, lineWidth: 1.5))
+    }
+
+    /// سطر محجوز دائماً فوق أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
+    private func burnLine(_ z: Sizes) -> some View {
+        ZStack {
+            Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
+            if j.burning {
+                Text(trSpoken("🔥 احرق ورقة")).font(.system(size: z.burn > 32 ? 20 : 16, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                    .padding(.horizontal, 24).frame(height: z.burn - 4)
+                    .background(LinearGradient(colors: [Color(red: 0.91, green: 0.26, blue: 0.18), Color(red: 0.66, green: 0.11, blue: 0.06)], startPoint: .top, endPoint: .bottom), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color(red: 1, green: 0.85, blue: 0.42), lineWidth: 2))
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// أوراقك: مكانها محجوز (حتى لما تخلص آخر اللفة) فاللوحة فوقها ما تكبر وتصغر
+    private func hand(_ z: Sizes) -> some View {
+        let n = j.hand.count
+        let step: CGFloat = n > 1 ? min(z.card + 5, (z.w - 20 - z.card) / CGFloat(n - 1)) : 0
+        let slots = j.hand.enumerated().map { JackarooSlot(id: $0.offset, h: $0.element) }
+        return HStack(alignment: .top, spacing: step - z.card) {
+            ForEach(slots) { slot in
+                // الورقة الأولى يمين بالعربي، ولو تراكبت يبان رقم كل ورقة (زاويتها اليسار)
+                let t = (CGFloat(slot.id) - CGFloat(n - 1) / 2) * (I18n.shared.rtl ? -1 : 1)
+                handCard(slot, z.card).rotationEffect(.degrees(Double(t) * 2.5)).padding(.top, 2 + abs(t) * 2.5).zIndex(Double(t))
+            }
+        }
+    }
+
+    private func handCard(_ slot: JackarooSlot, _ w: CGFloat) -> some View {
+        let h = slot.h
+        let on = h.usable || j.burning
+        return Button {
+            if !j.myTurn { Announcer.announceNow("ليس دورك") }
+            else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
+            else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
+            else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
+            else { playedPos = slot.id; picked = h }
+        } label: {
+            TableCard(card: h.card.face, width: w, height: w * 1.45, corner: 7)
+                .overlay { if j.myTurn && !on { RoundedRectangle(cornerRadius: 7).fill(Color.black.opacity(0.4)) } }
+                .overlay { if on { RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.gold, lineWidth: 3) } }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spokenText(h.label))
+        .accessibilityFocused($slotFocus, equals: slot.id)
+    }
+
+    /// لاعب حول اللوحة: صورته بلونه (والمؤقت فوقها وقت دوره)، واسمه، وكم حجر دخّل منطقة الأمان. مقاسه ثابت
+    @ViewBuilder private func tag(_ k: Int, x: CGFloat, y: CGFloat, compact: Bool = false) -> some View {
+        let o = ((v.mySeat ?? 0) + k) % 4
+        if j.active.contains(o) {
+            let who = o == v.mySeat ? "أنت" : seatNames(v)[o]
+            let turn = j.turn == o && j.phase == "playing"
+            let w: CGFloat = compact ? 150 : 76
+            Group {
+                if compact { HStack(spacing: 5) { face(o, turn, 26); nameTag(who, o, turn); safeText(o) }.frame(height: 34) }
+                else { VStack(spacing: 1) { face(o, turn, 36); nameTag(who, o, turn); safeText(o) }.frame(height: JK_TAG, alignment: .top) }
+            }
+            .frame(width: w)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText("\(who)، \(JK_COLOR_NAMES[o].dropFirst(2))، \(j.safeOf(o)) من 4\(turn ? "، عليه الدور" : "")"))
+            .offset(x: x - w / 2, y: y)
+        }
+    }
+
+    private func face(_ o: Int, _ turn: Bool, _ s: CGFloat) -> some View {
+        TurnAvatar(v: v, seat: o, turn: turn, uid: v.seatUid(o), name: v.seat(o)?.username ?? "", size: s)
+            .background(Circle().fill(turn ? Palette.gold.opacity(0.35) : Color.black.opacity(0.4)))
+            .overlay(Circle().strokeBorder(turn ? Color.clear : JK_COLORS[o], lineWidth: 2.5))
+    }
+
+    private func nameTag(_ who: String, _ o: Int, _ turn: Bool) -> some View {
+        Text(trSpoken(who)).font(.system(size: 12, weight: .bold)).foregroundColor(turn ? Color(red: 0.1, green: 0.07, blue: 0.02) : .white)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 8).padding(.vertical, 1)
+            .background(turn ? Palette.gold : Color.black.opacity(0.8), in: Capsule())
+            .overlay(Capsule().strokeBorder(turn ? Palette.gold : JK_COLORS[o], lineWidth: 1.5))
+    }
+
+    private func safeText(_ o: Int) -> some View {
+        Text(verbatim: "\(j.safeOf(o))/4").font(.system(size: 14, weight: .heavy)).foregroundColor(JK_COLORS[o]).shadow(color: .black, radius: 2, y: 1)
     }
 
     /// سحب بثلاث أصابع: من اليمين لليسار = أحجار الخصم، من اليسار لليمين = أحجارك،
@@ -837,39 +867,29 @@ func jackarooPositions(_ j: JackarooView, mySeat: Int?) -> [(title: String, colo
     return out
 }
 
-/// رسم لوحة الجاكارو (نفس رسم النسخة السابقة): المسار دائرة، ولكل لاعب قاعدة ومنطقة أمان وبيت
-/// مفاتيح الشكل: true = الجديد. لو ما عجبك، false يرجّع الشكل القديم كما كان بالضبط
-/// (الجاكارو: اللوحة الدائرية، اللودو: أحجار مسطحة تنقل لمكانها مباشرة)
-let JK_OCTAGON = true
-/// الجاكارو: اللوحة الثمانية تتمدد بالطول وتملأ الشاشة (false = مربعة بحجمها القديم)
-let JK_TALL = true
+/// مفتاح الشكل: true = الجديد. لو ما عجبك، false يرجّع الشكل القديم كما كان بالضبط
+/// (اللودو: أحجار مسطحة تنقل لمكانها مباشرة)
 let LUDO_3D = true
 
-/// لوحة الجاكارو الثمانية (مثل اللوحة الخشب): لكل لاعب ١٩ خانة على جهته، وخانة البداية عليها حلقة بلونه.
-/// نقاط خانات جهة اللاعب اللي تحت (بنسبة من نص اللوحة: x، y، وجهة الرقم للخارج)، وباقي الجهات بالتدوير
-private let JK_HOLES: [[CGFloat]] = [
-    [0.54, 0.684, -0.068, 0.998],
-    [0.4811, 0.6346, -0.642, 0.767],
-    [0.4225, 0.5857, -0.641, 0.768],
-    [0.3636, 0.5365, -0.671, 0.742],
-    [0.3089, 0.4829, -0.596, 0.803],
-    [0.2422, 0.4466, -0.368, 0.93],
-    [0.168, 0.4272, -0.205, 0.979],
-    [0.0925, 0.4153, -0.115, 0.993],
-    [0.016, 0.4097, -0.021, 1.0],
-    [-0.0605, 0.4121, 0.077, 0.997],
-    [-0.1365, 0.4215, 0.165, 0.986],
-    [-0.2114, 0.4373, 0.283, 0.959],
-    [-0.2825, 0.4646, 0.522, 0.853],
-    [-0.3393, 0.5155, 0.652, 0.758],
-    [-0.3982, 0.5641, 0.632, 0.775],
-    [-0.4582, 0.6125, 0.599, 0.8],
-    [-0.5209, 0.656, 0.342, 0.94],
-    [-0.5925, 0.6615, -0.39, 0.921],
-    [-0.643, 0.6043, -0.799, 0.602]
+/// لوحة الجاكارو الثمانية: لكل لاعب ١٩ خانة على جهته، وخانة البداية عليها حلقة بلونه.
+/// أماكن خانات جهة اللاعب اللي تحت (الوحدة = المسافة بين خانتين، والمركز صفر)، وباقي الجهات بالتدوير
+private let JK_HOLES: [(CGFloat, CGFloat)] = [
+    (-1, 10.5), (-2, 10.5), (-2, 9.5), (-2, 8.5), (-2, 7.5), (-2, 6.5), (-2, 5.5),
+    (-2.75, 4.8), (-3.45, 4.12), (-4.12, 3.45), (-4.8, 2.75),
+    (-5.5, 2), (-6.5, 2), (-7.5, 2), (-8.5, 2), (-9.5, 2), (-10.5, 2), (-10.5, 1), (-10.5, 0),
 ]
-private let JK_YARD_SPOTS: [(CGFloat, CGFloat)] = [(0, -0.045), (0.045, 0), (0, 0.045), (-0.045, 0)]
-private let JK_SUITS = ["♠", "♣", "♦", "♥"]
+/// مكان رقم الخانة بالنسبة لها
+private func jkNum(_ i: Int) -> (CGFloat, CGFloat) {
+    switch i {
+    case 0: return (0, 0.86)
+    case 1...6: return (-0.8, 0)
+    case 7...10: return (0.54, -0.54)
+    case 11...16: return (0, 0.78)
+    default: return (-0.8, 0)
+    }
+}
+private let JK_LANE: [(CGFloat, CGFloat)] = [(-1, 9.9), (-1, 6.3), (-0.45, 5.65), (0.45, 5.65), (1, 6.3), (1, 9.9)]
+private let JK_YARD: [(CGFloat, CGFloat)] = [(-4.6, 7.5), (-3.8, 8.3), (-4.6, 9.1), (-5.4, 8.3)]
 
 /// تدوير ربع لفة مع عقارب الساعة على الشاشة، k مرات
 private func jkRot(_ x: CGFloat, _ y: CGFloat, _ k: Int) -> (CGFloat, CGFloat) {
@@ -880,112 +900,97 @@ private func jkRot(_ x: CGFloat, _ y: CGFloat, _ k: Int) -> (CGFloat, CGFloat) {
 
 private func drawJackaroo(_ ctx: GraphicsContext, _ size: CGSize, _ j: JackarooView, _ bottom: Int) {
     // لوحة غير الحجم المعتاد (١٩ خانة لكل لاعب): الرسم الدائري القديم
-    guard JK_OCTAGON, j.segment == JK_HOLES.count else {
-        // اللوحة الطويلة: الدائرية القديمة في النص
-        var c = ctx
-        c.translateBy(x: 0, y: max(0, size.height - min(size.width, size.height)) / 2)
-        drawJackarooRound(c, size, j, bottom); return
-    }
-    // اللوحة الطويلة: العرض كامل، والطول يتمدد (لين ١٫٦ من العرض)؛ الخانات والأحجار تبقى دائرية
-    let W = min(size.width, size.height)
-    let half = W * 0.47
-    let halfY = JK_TALL ? min(size.height, size.width * 1.6) * 0.47 : half
-    let ctr = JK_TALL ? CGPoint(x: size.width / 2, y: size.height / 2) : CGPoint(x: W / 2, y: W / 2)
-    func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ctr.x + x * half, y: ctr.y + y * halfY) }
+    guard j.segment == JK_HOLES.count else { drawJackarooRound(ctx, size, j, bottom); return }
+    let u = min(size.width, size.height) / 25.4
+    let mid = CGPoint(x: size.width / 2, y: size.height / 2)
+    func at(_ p: (CGFloat, CGFloat), _ k: Int = 0) -> CGPoint { let (x, y) = jkRot(p.0, p.1, k); return CGPoint(x: mid.x + x * u, y: mid.y + y * u) }
     func rk(_ seat: Int) -> Int { (seat - bottom + 4) % 4 }
-    func hole(_ seat: Int, _ i: Int) -> CGPoint { let h = JK_HOLES[i]; let (x, y) = jkRot(h[0], h[1], rk(seat)); return at(x, y) }
-    func safe(_ seat: Int, _ s: Int) -> CGPoint { let d = 0.565 - 0.068 * CGFloat(s); let (x, y) = jkRot(d, d, rk(seat)); return at(x, y) }
-    func yard(_ seat: Int) -> (CGFloat, CGFloat) { jkRot(0.20, 0.79, rk(seat)) }
     func dot(_ p: CGPoint, _ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)) }
-    let holeR = W * 0.015
-    let woodDark = Color(red: 0.42, green: 0.29, blue: 0.13)
-    let cream = Color(red: 0.91, green: 0.86, blue: 0.75)
-    func drawHole(_ p: CGPoint, _ r: CGFloat? = nil, ring: Color? = nil, ringW: CGFloat? = nil) {
-        let r = r ?? holeR
-        ctx.fill(dot(p, r), with: .radialGradient(Gradient(colors: [Color(red: 0.91, green: 0.79, blue: 0.58), Color(red: 0.85, green: 0.71, blue: 0.49), Color(red: 0.65, green: 0.49, blue: 0.28)]),
-                                                  center: CGPoint(x: p.x - r * 0.2, y: p.y - r * 0.3), startRadius: 0, endRadius: r * 1.3))
-        ctx.stroke(dot(p, r), with: .color(ring ?? woodDark), lineWidth: ringW ?? W * 0.0015)
-    }
-    func marble(_ color: Color, _ p: CGPoint) {
-        let r = W * 0.013
-        ctx.fill(dot(p, r), with: .color(color))
-        ctx.fill(dot(p, r), with: .radialGradient(Gradient(colors: [.white.opacity(0.85), .clear]), center: CGPoint(x: p.x - r * 0.35, y: p.y - r * 0.4), startRadius: 0, endRadius: r * 0.8))
-        ctx.fill(dot(p, r), with: .radialGradient(Gradient(colors: [.clear, .black.opacity(0.7)]), center: CGPoint(x: p.x - r * 0.35, y: p.y - r * 0.4), startRadius: r * 0.5, endRadius: r * 1.6))
-    }
-    func octagon(_ radius: CGFloat, stretch: CGFloat = 1) -> Path {
+    // ألوان اللوحة (من المظهر): وجهها، وإطارها، وعمق الخانات، والخطوط والأرقام
+    let c = Look.jk
+    let line = c[6]
+    func diag(_ a: Color, _ b: Color) -> GraphicsContext.Shading { .linearGradient(Gradient(colors: [a, b]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)) }
+    func octagon(_ r: CGFloat) -> Path {
         var path = Path()
+        let rr = r * u / CGFloat(cos(Double.pi / 8))
         for i in 0..<8 {
             let a = (22.5 + 45 * Double(i)) * Double.pi / 180
-            let rr = radius / CGFloat(cos(22.5 * Double.pi / 180))
-            let q = CGPoint(x: ctr.x + rr * CGFloat(cos(a)), y: ctr.y + rr * CGFloat(sin(a)) * stretch)
+            let q = CGPoint(x: mid.x + rr * CGFloat(cos(a)), y: mid.y + rr * CGFloat(sin(a)))
             if i == 0 { path.move(to: q) } else { path.addLine(to: q) }
         }
         path.closeSubpath()
         return path
     }
-    // اللوحة الثمانية السوداء
-    let board = octagon(half * 0.99, stretch: halfY / half)
-    // (المشترك يختار ألوان اللوحة)
-    let jkLook = Look.jk
-    ctx.fill(board, with: .linearGradient(Gradient(colors: [jkLook[0], jkLook[1]]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
-    ctx.stroke(board, with: .color(Palette.gold.opacity(0.5)), lineWidth: W * 0.003)
-    // صينية الورق في النص
-    let tray = octagon(half * 0.27)
-    ctx.fill(tray, with: .radialGradient(Gradient(colors: [jkLook[2], jkLook[2].opacity(0.7)]), center: ctr, startRadius: 0, endRadius: half * 0.32))
-    ctx.stroke(tray, with: .color(Color(red: 0.54, green: 0.38, blue: 0.2)), lineWidth: W * 0.003)
-    let cards: [(String, String, Bool)] = [("3", "♥", true), ("2", "♠", false), ("Q", "♣", false), ("A", "♦", true), ("K", "♣", false), ("J", "♠", false), ("A", "♠", false)]
-    let cw = W * 0.076, ch = W * 0.108
-    for (i, card) in cards.enumerated() {
-        var c2 = ctx
-        let pivot = CGPoint(x: ctr.x, y: ctr.y + W * 0.04)
-        c2.translateBy(x: pivot.x, y: pivot.y)
-        c2.rotate(by: .degrees(-27 + Double(i) * 9))
-        let rect = CGRect(x: -cw / 2, y: -W * 0.15, width: cw, height: ch)
-        let col = card.2 ? Color(red: 0.75, green: 0.22, blue: 0.17) : Color(red: 0.07, green: 0.07, blue: 0.07)
-        c2.fill(Path(roundedRect: rect, cornerRadius: W * 0.007), with: .color(Color(red: 0.98, green: 0.98, blue: 0.96)))
-        c2.stroke(Path(roundedRect: rect, cornerRadius: W * 0.007), with: .color(Color(white: 0.73)), lineWidth: W * 0.0012)
-        c2.draw(Text(trSpoken(card.0)).font(.system(size: W * 0.02, weight: .bold)).foregroundColor(col), at: CGPoint(x: rect.minX + W * 0.016, y: rect.minY + W * 0.017))
-        c2.draw(Text(trSpoken(card.1)).font(.system(size: W * 0.018)).foregroundColor(col), at: CGPoint(x: rect.minX + W * 0.016, y: rect.minY + W * 0.038))
-        if i == cards.count - 1 { c2.draw(Text(trSpoken(card.1)).font(.system(size: W * 0.044)).foregroundColor(col), at: CGPoint(x: rect.midX, y: rect.minY + W * 0.066)) }
+    ctx.fill(octagon(12.65), with: diag(c[2], c[3]))
+    ctx.stroke(octagon(12.2), with: .color(.black.opacity(0.33)), lineWidth: u * 0.08)
+    let face = octagon(11.75)
+    ctx.fill(face, with: diag(c[0], c[1]))
+    // عروق الخشب
+    var grain = ctx
+    grain.clip(to: face)
+    for i in 0..<26 {
+        let y = CGFloat(i) * size.height / 25, W = size.width
+        let d1 = CGFloat((i * 37) % 13 - 6) * u * 0.07, d2 = CGFloat((i * 23) % 15 - 7) * u * 0.07, d3 = CGFloat((i * 11) % 9 - 4) * u * 0.07
+        var g = Path()
+        g.move(to: CGPoint(x: 0, y: y))
+        g.addCurve(to: CGPoint(x: W, y: y + d3), control1: CGPoint(x: W * 0.3, y: y + d1), control2: CGPoint(x: W * 0.6, y: y - d2))
+        grain.stroke(g, with: .color(line.opacity(0.12)), lineWidth: u * (0.07 + CGFloat(i % 3) * 0.04))
     }
-    // جهة كل لاعب: الخانات وأرقامها (رقم ثابت للجميع، نفس الرقم في الإعلانات)، ورمز ورق، والبيت ومنطقة الأمان
+    ctx.stroke(face, with: .color(.black.opacity(0.53)), lineWidth: u * 0.12)
+    // خانة محفورة: ظل غامق من فوق، وقاعها أفتح تحت، وحافة تلمع من تحت
+    func drawHole(_ p: CGPoint) {
+        let r = 0.4 * u
+        ctx.fill(dot(CGPoint(x: p.x, y: p.y + u * 0.07), r * 1.08), with: .color(.white.opacity(0.38)))
+        ctx.fill(dot(p, r), with: .linearGradient(Gradient(colors: [c[4], c[5]]), startPoint: CGPoint(x: p.x, y: p.y - r), endPoint: CGPoint(x: p.x, y: p.y + r)))
+        ctx.fill(dot(p, r), with: .radialGradient(Gradient(stops: [.init(color: .clear, location: 0), .init(color: .clear, location: 0.62), .init(color: .black.opacity(0.7), location: 1)]),
+                                                  center: CGPoint(x: p.x, y: p.y + r * 0.22), startRadius: 0, endRadius: r * 1.22))
+    }
+    func marble(_ color: Color, _ p: CGPoint) {
+        let r = 0.48 * u, q = CGPoint(x: p.x, y: p.y - u * 0.06)
+        ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y + r * 0.25, width: r * 2, height: r * 1.05)), with: .color(.black.opacity(0.47)))
+        ctx.fill(dot(q, r), with: .radialGradient(Gradient(stops: [.init(color: .white, location: 0), .init(color: color, location: 0.3), .init(color: .black, location: 1)]),
+                                                  center: CGPoint(x: q.x - r * 0.3, y: q.y - r * 0.4), startRadius: 0, endRadius: r * 1.75))
+    }
+    // جهة كل لاعب: الخانات وأرقامها (رقم ثابت للجميع، نفس الرقم في الإعلانات)، والبيت ومنطقة الأمان
     for seat in 0...3 {
         let k = rk(seat)
         let active = j.active.contains(seat)
         for (i, h) in JK_HOLES.enumerated() {
-            let p = hole(seat, i)
-            if i == 0 && active { ctx.stroke(dot(p, holeR * 1.4), with: .color(JK_COLORS[seat]), lineWidth: W * 0.004) }
-            drawHole(p)
-            let (nx, ny) = jkRot(h[2], h[3], k)
-            ctx.draw(Text(trSpoken("\(seat * j.segment + i)")).font(.system(size: W * 0.021, weight: .semibold)).foregroundColor(cream),
-                     at: CGPoint(x: p.x + nx * half * 0.062, y: p.y + ny * halfY * 0.062))
-        }
-        let (sx, sy) = jkRot(-0.24, 0.84, k)
-        ctx.draw(Text(trSpoken(JK_SUITS[seat])).font(.system(size: W * 0.064)).foregroundColor(cream), at: at(sx, sy))
-        if !active { continue }
-        for s2 in 0..<4 { drawHole(safe(seat, s2), ring: JK_COLORS[seat], ringW: W * 0.003) }
-        let (yx, yy) = yard(seat)
-        let yc = at(yx, yy)
-        var c3 = ctx
-        c3.translateBy(x: yc.x, y: yc.y)
-        c3.rotate(by: .degrees(45))
-        let bs = W * 0.096
-        let box = Path(roundedRect: CGRect(x: -bs / 2, y: -bs / 2, width: bs, height: bs), cornerRadius: W * 0.016)
-        c3.fill(box, with: .color(Color(white: 0.06)))
-        c3.stroke(box, with: .color(cream.opacity(0.7)), lineWidth: W * 0.002)
-        for (dx, dy) in JK_YARD_SPOTS { drawHole(CGPoint(x: yc.x + dx * half, y: yc.y + dy * half), W * 0.014) }
-    }
-    // الأحجار
-    for o in j.active {
-        let row = o < j.marbles.count ? j.marbles[o] : []
-        for (i, m) in row.enumerated() {
-            let p: CGPoint
-            switch m.zone {
-            case "track": p = hole(m.pos / j.segment, m.pos % j.segment)
-            case "safe": p = safe(o, min(max(m.pos, 0), 3))
-            default: let (yx, yy) = yard(o); let (dx, dy) = JK_YARD_SPOTS[i % 4]; let yc = at(yx, yy); p = CGPoint(x: yc.x + dx * half, y: yc.y + dy * half)
+            let p = at(h, k)
+            if i == 0 && active {
+                ctx.stroke(dot(p, 0.56 * u), with: .color(.black.opacity(0.6)), lineWidth: u * 0.3)
+                ctx.stroke(dot(p, 0.56 * u), with: .color(JK_COLORS[seat]), lineWidth: u * 0.18)
             }
-            marble(JK_COLORS[o], p)
+            drawHole(p)
+            let d = jkNum(i)
+            ctx.draw(Text(trSpoken("\(seat * j.segment + i)")).font(.system(size: u * 0.6, weight: .bold)).foregroundColor(line), at: at((h.0 + d.0, h.1 + d.1), k))
+        }
+        if !active { continue }
+        var lane = Path()
+        for (i, q) in JK_LANE.enumerated() { if i == 0 { lane.move(to: at(q, k)) } else { lane.addLine(to: at(q, k)) } }
+        ctx.stroke(lane, with: .color(.black.opacity(0.6)), style: StrokeStyle(lineWidth: u * 0.36, lineCap: .round, lineJoin: .round))
+        ctx.stroke(lane, with: .color(JK_COLORS[seat]), style: StrokeStyle(lineWidth: u * 0.22, lineCap: .round, lineJoin: .round))
+        for i in 0..<4 { drawHole(at((0, 9.5 - CGFloat(i)), k)); drawHole(at(JK_YARD[i], k)) }
+    }
+    // الوسط: حلقة ذهبية وسهم لجهة صاحب الدور
+    let gold = Color(red: 0.89, green: 0.75, blue: 0.38)
+    if j.phase == "playing" {
+        let k = rk(j.turn)
+        var arrow = Path()
+        arrow.move(to: at((-1.4, 3), k)); arrow.addLine(to: at((1.4, 3), k)); arrow.addLine(to: at((0, 4.8), k)); arrow.closeSubpath()
+        ctx.fill(arrow, with: .color(gold))
+    }
+    ctx.fill(dot(mid, 3.4 * u), with: .color(c[1]))
+    ctx.stroke(dot(mid, 3.4 * u), with: .color(gold), lineWidth: u * 0.24)
+    ctx.stroke(dot(mid, 2.9 * u), with: .color(line.opacity(0.5)), style: StrokeStyle(lineWidth: u * 0.07, dash: [u * 0.4, u * 0.33]))
+    // الأحجار
+    for o in j.active where o < j.marbles.count {
+        for (i, m) in j.marbles[o].enumerated() {
+            switch m.zone {
+            case "track": marble(JK_COLORS[o], at(JK_HOLES[m.pos % j.segment], rk(m.pos / j.segment)))
+            case "safe": marble(JK_COLORS[o], at((0, 9.5 - CGFloat(min(max(m.pos, 0), 3))), rk(o)))
+            default: marble(JK_COLORS[o], at(JK_YARD[i % 4], rk(o)))
+            }
         }
     }
 }

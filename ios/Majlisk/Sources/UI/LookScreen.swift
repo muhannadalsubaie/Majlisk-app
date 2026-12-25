@@ -240,13 +240,10 @@ struct LookScreen: View {
             case "jackaroo":
                 LookRow(title: "لوحة الجاكارو") {
                     ForEach(Look.jkBoards.indices, id: \.self) { i in
-                        let c = Look.jkBoards[i].colors
-                        Choice(name: Look.jkBoards[i].name, selected: look.jkBoard == i, pick: { look.jkBoard = i }) {
-                            OctagonShape().fill(LinearGradient(colors: [c[0], c[1]], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                .overlay(OctagonShape().fill(c[2]).frame(width: 14, height: 14)).frame(width: 42, height: 42)
-                        }
+                        Choice(name: Look.jkBoards[i].name, selected: look.jkBoard == i, pick: { look.jkBoard = i }) { JkSwatch(c: Look.jkBoards[i].colors, size: 42) }
                     }
                 }
+                cardLooks("jackaroo")
             case "pool":
                 LookRow(title: "لون الطاولة") {
                     ForEach(PoolArt.tables.indices, id: \.self) { i in
@@ -437,9 +434,10 @@ struct LookScreen: View {
                 CueSwatch(color: look.poolCueI, shape: look.poolShapeI, width: 210, from: 0.45)
             }
         case "jackaroo":
-            let c = Look.jkBoards[look.jkBoard].colors
-            OctagonShape().fill(LinearGradient(colors: [c[0], c[1]], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay(OctagonShape().fill(c[2]).frame(width: 40, height: 40)).frame(width: 130, height: 130)
+            HStack(spacing: 18) {
+                JkSwatch(c: Look.jkBoards[Look.jkBoards.indices.contains(look.jkBoard) ? look.jkBoard : 0].colors, size: 130)
+                RoundedRectangle(cornerRadius: 6).fill(.white).overlay(RoundedRectangle(cornerRadius: 6).stroke(Look.cardEdges[look.edgeOf("jackaroo")].colors[0], lineWidth: 2)).frame(width: 44, height: 62)
+            }
         default:
             let d = Look.dice[look.ludoDice].colors
             ZStack {
@@ -450,6 +448,22 @@ struct LookScreen: View {
             }
             .frame(width: 70, height: 70)
         }
+    }
+}
+
+/// صورة مصغرة للوحة الجاكارو: إطارها ووجهها وخانة محفورة
+private struct JkSwatch: View {
+    let c: [Color]
+    let size: CGFloat
+    var body: some View {
+        ZStack {
+            OctagonShape().fill(LinearGradient(colors: [c[2], c[3]], startPoint: .topLeading, endPoint: .bottomTrailing))
+            OctagonShape().fill(LinearGradient(colors: [c[0], c[1]], startPoint: .topLeading, endPoint: .bottomTrailing)).padding(size * 0.07)
+            HStack(spacing: size * 0.07) {
+                ForEach(0..<3, id: \.self) { _ in Circle().fill(LinearGradient(colors: [c[4], c[5]], startPoint: .top, endPoint: .bottom)).frame(width: size * 0.15, height: size * 0.15) }
+            }
+        }
+        .frame(width: size, height: size)
     }
 }
 

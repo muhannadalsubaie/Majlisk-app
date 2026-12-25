@@ -199,8 +199,9 @@ fun LookScreen(start: String = "ui", onBack: () -> Unit) {
                     img?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxHeight().aspectRatio(1200f / 2288f)) }
                     CueSwatch(Look.poolCueI, Look.poolShapeI, Modifier.weight(1f).height(40.dp), 0.45f)
                 }
-                "jackaroo" -> Box(Modifier.size(130.dp).background(Brush.linearGradient(Look.JK_BOARDS[Look.jkBoard].colors.take(2)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(40.dp).background(Look.JK_BOARDS[Look.jkBoard].colors[2], CutCornerShape(29)))
+                "jackaroo" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    JkSwatch(Look.JK_BOARDS.getOrElse(Look.jkBoard) { Look.JK_BOARDS[0] }.colors, 130f)
+                    Box(Modifier.size(44.dp, 62.dp).background(Color.White, RoundedCornerShape(6.dp)).border(2.dp, Look.CARD_EDGES.getOrElse(Look.edgeOf(game)) { Look.CARD_EDGES[0] }.colors[0], RoundedCornerShape(6.dp)))
                 }
                 else -> {
                     val d = Look.DICE[Look.ludoDice].colors
@@ -305,12 +306,11 @@ fun LookScreen(start: String = "ui", onBack: () -> Unit) {
                 // وجه الورق وإطاره: لهالعبة بس
                 else if (game != "lono") CardLooks(game)
             }
-            "jackaroo" -> Section("لوحة الجاكارو") {
-                Look.JK_BOARDS.forEachIndexed { i, o -> Choice(o.name, Look.jkBoard == i, { pick { Look.jkBoard = i } }) {
-                    Box(Modifier.size(42.dp).background(Brush.linearGradient(o.colors.take(2)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(14.dp).background(o.colors[2], CutCornerShape(29)))
-                    }
-                } }
+            "jackaroo" -> {
+                Section("لوحة الجاكارو") {
+                    Look.JK_BOARDS.forEachIndexed { i, o -> Choice(o.name, Look.jkBoard == i, { pick { Look.jkBoard = i } }) { JkSwatch(o.colors, 42f) } }
+                }
+                CardLooks(game)
             }
             "pool" -> {
                 Section("لون الطاولة") {
@@ -355,6 +355,18 @@ private fun CueSwatch(color: Int, shape: Int, modifier: Modifier, from: Float = 
             c.save(); c.translate(-from * len, size.height / 2)
             PoolArt.drawCue(c.nativeCanvas, paint, len, h * 0.43f, h, color, shape)
             c.restore()
+        }
+    }
+}
+
+/** صورة مصغرة للوحة الجاكارو: إطارها ووجهها وخانة محفورة */
+@Composable
+private fun JkSwatch(c: List<Color>, size: Float) {
+    Box(Modifier.size(size.dp).background(Brush.linearGradient(c.subList(2, 4)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size((size * 0.86f).dp).background(Brush.linearGradient(c.take(2)), CutCornerShape(29)), contentAlignment = Alignment.Center) {
+            Row(horizontalArrangement = Arrangement.spacedBy((size * 0.07f).dp)) {
+                repeat(3) { Box(Modifier.size((size * 0.15f).dp).background(Brush.verticalGradient(c.subList(4, 6)), CircleShape)) }
+            }
         }
     }
 }

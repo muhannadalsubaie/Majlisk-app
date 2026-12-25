@@ -575,10 +575,6 @@
   "en": "Black with gold dots",
   "fr": "Noir à points dorés"
  },
- "أسود وخشب": {
-  "en": "Black and wood",
-  "fr": "Noir et bois"
- },
  "أشكل": {
   "en": "Ashkal",
   "fr": "Ashkal"
@@ -2459,10 +2455,6 @@
   "en": "Wood",
   "fr": "Bois"
  },
- "خشب وزمرد": {
-  "en": "Wood and emerald",
-  "fr": "Bois et émeraude"
- },
  "خط كبير": {
   "en": "Large text",
   "fr": "Grand texte"
@@ -3394,10 +3386,6 @@
  "لا توجد مشاريع معلنة": {
   "en": "No projects declared",
   "fr": "Aucune annonce déclarée"
- },
- "لا لعب صالح: اختر ورقة لحرقها": {
-  "en": "No valid play: choose a card to burn",
-  "fr": "Aucun coup valide : choisissez une carte à brûler"
  },
  "لا محدود": {
   "en": "Unlimited",
@@ -13458,5 +13446,21 @@
  "تحديد المشروع يدوي: كل لاعب يحدد أوراق مشروعه بنفسه": {
   "en": "Manual project cards: each player chooses their own project cards",
   "fr": "Annonce manuelle : chaque joueur choisit lui-même les cartes de son annonce"
+ },
+ "🔥 احرق ورقة": {
+  "en": "🔥 Burn a card",
+  "fr": "🔥 Brûlez une carte"
+ },
+ "زمردي": {
+  "en": "Emerald",
+  "fr": "Émeraude"
+ },
+ "أسود وذهب": {
+  "en": "Black and gold",
+  "fr": "Noir et or"
+ },
+ "رمادي": {
+  "en": "Grey",
+  "fr": "Gris"
  }
 }

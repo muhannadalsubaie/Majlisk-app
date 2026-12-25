@@ -305,10 +305,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
             if (big) headline(Modifier.fillMaxWidth().layout { m, c -> val p = m.measure(c); val up = 8.dp.roundToPx(); layout(p.width, (p.height - up * 2).coerceAtLeast(0)) { p.place(0, -up) } }, TextAlign.Center)
 
-            // اللودو والجاكارو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
-            // (الجاكارو الطويلة تملأ المساحة كلها بنفسها)
-            val jkTall = JK_TALL && v.jackaroo != null
-            if (v.hasGame && v.domino == null && (v.jackaroo != null || v.ludo != null) && !jkTall) Spacer(Modifier.weight(1f))
+            // اللودو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
+            // (الجاكارو تملأ المساحة كلها بنفسها)
+            if (v.hasGame && v.ludo != null) Spacer(Modifier.weight(1f))
             when {
                 // صفحة المقاعد تتمرر داخل مكانها، فشريط الدردشة والميكروفون يبقى ظاهر تحت
                 !v.hasGame -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -316,7 +315,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 }
                 // الدومينو: الطاولة تملأ المساحة الباقية بالضبط (صفحة وحدة بدون تمرير)
                 v.domino != null -> DominoBoard(v, v.domino, conn, v.ownerUid == uid, Modifier.weight(1f)) { dominoLogOpen = true }
-                v.jackaroo != null -> JackarooBoard(v, v.jackaroo, conn, v.ownerUid == uid, if (jkTall) Modifier.weight(1f) else Modifier)
+                v.jackaroo != null -> JackarooBoard(v, v.jackaroo, conn, v.ownerUid == uid, Modifier.weight(1f))
                 v.ludo != null -> LudoBoard(v, v.ludo, conn, v.ownerUid == uid)
                 // ألعاب الورق الجديدة: لوحة وحدة للأربع، تملأ المساحة الباقية
                 v.cards != null -> CardsBoard(v, v.cards, conn, v.ownerUid == uid, Modifier.weight(1f))
@@ -325,7 +324,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             // زر الميكروفون أسفل يسار الشاشة، بعد الأوراق مباشرة في ترتيب قارئ الشاشة
             // (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
             // للمشاهد (بلا أوراق) يبقى الزر في أسفل الشاشة
-            if (v.hasGame && v.domino == null && v.cards == null && !jkTall && v.game == null) Spacer(Modifier.weight(1f))
+            if (v.hasGame && v.domino == null && v.cards == null && v.jackaroo == null && v.game == null) Spacer(Modifier.weight(1f))
             // الدومينو: قطعك تحت فوق الميكروفون
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
             // اللودو مع قارئ الشاشة: اختيار الرقم والحجر عائم فوق الميكروفون (ما يحرك الطاولة)
@@ -621,7 +620,7 @@ private fun BigBaloot(
         layout(c.maxWidth, c.maxHeight) { p.place(-x, 0) }
     }.twoFingerSwipes { reads[it]?.invoke() }) {
         val w = maxWidth.value; val h = maxHeight.value
-        // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
+        // الجوال القصير: كل شي أضغط شوي، ومشروع الشريك ينزل على حافة الطاولة
         val short = h < 660
         val gap = if (short) 2 else 6
         val scoresH = if (short) 38 else 44
@@ -666,7 +665,6 @@ private fun BigBaloot(
                         }
                     }
                 }
-                // سطر ملاحظة اللي فوق ينزل على حافة الطاولة، فما ياخذ من مساحتها
                 tag(2, Modifier.zIndex(3f), seated, true, false)
                 // مركز صورة اللاعب على حافة الطاولة (وما يطلع برا الشاشة).
                 // اللاعب اللي بعدك يمين دايماً (مثل جهة ورقته)، بأي لغة
@@ -950,7 +948,9 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         if (partner) append(" (شريكك)")
     }
     // على الجنب: بلا هوامش جانبية، عشان الصورة تبقى دائرة بحجمها والاسم ما ينكسر
-    val box = modifier.padding(horizontal = if (wide) 4.dp else 0.dp, vertical = 4.dp)
+    // اللي فوق: سطر واحد ثابت فوق صورته: اسمه في النص، ويساره نوع المشترى، ويمينه اسم المشروع. كلها ما تحرك شي
+    val top = side == 2
+    val box = modifier.padding(horizontal = if (wide) 4.dp else 0.dp, vertical = if (top) 0.dp else 4.dp)
     // اللي عليه الدور: إطار على قد اللاعب نفسه (صورته واسمه) — مو على عرض المكان كله،
     // والمؤقت فوق صورته (بحجمها) ويروح للي بعده أول ما يلعب
     val onTap = { projectSpot.value = Spot("أوراق ${s?.username ?: "اللاعب"}", faces) }
@@ -964,19 +964,9 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
                 .then(if (s != null && s.isBot != true && target != null && target != me) Modifier.clickable(onClickLabel = com.majlisk.app.i18n.tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
                 .border(1.dp, Color.Transparent, RoundedCornerShape(14.dp))
                 .background(Color.Transparent, RoundedCornerShape(14.dp))
-                .padding(horizontal = if (wide) 8.dp else 2.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = if (wide) 8.dp else 2.dp, vertical = if (top) 2.dp else 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (top) 2.dp else 4.dp),
         ) {
-            // المشروع مروحة طالعة من صورته لجهة الطاولة (ما ياخذ مكان)، واسم المشروع شريط ذهبي فوق صورته
-            val fan = faces.isNotEmpty() && (!wide || g.sawaHands == null)
-            Box(contentAlignment = Alignment.Center) {
-                if (fan) AvatarFan(faces, dir = when { wide && projectAbove -> 270f; wide -> 90f; side == 3 -> 180f; else -> 0f }, radius = if (wide) 44f else 55f, onTap = onTap)
-                TurnAvatar(v, seat, turn, v.seatUids.getOrNull(seat), s?.username.orEmpty(), avatar)
-                if (fan && kind != null) Text(kind, color = Color(0xFF2A1A00), fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1,
-                    modifier = Modifier.clearAndSetSemantics { }.floatAt(if (wide && projectAbove) 34f else -34f)
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFF5D77A), Color(0xFFC9952E))), RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp, vertical = 2.dp))
-            }
             // الاسم بس (بلا «روبوت» و«شريكك» — قارئ الشاشة يقرأها) على خلفية سوداء فوق الأوراق
             // اللاعب اللي على الجنب: خانته ضيقة فالاسم الطويل كان ينقص («البرجو» بدل «البرجوازي»).
             // مثل الآيفون: لو ما كفّى الاسم يصغر خطه شوي شوي لين يكفي (لين ٧٠٪ من حجمه)
@@ -984,16 +974,48 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             val baseSize = if (wide) 13f else 12f
             var nameSize by remember(shown, wide) { mutableStateOf(baseSize) }
             var nameReady by remember(shown, wide) { mutableStateOf(false) }
-            Text(shown, color = Palette.text, fontWeight = FontWeight.Bold, fontSize = nameSize.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
-                onTextLayout = { r -> if (r.hasVisualOverflow && nameSize > baseSize * 0.7f) nameSize = maxOf(baseSize * 0.7f, nameSize - 0.5f) else nameReady = true },
-                modifier = Modifier.drawWithContent { if (nameReady) drawContent() }.semantics { contentDescription = com.majlisk.app.i18n.tr(label) }
-                    .background(Color(0xC8000000), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp))
+            val name = @Composable {
+                Text(shown, color = Palette.text, fontWeight = FontWeight.Bold, fontSize = nameSize.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+                    onTextLayout = { r -> if (r.hasVisualOverflow && nameSize > baseSize * 0.7f) nameSize = maxOf(baseSize * 0.7f, nameSize - 0.5f) else nameReady = true },
+                    modifier = Modifier.drawWithContent { if (nameReady) drawContent() }.semantics { contentDescription = com.majlisk.app.i18n.tr(label) }
+                        .background(Color(0xC8000000), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp))
+            }
+            val kindTag = @Composable { m: Modifier ->
+                Text(kind.orEmpty(), color = Color(0xFF2A1A00), fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false,
+                    modifier = Modifier.clearAndSetSemantics { }.then(m)
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFF5D77A), Color(0xFFC9952E))), RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 2.dp))
+            }
+            // المشروع مروحة طالعة من صورته لجهة الطاولة (ما ياخذ مكان)، واسم المشروع شريط ذهبي (عند اللي فوق: جنب اسمه)
+            val fan = faces.isNotEmpty() && (!wide || g.sawaHands == null)
+            if (top) NameRow(name, { NotesLine(notes) }, { if (fan && kind != null) kindTag(Modifier) })
+            Box(contentAlignment = Alignment.Center) {
+                if (fan) AvatarFan(faces, dir = when { wide && projectAbove -> 270f; wide -> 90f; side == 3 -> 180f; else -> 0f }, radius = if (top) 40f else if (wide) 44f else 55f, onTap = onTap)
+                TurnAvatar(v, seat, turn, v.seatUids.getOrNull(seat), s?.username.orEmpty(), avatar)
+                if (fan && kind != null && !top) kindTag(Modifier.floatAt(if (wide && projectAbove) 34f else -34f))
+            }
+            if (!top) name()
             // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
-            NotesLine(notes, stacked = !wide)
+            if (!top) NotesLine(notes, stacked = !wide)
         }
     }
     // فوق وتحت: الاسم في النص، ومشروعه عند اسمه (اللي فوق: تحته، واللي تحت: فوق صورته). ما ياخذ مكان فما يتحرك الاسم ولا الطاولة
     Box(box, contentAlignment = Alignment.Center) { who() }
+}
+
+/** سطر اللاعب اللي فوق: الاسم في النص بالضبط، والملاحظة بعده والمشروع قبله، بارتفاع ثابت (تطلع وتختفي وما يتحرك شي) */
+@Composable
+private fun NameRow(name: @Composable () -> Unit, after: @Composable () -> Unit, before: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content = { Box { name() }; Box { after() }; Box { before() } }) { ms, _ ->
+        val (n, a, b) = ms.map { it.measure(androidx.compose.ui.unit.Constraints()) }
+        val gap = 5.dp.roundToPx(); val h = 20.dp.roundToPx()
+        val half = maxOf(a.width, b.width) + gap
+        layout(n.width + half * 2, h) {
+            n.placeRelative(half, (h - n.height) / 2)
+            a.placeRelative(half + n.width + gap, (h - a.height) / 2)
+            b.placeRelative(half - gap - b.width, (h - b.height) / 2)
+        }
+    }
 }
 
 /** يحط العنصر فوق/تحت مركز الصورة بمسافة dy بدون ما ياخذ مكان */
@@ -1182,7 +1204,7 @@ private fun ProjectSpotlight(v: TableView, g: GameView, text: BalootText) {
 
 /** ورقة بحجم أوراق الطاولة: خلفية بيضاء وزوايا وظل */
 @Composable
-private fun CardFaceBox(card: Card, modifier: Modifier = Modifier.size(58.dp, 84.dp), corner: androidx.compose.ui.unit.Dp = 6.dp) {
+internal fun CardFaceBox(card: Card, modifier: Modifier = Modifier.size(58.dp, 84.dp), corner: androidx.compose.ui.unit.Dp = 6.dp) {
     // سُمك الورقة: حافة رمادية تحتها، وظل أعمق
     Box(modifier.shadow(8.dp, RoundedCornerShape(corner))) {
         Box(Modifier.matchParentSize().absoluteOffset(y = 1.5.dp).background(Color(0xFFB9B4A6), RoundedCornerShape(corner)))

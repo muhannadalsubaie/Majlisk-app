@@ -67,11 +67,14 @@ object Look {
         LookOption("أزرق", listOf(Color(0xFF3A68AC), Color(0xFFFFFFFF), Color(0xFF1B3157))),
     )
     val SIZES = listOf("صغير" to 0.85f, "وسط" to 1f, "كبير" to 1.15f)
-    /** لوحة الجاكارو: [اللوحة، الحافة، الصينية] */
+    /** لوحة الجاكارو (الألوان بس، والشكل واحد): [اللوحة ٢، الإطار ٢، عمق الخانات ٢، الخطوط والأرقام] */
     val JK_BOARDS = listOf(
-        LookOption("أسود وخشب", listOf(Color(0xFF1C1C1E), Color(0xFF0B0B0C), Color(0xFFE4C48F))),
-        LookOption("خشب وزمرد", listOf(Color(0xFF7A4A22), Color(0xFF4A2D13), Color(0xFF2FA57B))),
-        LookOption("ليلي وذهب", listOf(Color(0xFF1F3B66), Color(0xFF0E1C33), Color(0xFFD9B45A))),
+        LookOption("خشب", listOf(Color(0xFFEFC987), Color(0xFFD9A55C), Color(0xFF8A5A30), Color(0xFF5A3517), Color(0xFF3F240C), Color(0xFF8A5A28), Color(0xFF5A3517))),
+        LookOption("زمردي", listOf(Color(0xFF1F7A57), Color(0xFF0F4A34), Color(0xFF8A5A30), Color(0xFF4A2D13), Color(0xFF03140D), Color(0xFF0D3A28), Color(0xFFF1DDA0))),
+        LookOption("ليلي وذهب", listOf(Color(0xFF2A4673), Color(0xFF162A4A), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF050B16), Color(0xFF132544), Color(0xFFF1DDA0))),
+        LookOption("أسود وذهب", listOf(Color(0xFF343438), Color(0xFF1A1A1D), Color(0xFFE4C48F), Color(0xFF8A6232), Color(0xFF000000), Color(0xFF0E0E10), Color(0xFFE4C48F))),
+        LookOption("عنابي", listOf(Color(0xFF8A2A38), Color(0xFF4F121C), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF1E0509), Color(0xFF45101A), Color(0xFFF1DDA0))),
+        LookOption("رمادي", listOf(Color(0xFF66707C), Color(0xFF3A414A), Color(0xFF23272C), Color(0xFF0B0F14), Color(0xFF0C0E11), Color(0xFF262B31), Color(0xFFEEF1F5))),
     )
     /** نرد اللودو: [الوجه، النقاط] */
     val DICE = listOf(
@@ -107,11 +110,13 @@ object Look {
     val TRIX_SHAPES = listOf("دائرية", "ناعمة", "مثمّنة", "حادة")
     /** ألعاب الورق الأربع (طرنيب، تريكس، كنكان، شايب): لون طاولة كل لعبة وحافتها */
     val CARD_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb", "lono", "n99", "farkle", "scopa")
+    /** الألعاب اللي لها وجه ورق وإطار لحالها */
+    val FACE_GAMES = CARD_GAMES + "jackaroo"
     val gameFelt = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Felt")) } }
     val gameRim = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, saved("${it}Rim")) } }
     /** وجه الورق وإطاره لكل لعبة ورق لحالها (البلوت: cardFace/cardEdge). أول مرة: نفس اختيار البلوت */
-    val gameFace = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Face")) saved("${it}Face") else saved("cardFace")) } }
-    val gameEdge = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { CARD_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Edge")) saved("${it}Edge") else saved("cardEdge")) } }
+    val gameFace = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { FACE_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Face")) saved("${it}Face") else saved("cardFace")) } }
+    val gameEdge = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { FACE_GAMES.forEach { put(it, if (Prefs.lookHas("${it}Edge")) saved("${it}Edge") else saved("cardEdge")) } }
     val gameBg = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { BG_GAMES.forEach { put(it, saved("${it}Bg")) } }
     val gameShape = androidx.compose.runtime.mutableStateMapOf<String, Int>().apply { WIDE_LOOK.forEach { put(it, saved("${it}Shape")) } }
     /** اللعبة اللي على الطاولة الحين (الطاولة تحدده): ورقها يتبع اختيارها */
@@ -129,7 +134,8 @@ object Look {
         BG_GAMES.forEach { g -> Prefs.lookSet("${g}Bg", gameBg[g] ?: 0) }
         WIDE_LOOK.forEach { g -> Prefs.lookSet("${g}Shape", gameShape[g] ?: 0) }
         CARD_GAMES.forEach { g -> Prefs.lookSet("${g}Felt", gameFelt[g] ?: 0); Prefs.lookSet("${g}Rim", gameRim[g] ?: 0)
-            Prefs.lookSet("${g}Face", faceOf(g)); Prefs.lookSet("${g}Edge", edgeOf(g)) }
+        }
+        FACE_GAMES.forEach { g -> Prefs.lookSet("${g}Face", faceOf(g)); Prefs.lookSet("${g}Edge", edgeOf(g)) }
     }
 
     /** المشترك يشوف اختياره، وغيره الشكل العادي */

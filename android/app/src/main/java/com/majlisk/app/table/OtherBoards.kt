@@ -55,7 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -566,123 +566,128 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
         }
     }
     val myTeam = (mySeat ?: 0) % 2
-    val usLabel = if (mySeat == null) "فريق ${names[0]}" else "فريقك"
-    val themLabel = if (mySeat == null) "فريق ${names[1]}" else "الخصم"
+    // الجهات على الشاشة: ٠ أنت تحت، ١ يسار، ٢ فوق (شريكك)، ٣ يمين
+    val at = { k: Int -> ((mySeat ?: 0) + k) % 4 }
 
-    Column(
-        // سحب بإصبعين: من اليمين لليسار = أحجار الخصم، من اليسار لليمين = أحجارك،
-        // من تحت لفوق = الدور عند مين، من فوق لتحت = قائمة أماكن الأحجار
-        modifier.fillMaxWidth().twoFingerSwipes {
-            when (it) {
-                SwipeDir.Left -> Announcer.announceNow(j.oppText.ifEmpty { j.boardText })
-                SwipeDir.Right -> Announcer.announceNow(j.mineText)
-                SwipeDir.Up -> Announcer.announceNow(jackarooTurnText(v, j))
-                SwipeDir.Down -> posOpen = true
-            }
-        },
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // مربعات فوق اللوحة بلون كل لاعب: اسمه وكم حجر دخّل منطقة الأمان من أحجاره الأربعة (وإطار ذهبي لما يكون دوره)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            j.active.forEach { o ->
-                val turn = j.turn == o && j.phase == "playing"
-                val who = if (o == mySeat) "أنت" else names.getOrElse(o) { "" }
-                Column(
-                    // أقصى 84: أربعة لاعبين في جوال ضيق يتقاسمون العرض بدل ما يطلعون برا الشاشة
-                    Modifier.weight(1f).widthIn(max = 84.dp)
-                        .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$who، ${JK_COLOR_NAMES[o].removePrefix("ال")}، ${j.safeOf(o)} من 4${if (turn) "، عليه الدور" else ""}") }
-                        .background(if (turn) Palette.gold.copy(alpha = 0.18f) else JK_COLORS[o].copy(alpha = 0.18f), RoundedCornerShape(10.dp))
-                        .border(if (turn) 3.dp else 2.dp, if (turn) Palette.gold else JK_COLORS[o], RoundedCornerShape(10.dp))
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(who, color = Palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        TurnClock(v, o, turn)
+    // سحب بإصبعين: من اليمين لليسار = أحجار الخصم، من اليسار لليمين = أحجارك،
+    // من تحت لفوق = الدور عند مين، من فوق لتحت = قائمة أماكن الأحجار
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().wide(16.dp).heightIn(min = 300.dp).twoFingerSwipes {
+        when (it) {
+            SwipeDir.Left -> Announcer.announceNow(j.oppText.ifEmpty { j.boardText })
+            SwipeDir.Right -> Announcer.announceNow(j.mineText)
+            SwipeDir.Up -> Announcer.announceNow(jackarooTurnText(v, j))
+            SwipeDir.Down -> posOpen = true
+        }
+    }) {
+        // كل المقاسات من مساحة الشاشة بس (مو من حالة اللعب)، فما يتحرك شي وقت اللعب
+        val w = maxWidth.value
+        val h = maxHeight.value
+        val seated = mySeat != null
+        val full = w - 6
+        val burnH = if (h < 520) 30f else 38f
+        val cw = ((h - full - JK_TAG - burnH - 18) / 1.45f).coerceIn(58f, 84f)
+        val handH = if (seated) cw * 1.45f + 12 else 0f
+        val area = h - handH - (if (seated) burnH else 26f)
+        // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
+        val tall = area - JK_TAG >= full * 0.97f
+        val headH = if (tall) JK_TAG else 34f
+        val side = minOf(full, area - headH).coerceAtLeast(160f)
+        val top = headH + ((area - headH - side) / 2).coerceAtLeast(0f)
+        val left = (w - side) / 2
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().height(area.dp).zIndex(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.TopLeft) {
+                // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
+                Box(Modifier.absoluteOffset(left.dp, top.dp).size(side.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) { drawJackaroo(j, mySeat ?: 0) }
+                    // أوراق اللفة الحالية في وسط الطاولة (تنمسح مع كل لفة جديدة)
+                    val pw = side * 0.112f
+                    val n = j.centerCards.size
+                    j.centerCards.forEachIndexed { i, c ->
+                        val t = i - (n - 1) / 2f
+                        CardFaceBox(c.face, Modifier.absoluteOffset((t * pw * 0.36f).dp).graphicsLayer { rotationZ = t * 9f }.size(pw.dp, (pw * 1.45f).dp), 4.dp)
                     }
-                    Text("${j.safeOf(o)}/4", color = Palette.goldSoft, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
-            }
-        }
-        // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
-        // الشكل الطويل: اللوحة تاخذ كل المساحة الباقية في الشاشة (فوق وتحت)
-        // فوق اللوحة: نافذة الفوز (ما تغيّر طول الشاشة)
-        Box((if (JK_TALL) Modifier.fillMaxWidth().weight(1f).heightIn(min = 220.dp) else Modifier.fillMaxWidth()), contentAlignment = Alignment.Center) {
-        Box(
-            (if (JK_TALL) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).clearAndSetSemantics { },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(if (JK_TALL) Modifier.fillMaxSize() else Modifier.widthIn(max = jkSide()).fillMaxWidth().aspectRatio(1f)) { drawJackaroo(j, mySeat ?: 0) }
-            // أوراق اللفة الحالية في وسط الطاولة (تنمسح مع كل لفة جديدة)
-            Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
-                j.centerCards.forEachIndexed { i, c ->
-                    Box(
-                        Modifier.size(40.dp, 58.dp)
-                            .graphicsLayer { rotationZ = (i - (j.centerCards.size - 1) / 2f) * 8f }
-                            .background(Color.White, RoundedCornerShape(6.dp))
-                            .border(1.dp, Color(0xFFB9B4A6), RoundedCornerShape(6.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("${c.rank}${c.symbol}", color = if (c.red) Color(0xFFC62828) else Color(0xFF1A1A1A), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
-                }
-            }
-        }
-            if (j.phase == "over") {
-                val w = j.winnerTeam ?: 0
-                val wonText = if (!j.teams) (if (j.winner == mySeat && mySeat != null) "🎉 فزت!" else "فاز ${names.getOrElse(j.winner ?: 0) { "" }}")
-                    else if (mySeat == null) "فاز فريق ${names[w]} و${names[w + 2]}" else if (w == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر"
-                Column(
-                    Modifier.widthIn(max = 300.dp)
-                        .background(Color(0xEE0B1A14), RoundedCornerShape(18.dp))
-                        .border(1.5.dp, Palette.gold, RoundedCornerShape(18.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(wonText, color = Palette.goldSoft, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    if (isOwner) NewMatchButton("لعبة جديدة", v, conn)
-                }
-            }
-        }
-        if (mySeat != null) {
-            Text("أوراقك${if (j.burning) "، اختر ورقة لحرقها" else ""}", color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
-            // سطر محجوز دائماً (يطلع فيه تنبيه الحرق) فالشاشة ما تتحرك
-            Text(if (j.burning) "لا لعب صالح: اختر ورقة لحرقها" else " ", color = Palette.goldSoft, modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }, textAlign = TextAlign.Center, maxLines = 1)
-            // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر.
-            // وكل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
-            val slotFocus = remember { mutableMapOf<Int, FocusRequester>() }
-            var playedPos by remember { mutableStateOf<Int?>(null) }
-            val handSize = j.hand.size
-            LaunchedEffect(handSize) {
-                val p = playedPos ?: return@LaunchedEffect
-                playedPos = null
-                if (p >= handSize && handSize > 0 && Announcer.readerOn) { delay(50); runCatching { slotFocus[handSize - 1]?.requestFocus() } }
-            }
-            val played: (Int) -> Unit = { i -> if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i } }
-            FlowRow(Modifier.fillMaxWidth().heightIn(min = 84.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                j.hand.forEachIndexed { i, h ->
-                    androidx.compose.runtime.key(i) {
-                    val fr = remember { FocusRequester() }
-                    DisposableEffect(Unit) {
-                        slotFocus[i] = fr
-                        onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
+                val tag = @Composable { k: Int, x: Float, y: Float, compact: Boolean ->
+                    val o = at(k)
+                    if (o in j.active) Box(Modifier.absoluteOffset((x - (if (compact) 75 else 38)).dp, y.dp).width(if (compact) 150.dp else 76.dp), contentAlignment = Alignment.TopCenter) {
+                        JkTag(v, j, o, if (o == mySeat) "أنت" else names.getOrElse(o) { "" }, compact)
                     }
-                    Box(
-                        Modifier.size(58.dp, 84.dp).focusRequester(fr)
-                            .background(if (j.myTurn && !h.usable) Color(0xFFCFCABB) else Color.White, RoundedCornerShape(8.dp))
-                            .border(2.dp, if (h.usable) Palette.gold else Color(0xFFB9B4A6), RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button) {
-                                when {
-                                    !j.myTurn -> Announcer.announceNow("ليس دورك")
-                                    j.burning -> { played(i); act(conn, "jackaroo", jsonOf("type" to "burn", "card" to h.card.json())) }
-                                    h.moves.isEmpty() -> Sounds.illegal() // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-                                    h.moves.size == 1 -> { played(i); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h.card.json(), "move" to h.moves[0].move)) }
-                                    else -> { playedPos = i; picked = h }
-                                }
-                            }
-                            .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h.label) },
-                        contentAlignment = Alignment.Center,
+                }
+                tag(2, w / 2, top - headH, !tall)
+                tag(1, maxOf(left + 36, 38f), top - 30, false)
+                tag(3, minOf(left + side - 36, w - 38), top - 30, false)
+                tag(0, minOf(left + side - 36, w - 38), top + side - JK_TAG + 20, false)
+                // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
+                if (j.phase == "over") Box(Modifier.absoluteOffset(0.dp, top.dp).size(w.dp, side.dp), contentAlignment = Alignment.Center) {
+                    val win = j.winnerTeam ?: 0
+                    val wonText = if (!j.teams) (if (j.winner == mySeat && mySeat != null) "🎉 فزت!" else "فاز ${names.getOrElse(j.winner ?: 0) { "" }}")
+                        else if (mySeat == null) "فاز فريق ${names[win]} و${names[win + 2]}" else if (win == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر"
+                    Column(
+                        Modifier.widthIn(max = 300.dp)
+                            .background(Color(0xEE0B1A14), RoundedCornerShape(18.dp))
+                            .border(1.5.dp, Palette.gold, RoundedCornerShape(18.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("${h.card.rank}${h.card.symbol}", color = if (h.card.red) Color(0xFFC62828) else Color(0xFF1A1A1A), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+                        Text(wonText, color = Palette.goldSoft, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        if (isOwner) NewMatchButton("لعبة جديدة", v, conn)
                     }
+                }
+            }
+            if (seated) {
+                // سطر محجوز دائماً فوق أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
+                Box(Modifier.fillMaxWidth().height(burnH.dp), contentAlignment = Alignment.Center) {
+                    Text("أوراقك${if (j.burning) "، اختر ورقة لحرقها" else ""}", color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
+                    if (j.burning) Box(
+                        Modifier.clearAndSetSemantics { }.height((burnH - 4).dp)
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE8432F), Color(0xFFA81C10))), RoundedCornerShape(50))
+                            .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 20.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                }
+                // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر.
+                // وكل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
+                val slotFocus = remember { mutableMapOf<Int, FocusRequester>() }
+                var playedPos by remember { mutableStateOf<Int?>(null) }
+                val handSize = j.hand.size
+                LaunchedEffect(handSize) {
+                    val p = playedPos ?: return@LaunchedEffect
+                    playedPos = null
+                    if (p >= handSize && handSize > 0 && Announcer.readerOn) { delay(50); runCatching { slotFocus[handSize - 1]?.requestFocus() } }
+                }
+                val played: (Int) -> Unit = { i -> if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i } }
+                val step = if (handSize > 1) minOf(cw + 5, (w - 20 - cw) / (handSize - 1)) else 0f
+                Box(Modifier.fillMaxWidth().height(handH.dp), contentAlignment = Alignment.TopCenter) {
+                    j.hand.forEachIndexed { i, h2 ->
+                        androidx.compose.runtime.key(i) {
+                            val fr = remember { FocusRequester() }
+                            DisposableEffect(Unit) {
+                                slotFocus[i] = fr
+                                onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
+                            }
+                            // الورقة الأولى يمين بالعربي (مثل قبل)، ولو تراكبت يبان رقم كل ورقة (زاويتها اليسار)
+                            val t = (i - (handSize - 1) / 2f) * (if (com.majlisk.app.i18n.I18n.rtl) -1 else 1)
+                            val shape = RoundedCornerShape(7.dp)
+                            Box(
+                                Modifier.absoluteOffset((t * step).dp, (2 + kotlin.math.abs(t) * 2.5f).dp).zIndex(t).size(cw.dp, (cw * 1.45f).dp)
+                                    .graphicsLayer { rotationZ = t * 2.5f }
+                                    .focusRequester(fr)
+                                    .clickable(role = Role.Button) {
+                                        when {
+                                            !j.myTurn -> Announcer.announceNow("ليس دورك")
+                                            j.burning -> { played(i); act(conn, "jackaroo", jsonOf("type" to "burn", "card" to h2.card.json())) }
+                                            h2.moves.isEmpty() -> Sounds.illegal() // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
+                                            h2.moves.size == 1 -> { played(i); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h2.card.json(), "move" to h2.moves[0].move)) }
+                                            else -> { playedPos = i; picked = h2 }
+                                        }
+                                    }
+                                    .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h2.label) },
+                            ) {
+                                CardFaceBox(h2.card.face, Modifier.fillMaxSize(), 7.dp)
+                                if (j.myTurn && !h2.usable && !j.burning) Box(Modifier.fillMaxSize().background(Color(0x66000000), shape))
+                                if (h2.usable || j.burning) Box(Modifier.fillMaxSize().border(3.dp, Palette.gold, shape))
+                            }
+                        }
                     }
                 }
             }
@@ -698,11 +703,43 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     }
 }
 
-/** لوحة الجاكارو كبيرة: تاخذ عرض الشاشة لو فيه مكان بالطول */
+/** ارتفاع بطاقة اللاعب حول لوحة الجاكارو (الصورة والاسم وعدد أحجار الأمان) */
+private const val JK_TAG = 82f
+
+/** تعريض العنصر برا هوامش الصفحة من الجهتين */
+private fun Modifier.wide(pad: androidx.compose.ui.unit.Dp) = layout { m, c ->
+    val e = pad.roundToPx()
+    val p = m.measure(c.copy(minWidth = c.maxWidth + e * 2, maxWidth = c.maxWidth + e * 2))
+    layout(c.maxWidth, p.height) { p.place(-e, 0) }
+}
+
+/** ورقة الجاكارو بصورتها الحقيقية (وجهها وإطارها من المظهر) */
+private val com.majlisk.app.model.JackarooCard.face get() = com.majlisk.app.model.Card(suit, rank)
+
+/** لاعب حول اللوحة: صورته بلونه (والمؤقت فوقها وقت دوره)، واسمه، وكم حجر دخّل منطقة الأمان. مقاسه ثابت */
 @Composable
-private fun jkSide(): androidx.compose.ui.unit.Dp {
-    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    return minOf(440, maxOf(220, h - 490)).dp
+private fun JkTag(v: TableView, j: JackarooView, o: Int, who: String, compact: Boolean) {
+    val turn = j.turn == o && j.phase == "playing"
+    val color = JK_COLORS[o]
+    val face = @Composable {
+        val s = if (compact) 26.dp else 36.dp
+        Box(Modifier.size(s + 8.dp).background(if (turn) Palette.gold.copy(alpha = 0.35f) else Color(0x66000000), RoundedCornerShape(50))
+            .border(2.5.dp, if (turn) Color.Transparent else color, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+            TurnAvatar(v, o, turn, v.seatUids.getOrNull(o), v.seats.getOrNull(o)?.username ?: who, s)
+        }
+    }
+    val name = @Composable {
+        Box(Modifier.background(if (turn) Palette.gold else Color(0xCC000000), RoundedCornerShape(50)).border(1.5.dp, if (turn) Palette.gold else color, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp)) {
+            Text(who, color = if (turn) Color(0xFF1A1206) else Color.White, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+    }
+    val safe = @Composable {
+        Text("${j.safeOf(o)}/4", color = color, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold,
+            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(0f, 2f), 4f)))
+    }
+    val m = Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$who، ${JK_COLOR_NAMES[o].removePrefix("ال")}، ${j.safeOf(o)} من 4${if (turn) "، عليه الدور" else ""}") }
+    if (compact) Row(m.height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { face(); Box(Modifier.weight(1f, fill = false)) { name() }; safe() }
+    else Column(m.height(JK_TAG.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) { face(); name(); safe() }
 }
 
 /** حجم لوحة اللودو والجاكارو: يتكيّف مع طول شاشة الجوال، فتكفي الطاولة كلها صفحة وحدة بلا تمرير */
@@ -769,40 +806,29 @@ private fun jackarooPositions(j: JackarooView, mySeat: Int?): List<Triple<String
 
 /**
  * مفاتيح الشكل: true = الجديد. لو ما عجبك، false يرجّع الشكل القديم كما كان بالضبط
- * (الجاكارو: اللوحة الدائرية، اللودو: أحجار مسطحة تنقل لمكانها مباشرة)
+ * (اللودو: أحجار مسطحة تنقل لمكانها مباشرة)
  */
-const val JK_OCTAGON = true
-/** الجاكارو: اللوحة الثمانية تتمدد بالطول وتملأ الشاشة (false = مربعة بحجمها القديم) */
-const val JK_TALL = true
 const val LUDO_3D = true
 
 /**
- * لوحة الجاكارو الثمانية (مثل اللوحة الخشب): لكل لاعب ١٩ خانة على جهته، وخانة البداية عليها حلقة بلونه.
- * نقاط خانات جهة اللاعب اللي تحت (بنسبة من نص اللوحة: x، y، وجهة الرقم للخارج)، وباقي الجهات بالتدوير
+ * لوحة الجاكارو الثمانية: لكل لاعب ١٩ خانة على جهته، وخانة البداية عليها حلقة بلونه.
+ * أماكن خانات جهة اللاعب اللي تحت (الوحدة = المسافة بين خانتين، والمركز صفر)، وباقي الجهات بالتدوير
  */
 private val JK_HOLES = listOf(
-    floatArrayOf(0.54f, 0.684f, -0.068f, 0.998f),
-    floatArrayOf(0.4811f, 0.6346f, -0.642f, 0.767f),
-    floatArrayOf(0.4225f, 0.5857f, -0.641f, 0.768f),
-    floatArrayOf(0.3636f, 0.5365f, -0.671f, 0.742f),
-    floatArrayOf(0.3089f, 0.4829f, -0.596f, 0.803f),
-    floatArrayOf(0.2422f, 0.4466f, -0.368f, 0.93f),
-    floatArrayOf(0.168f, 0.4272f, -0.205f, 0.979f),
-    floatArrayOf(0.0925f, 0.4153f, -0.115f, 0.993f),
-    floatArrayOf(0.016f, 0.4097f, -0.021f, 1.0f),
-    floatArrayOf(-0.0605f, 0.4121f, 0.077f, 0.997f),
-    floatArrayOf(-0.1365f, 0.4215f, 0.165f, 0.986f),
-    floatArrayOf(-0.2114f, 0.4373f, 0.283f, 0.959f),
-    floatArrayOf(-0.2825f, 0.4646f, 0.522f, 0.853f),
-    floatArrayOf(-0.3393f, 0.5155f, 0.652f, 0.758f),
-    floatArrayOf(-0.3982f, 0.5641f, 0.632f, 0.775f),
-    floatArrayOf(-0.4582f, 0.6125f, 0.599f, 0.8f),
-    floatArrayOf(-0.5209f, 0.656f, 0.342f, 0.94f),
-    floatArrayOf(-0.5925f, 0.6615f, -0.39f, 0.921f),
-    floatArrayOf(-0.643f, 0.6043f, -0.799f, 0.602f)
+    -1f to 10.5f, -2f to 10.5f, -2f to 9.5f, -2f to 8.5f, -2f to 7.5f, -2f to 6.5f, -2f to 5.5f,
+    -2.75f to 4.8f, -3.45f to 4.12f, -4.12f to 3.45f, -4.8f to 2.75f,
+    -5.5f to 2f, -6.5f to 2f, -7.5f to 2f, -8.5f to 2f, -9.5f to 2f, -10.5f to 2f, -10.5f to 1f, -10.5f to 0f,
 )
-private val JK_YARD_SPOTS = listOf(0f to -0.045f, 0.045f to 0f, 0f to 0.045f, -0.045f to 0f)
-private val JK_SUITS = listOf("♠", "♣", "♦", "♥")
+/** مكان رقم الخانة بالنسبة لها */
+private fun jkNum(i: Int): Pair<Float, Float> = when (i) {
+    0 -> 0f to 0.86f
+    in 1..6 -> -0.8f to 0f
+    in 7..10 -> 0.54f to -0.54f
+    in 11..16 -> 0f to 0.78f
+    else -> -0.8f to 0f
+}
+private val JK_LANE = listOf(-1f to 9.9f, -1f to 6.3f, -0.45f to 5.65f, 0.45f to 5.65f, 1f to 6.3f, 1f to 9.9f)
+private val JK_YARD_SPOTS = listOf(0f to -0.8f, 0.8f to 0f, 0f to 0.8f, -0.8f to 0f)
 
 /** تدوير ربع لفة مع عقارب الساعة على الشاشة، k مرات */
 private fun jkRot(x: Float, y: Float, k: Int): Pair<Float, Float> {
@@ -813,103 +839,90 @@ private fun jkRot(x: Float, y: Float, k: Int): Pair<Float, Float> {
 
 private fun DrawScope.drawJackaroo(j: JackarooView, bottom: Int) {
     // لوحة غير الحجم المعتاد (١٩ خانة لكل لاعب): الرسم الدائري القديم
-    if (!JK_OCTAGON || j.segment != JK_HOLES.size) {
-        translate(top = (size.height - size.minDimension).coerceAtLeast(0f) / 2) { drawJackarooRound(j, bottom) }
-        return
-    }
-    // اللوحة الطويلة: العرض كامل، والطول يتمدد (لين ١٫٦ من العرض)؛ الخانات والأحجار تبقى دائرية
-    val W = size.minDimension
-    val half = W * 0.47f
-    val halfY = if (JK_TALL) minOf(size.height, size.width * 1.6f) * 0.47f else half
-    val ctr = if (JK_TALL) center else Offset(W / 2, W / 2)
-    fun at(x: Float, y: Float) = Offset(ctr.x + x * half, ctr.y + y * halfY)
+    if (j.segment != JK_HOLES.size) return drawJackarooRound(j, bottom)
+    val u = size.minDimension / 25.4f
+    fun at(p: Pair<Float, Float>, k: Int = 0): Offset { val (x, y) = jkRot(p.first, p.second, k); return Offset(center.x + x * u, center.y + y * u) }
     val rk = { seat: Int -> (seat - bottom + 4) % 4 }
-    fun hole(seat: Int, i: Int): Offset { val h = JK_HOLES[i]; val (x, y) = jkRot(h[0], h[1], rk(seat)); return at(x, y) }
-    fun safe(seat: Int, s: Int): Offset { val d = 0.565f - 0.068f * s; val (x, y) = jkRot(d, d, rk(seat)); return at(x, y) }
-    fun yard(seat: Int): Pair<Float, Float> = jkRot(0.20f, 0.79f, rk(seat))
-    val holeR = W * 0.015f
-    val wood = Color(0xFFD8B47E); val woodDark = Color(0xFF6B4A22); val cream = Color(0xFFE9DCC0)
-    val txt = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }
-    fun text(s: String, p: Offset, sizePx: Float, color: Int) { txt.textSize = sizePx; txt.color = color; drawContext.canvas.nativeCanvas.drawText(s, p.x, p.y + sizePx * 0.36f, txt) }
-    fun drawHole(p: Offset, r: Float = holeR, ring: Color = woodDark, ringW: Float = W * 0.0015f) {
-        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFE9C995), wood, Color(0xFFA77D47)), Offset(p.x - r * 0.2f, p.y - r * 0.3f), r * 1.3f), r, p)
-        drawCircle(ring, r, p, style = Stroke(ringW))
+    fun yard(i: Int) = (-4.6f + JK_YARD_SPOTS[i % 4].first) to (8.3f + JK_YARD_SPOTS[i % 4].second)
+    // ألوان اللوحة (من المظهر): وجهها، وإطارها، وعمق الخانات، والخطوط والأرقام
+    val c = com.majlisk.app.data.Look.jk
+    val line = c[6]
+    val diag = { a: Color, b: Color -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b), Offset.Zero, Offset(size.width, size.height)) }
+    fun octagon(r: Float) = Path().apply {
+        for (i in 0 until 8) {
+            val a = Math.toRadians(22.5 + 45.0 * i); val rr = r * u / cos(Math.toRadians(22.5)).toFloat()
+            val q = Offset(center.x + rr * cos(a).toFloat(), center.y + rr * sin(a).toFloat())
+            if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y)
+        }
+        close()
     }
-    fun marble(color: Color, p: Offset, r: Float = W * 0.013f) {
-        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f), color, Color.Black), Offset(p.x - r * 0.35f, p.y - r * 0.4f), r * 1.5f), r, p)
-    }
-    // اللوحة الثمانية السوداء
-    val oct = Path()
-    for (i in 0 until 8) {
-        val a = Math.toRadians(22.5 + 45.0 * i); val rr = half * 0.99f / cos(Math.toRadians(22.5)).toFloat()
-        val q = Offset(ctr.x + rr * cos(a).toFloat(), ctr.y + rr * sin(a).toFloat() * halfY / half)
-        if (i == 0) oct.moveTo(q.x, q.y) else oct.lineTo(q.x, q.y)
-    }
-    oct.close()
-    // (المشترك يختار ألوان اللوحة)
-    val jkLook = com.majlisk.app.data.Look.jk
-    drawPath(oct, androidx.compose.ui.graphics.Brush.linearGradient(listOf(jkLook[0], jkLook[1]), Offset.Zero, Offset(size.width, size.height)))
-    drawPath(oct, Color(0x80D4AF37), style = Stroke(W * 0.003f))
-    // صينية الورق في النص
-    val tray = Path()
-    for (i in 0 until 8) {
-        val a = Math.toRadians(22.5 + 45.0 * i); val rr = half * 0.27f / cos(Math.toRadians(22.5)).toFloat()
-        val q = Offset(ctr.x + rr * cos(a).toFloat(), ctr.y + rr * sin(a).toFloat())
-        if (i == 0) tray.moveTo(q.x, q.y) else tray.lineTo(q.x, q.y)
-    }
-    tray.close()
-    drawPath(tray, androidx.compose.ui.graphics.Brush.radialGradient(listOf(jkLook[2], androidx.compose.ui.graphics.lerp(jkLook[2], Color.Black, 0.3f)), ctr, half * 0.32f))
-    drawPath(tray, Color(0xFF8A6232), style = Stroke(W * 0.003f))
-    val cw = W * 0.076f; val ch = W * 0.108f
-    listOf(Triple("3", "♥", true), Triple("2", "♠", false), Triple("Q", "♣", false), Triple("A", "♦", true), Triple("K", "♣", false), Triple("J", "♠", false), Triple("A", "♠", false)).forEachIndexed { i, (r, su, red) ->
-        val col = if (red) android.graphics.Color.rgb(192, 57, 43) else android.graphics.Color.rgb(17, 17, 17)
-        rotate(-27f + i * 9f, Offset(ctr.x, ctr.y + W * 0.04f)) {
-            val tl = Offset(ctr.x - cw / 2, ctr.y + W * 0.04f - W * 0.15f)
-            drawRoundRect(Color(0xFFFBFBF6), tl, Size(cw, ch), CornerRadius(W * 0.007f))
-            drawRoundRect(Color(0xFFBBBBBB), tl, Size(cw, ch), CornerRadius(W * 0.007f), style = Stroke(W * 0.0012f))
-            txt.textAlign = android.graphics.Paint.Align.LEFT
-            txt.textSize = W * 0.02f; txt.color = col
-            drawContext.canvas.nativeCanvas.drawText(r, tl.x + W * 0.008f, tl.y + W * 0.024f, txt)
-            txt.textSize = W * 0.018f
-            drawContext.canvas.nativeCanvas.drawText(su, tl.x + W * 0.009f, tl.y + W * 0.044f, txt)
-            if (i == 6) { txt.textAlign = android.graphics.Paint.Align.CENTER; txt.textSize = W * 0.044f; drawContext.canvas.nativeCanvas.drawText(su, tl.x + cw / 2, tl.y + W * 0.08f, txt) }
-            txt.textAlign = android.graphics.Paint.Align.CENTER
+    drawPath(octagon(12.65f), diag(c[2], c[3]))
+    drawPath(octagon(12.2f), Color(0x55000000), style = Stroke(u * 0.08f))
+    val face = octagon(11.75f)
+    drawPath(face, diag(c[0], c[1]))
+    // عروق الخشب
+    clipPath(face) {
+        for (i in 0 until 26) {
+            val y = i * size.height / 25; val W = size.width
+            drawPath(Path().apply { moveTo(0f, y); cubicTo(W * 0.3f, y + ((i * 37) % 13 - 6) * u * 0.07f, W * 0.6f, y - ((i * 23) % 15 - 7) * u * 0.07f, W, y + ((i * 11) % 9 - 4) * u * 0.07f) },
+                line.copy(alpha = 0.12f), style = Stroke(u * (0.07f + i % 3 * 0.04f)))
         }
     }
-    // جهة كل لاعب: الخانات وأرقامها (رقم ثابت للجميع، نفس الرقم في الإعلانات)، ورمز ورق، والبيت ومنطقة الأمان
+    drawPath(face, Color(0x88000000), style = Stroke(u * 0.12f))
+    // خانة محفورة: ظل غامق من فوق، وقاعها أفتح تحت، وحافة تلمع من تحت
+    fun drawHole(p: Offset, r: Float = 0.4f) {
+        drawCircle(Color.White.copy(alpha = 0.38f), r * u * 1.08f, p + Offset(0f, u * 0.07f))
+        drawCircle(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c[4], c[5]), p.y - r * u, p.y + r * u), r * u, p)
+        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color(0xB3000000), center = p + Offset(0f, r * u * 0.22f), radius = r * u * 1.22f), r * u, p)
+    }
+    fun marble(color: Color, p: Offset) {
+        val r = 0.48f * u; val q = p - Offset(0f, u * 0.06f)
+        drawOval(Color(0x77000000), Offset(p.x - r, p.y + r * 0.25f), Size(r * 2, r * 1.05f))
+        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color.White, 0.3f to color, 1f to Color.Black, center = Offset(q.x - r * 0.3f, q.y - r * 0.4f), radius = r * 1.75f), r, q)
+    }
+    val num = android.graphics.Paint().apply {
+        isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = u * 0.6f
+        typeface = android.graphics.Typeface.DEFAULT_BOLD; color = android.graphics.Color.argb(255, (line.red * 255).toInt(), (line.green * 255).toInt(), (line.blue * 255).toInt())
+    }
+    // جهة كل لاعب: الخانات وأرقامها (رقم ثابت للجميع، نفس الرقم في الإعلانات)، والبيت ومنطقة الأمان
     for (seat in 0..3) {
         val k = rk(seat)
         val active = seat in j.active
+        val color = JK_COLORS[seat]
         JK_HOLES.forEachIndexed { i, h ->
-            val p = hole(seat, i)
-            if (i == 0 && active) drawCircle(JK_COLORS[seat], holeR * 1.4f, p, style = Stroke(W * 0.004f))
-            drawHole(p)
-            val (nx, ny) = jkRot(h[2], h[3], k)
-            text("${seat * j.segment + i}", Offset(p.x + nx * half * 0.062f, p.y + ny * halfY * 0.062f), W * 0.021f, android.graphics.Color.rgb(233, 220, 192))
-        }
-        val (sx, sy) = jkRot(-0.24f, 0.84f, k)
-        text(JK_SUITS[seat], at(sx, sy), W * 0.064f, android.graphics.Color.rgb(239, 230, 207))
-        if (!active) continue
-        for (s2 in 0 until 4) drawHole(safe(seat, s2), ring = JK_COLORS[seat], ringW = W * 0.003f)
-        val (yx, yy) = yard(seat)
-        val yc = at(yx, yy)
-        rotate(45f, yc) {
-            val bs = W * 0.096f
-            drawRoundRect(Color(0xFF101010), Offset(yc.x - bs / 2, yc.y - bs / 2), Size(bs, bs), CornerRadius(W * 0.016f))
-            drawRoundRect(cream.copy(alpha = 0.7f), Offset(yc.x - bs / 2, yc.y - bs / 2), Size(bs, bs), CornerRadius(W * 0.016f), style = Stroke(W * 0.002f))
-        }
-        JK_YARD_SPOTS.forEach { (dx, dy) -> drawHole(yc + Offset(dx * half, dy * half), W * 0.014f) }
-    }
-    // الأحجار
-    for (o in j.active) {
-        j.marbles.getOrNull(o).orEmpty().forEachIndexed { i, m ->
-            val p = when (m.zone) {
-                "track" -> hole(m.pos / j.segment, m.pos % j.segment)
-                "safe" -> safe(o, m.pos.coerceIn(0, 3))
-                else -> { val (yx, yy) = yard(o); val (dx, dy) = JK_YARD_SPOTS[i % 4]; at(yx, yy) + Offset(dx * half, dy * half) }
+            val p = at(h, k)
+            if (i == 0 && active) {
+                drawCircle(Color(0x99000000), 0.56f * u, p, style = Stroke(u * 0.3f))
+                drawCircle(color, 0.56f * u, p, style = Stroke(u * 0.18f))
             }
-            marble(JK_COLORS[o], p)
+            drawHole(p)
+            val (dx, dy) = jkNum(i)
+            val t = at((h.first + dx) to (h.second + dy), k)
+            drawContext.canvas.nativeCanvas.drawText("${seat * j.segment + i}", t.x, t.y + u * 0.21f, num)
         }
+        if (!active) continue
+        val lane = Path().apply { JK_LANE.forEachIndexed { i, q -> val p = at(q, k); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+        val round = { w: Float -> Stroke(u * w, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round) }
+        drawPath(lane, Color(0x99000000), style = round(0.36f))
+        drawPath(lane, color, style = round(0.22f))
+        for (i in 0 until 4) { drawHole(at(0f to 9.5f - i, k)); drawHole(at(yard(i), k)) }
+    }
+    // الوسط: حلقة ذهبية وسهم لجهة صاحب الدور
+    val gold = Color(0xFFE2BE62)
+    if (j.phase == "playing") {
+        val k = rk(j.turn)
+        drawPath(Path().apply { listOf(-1.4f to 3f, 1.4f to 3f, 0f to 4.8f).forEachIndexed { i, q -> val p = at(q, k); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }, gold)
+    }
+    drawCircle(c[1], 3.4f * u, center)
+    drawCircle(gold, 3.4f * u, center, style = Stroke(u * 0.24f))
+    drawCircle(line.copy(alpha = 0.5f), 2.9f * u, center, style = Stroke(u * 0.07f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(u * 0.4f, u * 0.33f))))
+    // الأحجار
+    for (o in j.active) j.marbles.getOrNull(o).orEmpty().forEachIndexed { i, m ->
+        marble(JK_COLORS[o], when (m.zone) {
+            "track" -> at(JK_HOLES[m.pos % j.segment], rk(m.pos / j.segment))
+            "safe" -> at(0f to 9.5f - m.pos.coerceIn(0, 3), rk(o))
+            else -> at(yard(i), rk(o))
+        })
     }
 }
 
