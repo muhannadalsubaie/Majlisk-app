@@ -205,6 +205,7 @@ private fun FreeQaidPicker(v: TableView, g: GameView, pick: QaidPick, hands: Lis
 private fun CardsGrid(v: TableView, g: GameView, pick: QaidPick, hands: List<List<Card>>, card: Card?, modifier: Modifier, choose: (Card) -> Unit) {
     val tricks = pick.tricks.orEmpty()
     BoxWithConstraints(modifier) {
+        val fullW = maxWidth
         val most = hands.maxOfOrNull { it.size } ?: 0
         val tRows = (tricks.size + 1) / 2
         // أوراق كثيرة: كل لاعب سطر كامل، وقليلة: لاعبين في السطر
@@ -246,7 +247,7 @@ private fun CardsGrid(v: TableView, g: GameView, pick: QaidPick, hands: List<Lis
                         row.forEach { s ->
                             val target = s == pick.target
                             Column(
-                                Modifier.width(if (hCols == 1) maxWidth else half.dp).height(rowH.dp)
+                                Modifier.width(if (hCols == 1) fullW else half.dp).height(rowH.dp)
                                     .background(if (target) Palette.gold.copy(alpha = 0.14f) else Color(0x0DFFFFFF), RoundedCornerShape(12.dp))
                                     .border(1.dp, if (target) Palette.gold else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 7.dp, vertical = 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(3.dp),
