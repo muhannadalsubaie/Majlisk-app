@@ -11,6 +11,8 @@ fi
 PKG=com.majlisk.app
 adb wait-for-device
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+# tables=pooltouch: تجربة البلياردو باللمس
+[ "${TABLES:-}" = pooltouch ] && exec python3 .github/pool-touch.py
 for size in "small 720x1280 320" "large 1080x2400 420" "tablet 1600x2560 320"; do
   set -- $size
   NAME=$1; mkdir -p "shots/android/$NAME"

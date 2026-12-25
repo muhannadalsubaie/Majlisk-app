@@ -180,6 +180,9 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private var power = 0f
     private var sx = 0f
     private var sy = 0f
+    /** نقطة ضربتك الأخيرة: العصا تضرب من مكانها وما ترجع للنص قبل الضربة */
+    private var hitX = 0f
+    private var hitY = 0f
     private var call: Int? = null
     private var sentAt = 0L
     private var cueSpot: Pair<Float, Float>? = null
@@ -248,7 +251,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         if (old == null || p.no > shown && last == null || p.no < shown) { shown = p.no; anim = null; place(p, old != null) }
         else if (p.no > shown && last != null) {
             leadAngle = angle; leadPull = power / 100f * 0.24f
-            shown = p.no; sentAt = 0; setMode(Mode.Grid); spinOpen = false; sx = 0f; sy = 0f; call = null; power = 0f
+            shown = p.no; sentAt = 0; setMode(Mode.Grid); spinOpen = false; hitX = if (last.seat == mySeat) sx else 0f; hitY = if (last.seat == mySeat) sy else 0f; sx = 0f; sy = 0f; call = null; power = 0f
             balls.clearTo(last.before)
             animFrom = SystemClock.uptimeMillis() + if (last.seat == mySeat) 0L else POOL_LEAD_MS
             if (last.seat != mySeat) angle = last.angle
@@ -321,9 +324,9 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 val e = (t + POOL_LEAD_MS).toFloat()
                 val pull = if (t < 0) leadPull + (0.18f * shot.power / 100f - leadPull) * min(1f, e / 330f) else 0f
                 val turn = (((shot.angle - leadAngle) % 360 + 540) % 360 - 180) * (1 - min(1f, e / 200f)).let { it * it }
-                drawCue(c, if (t < 0) b0.x else from.second, if (t < 0) b0.y else from.third, if (t < 0) shot.angle - turn else shot.angle, pull, if (t < 0) 1f else 1f - t / 260f)
+                drawCue(c, if (t < 0) b0.x else from.second, if (t < 0) b0.y else from.third, if (t < 0) shot.angle - turn else shot.angle, pull, if (t < 0) 1f else 1f - t / 260f, hitX, hitY)
             }
-        } else if (canShoot || (p.can && !moving)) cue()?.let { drawCue(c, it.x, it.y, angle, power / 100f * 0.24f, 1f) }
+        } else if (canShoot || (p.can && !moving)) cue()?.let { drawCue(c, it.x, it.y, angle, power / 100f * 0.24f, 1f, sx, sy) }
         else if (watch && !moving) balls[0]?.let { drawCue(c, it.x, it.y, angle, power / 100f * 0.24f, 1f) }
         if (touch == Touch.Pull && power > 0) powerBar(c)
         if (spinOpen) drawSpin(c)
@@ -394,15 +397,16 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     }
 
     private val seg = Path()
-    /** العصا خلف البيضاء: pull كم رجعت لورا (متر) */
-    private fun drawCue(c: Canvas, x: Float, y: Float, ang: Float, pull: Float, alpha: Float) {
+    /** العصا خلف البيضاء: pull كم رجعت لورا (متر). وراسها على نقطة الضرب: tx يمين ويسار، وty فوق (يركب على الكورة) وتحت (يبعد عنها) */
+    private fun drawCue(c: Canvas, x: Float, y: Float, ang: Float, pull: Float, alpha: Float, tx: Float = 0f, ty: Float = 0f) {
         val d = 2 * BR * s
         val len = 1.05f * s
-        val g = d * 0.62f + pull * s
+        val g = d * (0.62f - 0.24f * ty) + pull * s
         val w0 = d * 0.2f; val w1 = d * 0.46f
         c.save()
         c.translate(px(x), py(y))
         c.rotate(ang + 180)
+        c.translate(0f, -d * 0.3f * tx)
         // الظل يميل مع الإضاءة، مو مع العصا
         val rad = -(ang + 180) * PI.toFloat() / 180
         val shx = d * 0.22f; val shy = d * 0.42f
@@ -434,7 +438,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private val spinR get() = min(width * 0.27f, 120 * dp)
     private var spinSprite: Bitmap? = null
     private fun drawSpin(c: Canvas) {
-        paint.color = 0x99000000.toInt(); c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.color = 0x59000000; c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         val r = spinR; val cx = width / 2f; val cy = height / 2f
         val d = (2 * r).roundToInt()
         val b = spinSprite?.takeIf { it.width == d + 2 } ?: Bitmap.createBitmap(d + 2, d + 2, Bitmap.Config.ARGB_8888).also { bm ->
@@ -443,11 +447,16 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         c.drawBitmap(b, cx - b.width / 2f, cy - b.height / 2f, bmpPaint)
         paint.color = 0x55000000; paint.strokeWidth = dp
         c.drawLine(cx - r * 0.55f, cy, cx + r * 0.55f, cy, paint); c.drawLine(cx, cy - r * 0.55f, cx, cy + r * 0.55f, paint)
-        paint.color = 0xFFE5483B.toInt(); c.drawCircle(cx + sx * r * 0.55f, cy - sy * r * 0.55f, 9 * dp, paint)
+        // راس المضرب نفسه على النقطة، ويمشي مع إصبعك
+        val hx = cx + sx * r * 0.55f; val hy = cy - sy * r * 0.55f; val hr = r * 0.17f
+        paint.shader = RadialGradient(hx, hy + 4 * dp, hr * 1.9f, intArrayOf(0x99000000.toInt(), 0x99000000.toInt(), 0), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(hx, hy + 4 * dp, hr * 1.9f, paint); paint.shader = null
+        for ((k, col) in listOf(1.35f to PoolArt.head(cueColor), 1f to 0xFFF4EFE0.toInt(), 0.8f to 0xFF2B6FB8.toInt(), 0.42f to 0xFF69B0EE.toInt())) { paint.color = col; c.drawCircle(hx, hy, hr * k, paint) }
     }
 
     // ───── اللمس (المبصر) ─────
-    private enum class Touch { None, Aim, Pull, Ball, Spin }
+    /** Cue: لمست العصا نفسها، وأول حركة تحدد: على طولها = قوة، وعلى الجنب = تدوير */
+    private enum class Touch { None, Aim, Cue, Turn, Pull, Ball, Spin }
     private var touch = Touch.None
     private var downX = 0f
     private var downY = 0f
@@ -472,7 +481,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 val behind = -(dx * cos(rad) + dy * sin(rad)); val side = abs(-dx * sin(rad) + dy * cos(rad))
                 touch = when {
                     hypot(dx, dy) < max(20 * dp, BR * s * 1.5f) -> Touch.Ball
-                    behind > 0 && behind < 1.15f * s && side < 26 * dp -> Touch.Pull
+                    behind > 0 && behind < 1.15f * s && side < 30 * dp -> Touch.Cue
                     else -> Touch.Aim
                 }
                 prevA = deg(dx, dy)
@@ -487,6 +496,18 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 if (c == null) return true
                 if (hypot(e.x - downX, e.y - downY) > 7 * dp) moved = true
                 when (touch) {
+                    Touch.Cue -> if (moved) {
+                        val rad = angle * PI.toFloat() / 180; val dx = e.x - downX; val dy = e.y - downY
+                        val back = -(dx * cos(rad) + dy * sin(rad)); val side = abs(-dx * sin(rad) + dy * cos(rad))
+                        touch = if (back > side) Touch.Pull else Touch.Turn
+                        prevA = deg(e.x - px(c.x), e.y - py(c.y))
+                    }
+                    // ماسك العصا نفسها: تمشي مع إصبعك بالضبط، لفة كاملة
+                    Touch.Turn -> {
+                        val a = deg(e.x - px(c.x), e.y - py(c.y))
+                        if (hypot(e.x - px(c.x), e.y - py(c.y)) > 14 * dp) angle = (angle + a - prevA + 720) % 360
+                        prevA = a
+                    }
                     Touch.Aim -> if (moved) {
                         // حركة الإصبع حول البيضاء تدوّر العصا نصها: كل ما بعد إصبعك صار أدق
                         val a = deg(e.x - px(c.x), e.y - py(c.y))
@@ -495,6 +516,8 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                     }
                     Touch.Pull -> { val rad = angle * PI.toFloat() / 180; power = (-((e.x - downX) * cos(rad) + (e.y - downY) * sin(rad)) / room * 100).coerceIn(0f, 100f) }
                     Touch.Ball -> if (moved && ui?.hand != null) moveCue(mx(e.x), my(e.y))
+                        // البيضاء مو بيدك: السحب من عندها يدوّر العصا
+                        else if (moved && hypot(e.x - px(c.x), e.y - py(c.y)) > 30 * dp) { touch = Touch.Aim; prevA = deg(e.x - px(c.x), e.y - py(c.y)) }
                     Touch.Spin -> setSpin(e.x, e.y)
                     else -> {}
                 }

@@ -152,7 +152,7 @@ object Tables {
         }.getOrDefault(emptyList()),
         score = (g("score") as? String).orEmpty(),
         // لعبة جديدة: مقفلة بس عن النسخ القديمة (gen = أقل جيل يدعمها)
-        locked = g("locked") == true && ((g("gen") as? Number)?.toInt() ?: 0) !in 1..com.majlisk.app.net.APP_GEN.toInt(),
+        locked = g("locked") == true && ((g("gen") as? Number)?.toInt() ?: 0) !in 1..com.majlisk.app.net.Api.APP_GEN.toInt(),
         title = (g("title") as? String).orEmpty(),
         seats = (g("seats") as? Number)?.toInt() ?: 0,
         quick = g("quick") == true,

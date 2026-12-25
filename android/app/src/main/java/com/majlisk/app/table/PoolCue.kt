@@ -33,6 +33,8 @@ object PoolArt {
         Cue("ذهبي", k(0xB98A4D, 0xF3D9A4, 0xE2BD80, 0x8D6433), k(0x7A5A16, 0xFFE9A8, 0xD9B45A, 0x5A4110), k(0x0B0B0C, 0x4B4D50, 0x050505)),
         Cue("بنفسجي", k(0xB98A4D, 0xF3D9A4, 0xE2BD80, 0x8D6433), k(0x24104A, 0x8A5CD0, 0x4A2A8C, 0x150A2E), k(0x8C9094, 0xFFFFFF, 0x74787C)),
     )
+    /** لون خشب العصا (لراسها لما تشوفه من قدام) */
+    fun head(i: Int) = (CUES.getOrNull(i) ?: CUES[0]).shaft[2]
     val SHAPES = listOf("كلاسيكي", "مثلثات", "ألماس", "حلقات")
 
     private val BLACK = k(0x120D0B, 0x574236, 0x0C0807)
