@@ -496,14 +496,15 @@ fun Die(value: Int, modifier: Modifier = Modifier, size: Dp = 50.dp, held: Boole
 
 /** لونو: السحب (تضغطه تسحب) والأرض، وتحتهم اللون المطلوب والاتجاه والعقوبة */
 @Composable
-fun LonoCenter(b: CardsBoardInfo, onStock: () -> Unit) {
+fun LonoCenter(b: CardsBoardInfo, take4: Boolean, onStock: () -> Unit) {
     val l = b.lono
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (shortScreen()) 1.dp else 4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            val can = b.stock?.can == true
+            // take4: عليك «اسحب 4»، لمسة وحدة على الكومة تسحب لك الأربع
+            val can = b.stock?.can == true || take4
             Box(
                 Modifier.then(if (can) Modifier.clickable(role = Role.Button, onClickLabel = tr("اسحب")) { onStock() } else Modifier)
-                    .semantics(mergeDescendants = true) { contentDescription = tr(b.stock?.text.orEmpty()) },
+                    .semantics(mergeDescendants = true) { contentDescription = tr(b.stock?.text.orEmpty() + if (take4) "، اضغط تسحب 4" else "") },
                 contentAlignment = Alignment.Center,
             ) {
                 LonoCard(LonoColor.Wild, "0", if (shortScreen()) 42.dp else 54.dp, faceUp = false, highlighted = can)

@@ -419,7 +419,7 @@ struct CardsBoard: View {
 
     /// لونو بالسحب: إعلان لونو أو سحب ورقة، ولو مو متاح يقول السبب
     private func lonoSide(_ cur: CardsView, call: Bool) {
-        let id = call ? "lono" : "draw"
+        let id = call ? "lono" : cur.buttons.contains { $0.id == "accept" } ? "accept" : "draw"
         if cur.buttons.contains(where: { $0.id == id }) { Announcer.interruptNextEvents(); press(id, false) }
         else if call { Announcer.announceNow("تعلن لونو لما تبقى معك ورقة وحدة") }
         else { Announcer.announceNow(cur.myTurn ? "ما تقدر تسحب الحين" : "ليس دورك") }
@@ -444,7 +444,7 @@ struct CardsBoard: View {
         HStack(spacing: compact ? 4 : 6) {
             // أوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار
             // لونو: السحب باللمس على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
-            ForEach(shownButtons.filter { !(c.game == "lono" && $0.id == "draw") }, id: \.id) { b in
+            ForEach(shownButtons.filter { !(c.game == "lono" && ($0.id == "draw" || $0.id == "accept")) }, id: \.id) { b in
                 // لونو، تغيير اللون واسحب 4: الزر كله بلون الورقة اللي تختاره
                 if let k = (["color:R": LonoColor.red, "color:Y": .yellow, "color:G": .green, "color:B": .blue] as [String: LonoColor])[b.id] {
                     Button { press(b.id, b.needsSelection) } label: {
@@ -750,7 +750,7 @@ private struct CardsTableArea: View {
                         .offset(x: CGFloat((i * 53) % 24 - 12), y: CGFloat((i * 29) % 16 - 8))
                 }
             } else if heaps {
-                if c.game == "lono", let b { LonoCenter(b: b) { press("draw", false) } }
+                if c.game == "lono", let b { let take4 = c.buttons.contains { $0.id == "accept" }; LonoCenter(b: b, take4: take4) { press(take4 ? "accept" : "draw", false) } }
                 else { KonkanHeaps(stock: b?.stock, discard: b?.discard, onStock: { press("draw:stock", false) }, onDiscard: { press("draw:pile", false) }) }
             } else {
                 // الأوراق الخطرة (شايب الهاص والبنات): صف صغير داخل الطاولة من فوق، بعيد عن إطارها

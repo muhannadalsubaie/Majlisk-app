@@ -510,19 +510,22 @@ struct DieView: View {
 /// لونو: السحب (تضغطه تسحب) والأرض، وتحتهم اللون المطلوب والاتجاه والعقوبة
 struct LonoCenter: View {
     let b: CardsBoardInfo
+    /// عليك «اسحب 4»: لمسة وحدة على الكومة تسحب لك الأربع
+    let take4: Bool
     let onStock: () -> Void
     var body: some View {
         VStack(spacing: 4) {
             HStack(spacing: 18) {
-                let can = b.stock?.can == true
+                let can = b.stock?.can == true || take4
                 ZStack(alignment: .bottom) {
                     LonoCardView(color: .wild, value: "0", faceUp: false, highlighted: can, width: 54).accessibilityHidden(true)
                     Text(verbatim: "\(b.stock?.count ?? 0)").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
                         .padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.6))).accessibilityHidden(true)
                 }
+                .contentShape(Rectangle())
                 .onTapGesture { if can { onStock() } }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spokenText(b.stock?.text ?? ""))
+                .accessibilityLabel(spokenText((b.stock?.text ?? "") + (take4 ? "، اضغط تسحب 4" : "")))
                 .accessibilityAddTraits(can ? .isButton : [])
                 .accessibilityAction { if can { onStock() } }
                 if let f = b.discard?.card, let lc = f.lonoC, let lv = f.lonoV {

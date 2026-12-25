@@ -13794,5 +13794,13 @@
  "أنت في المحادثة الصوتية، الميكروفون مفتوح": {
   "en": "You are in the voice chat, microphone on",
   "fr": "Vous êtes dans le chat vocal, micro ouvert"
+ },
+ "السحب، {0} ورقة، اضغط تسحب": {
+  "en": "Draw pile, {0} cards, tap to draw",
+  "fr": "Pioche, {0} cartes, touchez pour piocher"
+ },
+ "السحب، {0} ورقة، اضغط تسحب {1}": {
+  "en": "Draw pile, {0} cards, tap to draw {1}",
+  "fr": "Pioche, {0} cartes, touchez pour piocher {1}"
  }
 }

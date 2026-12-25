@@ -427,7 +427,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                                 })
                             }
                         } else if (heaps) {
-                            if (c.game == "lono" && board != null) LonoCenter(board) { press("draw", false) }
+                            if (c.game == "lono" && board != null) LonoCenter(board, c.buttons.any { it.id == "accept" }) { press(if (c.buttons.any { it.id == "accept" }) "accept" else "draw", false) }
                             else KonkanHeaps(board?.stock, board?.discard, { press("draw:stock", false) }, { press("draw:pile", false) })
                         } else Box(Modifier.fillMaxSize()) {
                             // الأوراق الخطرة (شايب الهاص والبنات): صف صغير داخل الطاولة من فوق، بعيد عن إطارها
@@ -488,8 +488,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
         // «رجوع» ما يطلع: الورقة اللي اخترتها خلاص، تختار من اللي تحت
         val shownButtons = c.buttons.filter { it.id != "cancel" && !(board?.draw != null && it.id.startsWith("draw:")) }
-        // لونو: السحب باللمس على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
-        val visibleButtons = shownButtons.filter { !(c.game == "lono" && it.id == "draw") }
+        // لونو: السحب (ورقة أو 2 أو 4) بلمسة وحدة على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
+        val visibleButtons = shownButtons.filter { !(c.game == "lono" && (it.id == "draw" || it.id == "accept")) }
         // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
         // مكانه محجوز طول اللعب (يطلع ويختفي حسب حالتك) فما يدف الأزرار واليد
         if (c.game == "konkan" && !watcher && !c.over) {
@@ -804,7 +804,7 @@ private val QUICK_GAMES = setOf("lono")
 
 /** لونو بالسحب: إعلان لونو أو سحب ورقة، ولو مو متاح يقول السبب */
 private fun lonoSide(c: CardsView, press: (String, Boolean) -> Unit, call: Boolean) {
-    val id = if (call) "lono" else "draw"
+    val id = if (call) "lono" else if (c.buttons.any { it.id == "accept" }) "accept" else "draw"
     when {
         c.buttons.any { it.id == id } -> { Announcer.interruptNextEvents(); press(id, false) }
         call -> Announcer.announceNow("تعلن لونو لما تبقى معك ورقة وحدة")
