@@ -15,4 +15,4 @@ MID=$(pick 'iPhone 16e' ''); [ -z "$MID" ] && MID=$(pick 'iPhone 14' ''); [ -z "
 RUN=$(ls ios/build/Build/Products/*.xctestrun | head -1)
 run() { xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$1" -resultBundlePath "ax-$2.xcresult" > "ax-$2.log" 2>&1; }
 run "$SMALL" small & run "$MID" mid & wait
-for d in small mid; do echo "######## $d"; grep -E "error:|TEST (EXECUTE )?(SUCC|FAIL)|with 0 failures" "ax-$d.log" | head; python3 .github/ax-check.py "ax-$d.log"; done
+for d in small mid; do echo "######## $d"; grep -E "error:|TEST (EXECUTE )?(SUCC|FAIL)|with 0 failures" "ax-$d.log" | head; python3 .github/ax-check.py "ax-$d.log"; grep -q "AX|" "ax-$d.log" || tail -40 "ax-$d.log" | cut -c1-400; done
