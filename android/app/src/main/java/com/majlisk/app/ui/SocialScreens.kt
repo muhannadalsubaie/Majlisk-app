@@ -127,17 +127,19 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                 if (friends == null) Body("جارٍ التحميل…")
                 else if (friends!!.isEmpty()) Note("لا يوجد أصدقاء بعد.")
                 friends?.sortedByDescending { it.online }?.forEach { f ->
-                    // الضغط يفتح ملفه، والضغط المطوّل يدخلك طاولته إن كان فيها
+                    // الضغط يفتح ملفه، والضغط المطوّل يدخلك طاولته إن كان فيها. في بطولة بالعكس: الضغط يدخلك متفرج، والمطوّل يفتح ملفه
                     val status = friendStatus(f)
+                    val tour = f.online && f.tableId != null && f.tour.isNotEmpty()
+                    val profile = { Players.show(f.uid, f.username) }
                     ItemRow(
                         Modifier.combinedClickable(
-                            onClickLabel = com.majlisk.app.i18n.tr("فتح ملفه"), onClick = { Players.show(f.uid, f.username) },
-                            onLongClickLabel = if (f.tableId != null) "دخول طاولته" else null,
-                            onLongClick = { joinFriend(f) },
+                            onClickLabel = com.majlisk.app.i18n.tr(if (tour) "الدخول متفرج" else "فتح ملفه"), onClick = { if (tour) joinFriend(f) else profile() },
+                            onLongClickLabel = if (tour) com.majlisk.app.i18n.tr("فتح ملفه") else if (f.tableId != null) "دخول طاولته" else null,
+                            onLongClick = { if (tour) profile() else joinFriend(f) },
                         ).semantics(mergeDescendants = true) {
                             contentDescription = com.majlisk.app.i18n.tr("${f.username}، $status")
                             // قارئ الشاشة: «دخول طاولته» إجراء (سحب لفوق أو تحت) مثل الآيفون
-                            customActions = listOf(com.majlisk.app.i18n.A11yAction("دخول طاولته") { joinFriend(f); true })
+                            customActions = listOf(if (tour) com.majlisk.app.i18n.A11yAction("فتح ملفه") { profile(); true } else com.majlisk.app.i18n.A11yAction("دخول طاولته") { joinFriend(f); true })
                         },
                     ) {
                         // قارئ الشاشة يقرأ وصف السطر بس (كان يكرر الاسم ونوع الطاولة من النص المكتوب)
@@ -241,6 +243,7 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
 /** حالة الصديق: غير متصل، أو متصل في الرئيسية، أو متصل في طاولة (واسم اللعبة، ومقفلة إن كانت) */
 private fun friendStatus(f: Friend): String = when {
     !f.online -> "غير متصل"
+    f.tableId != null && f.tour.isNotEmpty() -> "متصل، ${if (f.tour == "watch") "يتفرج على بطولة" else "في بطولة"} ${f.tableGame}"
     f.tableId != null -> listOf("متصل، في طاولة", f.tableGame, if (f.tablePrivate) "مقفلة" else "").filter { it.isNotEmpty() }.joinToString(" ")
     else -> "متصل، في الرئيسية"
 }

@@ -13874,5 +13874,29 @@
  "{0} لم يحدثوا التطبيق، لا يمكنك اختيار أول نزول 72": {
   "en": "{0} haven't updated the app, you can't choose the 72 first meld",
   "fr": "{0} n'ont pas mis à jour l'application, vous ne pouvez pas choisir la première pose à 72"
+ },
+ "الدخول متفرج": {
+  "en": "Enter as a spectator",
+  "fr": "Entrer comme spectateur"
+ },
+ "في بطولة {0}": {
+  "en": "in a tournament, {0}",
+  "fr": "en tournoi, {0}"
+ },
+ "يتفرج على بطولة {0}": {
+  "en": "watching a tournament, {0}",
+  "fr": "regarde un tournoi, {0}"
+ },
+ "متصل، في بطولة {0}": {
+  "en": "Online, in a tournament, {0}",
+  "fr": "En ligne, en tournoi, {0}"
+ },
+ "متصل، يتفرج على بطولة {0}": {
+  "en": "Online, watching a tournament, {0}",
+  "fr": "En ligne, regarde un tournoi, {0}"
+ },
+ "المشاهدة في هالبطولة للمدعوين بس": {
+  "en": "Only invited people can watch this tournament",
+  "fr": "Seules les personnes invitées peuvent regarder ce tournoi"
  }
 }

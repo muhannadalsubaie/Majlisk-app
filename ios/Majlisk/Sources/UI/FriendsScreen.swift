@@ -29,7 +29,14 @@ struct FriendsScreen: View {
     private func status(_ f: Friend) -> String {
         if !f.online { return "غير متصل" }
         if f.tableId == nil { return "متصل، في الرئيسية" }
+        if inTour(f) { return "متصل، \(f.tour == "watch" ? "يتفرج على بطولة" : "في بطولة") \(f.tableGame)" }
         return ["متصل، في طاولة", f.tableGame, f.tablePrivate ? "مقفلة" : ""].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    private func inTour(_ f: Friend) -> Bool { f.online && f.tableId != nil && !f.tour.isEmpty }
+    /// الضغط يفتح ملفه، والضغط المطوّل يدخلك طاولته. في بطولة بالعكس: الضغط يدخلك متفرج، والمطوّل يفتح ملفه
+    private func press(_ f: Friend, long: Bool = false) {
+        if inTour(f) != long { joinFriend(f) } else { Players.shared.show(f.uid, f.username) }
     }
 
     /// الدخول لطاولة الصديق (ضغط مطوّل على اسمه، أو من ملفه)
@@ -103,19 +110,19 @@ struct FriendsScreen: View {
                 if friends == nil { BodyText("جارٍ التحميل…") }
                 else if friends!.isEmpty { Note("لا يوجد أصدقاء بعد.") }
                 ForEach((friends ?? []).sorted { $0.online && !$1.online }) { f in
-                    // الضغط يفتح ملفه، والضغط المطوّل يدخلك طاولته إن كان فيها
                     ItemRow {
                         Avatar(uid: f.uid, name: f.username, size: 40)
                         Text(trSpoken("\(f.online ? "🟢" : "⚪") \(f.username)، \(status(f))")).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .contentShape(Rectangle())
-                    .onTapGesture { Players.shared.show(f.uid, f.username) }
-                    .onLongPressGesture { joinFriend(f) }
+                    .onTapGesture { press(f) }
+                    .onLongPressGesture { press(f, long: true) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(spokenText("\(f.username)، \(status(f))"))
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { Players.shared.show(f.uid, f.username) }
-                    .accessibilityAction(named: tr("دخول طاولته")) { joinFriend(f) }
+                    .accessibilityHint(inTour(f) ? tr("الدخول متفرج") : "")
+                    .accessibilityAction { press(f) }
+                    .accessibilityAction(named: tr(inTour(f) ? "فتح ملفه" : "دخول طاولته")) { press(f, long: true) }
                 }
             case 1:
                 if hub.requests.isEmpty { Note("لا توجد طلبات صداقة.") }

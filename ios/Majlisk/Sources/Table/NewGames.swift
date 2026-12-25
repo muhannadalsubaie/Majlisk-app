@@ -101,7 +101,7 @@ struct WideTable: View {
     /// 99: الطاولة مايلة ومربعها عند قارئ الشاشة يطلع أكبر من شكلها وينزل على الأوراق.
     /// فالرسم مخفي عنه، وفوقه عنصر واحد مستوي داخل حدود الطاولة بالضبط
     private func flat<T: View>(_ read: String, @ViewBuilder _ content: @escaping () -> T) -> some View {
-        Table3D(game: c.game, content: content)
+        Table3D(game: c.game) { content().accessibilityHidden(true) }
             .accessibilityHidden(true)
             .overlay { Color.clear.accessibilityElement(children: .ignore).accessibilityLabel(spokenText(read)).padding(.vertical, 8) }
     }
@@ -311,8 +311,9 @@ private struct ScopaTable: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(spokenText("الأرض: \(b.read)"))
+                        // مربع قارئ الشاشة أضيق شوي: ما يركب على مربعات اللاعبين على الجنبين
+                        .accessibilityHidden(true)
+                        .overlay { Color.clear.accessibilityElement(children: .ignore).accessibilityLabel(spokenText("الأرض: \(b.read)")).padding(.horizontal, 8).allowsHitTesting(false) }
                         Group { if let s = side2 { opponent(s, vertical: true) } }.frame(width: sideW)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -410,7 +410,7 @@ fun DominoBoard(v: TableView, d: DominoView, conn: TableConnection, isOwner: Boo
                 )
                 // القطع: داخل المفرش بعيد عن صور اللاعبين
                 DominoSnake(d.line, Modifier.fillMaxSize().padding(vertical = if (shortScreen()) 38.dp else 70.dp, horizontal = 44.dp))
-                if (d.line.isEmpty()) Text("الطاولة فارغة", color = Palette.textDim, modifier = Modifier.align(Alignment.Center))
+                if (d.line.isEmpty() && d.phase == "playing") Text("الطاولة فارغة", color = Palette.textDim, modifier = Modifier.align(Alignment.Center))
                 top?.let { seatChip(it, Modifier.align(Alignment.TopCenter)) }
                 left?.let { seatChip(it, Modifier.align(Alignment.CenterStart).width(64.dp)) }
                 right?.let { seatChip(it, Modifier.align(Alignment.CenterEnd).width(64.dp)) }

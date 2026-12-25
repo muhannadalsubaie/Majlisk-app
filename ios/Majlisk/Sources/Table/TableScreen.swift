@@ -579,11 +579,17 @@ struct BalootBoard: View {
         .animation(Announcer.readerOn ? nil : .easeOut(duration: 0.35), value: shownTrick.count)
         .frame(width: z.tableW, height: z.tableH)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("وسط الطاولة: \(text.trick())"))
-        .accessibilityAddTraits(.isButton)
         .onTapGesture { _ = read(.left) }
-        .accessibilityAction { _ = read(.left) }
+        .accessibilityHidden(true)
+        // مربع قارئ الشاشة بين اسمي اللاعبين على الجنبين (كان بعرض الطاولة كلها ويركب عليهم)
+        .overlay {
+            Color.clear.frame(width: min(z.tableW, z.w - 180), height: z.tableH)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenText("وسط الطاولة: \(text.trick())"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { _ = read(.left) }
+                .allowsHitTesting(false)
+        }
         .overlay(alignment: .bottom) { sawaFaces(me, title: mySeat != nil ? "أوراقك" : "أوراق \(v.seat(me)?.username ?? "")").offset(y: 28) }
         .overlay(alignment: .top) { sawaFaces((me + 2) % 4, title: "أوراق \(v.seat((me + 2) % 4)?.username ?? "")").offset(y: -10) }
     }

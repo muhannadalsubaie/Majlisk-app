@@ -7,7 +7,9 @@ import FirebaseAuth
 import FirebaseMessaging
 
 /// tableId: الطاولة اللي فيها الصديق المتصل الآن (إن وُجدت)
-struct Friend: Identifiable, Equatable { let uid: String; let username: String; var online = false; var tableId: String? = nil; var tablePrivate = false; var tableGame = ""; var id: String { uid } }
+struct Friend: Identifiable, Equatable { let uid: String; let username: String; var online = false; var tableId: String? = nil; var tablePrivate = false; var tableGame = ""
+    /// في بطولة: in يلعب فيها، watch يتفرج عليها، فاضي = طاولة عادية
+    var tour = ""; var id: String { uid } }
 struct TableInvite: Equatable {
     let tableId: String; let code: String; let fromUid: String; let fromName: String; var game = ""
     /// دعوة تفرج
@@ -17,7 +19,7 @@ struct HubState: Equatable { var friends: [Friend] = []; var requests: [Friend] 
 
 private func friends(_ o: JSON, _ key: String) -> [Friend] { o.objs(key).map { Friend(uid: $0.str("uid"), username: $0.str("username"), online: $0.bool("online"),
                                                                                    tableId: $0.str("tableId").isEmpty ? nil : $0.str("tableId"), tablePrivate: $0.bool("tablePrivate"),
-                                                                                   tableGame: $0.str("tableKind").isEmpty ? "" : (GAME_NAMES[$0.str("tableKind")] ?? "بلوت")) } }
+                                                                                   tableGame: $0.str("tableKind").isEmpty ? "" : (GAME_NAMES[$0.str("tableKind")] ?? "بلوت"), tour: $0.str("tableTour")) } }
 private func invites(_ o: JSON) -> [TableInvite] {
     o.objs("invites").map { TableInvite(tableId: $0.str("tableId"), code: $0.str("code"), fromUid: $0.str("fromUid"), fromName: $0.str("fromName"), game: $0.str("game"), watch: $0.bool("watch")) }
 }
@@ -502,6 +504,7 @@ enum Tables {
         "not-found": "الطاولة غير موجودة",
         "not-a-member": "لست عضواً في هذه الطاولة",
         "private": "هذه طاولة خاصة — تحتاج دعوة من مالكها",
+        "tour-watch": "المشاهدة في هالبطولة للمدعوين بس",
         "tour-wait": "الجولة لم تبدأ، حاول بعد قليل",
         "not-owner": "هذا الإجراء لمالك الطاولة فقط",
         "wrong-password": "كلمة المرور غير صحيحة",

@@ -349,7 +349,7 @@ struct DominoBoard: View {
                 DominoSnake(line: d.line)
                     .padding(.vertical, 70).padding(.horizontal, 44)
                     .accessibilityHidden(true)
-                if d.line.isEmpty { Text(trSpoken("الطاولة فارغة")).foregroundColor(Palette.textDim) }
+                if d.line.isEmpty && d.phase == "playing" { Text(trSpoken("الطاولة فارغة")).foregroundColor(Palette.textDim) }
                 VStack {
                     if let top { seatChip(top, names: names, mySeat: mySeat) }
                     Spacer(minLength: 0)
