@@ -146,6 +146,8 @@ step('aim: one finger up', lambda: swipe(0, -500, y=1500)); step('aim: one finge
 step('aim: two fingers up', lambda: swipe(0, -500, 2, x=400, y=1600)); step('aim: two fingers down', lambda: swipe(0, 500, 2, x=400))
 step('aim: two fingers right', lambda: swipe(420, 0, 2, x=250)); step('aim: two fingers left', lambda: swipe(-420, 0, 2, x=600))
 step('aim: next item', lambda: swipe(420, 0)); step('power: one finger up', lambda: swipe(0, -500, y=1500))
+# التصويب بإصبع واحد: يشتغل بعد ما يرجع له المستخدم بنفسه (TalkBack ما يفعّله لو التطبيق هو اللي نقل المؤشر)
+step('aim: back to aim item', lambda: swipe(-420, 0)); step('aim again: one finger up', lambda: swipe(0, -500, y=1500)); step('aim again: one finger down', lambda: swipe(0, 500))
 step('aim: two finger double tap', lambda: tap2(400, 1300, 2), 3)
 step('system back', lambda: sh('input keyevent 4'))
 step('double tap and hold', lambda: run([{0: (540, 1300)}, {0: None}, {0: (540, 1300)}] + [{0: (540, 1300)}] * 22 + [{0: None}], 0.05), 3)
