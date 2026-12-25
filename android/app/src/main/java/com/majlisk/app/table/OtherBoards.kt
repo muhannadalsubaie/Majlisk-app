@@ -669,7 +669,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                             .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 19.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                    val ask = j.seven?.let { if (it.moved != null) "اختر الحجر اللي يمشي ${it.left}" else "اختر الحجر" } ?: picked?.let { "${it.card.spoken}: اختر الحركة" }
+                    val ask = j.seven?.let { if (it.moved != null) "اختر الحجر اللي يمشي ${it.left}" else "اختر الحجر" } ?: picked?.let { "${it.card.spoken(v.optComplex)}: اختر الحركة" }
                     if (!j.burning && ask != null) Text(ask, color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
                 }
                 // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر.
@@ -715,7 +715,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                                             else -> { playedPos = i; picked = h2 }
                                         }
                                     }
-                                    .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h2.card.spoken) },
+                                    .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h2.card.spoken(v.optComplex)) },
                             ) {
                                 // الميلان للرسم بس، ومربع قارئ الشاشة مستقيم على الجزء الظاهر من الورقة
                                 Box(Modifier.absoluteOffset(0.dp, (2 + kotlin.math.abs(t) * 2.5f).dp).size(cw.dp, (cw * 1.45f).dp).graphicsLayer { rotationZ = t * 2.5f }) {
@@ -734,7 +734,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                     if (k != null) JackarooSeven(j, k, open = com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven", listOpen = { sevenOpen = it }) { m, done ->
                         act(conn, "jackaroo", jsonOf("type" to "play", "card" to JackarooCard("7", j.pile.lastOrNull()?.suit.orEmpty()).json(), "move" to m))
                         if (done) sevenClosed++
-                    } else if (h != null) BarChoices("${h.card.spoken}: اختر الحركة", h.moves.map { m -> m.text to { playMove(h, m) } })
+                    } else if (h != null) BarChoices("${h.card.spoken(v.optComplex)}: اختر الحركة", h.moves.map { m -> m.text to { playMove(h, m) } })
                 } }
             }
         }
@@ -742,7 +742,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
 
     // حركات كثيرة (تبديل الولد مع أي حجر): قائمة، وغيرها يطلع تحت في لوحة الأزرار
     picked?.takeIf { it.moves.size > BAR_MOVES }?.let { h ->
-        MajliskDialog("${h.card.spoken}: اختر الحركة", { picked = null }, onBack = { picked = null }) {
+        MajliskDialog("${h.card.spoken(v.optComplex)}: اختر الحركة", { picked = null }, onBack = { picked = null }) {
             h.moves.forEach { m -> PrimaryButton(m.text, { playMove(h, m) }) }
         }
     }

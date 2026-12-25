@@ -94,8 +94,8 @@ struct JackarooCard: Equatable {
     let rank: String, suit: String
     var json: JSON { ["rank": rank, "suit": suit] }
     var red: Bool { suit == "H" || suit == "D" }
-    /// اسمها لـVoiceOver: الرقم أو الاسم بس (شايب، ولد، 7)، بدون نوع ولا شرح
-    var spoken: String { RANK_NAMES[rank] ?? rank }
+    /// اسمها لـVoiceOver بدون شرح: الرقم أو الاسم بس (شايب، ولد، 7)، وفي الكمبلكس مع نوعها (ولد هاص) لأن اللون يغيّر حركتها
+    func spoken(_ complex: Bool) -> String { (RANK_NAMES[rank] ?? rank) + (complex ? " \(SUIT_NAMES[suit] ?? "")" : "") }
     var symbol: String { ["S": "♠", "H": "♥", "D": "♦"][suit] ?? "♣" }
 }
 
