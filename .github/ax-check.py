@@ -13,7 +13,7 @@ for s, els in data.items():
     W, H = els[0][1][2:]; els = els[1:]
     print(f'== {s} ({W:.0f}x{H:.0f}) {len(els)} elements')
     for t, (x, y, w, h), l in els:
-        if y > H * 0.55: print(f'   {x:.0f},{y:.0f} {w:.0f}x{h:.0f} [{t}] {l[:50]}')
+        print(f'   {x:.0f},{y:.0f} {w:.0f}x{h:.0f} [{t}] {l[:50]}')
         if x < -1 or y < -1 or x + w > W + 1 or y + h > H + 1: print(f'   OUT {x:.0f},{y:.0f} {w:.0f}x{h:.0f} {l[:50]}')
     for i in range(len(els)):
         for j in range(i + 1, len(els)):

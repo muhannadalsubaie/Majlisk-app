@@ -271,7 +271,6 @@ struct LonoCardView: View {
             .shadow(color: highlighted ? Palette.gold.opacity(0.9) : .black.opacity(0.45), radius: highlighted ? 10 : 4, y: highlighted ? 0 : 3)
             .offset(y: highlighted ? -width * 0.1 : 0)
             // رسم بس، بدون اسم: الورقة ينطقها اللي يعرضها (كان لها اسم ثاني يبقى تحت ورق اليد ويلخبط المؤشر)
-            .accessibilityHidden(true)
     }
 }
 
