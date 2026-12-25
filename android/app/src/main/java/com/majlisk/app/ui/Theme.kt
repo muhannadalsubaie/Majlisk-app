@@ -158,7 +158,7 @@ fun Modifier.goldBackdrop(t: UiColors = UiTheme.cur, bg: Int = UiTheme.bg): Modi
 }
 
 
-/** أسود زجاجي: الأيقونات (الرموز الملونة) تطلع رمادي فاتح. باقي الألوان ما تتغير */
+/** أسود زجاجي: أيقونات التبويبات تحت تطلع رمادي فاتح. صور الألعاب والكروت تبقى بألوانها */
 fun Modifier.glassIcon(): Modifier = if (!UiTheme.cur.glassy) this else this.drawWithContent {
     val paint = androidx.compose.ui.graphics.Paint().apply {
         colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })

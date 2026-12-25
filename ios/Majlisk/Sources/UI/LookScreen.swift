@@ -458,13 +458,13 @@ private struct LayoutSwatch: View {
     let big: Bool
     var body: some View {
         VStack(spacing: 2) {
-            Ellipse().fill(Color(red: 0.11, green: 0.46, blue: 0.34)).frame(width: 26, height: big ? 13 : 16)
+            Ellipse().fill(Color(red: 0.11, green: 0.46, blue: 0.34)).frame(width: 26, height: 13)
             if !big { bar }
-            HStack(spacing: big ? -3 : -2) {
-                ForEach(0..<(big ? 4 : 5), id: \.self) { _ in
+            HStack(spacing: -3) {
+                ForEach(0..<4, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 1.5).fill(.white)
                         .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Color.black.opacity(0.35), lineWidth: 0.5))
-                        .frame(width: big ? 12 : 6, height: big ? 17 : 9)
+                        .frame(width: 12, height: 17)
                 }
             }
             if big { bar }

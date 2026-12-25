@@ -120,7 +120,7 @@ private struct FreeQaidPicker: View {
     }
     private var playText: String {
         guard let c = g.contract else { return "" }
-        let what = c.mode == "sun" ? "صن" : "حكم \(SUIT_NAMES[c.trump ?? ""] ?? "") \(SUIT_SYMBOLS[c.trump ?? ""] ?? "")"
+        let what = c.mode == "sun" ? "صن" : "حكم \(SUIT_NAMES[c.trump ?? ""] ?? "")"
         return "\(what) — المشتري \(name(c.buyer))"
     }
 
@@ -195,6 +195,8 @@ private struct FreeQaidPicker: View {
                     HStack {
                         section("الأكلات")
                         Spacer(minLength: 0)
+                        // الشكل بلونه دائماً مهما كان لون الواجهة
+                        if let s = g.contract?.trump { Text(SUIT_SYMBOLS[s] ?? "").font(.system(size: 14, weight: .bold)).foregroundColor(s == "H" || s == "D" ? Color(red: 1, green: 0.36, blue: 0.32) : .white).accessibilityHidden(true) }
                         Text(trSpoken(playText)).font(.system(size: 13, weight: .bold)).foregroundColor(Palette.text).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .frame(height: 19)

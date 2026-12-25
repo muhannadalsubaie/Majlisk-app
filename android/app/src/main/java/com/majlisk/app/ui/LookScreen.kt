@@ -384,11 +384,11 @@ private fun LayoutSwatch(big: Boolean) {
     val bar: @Composable () -> Unit = { Box(Modifier.size(30.dp, 4.dp).background(Palette.gold, CircleShape)) }
     Column(Modifier.size(46.dp, 44.dp).background(Color(0x59000000), RoundedCornerShape(7.dp)),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-        Box(Modifier.size(26.dp, if (big) 13.dp else 16.dp).background(Color(0xFF1B7557), RoundedCornerShape(50)))
+        Box(Modifier.size(26.dp, 13.dp).background(Color(0xFF1B7557), RoundedCornerShape(50)))
         if (!big) bar()
-        Row(horizontalArrangement = Arrangement.spacedBy(if (big) (-3).dp else (-2).dp)) {
-            repeat(if (big) 4 else 5) {
-                Box(Modifier.size(if (big) 12.dp else 6.dp, if (big) 17.dp else 9.dp).background(Color.White, RoundedCornerShape(1.5.dp)).border(0.5.dp, Color(0x59000000), RoundedCornerShape(1.5.dp)))
+        Row(horizontalArrangement = Arrangement.spacedBy((-3).dp)) {
+            repeat(4) {
+                Box(Modifier.size(12.dp, 17.dp).background(Color.White, RoundedCornerShape(1.5.dp)).border(0.5.dp, Color(0x59000000), RoundedCornerShape(1.5.dp)))
             }
         }
         if (big) bar()

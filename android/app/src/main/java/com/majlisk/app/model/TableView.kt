@@ -62,6 +62,9 @@ data class QaidPick(val seat: Int, val target: Int, val deadline: Long, val tric
 /** القيد الحر: نتيجة التسجيلة قدام الكل */
 data class QaidShown(val correct: Boolean, val by: Int, val target: Int, val kind: String, val card: Card?)
 
+/** شاشة النقاط بين الجولتين: نقاط كل فريق ومشاريعه وأبناط أكلاته والمجموع */
+data class RoundResult(val points: List<Int>, val projects: List<List<Pair<String, Int>>>, val cards: List<Int>, val total: List<Int>)
+
 data class GameView(
     val phase: String,
     val scores: List<Int>,
@@ -96,6 +99,7 @@ data class GameView(
     /** القيد الحر: مين يسجّل الحين، وبطاقة نتيجة التسجيلة */
     val qaidPick: QaidPick? = null,
     val qaidShown: QaidShown? = null,
+    val roundResult: RoundResult? = null,
     val actions: GameActions,
     val hokmBidKey: String?,
     /** من اشترى الحكم الثاني (قبل وبعد ما يحدد اللون) */
@@ -297,6 +301,11 @@ data class TableView(
                     QaidPick(p.optInt("seat"), p.optInt("target"), System.currentTimeMillis() + p.optLong("remainingMs"),
                         p.optJSONArray("tricks")?.let { a -> (0 until a.length()).map { played(a.optJSONArray(it)) } },
                         p.optJSONArray("hands")?.let { a -> (0 until a.length()).map { i -> a.optJSONArray(i).objects().mapNotNull { Card.from(it) } } })
+                },
+                roundResult = g.optJSONObject("roundResult")?.let { r ->
+                    RoundResult(r.optJSONArray("points").ints(),
+                        r.optJSONArray("projects")?.let { a -> (0 until a.length()).map { i -> a.optJSONArray(i).objects().map { it.optString("name") to it.optInt("abnat") } } }.orEmpty(),
+                        r.optJSONArray("cards").ints(), r.optJSONArray("total").ints())
                 },
                 qaidShown = g.optJSONObject("qaidResult")?.takeIf { it.optBoolean("free") }?.let {
                     QaidShown(it.optBoolean("correct"), it.optInt("by"), it.optInt("target"), it.optString("kind"), Card.from(it.optJSONObject("card")))

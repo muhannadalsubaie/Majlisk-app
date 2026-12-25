@@ -6,7 +6,6 @@ struct SettingsScreen: View {
     let embedded: Bool
     let onBack: () -> Void
     @State private var muted = Prefs.muted
-    @AppStorage("handStyle") private var handStyle = "fan"
     @ObservedObject private var i18nNames = I18n.shared
     @State private var annText = ""
     @State private var annMsg = ""
@@ -56,11 +55,6 @@ struct SettingsScreen: View {
                         SmallButton("إلغاء الكتم", label: "إلغاء كتم \(n.isEmpty ? "اللاعب" : n)") { Mutes.shared.set(u, name: n, on: false) }
                     }
                 }
-            }
-            FoldSection(icon: "🃏", title: "شكل الورق", open: open == "hand", onToggle: { toggle("hand") }) {
-                // اختيارك أنت فقط ويتحفظ على جوالك
-                SwitchRow(label: "مروحة (الأوراق فوق بعض)", isOn: handStyle == "fan", onChange: { if $0 { handStyle = "fan" } })
-                SwitchRow(label: "كروت جنب بعض (مفصولة)", isOn: handStyle == "row", onChange: { if $0 { handStyle = "row" } })
             }
             FoldSection(icon: "🏷️", title: "تسميات الأوراق", open: open == "names", onToggle: { toggle("names") }) {
                 // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)

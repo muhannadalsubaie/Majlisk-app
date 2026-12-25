@@ -85,7 +85,7 @@ object Look {
     var balootFelt by mutableIntStateOf(saved("balootFelt"))
     var balootShape by mutableIntStateOf(saved("balootShape"))
     /** ترتيب شاشة البلوت: العادي، أو أوراقك كبيرة بعرض الشاشة والأزرار تحتها */
-    val BALOOT_LAYOUTS = listOf("العادي", "أوراق كبيرة")
+    val BALOOT_LAYOUTS = listOf("العادي", "طاولة كبيرة")
     var balootLayout by mutableIntStateOf(saved("balootLayout"))
     var balootRim by mutableIntStateOf(saved("balootRim"))
     var cardEdge by mutableIntStateOf(saved("cardEdge"))

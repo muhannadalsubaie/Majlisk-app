@@ -13354,5 +13354,13 @@
  "القيد الحر: لازم {0} يحدّث التطبيق": {
   "en": "Free foul call: {0} must update the app",
   "fr": "Faute libre : {0} doit mettre à jour l'application"
+ },
+ "الأبناط": {
+  "en": "Card points",
+  "fr": "Points des plis"
+ },
+ "طاولة كبيرة": {
+  "en": "Large table",
+  "fr": "Grande table"
  }
 }

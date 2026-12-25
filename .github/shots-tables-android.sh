@@ -17,7 +17,7 @@ for size in "small 720x1280 320" "large 1080x2400 420"; do
   adb shell wm size "$2"; adb shell wm density "$3"; sleep 4
   for screen in $TABLES; do
     adb shell am force-stop $PKG
-    adb shell am start -W -n $PKG/.MainActivity --es demo "$screen" --ei demoColor 0 --ei demoBg 0 >/dev/null
+    adb shell am start -W -n $PKG/.MainActivity --es demo "${screen%-glass}" --ei demoColor "$(case "$screen" in *-glass) echo 8;; *) echo 0;; esac)" --ei demoBg 0 >/dev/null
     # حركة: صور متتالية
     case "$screen" in *-break) for i in 1 2 3 4 5 6; do sleep 1; adb exec-out screencap -p > "shots/android/$NAME/$screen-$i.png"; done;; esac
     sleep 7

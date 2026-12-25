@@ -75,7 +75,7 @@ final class Look: ObservableObject {
     @Published var balootFelt = Look.saved("balootFelt") { didSet { save("balootFelt", balootFelt) } }
     @Published var balootShape = Look.saved("balootShape") { didSet { save("balootShape", balootShape) } }
     /// ترتيب شاشة البلوت: العادي، أو أوراقك كبيرة بعرض الشاشة والأزرار تحتها
-    static let balootLayouts = ["العادي", "أوراق كبيرة"]
+    static let balootLayouts = ["العادي", "طاولة كبيرة"]
     @Published var balootLayout = Look.saved("balootLayout") { didSet { save("balootLayout", balootLayout) } }
     @Published var balootRim = Look.saved("balootRim") { didSet { save("balootRim", balootRim) } }
     @Published var cardEdge = Look.saved("cardEdge") { didSet { save("cardEdge", cardEdge) } }

@@ -85,11 +85,6 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean) {
                 }
             }
         }
-        FoldSection("🃏", "شكل الورق", open == "hand", { toggle("hand") }) {
-            // اختيارك أنت فقط ويتحفظ على جوالك
-            SwitchRow("مروحة (الأوراق فوق بعض)", Prefs.handStyle.value == "fan", { if (it) Prefs.setHandStyle("fan") })
-            SwitchRow("كروت جنب بعض (مفصولة)", Prefs.handStyle.value == "row", { if (it) Prefs.setHandStyle("row") })
-        }
         FoldSection("🏷️", "تسميات الأوراق", open == "names", { toggle("names") }) {
             // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)
             SwitchRow("تسميات خليجية (أكة، شايب، بنت، ولد…)", Prefs.cardNames.value == "gulf", { if (it) Prefs.setCardNames("gulf") })

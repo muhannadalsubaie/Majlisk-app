@@ -48,7 +48,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.focus.focusRequester
@@ -352,6 +351,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         if (!connected) Note("انقطع الاتصال — جارٍ إعادة المحاولة…", Modifier.align(Alignment.TopCenter).padding(top = 60.dp)
             .background(Palette.green900.copy(alpha = 0.92f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
     }
+    // شاشة النقاط بين الجولتين
+    v.game?.let { g -> RoundResultLayer(v, g, demo = com.majlisk.app.BuildConfig.DEBUG && tableId.startsWith("demo:")) }
     // القيد الحر: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة
     v.game?.let { g -> FreeQaidLayer(v, g, demo = com.majlisk.app.BuildConfig.DEBUG && tableId.startsWith("demo:")) { conn.send(jsonOf("type" to "action", "action" to it)) } }
     if (chatOpen) ChatDialog(conn) { chatOpen = false; conn.chatOpen = false }
@@ -604,10 +605,10 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                 .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("النقاط: $usLabel $us، $themLabel $them. الفوز عند 152") },
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            ScoreBox(usLabel, us, mine = mySeat != null, modifier = Modifier.weight(1f).fillMaxHeight())
+            ScoreBox(usLabel, us, mine = mySeat != null, modifier = Modifier.weight(1f).fillMaxHeight(), plus = roundPlus(g, mySeat?.let { teamOf(it) } ?: 0))
             Text("152", color = Palette.textDim, fontSize = 13.sp,
                 modifier = Modifier.dashedPill().padding(horizontal = 10.dp, vertical = 4.dp))
-            ScoreBox(themLabel, them, mine = false, modifier = Modifier.weight(1f).fillMaxHeight())
+            ScoreBox(themLabel, them, mine = false, modifier = Modifier.weight(1f).fillMaxHeight(), plus = roundPlus(g, 1 - (mySeat?.let { teamOf(it) } ?: 0)))
         }
         // اللاعبون حول الطاولة: الشريك في الأعلى، والخصمان يميناً ويساراً، ووسط الطاولة دائرة
         Column(
@@ -663,71 +664,16 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
             // سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
             Box(Modifier.fillMaxWidth()) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { MyNotes(g, mySeat, false) }
-                // الكروت جنب بعض: مشروعك فوق سطرك على الطرف (ما ياخذ مكان)
-                if (com.majlisk.app.data.Prefs.handStyle.value == "row") MyProject(text, g, mySeat, Modifier.align(Alignment.BottomEnd).layout { m, c ->
+                // مشروعك فوق سطرك على الطرف (ما ياخذ مكان)
+                MyProject(text, g, mySeat, Modifier.align(Alignment.BottomEnd).layout { m, c ->
                     val p = m.measure(c.copy(minWidth = 0, minHeight = 0))
                     layout(p.width, 0) { p.placeRelative(0, -p.height) }
                 })
             }
-            // أوراقك مروحة على قوس كأنها في يدك: كل ورقة فوق التي على يسارها، فيبقى رمزها (في زاويتها اليسرى) ظاهراً
-            // ترتيب الأوراق لقارئ الشاشة داخل اليد فقط (لا يختلط بباقي عناصر الشاشة)
-            // شكل الورق من الإعدادات: كروت جنب بعض مفصولة (سطرين لو ما كفّت)
-            // الإنجليزي والفرنسي: اليد معكوسة (هاص الأكبر يسار، والقراءة تبدأ من اليسار)
-            val mirror = !com.majlisk.app.i18n.I18n.rtl
-            if (com.majlisk.app.data.Prefs.handStyle.value == "row") androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (mirror) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                // أطول ما وصلت له اليد (سطرين) يبقى محجوز، فلما تقل الأوراق لسطر ما تتحرك الشاشة
-                var rowHandH by remember { mutableStateOf(0) }
-                val dens = androidx.compose.ui.platform.LocalDensity.current
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(top = 4.dp)
-                        .heightIn(min = with(dens) { rowHandH.toDp() })
-                        .onSizeChanged { if (it.height > rowHandH) rowHandH = it.height }
-                        .semantics { isTraversalGroup = true },
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    hand.forEachIndexed { i, c ->
-                        androidx.compose.runtime.key(i) {
-                            val fr = remember { FocusRequester() }
-                            androidx.compose.runtime.DisposableEffect(Unit) {
-                                slotFocus[i] = fr
-                                onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
-                            }
-                            HandCard(
-                                c, legal = g.actions.legal.contains(c), fanAngle = 0f, actions = cardActions,
-                                modifier = Modifier.size(58.dp, 84.dp).focusRequester(fr).semantics { traversalIndex = (hand.size - i).toFloat() },
-                            ) {
-                                if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i }
-                                playCard(c)
-                            }
-                        }
-                    }
-                }
-            } else Box(Modifier.fillMaxWidth().height(158.dp).padding(top = 4.dp).semantics { isTraversalGroup = true }) {
-                // مسافة تحت المروحة على قد أكبر ميلان (٨ أوراق: الطرف ينزل قرابة ٣٧): الأطراف ما توصل للميكروفون والدردشة
-                // مشروعك: عندك أنت (على طرف أوراقك)، مو فوق الطاولة
-                MyProject(text, g, mySeat, Modifier.align(Alignment.TopEnd))
-                hand.forEachIndexed { i, c ->
-                    // مربوط بالمكان (i) مو بالورقة
-                    androidx.compose.runtime.key(i) {
-                        val k = i - (hand.size - 1) / 2f
-                        val fr = remember { FocusRequester() }
-                        androidx.compose.runtime.DisposableEffect(Unit) {
-                            slotFocus[i] = fr
-                            onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
-                        }
-                        HandCard(
-                            c, legal = g.actions.legal.contains(c), fanAngle = if (mirror) -k * 7.5f else k * 7.5f, actions = cardActions,
-                            // قارئ الشاشة يقرأ من اليمين لليسار: هاص الأكبر أولاً (بالإنجليزي من اليسار)
-                            // المعكوسة: الورقة اليمين فوق اللي يسارها فيبقى رمز كل ورقة (زاويتها اليسرى) ظاهر
-                            modifier = Modifier.align(Alignment.BottomCenter).zIndex(if (mirror) -i.toFloat() else i.toFloat()).padding(bottom = 38.dp).size(80.dp, 116.dp).focusRequester(fr)
-                                .semantics { traversalIndex = (hand.size - i).toFloat() },
-                        ) {
-                            if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i }
-                            playCard(c)
-                        }
-                    }
-                }
-            }
+            // أوراقك كبيرة في الترتيبين: صف واحد من طرف الشاشة لطرفها (هوامش الصفحة تنلغى)
+            val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat()
+            val card = minOf(screenW * 0.265f, 108f)
+            BigHand(g, hand, cardActions, slotFocus, card, minOf(screenW, card * 5.2f), card * 1.45f + 16, { playedPos = it }, playCard)
         }
         // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
         if (mySeat == null) PlayerTag(v, g, seatOf(0), faces = g.sawaHands?.getOrNull(seatOf(0)) ?: text.faces(seatOf(0)), kind = if (g.sawaHands == null) text.kinds(seatOf(0)) else null, notes = tagNotes(g, seatOf(0)), modifier = Modifier.fillMaxWidth().zIndex(3f), wide = true, conn = conn, me = uid, projectAbove = true)
@@ -768,7 +714,7 @@ private fun BigBaloot(
         val rest = maxOf(110f, h - scoresH - partnerH - noteH - handH - (if (seated) barH else 0) - gap * 6)
         val tableW = minOf(w - 68, rest * 1.75f, 640f)
         val tableH = minOf(rest, tableW * 0.86f)
-        val trick = (tableH * 0.29f).coerceIn(52f, 84f)
+        val trick = (tableH * 0.335f).coerceIn(58f, 98f)
         val tag: @Composable (Int, Modifier, Boolean, Boolean, Boolean) -> Unit = { r, m, partner, wide, above ->
             val s = (me + r) % 4
             PlayerTag(v, g, s, faces = g.sawaHands?.getOrNull(s) ?: text.faces(s), kind = if (g.sawaHands == null) text.kinds(s) else null, notes = tagNotes(g, s),
@@ -780,9 +726,9 @@ private fun BigBaloot(
                     .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("النقاط: ${us.first} ${us.second}، ${them.first} ${them.second}. الفوز عند 152") },
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
-                ScoreBox(us.first, us.second, mine = seated, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true)
+                ScoreBox(us.first, us.second, mine = seated, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true, plus = roundPlus(g, v.mySeat?.let { teamOf(it) } ?: 0))
                 Text("152", color = Palette.textDim, fontSize = 12.sp)
-                ScoreBox(them.first, them.second, mine = false, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true)
+                ScoreBox(them.first, them.second, mine = false, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true, plus = roundPlus(g, 1 - (v.mySeat?.let { teamOf(it) } ?: 0)))
             }
             Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth().height((partnerH + tableH).dp).zIndex(1f), contentAlignment = Alignment.TopCenter) {
@@ -829,33 +775,7 @@ private fun BigBaloot(
                     layout(p.width, 0) { p.placeRelative(0, -p.height) }
                 })
             }
-            // أوراقك صف واحد من طرف الشاشة لطرفها، بميلان بسيط، ورمز كل ورقة (زاويتها اليسرى) ظاهر.
-            // الإنجليزي والفرنسي: اليد معكوسة (هاص الأكبر يسار، والقراءة تبدأ من اليسار)
-            val mirror = !com.majlisk.app.i18n.I18n.rtl
-            val n = hand.size
-            // كثرت الأوراق تتداخل، وقلّت تتباعد لين تصير جنب بعض
-            val step = if (n > 1) minOf((handW - 16 - card) / (n - 1), card + 6) else 0f
-            Box(Modifier.fillMaxWidth().height(handH.dp).semantics { isTraversalGroup = true }) {
-                hand.forEachIndexed { i, c ->
-                    key(i) {
-                        val k = (i - (n - 1) / 2f) * (if (mirror) -1 else 1)
-                        val fr = remember { FocusRequester() }
-                        DisposableEffect(Unit) {
-                            slotFocus[i] = fr
-                            onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
-                        }
-                        HandCard(
-                            c, legal = g.actions.legal.contains(c), fanAngle = k * (if (n > 5) 1.5f else 2f), actions = cardActions, pivot = 0.5f, corner = 9.dp,
-                            modifier = Modifier.align(Alignment.TopCenter).zIndex(if (mirror) -i.toFloat() else i.toFloat())
-                                .absoluteOffset((k * step).dp, (k * k * (if (n > 5) 0.75f else 1.7f) * card / 104).dp)
-                                .size(card.dp, (card * 1.45f).dp).focusRequester(fr).semantics { traversalIndex = (n - i).toFloat() },
-                        ) {
-                            if (Announcer.readerOn) { Announcer.interruptNextEvents(); onPlayed(i) }
-                            playCard(c)
-                        }
-                    }
-                }
-            }
+            BigHand(g, hand, cardActions, slotFocus, card, handW, handH, onPlayed, playCard)
             // لوحة الأزرار: مكانها محجوز دائماً، وتكمل بنفس اللون لآخر الشاشة (تحت شريط الجهاز)
             Row(
                 Modifier.fillMaxWidth().height(barH.dp).drawBehind {
@@ -866,6 +786,41 @@ private fun BigBaloot(
                 }.padding(horizontal = 12.dp).widthIn(max = 560.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) { buttons { Modifier.weight(it) } }
+        }
+    }
+}
+
+/** أوراقك (في الترتيبين): card عرض الورقة، وhandW عرض الصف كامل */
+@Composable
+private fun BigHand(
+    g: GameView, hand: List<Card>, cardActions: List<Pair<String, () -> Unit>>, slotFocus: MutableMap<Int, FocusRequester>,
+    card: Float, handW: Float, handH: Float, onPlayed: (Int) -> Unit, playCard: (Card) -> Unit,
+) {
+    // أوراقك صف واحد من طرف الشاشة لطرفها، بميلان بسيط، ورمز كل ورقة (زاويتها اليسرى) ظاهر.
+    // الإنجليزي والفرنسي: اليد معكوسة (هاص الأكبر يسار، والقراءة تبدأ من اليسار)
+    val mirror = !com.majlisk.app.i18n.I18n.rtl
+    val n = hand.size
+    // كثرت الأوراق تتداخل، وقلّت تتباعد لين تصير جنب بعض
+    val step = if (n > 1) minOf((handW - 16 - card) / (n - 1), card + 6) else 0f
+    Box(Modifier.fillMaxWidth().height(handH.dp).semantics { isTraversalGroup = true }) {
+        hand.forEachIndexed { i, c ->
+            key(i) {
+                val k = (i - (n - 1) / 2f) * (if (mirror) -1 else 1)
+                val fr = remember { FocusRequester() }
+                DisposableEffect(Unit) {
+                    slotFocus[i] = fr
+                    onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
+                }
+                HandCard(
+                    c, legal = g.actions.legal.contains(c), fanAngle = k * (if (n > 5) 1.5f else 2f), actions = cardActions, pivot = 0.5f, corner = 9.dp,
+                    modifier = Modifier.align(Alignment.TopCenter).zIndex(if (mirror) -i.toFloat() else i.toFloat())
+                        .absoluteOffset((k * step).dp, (k * k * (if (n > 5) 0.75f else 1.7f) * card / 104).dp)
+                        .size(card.dp, (card * 1.45f).dp).focusRequester(fr).semantics { traversalIndex = (n - i).toFloat() },
+                ) {
+                    if (Announcer.readerOn) { Announcer.interruptNextEvents(); onPlayed(i) }
+                    playCard(c)
+                }
+            }
         }
     }
 }
@@ -890,7 +845,7 @@ private fun BigTable(g: GameView, shownTrick: List<PlayedCard>, me: Int, text: B
     if ((g.phase == "bidding" || g.phase == "doubling" || g.phase == "waraq") && g.qaba != null) {
         Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("ورقة الأرض", color = Palette.text.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 16.sp)
-            CardFaceBox(g.qaba, Modifier.size((trick * 1.2f).dp, (trick * 1.2f * 1.45f).dp), 8.dp)
+            CardFaceBox(g.qaba, Modifier.size((trick * 1.05f).dp, (trick * 1.05f * 1.45f).dp), 8.dp)
         }
     }
     val k = trick / 74
@@ -926,7 +881,18 @@ private fun MyProject(text: BalootText, g: GameView, mySeat: Int?, modifier: Mod
 }
 
 @Composable
-private fun ScoreBox(label: String, value: Int, mine: Boolean, modifier: Modifier, slim: Boolean = false) {
+private fun ScoreBox(label: String, value: Int, mine: Boolean, modifier: Modifier, slim: Boolean = false, plus: Int? = null) {
+    // نقاط الجولة اللي انتهت جنب المجموع (ما تاخذ مكان، فما يتحرك الرقم)
+    val withPlus: @Composable (@Composable () -> Unit) -> Unit = { number ->
+        Box {
+            number()
+            if (plus != null) Text("\u200E+$plus", color = Color(0xFF7FE0A0), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.CenterEnd).layout { m, _ ->
+                    val p = m.measure(androidx.compose.ui.unit.Constraints())
+                    layout(0, p.height) { p.placeRelative(6.dp.roundToPx(), 0) }
+                })
+        }
+    }
     val box = modifier.shadow(6.dp, RoundedCornerShape(14.dp))
             .background(Brush.verticalGradient(listOf(Palette.green700, Palette.green800)), RoundedCornerShape(14.dp))
             .border(1.dp, if (mine) Palette.gold else Palette.green700, RoundedCornerShape(14.dp))
@@ -934,7 +900,7 @@ private fun ScoreBox(label: String, value: Int, mine: Boolean, modifier: Modifie
     if (slim) {
         Row(box.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
             Text(label, color = Palette.textDim, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Text("$value", color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 24.sp, maxLines = 1)
+            withPlus { Text("$value", color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 24.sp, maxLines = 1) }
         }
         return
     }
@@ -943,7 +909,7 @@ private fun ScoreBox(label: String, value: Int, mine: Boolean, modifier: Modifie
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Text(label, color = Palette.textDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Text("$value", color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 24.sp)
+        withPlus { Text("$value", color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 24.sp) }
     }
 }
 
@@ -1345,13 +1311,15 @@ private fun TrickArea(v: TableView, g: GameView, shownTrick: List<PlayedCard>, m
                 CardFaceBox(g.qaba)
             }
         }
+        // حجم الورقة على قد الطاولة
+        val k = (minOf(minOf(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 32, 520) / 4.5f * 3.1f, 360f) * 0.275f).coerceIn(60f, 84f) / 58
         shownTrick.forEach { p ->
-            // الإزاحة والميل والجهة: نفس قيم التطبيق الحالي (يمين الشاشة = اللاعب التالي)
+            // الإزاحة والميل والجهة (يمين الشاشة = اللاعب التالي)
             val (dx, dy, rot) = when ((p.seat - me + 4) % 4) {
-                0 -> Triple(0, 38, 3f)
-                1 -> Triple(36, 0, 9f)
-                2 -> Triple(0, -38, -4f)
-                else -> Triple(-36, 0, -9f)
+                0 -> Triple(0f, 38 * k, 3f)
+                1 -> Triple(36 * k, 0f, 9f)
+                2 -> Triple(0f, -38 * k, -4f)
+                else -> Triple(-36 * k, 0f, -9f)
             }
             key(g.trickNo, p.seat) {
                 val anim = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -1361,7 +1329,7 @@ private fun TrickArea(v: TableView, g: GameView, shownTrick: List<PlayedCard>, m
                 Box(
                     Modifier.absoluteOffset((dx + dx * 1.5f * f).dp, (dy + dy * 1.5f * f).dp)
                         .graphicsLayer { rotationZ = rot; alpha = anim.value; scaleX = 0.85f + 0.15f * anim.value; scaleY = scaleX },
-                ) { CardFaceBox(p.card) }
+                ) { CardFaceBox(p.card, Modifier.size((58 * k).dp, (84 * k).dp)) }
             }
         }
     }

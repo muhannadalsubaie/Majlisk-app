@@ -627,7 +627,7 @@ struct GoldBackdrop: View {
 }
 
 
-/// أسود زجاجي: الأيقونات (الرموز الملونة) تطلع رمادي فاتح. باقي الألوان ما تتغير
+/// أسود زجاجي: أيقونات التبويبات تحت تطلع رمادي فاتح. صور الألعاب والكروت تبقى بألوانها
 struct GlassIcon: ViewModifier {
     func body(content: Content) -> some View {
         if UiTheme.cur.glassy { content.saturation(0).opacity(0.85) } else { content }

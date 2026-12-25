@@ -118,6 +118,12 @@ struct QaidPick { let seat: Int; let target: Int; let deadline: Date; let tricks
 /// القيد الحر: نتيجة التسجيلة قدام الكل
 struct QaidShown { let correct: Bool; let by: Int; let target: Int; let kind: String; let card: Card? }
 
+/// شاشة النقاط بين الجولتين: نقاط كل فريق ومشاريعه وأبناط أكلاته والمجموع
+struct RoundResult: Equatable {
+    struct Project: Equatable { let name: String; let abnat: Int }
+    let points: [Int]; let projects: [[Project]]; let cards: [Int]; let total: [Int]
+}
+
 struct GameView {
     let phase: String
     let scores: [Int]
@@ -162,6 +168,7 @@ struct GameView {
     /// القيد الحر: مين يسجّل الحين، وبطاقة نتيجة التسجيلة
     var qaidPick: QaidPick? = nil
     var qaidShown: QaidShown? = nil
+    var roundResult: RoundResult? = nil
 
     var myTurn: Bool {
         !actions.bids.isEmpty || actions.doubleLabel != nil || actions.canPassDouble || actions.chooseLock || !actions.legal.isEmpty || actions.waraqDecision
@@ -370,7 +377,8 @@ struct TableView {
             kindDeclared: g.objs("kindDeclared").map { (seat: $0.int("seat"), kind: $0.str("kind")) },
             qaidCorrect: g.obj("qaidResult").map { $0.bool("correct") },
             qaidPick: g.obj("qaidPick").map(parsePick),
-            qaidShown: g.obj("qaidResult").flatMap { $0.bool("free") ? QaidShown(correct: $0.bool("correct"), by: $0.int("by"), target: $0.int("target"), kind: $0.str("kind"), card: Card($0.obj("card"))) : nil }
+            qaidShown: g.obj("qaidResult").flatMap { $0.bool("free") ? QaidShown(correct: $0.bool("correct"), by: $0.int("by"), target: $0.int("target"), kind: $0.str("kind"), card: Card($0.obj("card"))) : nil },
+            roundResult: g.obj("roundResult").map { r in RoundResult(points: r.ints("points"), projects: (r["projects"] as? [[JSON]] ?? []).map { $0.map { .init(name: $0.str("name"), abnat: $0.int("abnat")) } }, cards: r.ints("cards"), total: r.ints("total")) }
         )
     }
 

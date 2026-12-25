@@ -10,8 +10,6 @@ object Prefs {
     fun init(c: Context) { app = c.applicationContext; sp = c.getSharedPreferences("majlisk", Context.MODE_PRIVATE) }
 
     /** شكل أوراقك في البلوت: مروحة (fan) أو كروت جنب بعض (row) — يتحدث على الطاولة على طول */
-    val handStyle: androidx.compose.runtime.MutableState<String> by lazy { androidx.compose.runtime.mutableStateOf(sp.getString("handStyle", "fan") ?: "fan") }
-    fun setHandStyle(v: String) { handStyle.value = v; sp.edit().putString("handStyle", v).apply() }
     /** تسميات الأوراق (تبقى لين يغيرها صاحب الجوال): gulf (أكة، هاص، شريا…) أو levant (قص، كبة، سنك…) */
     val cardNames: androidx.compose.runtime.MutableState<String> by lazy { androidx.compose.runtime.mutableStateOf(sp.getString("cardNames", "gulf") ?: "gulf") }
     fun setCardNames(v: String) { cardNames.value = v; sp.edit().putString("cardNames", v).apply() }

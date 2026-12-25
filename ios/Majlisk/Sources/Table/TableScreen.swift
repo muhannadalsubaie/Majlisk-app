@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// كم تبقى الأكلة المكتملة ظاهرة قبل أن تذهب لصاحبها
-private let TRICK_HOLD: Double = 1.5
+let TRICK_HOLD: Double = 1.5
 
 /// هوية الدور الحالي إن كان لك (nil إن لم يكن): تتغير مع كل دور جديد لك حتى لو جاك مرتين ورا بعض
 /// (أكلت الأكلة فبدأت التالية، أو رجع لك الدور في المزايدة أو الدبل)، فينقال "دورك" كل مرة
@@ -279,6 +279,8 @@ struct TableScreen: View {
         .overlay(alignment: big ? .topTrailing : .bottomLeading) {
             if !chatOpen { ChatToast(conn: conn).padding(.top, big ? 54 : 0) }
         }
+        // شاشة النقاط بين الجولتين
+        .overlay { if let g = v.game { RoundResultLayer(v: v, g: g, demo: tableId.hasPrefix("demo:")) } }
         // القيد الحر: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة
         .overlay {
             if let g = v.game { FreeQaidLayer(v: v, g: g, demo: tableId.hasPrefix("demo:")) { conn.send(["type": "action", "action": $0]) } }
@@ -392,10 +394,6 @@ struct BalootBoard: View {
     var big = false
     /// آخر أكلة انتهت مهلة عرضها (بعدها تختفي أوراقها). الحساب فوري في نفس الإطار، فما تختفي الأوراق وترجع
     @State private var releasedTrick: Int?
-    /// شكل أوراقك (من الإعدادات): fan مروحة، row كروت جنب بعض
-    @AppStorage("handStyle") private var handStyle = "fan"
-    /// الكروت جنب بعض: أطول ما وصلت له اليد (سطرين) يبقى محجوز، فلما تقل الأوراق لسطر ما تتحرك الشاشة
-    @State private var rowHandH: CGFloat = 0
     /// مؤشر VoiceOver: حين يختفي العنصر اللي ضغطته (ورقة لعبتها، أو أزرار المزايدة) ينتقل لأقرب عنصر
     /// بدل ما يقفز لأعلى الشاشة، وإعلان حركتك يقطع قراءته
     /// بعد ما تضغط زر شراء/دبل: الورقة اللي يروح لها المؤشر لما تختفي الأزرار
@@ -469,7 +467,7 @@ struct BalootBoard: View {
             let rest = max(110, size.height - scores - partner - note - handH - (seated ? bar : 0) - gap * 6)
             tableW = min(w - 68, rest * 1.75, 640)
             tableH = min(rest, tableW * 0.86)
-            trick = min(84, max(52, tableH * 0.29))
+            trick = min(98, max(58, tableH * 0.335))
         }
     }
 
@@ -525,9 +523,9 @@ struct BalootBoard: View {
             let us = g.scores[safe: myTeam] ?? 0
             let them = g.scores[safe: 1 - myTeam] ?? 0
             HStack(spacing: 8) {
-                ScoreBox(label: usLabel, value: us, mine: mySeat != nil, slim: true)
+                ScoreBox(label: usLabel, value: us, mine: mySeat != nil, slim: true, plus: roundPlus(g, myTeam))
                 Text(trSpoken("152")).font(.system(size: fsT(12))).foregroundColor(Palette.textDim)
-                ScoreBox(label: themLabel, value: them, mine: false, slim: true)
+                ScoreBox(label: themLabel, value: them, mine: false, slim: true, plus: roundPlus(g, 1 - myTeam))
             }
             .frame(height: z.scores).padding(.horizontal, 16)
             .accessibilityElement(children: .ignore)
@@ -560,7 +558,7 @@ struct BalootBoard: View {
 
             if let mine = mySeat {
                 handTitle(turnKey(g) != nil ? "دورك" : nil, mine, size: 14).frame(height: z.note)
-                bigHand(z)
+                bigHand(card: z.card, handW: z.handW, handH: z.handH)
                 HStack(spacing: 8) { actionButtons }
                     .environment(\.barButton, true)
                     .padding(.horizontal, 12)
@@ -585,7 +583,7 @@ struct BalootBoard: View {
             if (g.phase == "bidding" || g.phase == "doubling" || g.phase == "waraq"), let q = g.qaba {
                 VStack(spacing: 3) {
                     Text(trSpoken("ورقة الأرض")).font(.system(size: fsT(13))).foregroundColor(Palette.text.opacity(0.85))
-                    TableCard(card: q, width: z.trick * 1.2, height: z.trick * 1.2 * 1.45, corner: 8)
+                    TableCard(card: q, width: z.trick * 1.05, height: z.trick * 1.05 * 1.45, corner: 8)
                 }
             }
             let k = z.trick / 74
@@ -620,29 +618,29 @@ struct BalootBoard: View {
     }
 
     /// أوراقك صف واحد من طرف الشاشة لطرفها، بميلان بسيط، ورمز كل ورقة (زاويتها اليسرى) ظاهر
-    private func bigHand(_ z: BigSizes) -> some View {
+    private func bigHand(card: CGFloat, handW: CGFloat, handH: CGFloat) -> some View {
         let hand = sortHand(g.myHand)
         let mirror = !I18n.shared.rtl
         let n = hand.count
         // كثرت الأوراق تتداخل، وقلّت تتباعد لين تصير جنب بعض
-        let step = n > 1 ? min((z.handW - 16 - z.card) / CGFloat(n - 1), z.card + 6) : 0
+        let step = n > 1 ? min((handW - 16 - card) / CGFloat(n - 1), card + 6) : 0
         return ZStack(alignment: .top) {
             ForEach(0..<n, id: \.self) { i in
                 let c = hand[i]
                 let k = (CGFloat(i) - CGFloat(n - 1) / 2) * (mirror ? -1 : 1)
-                HandCard(card: c, legal: g.actions.legal.contains(c), actions: cardActions, width: z.card) {
+                HandCard(card: c, legal: g.actions.legal.contains(c), actions: cardActions, width: card) {
                     if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents(); playedPos = i }
                     playCard(c)
                 }
                     .accessibilityFocused($slotFocus, equals: i)
                     .rotationEffect(.degrees(Double(k) * (n > 5 ? 1.5 : 2)))
-                    .offset(x: k * step, y: k * k * (n > 5 ? 0.75 : 1.7) * z.card / 104)
+                    .offset(x: k * step, y: k * k * (n > 5 ? 0.75 : 1.7) * card / 104)
                     .zIndex(mirror ? -Double(i) : Double(i))
                     .accessibilitySortPriority(Double(i))
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: z.handH, alignment: .top)
+        .frame(height: handH, alignment: .top)
         .environment(\.layoutDirection, .leftToRight)
         .overlay(alignment: .topTrailing) { myProject.offset(y: -60) }
         .accessibilityElement(children: .contain)
@@ -748,11 +746,11 @@ struct BalootBoard: View {
             let us = g.scores[safe: myTeam] ?? 0
             let them = g.scores[safe: 1 - myTeam] ?? 0
             HStack(spacing: 10) {
-                ScoreBox(label: usLabel, value: us, mine: mySeat != nil)
+                ScoreBox(label: usLabel, value: us, mine: mySeat != nil, plus: roundPlus(g, myTeam))
                 Text(trSpoken("152")).font(.system(size: fsT(13))).foregroundColor(Palette.textDim)
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .overlay(Capsule().stroke(Palette.green700, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                ScoreBox(label: themLabel, value: them, mine: false)
+                ScoreBox(label: themLabel, value: them, mine: false, plus: roundPlus(g, 1 - myTeam))
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .ignore)
@@ -819,66 +817,9 @@ struct BalootBoard: View {
                 // يد اللاعب
                 if let mine = mySeat {
                     handTitle(nil, mine, size: 13)
-                    // أوراقك في أسفل الشاشة، أكبر قليلاً من أوراق الطاولة
-                    // أوراقك مروحة على قوس كأنها في يدك: كل ورقة فوق التي على يسارها، فيبقى رمزها (في زاويتها اليسرى) ظاهراً
-                    let hand = sortHand(g.myHand)
-                    // الإنجليزي والفرنسي: اليد معكوسة (هاص الأكبر يسار، والقراءة تبدأ من اليسار)
-                    let mirror = !I18n.shared.rtl
-                    // كل ورقة عنصر لحالها (تتنقل بينها يمين ويسار)، بس العنصر مربوط بمكانه في اليد مو بالورقة:
-                    // لما تلعب ورقة يبقى مكانها (ويصير فيه الورقة اللي جنبها) فالمؤشر ما يقفز
-                    // شكل الورق من الإعدادات: كروت جنب بعض مفصولة (سطرين لو ما كفّت)
-                    if handStyle == "row" {
-                        FlowLayout(spacing: 6) {
-                            ForEach(0..<hand.count, id: \.self) { i in
-                                let c = hand[i]
-                                HandCard(card: c, legal: g.actions.legal.contains(c), actions: cardActions, small: true) {
-                                    if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents(); playedPos = i }
-                                    playCard(c)
-                                }
-                                    .accessibilityFocused($slotFocus, equals: i)
-                                    .accessibilitySortPriority(Double(i))
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .background(GeometryReader { geo in
-                            Color.clear
-                                .onAppear { rowHandH = max(rowHandH, geo.size.height) }
-                                .onChange(of: geo.size.height) { h in if h > rowHandH { rowHandH = h } }
-                        })
-                        .frame(minHeight: rowHandH, alignment: .top)
-                        .padding(.bottom, 6)
-                        .overlay(alignment: .topTrailing) { myProject.offset(y: -60) }
-                        .environment(\.layoutDirection, mirror ? .rightToLeft : .leftToRight)
-                        .accessibilityElement(children: .contain)
-                    } else {
-                    ZStack(alignment: .bottom) {
-                        ForEach(0..<hand.count, id: \.self) { i in
-                            let c = hand[i]
-                            let k = CGFloat(i) - CGFloat(hand.count - 1) / 2
-                            // التنقل بين الأوراق بالسحب يمين ويسار؛ الإجراءات للقرار بس (صن/حكم/بس، الدبل...)
-                            HandCard(card: c, legal: g.actions.legal.contains(c), actions: cardActions) {
-                                // إعلان لعبك (واللي بعده) يقطع قراءة الورقة
-                                if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents(); playedPos = i }
-                                playCard(c)
-                            }
-                                .accessibilityFocused($slotFocus, equals: i)
-                                .rotationEffect(.degrees(Double(mirror ? -k : k) * 7.5), anchor: UnitPoint(x: 0.5, y: 2.6))
-                                // المعكوسة: الورقة اليمين فوق اللي يسارها فيبقى رمز كل ورقة ظاهر
-                                .zIndex(mirror ? -Double(i) : Double(i))
-                                // VoiceOver يقرأ من اليمين لليسار: هاص الأكبر أولاً
-                                .accessibilitySortPriority(Double(i))
-                        }
-                    }
-                    // مسافة تحت المروحة على قد أكبر ميلان (٨ أوراق: الطرف ينزل قرابة ٣٧ نقطة):
-                    // أطراف الأوراق ما توصل لزر الميكروفون والدردشة مهما زادت الأوراق (كانت ١٨ تكفي ٥ أوراق بس)
-                    .padding(.bottom, 38)
-                    .frame(maxWidth: .infinity, minHeight: 164, alignment: .bottom)
-                    .environment(\.layoutDirection, .leftToRight)
-                    // مشروعك: عندك أنت (على طرف أوراقك)، مو فوق الطاولة
-                    .overlay(alignment: .topTrailing) { myProject }
-                    // ترتيب الأوراق لـ VoiceOver داخل اليد فقط
-                    .accessibilityElement(children: .contain)
-                    }
+                    // أوراقك كبيرة في الترتيبين: صف واحد من طرف الشاشة لطرفها
+                    let card = min(logicalScreen.width * 0.265, 108)
+                    bigHand(card: card, handW: min(logicalScreen.width, card * 5.2), handH: card * 1.45 + 16)
                 } else {
                     // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
                     PlayerTag(v: v, g: g, seat: 0, faces: shownFaces(0), kind: g.sawaHands == nil ? text.kinds(0) : nil, notes: tagNotes(g, 0), wide: true, conn: conn, me: uid, projectAbove: true)
@@ -975,11 +916,12 @@ struct BalootBoard: View {
                 }
                 .offset(y: -4)
             }
-            // الأوراق تتكدّس فوق بعض، كل ورقة مزاحة ومائلة قليلاً باتجاه من رماها (نفس قيم التطبيق الحالي)
+            // الأوراق تتكدّس فوق بعض، كل ورقة مزاحة ومائلة قليلاً باتجاه من رماها، وحجمها على قد الطاولة
+            let k = min(84, max(60, min((min(logicalScreen.width - 32, 520)) / 4.5 * 3.1, 360) * 0.275)) / 58
             ForEach(shownTrick, id: \.seat) { p in
                 let rel = (p.seat - me + 4) % 4
-                let place: (CGFloat, CGFloat, Double) = rel == 0 ? (0, 38, 3) : rel == 1 ? (36, 0, 9) : rel == 2 ? (0, -38, -4) : (-36, 0, -9)
-                TableCard(card: p.card)
+                let place: (CGFloat, CGFloat, Double) = rel == 0 ? (0, 38 * k, 3) : rel == 1 ? (36 * k, 0, 9) : rel == 2 ? (0, -38 * k, -4) : (-36 * k, 0, -9)
+                TableCard(card: p.card, width: 58 * k, height: 84 * k)
                     .rotationEffect(.degrees(place.2))
                     .offset(x: place.0, y: place.1)
                     .transition(.asymmetric(insertion: .offset(x: place.0 * 1.5, y: place.1 * 1.5).combined(with: .opacity).combined(with: .scale(scale: 0.85)), removal: .opacity))
@@ -1108,11 +1050,17 @@ private struct ScoreBox: View {
     let mine: Bool
     /// سطر واحد: الاسم والرقم جنب بعض
     var slim = false
+    /// نقاط الجولة اللي انتهت (جنب المجموع لين تبدأ الجولة الجاية)
+    var plus: Int? = nil
     var body: some View {
         let lay = slim ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 2))
         lay {
             Text(trSpoken(label)).font(.system(size: fsT(slim ? 14 : 12), weight: .semibold)).foregroundColor(Palette.textDim).lineLimit(slim ? 1 : nil).minimumScaleFactor(slim ? 0.6 : 1)
+            // ما تاخذ مكان، فما يتحرك الرقم
             Text(trSpoken("\(value)")).font(.system(size: fsT(24), weight: .bold)).foregroundColor(Palette.gold)
+                .overlay(alignment: .trailing) {
+                    if let plus { Text("\u{200E}+\(plus)").font(.system(size: fsT(13), weight: .bold)).foregroundColor(Color(red: 0.5, green: 0.88, blue: 0.63)).environment(\.layoutDirection, .leftToRight).fixedSize().alignmentGuide(.trailing) { _ in -6 } }
+                }
         }
         .padding(.horizontal, slim ? 6 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1566,14 +1514,12 @@ private struct HandCard: View {
     var actions: [(String, () -> Void)] = []
     /// سحب لفوق/تحت على الورقة (وقت اللعب): ينقلك للورقة اللي بعدها/قبلها
     var step: ((AccessibilityAdjustmentDirection) -> Void)? = nil
-    /// كروت جنب بعض (من الإعدادات): أصغر شوي عشان تكفي
-    var small = false
-    /// «أوراق كبيرة»: عرض الورقة على قد الشاشة
-    var width: CGFloat? = nil
+    /// عرض الورقة على قد الشاشة
+    let width: CGFloat
     let play: () -> Void
     var body: some View {
-        let corner: CGFloat = width == nil ? 6 : 9
-        TableCard(card: card, width: width ?? (small ? 58 : 80), height: width.map { $0 * 1.45 } ?? (small ? 84 : 116), corner: corner)
+        let corner: CGFloat = 9
+        TableCard(card: card, width: width, height: width * 1.45, corner: corner)
             // المسموح لعبها بإطار ذهبي فقط، فيبقى شكل المروحة واحداً
             .overlay(RoundedRectangle(cornerRadius: corner).stroke(legal ? Palette.goldSoft : .clear, lineWidth: 3))
             .contentShape(Rectangle())

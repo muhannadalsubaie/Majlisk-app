@@ -41,11 +41,11 @@ private struct GameCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading) {
-                if let fan { CardFan(cards: fan, scale: 0.42).frame(width: 64, height: 46).glassIcon() }
+                if let fan { CardFan(cards: fan, scale: 0.42).frame(width: 64, height: 46) }
                 else if let image, let path = Bundle.main.path(forResource: image, ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
-                    Image(uiImage: img).resizable().scaledToFit().frame(height: 46).glassIcon().accessibilityHidden(true)
+                    Image(uiImage: img).resizable().scaledToFit().frame(height: 46).accessibilityHidden(true)
                 }
-                else { Text(trSpoken(icon)).font(.system(size: fsT(28))).glassIcon() }
+                else { Text(trSpoken(icon)).font(.system(size: fsT(28))) }
                 Spacer()
                 Text(trSpoken(name)).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(Pro.cream)
             }

@@ -227,7 +227,9 @@ private fun CardsGrid(v: TableView, g: GameView, pick: QaidPick, hands: List<Lis
                 Row(Modifier.fillMaxWidth().height(19.dp), verticalAlignment = Alignment.CenterVertically) {
                     Section("الأكلات", Modifier.weight(1f))
                     g.contract?.let { c ->
-                        val what = if (c.mode == "sun") "صن" else "حكم ${SUIT_NAMES[c.trump].orEmpty()} ${SUIT_SYMBOLS[c.trump].orEmpty()}"
+                        val what = if (c.mode == "sun") "صن" else "حكم ${SUIT_NAMES[c.trump].orEmpty()}"
+                        // الشكل بلونه دائماً مهما كان لون الواجهة
+                        c.trump?.let { Text("${SUIT_SYMBOLS[it].orEmpty()} ", color = if (it == "H" || it == "D") Color(0xFFFF5C52) else Color.White, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { }) }
                         Text("$what — المشتري ${v.nameOf(c.buyer)}", color = Palette.text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

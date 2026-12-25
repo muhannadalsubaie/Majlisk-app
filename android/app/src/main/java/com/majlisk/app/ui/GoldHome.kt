@@ -99,11 +99,11 @@ private fun GameCard(name: String, icon: String, featured: Boolean, modifier: Mo
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         // ألعاب الورق: نفس مروحة الأوراق اللي في القائمة العادية (مصغّرة)
-        if (fan != null) CardFan(fan, Modifier.size(64.dp, 46.dp).glassIcon().clearAndSetSemantics { }, scale = 0.42f)
+        if (fan != null) CardFan(fan, Modifier.size(64.dp, 46.dp).clearAndSetSemantics { }, scale = 0.42f)
         // البلوت والدومينو والجاكارو واللودو: نفس صورة الطاولة اللي في القائمة العادية (مصغّرة)
         else if (image != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image), contentDescription = null,
-            modifier = Modifier.height(46.dp).glassIcon().clearAndSetSemantics { }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-        else Text(icon, fontSize = 28.sp, modifier = Modifier.glassIcon().clearAndSetSemantics { })
+            modifier = Modifier.height(46.dp).clearAndSetSemantics { }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        else Text(icon, fontSize = 28.sp, modifier = Modifier.clearAndSetSemantics { })
         Text(name, color = Color(0xFFF4EFE2), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.clearAndSetSemantics { })
     }
 }
