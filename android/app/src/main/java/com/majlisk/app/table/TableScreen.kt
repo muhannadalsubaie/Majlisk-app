@@ -228,9 +228,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
 
     // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
     val under = v.hasGame && v.game != null && com.majlisk.app.data.Look.buttonsUnder
-    // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت والشطرنج) عشان الطاولة تاخذ المساحة
-    val chessShort = v.cards?.chess != null && v.hasGame && shortScreen()
-    val big = under || chessShort || (v.hasGame && v.game != null && shortScreen())
+    // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
+    val chess = v.cards?.chess != null && v.hasGame
+    val big = under || (v.hasGame && v.game != null && shortScreen())
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة
     Box(Modifier.fillMaxSize().tableGestureArea()) {
@@ -282,9 +282,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 when {
                     v.kind == "baloot" -> com.majlisk.app.ui.BackButton({ historyOpen = true }, "السجل")
                     v.domino != null -> com.majlisk.app.ui.BackButton({ dominoLogOpen = true }, "السجل")
-                    // الشطرنج في الجوال القصير: الاستسلام (وبعد المباراة «مباراة جديدة») هنا، فالرقعة تاخذ عرض الشاشة
-                    chessShort && v.cards?.over == true && v.ownerUid == uid -> Box(Modifier.width(128.dp)) { NewMatchButton("مباراة جديدة", v, conn) }
-                    chessShort && v.cards?.buttons?.any { it.id == "resign" } == true -> com.majlisk.app.ui.BackButton({ ChessAsk.resign = true }, "استسلام")
+                    chess -> {}
                     else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.BackButton({}, "السجل") }
                 }
                 if (big) {
@@ -297,6 +295,11 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                         if (v.tour?.chat != false && chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn, icon = true) { chatOpen = true; conn.chatOpen = true }
                         if (v.tour == null || !v.tour.player || v.tour.voice) VoiceButton(v.id, uid, glass = true)
                     }
+                } else if (chess) Column(Modifier.weight(1f)) {
+                    // الشطرنج: الدور فوق اسم الطاولة، فما ياخذ سطر من مساحة الرقعة
+                    Text(v.cards?.status.orEmpty().ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().semantics { heading() })
+                    headline(Modifier.fillMaxWidth(), TextAlign.End)
                 } else headline(Modifier.weight(1f), TextAlign.End)
             }
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول

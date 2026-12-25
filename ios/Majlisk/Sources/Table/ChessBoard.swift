@@ -39,7 +39,7 @@ private func pieceName(_ p: String) -> String {
 /// الجوال القصير (مثل SE): ما فيه مساحة لصف الدردشة تحت الطاولة
 let SHORT_SCREEN = max(UIScreen.main.bounds.width, UIScreen.main.bounds.height) < 700
 
-/// سؤال «تبغى تستسلم؟» (زره تحت الرقعة، أو فوق في الجوال القصير)
+/// سؤال «تبغى تستسلم؟» (زره تحت الرقعة في المنتصف)
 final class ChessAsk: ObservableObject {
     static let shared = ChessAsk()
     @Published var resign = false
@@ -56,7 +56,7 @@ struct ChessBoardView: View {
     @State private var selected: Int?
     @State private var promo: [ChessView.Move] = []
     @ObservedObject private var ask = ChessAsk.shared
-    /// الجوال القصير: الشريطين أنحف، والاستسلام فوق جنب «القائمة»، فالرقعة تاخذ عرض الشاشة
+    /// الجوال القصير: الشريطين أنحف، فالرقعة تاخذ أكبر مساحة
     private let stripH: CGFloat = SHORT_SCREEN ? 34 : 44
     /// حركة القطعة الأخيرة: 0 = لسا في مكانها القديم (مرفوعة)، 1 = نزلت في مكانها الجديد
     @State private var anim: CGFloat = 1
@@ -88,31 +88,37 @@ struct ChessBoardView: View {
 
     var body: some View {
         // كل شي مكانه ثابت: شريط الخصم، الرقعة، شريطك، الأزرار. والمقاسات من المساحة الموجودة:
-        // الرقعة بعرض الشاشة كامل، إلا لو الطول ما يكفي (الجوال القصير)
+        // الرقعة بعرض الشاشة كامل، ومربعاتها تطول لين تملأ المساحة بين الشريطين،
+        // والاستسلام آخر شي تحت في المنتصف (فوق الدردشة والميكروفون على طول)
         GeometryReader { area in
         let mine = ch.color ?? 0
-        let side = max(160, min(area.size.width - 6, area.size.height - (SHORT_SCREEN ? stripH * 2 + 4 * 4 : 44 * 3 + 8 * 5) - 6))
-        VStack(spacing: SHORT_SCREEN ? 4 : 8) {
+        let gap: CGFloat = SHORT_SCREEN ? 4 : 8
+        // المربع: يطول لين مرة ونص تقريباً، ولو الطول ما يكفي يقصر شوي ثم تصغر الرقعة كلها
+        let full: CGFloat = (area.size.width - 12) / 8
+        let room: CGFloat = (area.size.height - stripH * 2 - 44 - gap * 5 - 6) / 8
+        let cellH: CGFloat = max(18, min(room, full * 1.4))
+        let cellW: CGFloat = max(16, min(full, cellH / 0.85))
+        // حجم الحجار: يكبر مع طول المربع، ورأس الملك ما يغطي شريط اللاعب
+        let unit: CGFloat = min(cellH * (cellH > cellW ? 0.94 : 1), cellW * 1.24)
+        VStack(spacing: gap) {
             Spacer(minLength: 0)
             ChessStrip(v: v, c: c, ch: ch, color: 1 - mine, h: stripH)
             // رقعة مسطحة بإطار أسود لامع ومربعات رخام أبيض وأسود
-            GeometryReader { geo in
-                let cell = geo.size.width / 8
-                ZStack(alignment: .topLeading) {
+            ZStack(alignment: .topLeading) {
                     // الرخام: لون كل مربع مع تدرج خفيف وعروق رفيعة
                     Canvas { ctx, size in
-                        let cs = size.width / 8
+                        let cs = size.width / 8, hs = size.height / 8
                         for row in 0..<8 { for col in 0..<8 {
                             let sq = flip ? row * 8 + (7 - col) : (7 - row) * 8 + col
                             let light = (sq / 8 + sq % 8) % 2 == 1
-                            let r = CGRect(x: CGFloat(col) * cs, y: CGFloat(row) * cs, width: cs, height: cs)
+                            let r = CGRect(x: CGFloat(col) * cs, y: CGFloat(row) * hs, width: cs, height: hs)
                             let g = light ? [Color(red: 0.97, green: 0.97, blue: 0.95), Color(red: 0.89, green: 0.88, blue: 0.85)]
                                           : [Color(red: 0.25, green: 0.25, blue: 0.26), Color(red: 0.11, green: 0.11, blue: 0.12)]
                             ctx.fill(Path(r), with: .linearGradient(Gradient(colors: g), startPoint: r.origin, endPoint: CGPoint(x: r.maxX, y: r.maxY)))
                             let grain = light ? Color(red: 0.43, green: 0.43, blue: 0.45).opacity(0.12) : Color.white.opacity(0.11)
                             for k in 0..<5 {
                                 let seed = CGFloat((sq * 37 + k * 11) % 17)
-                                let y0 = r.minY + cs * (0.12 + CGFloat(k) * 0.19) + seed * 0.2
+                                let y0 = r.minY + hs * (0.12 + CGFloat(k) * 0.19) + seed * 0.2
                                 var line = Path(); line.move(to: CGPoint(x: r.minX, y: y0)); line.addLine(to: CGPoint(x: r.maxX, y: y0 + cs * (seed - 8) / 160))
                                 ctx.stroke(line, with: .color(grain), lineWidth: 0.4 + CGFloat(Int(seed) % 3) * 0.2)
                             }
@@ -124,7 +130,7 @@ struct ChessBoardView: View {
                         ForEach(0..<8, id: \.self) { row in
                             HStack(spacing: 0) {
                                 ForEach(0..<8, id: \.self) { col in
-                                    square(row: row, col: col, cell: cell).accessibilitySortPriority(Double(64 - (row * 8 + col)))
+                                    square(row: row, col: col, w: cellW, h: cellH).accessibilitySortPriority(Double(64 - (row * 8 + col)))
                                 }
                             }
                         }
@@ -133,25 +139,25 @@ struct ChessBoardView: View {
                     .accessibilityElement(children: .contain)
                     // القطع فوق المربعات (للعين بس)
                     ForEach(0..<64, id: \.self) { sq in
-                        if let p = ch.board[sq] { piece(p, sq: sq, cell: cell).zIndex(Double(pos(sq).1) + (sq == ch.lastTo && anim < 1 ? 10 : 0)) }
+                        if let p = ch.board[sq] { piece(p, sq: sq, w: cellW, h: cellH, unit: unit).zIndex(Double(pos(sq).1) + (sq == ch.lastTo && anim < 1 ? 10 : 0)) }
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-                }
             }
-            .frame(width: side, height: side)
+            .frame(width: cellW * 8, height: cellH * 8)
             .padding(3)
             .background(LinearGradient(colors: [Color(red: 0.18, green: 0.18, blue: 0.19), Color(red: 0.06, green: 0.06, blue: 0.07), Color(red: 0.13, green: 0.13, blue: 0.14)], startPoint: .topLeading, endPoint: .bottomTrailing).shadow(color: .black.opacity(0.5), radius: 12, y: 8))
             .environment(\.layoutDirection, .leftToRight)
             // رأس القطعة العالية يطلع شوي فوق الصف الأول
             .zIndex(1)
             ChessStrip(v: v, c: c, ch: ch, color: mine, h: stripH)
-            if !SHORT_SCREEN { HStack(spacing: 8) {
+            Spacer(minLength: 0)
+            // مكانه محجوز دائماً، فما يتحرك شي
+            HStack(spacing: 8) {
                 if c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { ask.resign = true } }
                 if c.over && isOwner { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
             }
-            .frame(maxWidth: .infinity).frame(height: 44) }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity).frame(height: 44)
         }
         .frame(width: area.size.width, height: area.size.height)
         }
@@ -175,7 +181,8 @@ struct ChessBoardView: View {
         }
     }
 
-    @ViewBuilder private func square(row: Int, col: Int, cell: CGFloat) -> some View {
+    @ViewBuilder private func square(row: Int, col: Int, w: CGFloat, h: CGFloat) -> some View {
+        let cell = min(w, h)
         let sq = flip ? row * 8 + (7 - col) : (7 - row) * 8 + col
         let light = (sq / 8 + sq % 8) % 2 == 1
         let p = ch.board[sq]
@@ -197,12 +204,12 @@ struct ChessBoardView: View {
                 if sq == ch.check { RadialGradient(colors: [Color(red: 1, green: 0.16, blue: 0.10).opacity(0.9), Color(red: 0.83, green: 0.18, blue: 0.18).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: cell * 0.6) }
                 if targets.contains(sq) {
                     if p == nil { Circle().fill(light ? Color.black.opacity(0.33) : Color.white.opacity(0.4)).frame(width: cell * 0.3, height: cell * 0.3) }
-                    else { Circle().stroke(light ? Color.black.opacity(0.4) : Color.white.opacity(0.5), lineWidth: cell * 0.08).padding(cell * 0.04) }
+                    else { Circle().stroke(light ? Color.black.opacity(0.4) : Color.white.opacity(0.5), lineWidth: cell * 0.08).padding(cell * 0.04).frame(width: cell, height: cell) }
                 }
                 if row == 7 { Text(verbatim: FILES[sq % 8]).font(.system(size: 10, weight: .bold)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 2) }
                 if col == 0 { Text(verbatim: "\(sq / 8 + 1)").font(.system(size: 10, weight: .bold)).foregroundColor(coord).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 2) }
             }
-            .frame(width: cell, height: cell)
+            .frame(width: w, height: h)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -217,17 +224,17 @@ struct ChessBoardView: View {
         }
     }
 
-    @ViewBuilder private func piece(_ p: String, sq: Int, cell: CGFloat) -> some View {
+    @ViewBuilder private func piece(_ p: String, sq: Int, w: CGFloat, h: CGFloat, unit: CGFloat) -> some View {
         let (cx, cy) = pos(sq)
         let moving = sq == ch.lastTo && ch.lastFrom != nil && anim < 1
         let from = ch.lastFrom.map(pos) ?? (cx, cy)
         // المتحركة: تبدأ من مكانها القديم مرفوعة وتنزل في مكانها الجديد
-        let dx = moving ? CGFloat(from.0 - cx) * cell * (1 - anim) : 0
-        let dy = moving ? CGFloat(from.1 - cy) * cell * (1 - anim) - cell * 0.3 * (1 - anim) : 0
-        ChessPieceView(p: p, size: cell, lift: moving ? 1 - anim : 0)
+        let dx = moving ? CGFloat(from.0 - cx) * w * (1 - anim) : 0
+        let dy = moving ? CGFloat(from.1 - cy) * h * (1 - anim) - w * 0.3 * (1 - anim) : 0
+        ChessPieceView(p: p, size: unit, lift: moving ? 1 - anim : 0)
             .scaleEffect(moving ? 1 + 0.15 * (1 - anim) : 1)
-            .frame(width: cell, height: cell)
-            .offset(x: CGFloat(cx) * cell + dx, y: CGFloat(cy) * cell + dy)
+            .frame(width: w, height: h, alignment: .bottom)
+            .offset(x: CGFloat(cx) * w + dx, y: CGFloat(cy) * h + dy)
     }
 
 }
@@ -236,6 +243,8 @@ struct ChessBoardView: View {
 /// وتحتها ظل بيضاوي على المربع (يكبر ويخف لما تنرفع القطعة وهي تتحرك).
 /// الأسود لامع وله حد فاتح عشان يبان على المربع الأسود، والأبيض له حد غامق. القطعة العالية يطلع رأسها فوق مربعها
 private let PIECE_H: [Character: CGFloat] = ["K": 1.26, "Q": 1.21, "B": 1.13, "N": 1.05, "R": 1.01, "P": 0.95]
+/// عرض القطعة المأخوذة من ارتفاعها
+private let LOST_W: CGFloat = 0.7
 struct ChessPieceView: View {
     let p: String
     let size: CGFloat
@@ -300,13 +309,22 @@ struct ChessStrip: View {
         return HStack(spacing: 8) {
             Text(trSpoken(s.0)).font(.system(size: 14, weight: .bold)).foregroundColor(turn ? Palette.gold : Palette.text)
                 .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 140, alignment: .leading)
-            Text(verbatim: "\(s.1)").font(.system(size: 16, weight: .bold)).foregroundColor(Palette.gold)
-            // القطع اللي أخذها: كثرت تتقارب، فما تدف الساعة ولا الاسم
+            Text(verbatim: "\(s.1)").font(.system(size: 16, weight: .bold)).foregroundColor(Palette.gold).lineLimit(1).frame(width: 26)
+            // القطع اللي أخذها: مكانها ثابت، وكل ما كثرت تصغر (ولو صغرت كثير تصير سطرين)، فما يتحرك شي
             GeometryReader { g in
-                let step = min(15, g.size.width / CGFloat(max(lost.count, 1)))
-                HStack(spacing: 0) {
-                    ForEach(Array(lost.enumerated()), id: \.offset) { _, t in
-                        ChessPieceView(p: (color == 0 ? "b" : "w") + t, size: 21, lift: 0).frame(width: step)
+                let n = max(lost.count, 1), half = (n + 1) / 2
+                let one: CGFloat = min(21, g.size.width / CGFloat(n) / LOST_W)
+                let two: CGFloat = min((h - 8) / 2 / 1.1, g.size.width / CGFloat(half) / LOST_W)
+                let lines = one >= two ? [lost] : [Array(lost.prefix(half)), Array(lost.dropFirst(half))]
+                let size = max(1, max(one, two))
+                VStack(spacing: 0) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                        HStack(spacing: 0) {
+                            ForEach(Array(line.enumerated()), id: \.offset) { _, t in
+                                ChessPieceView(p: (color == 0 ? "b" : "w") + t, size: size, lift: 0)
+                                    .frame(width: size * LOST_W, height: size * (one >= two ? 1 : 1.1), alignment: .bottom)
+                            }
+                        }
                     }
                 }
                 .frame(width: g.size.width, height: g.size.height)
@@ -320,7 +338,8 @@ struct ChessStrip: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: 560).frame(height: h)
         .background(RoundedRectangle(cornerRadius: 12).fill(turn ? Palette.gold.opacity(0.14) : Color.black.opacity(0.28)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(turn ? Palette.gold : Color.white.opacity(0.2), lineWidth: turn ? 2 : 1))
+        // إطار ذهبي على المستطيل كامل لصاحب الدور: ينرسم من داخل المستطيل ومقاسه ثابت، فما يتحرك شي
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(turn ? Palette.gold : Color.white.opacity(0.2), lineWidth: turn ? 3 : 1))
         .padding(.horizontal, 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText("\(s.0)، النقاط \(s.1)، \(said)\(clock)"))

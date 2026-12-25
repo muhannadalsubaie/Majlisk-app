@@ -260,8 +260,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // الحالة: سطر واحد ثابت
-        Text(c.status.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+        // الحالة: سطر واحد ثابت (الشطرنج: حالته فوق جنب «القائمة»، فالرقعة تاخذ سطرها)
+        if (c.game != "chess") Text(c.status.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
         // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
         val wide = c.game in WIDE_GAMES

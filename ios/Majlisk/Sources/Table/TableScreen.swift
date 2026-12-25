@@ -149,11 +149,11 @@ struct TableScreen: View {
     @ViewBuilder private func table(_ v: TableView) -> some View {
         // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
         let under = v.hasGame && v.game != nil && Look.buttonsUnder
-        // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت والشطرنج) عشان الطاولة تاخذ المساحة
-        let chessShort = v.hasGame && v.cards?.chess != nil && SHORT_SCREEN
-        let big = under || chessShort || (v.hasGame && v.game != nil && SHORT_SCREEN)
+        // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
+        let chess = v.hasGame && v.cards?.chess != nil
+        let big = under || (v.hasGame && v.game != nil && SHORT_SCREEN)
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: under ? 0 : chessShort ? 6 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: under ? 0 : chess ? 6 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
@@ -187,13 +187,20 @@ struct TableScreen: View {
                 // فزر القائمة واسم الطاولة ما يتحركون لما تتغير اللعبة أو تبدأ
                 if v.kind == "baloot" { SmallButton("السجل") { historyOpen = true } }
                 else if v.domino != nil { SmallButton("السجل") { dominoLogOpen = true } }
-                // الشطرنج في الجوال القصير: الاستسلام (وبعد المباراة «مباراة جديدة») هنا، فالرقعة تاخذ عرض الشاشة
-                else if chessShort, let c = v.cards, c.over, v.ownerUid == uid { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
-                else if chessShort, let c = v.cards, c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { ChessAsk.shared.resign = true } }
-                else { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
+                else if !chess { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
                 if big {
                     Spacer(minLength: 0)
                     topIcons(v)
+                } else if chess {
+                    // الشطرنج: الدور فوق اسم الطاولة، فما ياخذ سطر من مساحة الرقعة
+                    let status = v.cards?.status ?? ""
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(trSpoken(status.isEmpty ? " " : status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
+                            .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+                        Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
+                            .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4).accessibilityAddTraits(.isHeader)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 } else {
                     // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة
                     Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)

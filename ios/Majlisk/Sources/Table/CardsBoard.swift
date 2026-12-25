@@ -415,9 +415,9 @@ struct CardsBoard: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            // الحالة: سطر واحد ثابت
-            Text(trSpoken(c.status.isEmpty ? " " : c.status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
-                .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+            // الحالة: سطر واحد ثابت (الشطرنج: حالته فوق جنب «القائمة»، فالرقعة تاخذ سطرها)
+            if c.game != "chess" { Text(trSpoken(c.status.isEmpty ? " " : c.status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
+                .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader) }
             // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
             let wide = WIDE_GAMES.contains(c.game)
             if c.game == "konkan" { KonkanPlayers(v: v, c: c) } else if wide { NewGamePlayers(v: v, c: c) }
