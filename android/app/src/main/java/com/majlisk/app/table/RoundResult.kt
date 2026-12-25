@@ -81,9 +81,10 @@ fun RoundResultLayer(v: TableView, g: GameView, demo: Boolean) {
     // وقت ما تختفي تبقى آخر نتيجة مرسومة
     val last = remember { mutableStateOf<RoundResult?>(null) }
     if (r != null) last.value = r
-    Box(Modifier.fillMaxSize().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+    // لا semantics على الطبقة نفسها: عنصر فاضي بحجم الشاشة يمنع قارئ الشاشة يوصل باللمس للي تحته (الأوراق كلها). على اللوحة بس وهي ظاهرة
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(r != null && g.qaidPick == null && (shown || demo), enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.9f)) {
-            last.value?.let { RoundPanel(it, v) }
+            last.value?.let { Box(Modifier.clearAndSetSemantics { }) { RoundPanel(it, v) } }
         }
     }
 }

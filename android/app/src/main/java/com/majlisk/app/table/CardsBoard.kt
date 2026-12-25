@@ -1,6 +1,11 @@
 package com.majlisk.app.table
 
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.ui.zIndex
@@ -556,16 +561,20 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                         // العنصر لقارئ الشاشة مستطيل مستقيم على قد مكان الورقة (الميلان والرفع للرسم بس):
                         // كذا اللي فوقه يقص منه بالضبط، فمربع المؤشر على الجزء الظاهر من الورقة ولا يغطي اللي جنبها
                         Box(
-                            Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset(p.x.dp, p.top.dp).zIndex(p.z).size(p.w.dp, p.boxH.dp).focusRequester(fr)
-                                .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button) { tapCard(i, h) }
+                            Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset(p.x.dp, p.top.dp).zIndex(p.z).size(p.w.dp, p.boxH.dp).focusRequester(fr).focusable()
                                 // clear مو merge: رسمة ورقة لونو داخلها عنصر، ومع merge يطلع للقارئ عنصر ثاني بحجم الورقة كاملة يركب على جاراتها
                                 .clearAndSetSemantics {
                                     contentDescription = tr(h.label + if (sel) "، محددة" else "")
+                                    role = Role.Button
+                                    onClick { tapCard(i, h); true }
                                     traversalIndex = i.toFloat()
                                     if (handActions.isNotEmpty()) customActions = handActions
                                 },
                         ) {
-                            Box(Modifier.absoluteOffset(0.dp, (p.drop - if (sel) HAND_LIFT else 0f).dp).size(p.w.dp, p.h.dp).graphicsLayer { rotationZ = p.rot }.shadow(4.dp, shape)) {
+                            // الرسمة أطول من مربعها (الصف اللي فوق)، واللمس عليها كلها
+                            val tap by rememberUpdatedState { tapCard(i, h) }
+                            Box(Modifier.wrapContentSize(androidx.compose.ui.AbsoluteAlignment.TopLeft, unbounded = true).absoluteOffset(0.dp, (p.drop - if (sel) HAND_LIFT else 0f).dp).size(p.w.dp, p.h.dp)
+                                .pointerInput(Unit) { detectTapGestures { tap() } }.graphicsLayer { rotationZ = p.rot }.shadow(4.dp, shape)) {
                                 CardsFace(h.face, p.w.toInt(), p.h.toInt())
                                 if (c.myTurn && !c.select && !h.legal) Box(Modifier.matchParentSize().background(Color(0x73000000), shape))
                                 if (sel) Box(Modifier.matchParentSize().background(Color(0x55F6D35A), shape))
@@ -663,7 +672,7 @@ private fun bigHandHeight(game: String, width: Float, short: Boolean): Float {
     return s * when { game == "lono" -> if (short) 166f else 206f; game == "konkan" -> if (short) 146f else 190f; game == "trix" -> if (short) 130f else 176f; else -> if (short) 156f else 200f }
 }
 
-/** مكان ورقة: x وtop وboxH مستطيلها، وdrop وrot للرسم داخله، وz مين فوق */
+/** مكان ورقة: x وtop وboxH مستطيلها (الصف اللي فوق: الجزء الظاهر بس، فمربع القارئ ما ينزل على الصف اللي تحته)، وdrop وrot للرسم داخله، وz مين فوق */
 private class HandSpot(val x: Float, val top: Float, val w: Float, val h: Float, val boxH: Float, val drop: Float, val rot: Float, val z: Float)
 
 /** أماكن الأوراق: إلى ٨ صف واحد كبير، وأكثر صفين متراكبين. رقم كل ورقة (زاويتها اليسار) ظاهر دايماً */
@@ -684,7 +693,7 @@ private fun bigHandSpots(n: Int, width: Float, height: Float, ratio: Float, lift
         List(m) { i ->
             val p = if (rtl) m - 1 - i else i
             val t = p - (m - 1) / 2f
-            HandSpot(left + p * step, top, w, h, if (two) h else h + 10f, if (two) 0f else t * t * 0.75f, if (two) 0f else t * 1.3f, row * 100f + p)
+            HandSpot(left + p * step, top, w, h, if (!two) h + 10f else if (row == 0) w * off else h, if (two) 0f else t * t * 0.75f, if (two) 0f else t * 1.3f, row * 100f + p)
         }
     }
 }

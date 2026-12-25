@@ -66,10 +66,15 @@ def run(points, gap):
 def raw():
     b = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True).stdout; w, h = struct.unpack('<II', b[:8])
     return np.frombuffer(b[len(b) - w * h * 4:], np.uint8).reshape(h, w, 4).astype(int)
+def gmask():
+    a = raw(); r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (r >= 40) & (r <= 110) & (g >= 135) & (g <= 200) & (b <= 80) & (g - r > 70)
+base = None
 def green():
     """مربع إطار قارئ الشاشة (يسار، فوق، يمين، تحت)"""
-    a = raw(); r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    m = (r >= 40) & (r <= 110) & (g >= 135) & (g <= 200) & (b <= 80) & (g - r > 70)
+    m = gmask()
+    # الأخضر اللي في الشاشة نفسها (أوراق لونو) مو إطار القارئ
+    if base is not None: m &= ~base
     m[:60] = False
     X = np.where(m.sum(0) > 40)[0]; Y = np.where(m.sum(1) > 30)[0]
     return (int(X[0]), int(Y[0]), int(X[-1]), int(Y[-1])) if len(X) and len(Y) else None
@@ -86,6 +91,7 @@ def check(kind, t, b):
     if not ok or not heard: bad += 1
     say('  ', kind, 'ok ' if ok else 'BADFRAME', 'said' if heard else 'NOTSAID', t[:26], b, 'frame', g, '' if heard else f'<< {s[:120]} >>')
     return ok
+tbl = 0
 for demo in SCREENS:
     reader(False)
     sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo {demo} --ei demoColor 0 --ei demoBg 0'); time.sleep(8); els = []
@@ -102,8 +108,12 @@ for demo in SCREENS:
         for j in range(i + 1, len(els)):
             p, q = els[i][1], els[j][1]; w = min(p[2], q[2]) - max(p[0], q[0]); h = min(p[3], q[3]) - max(p[1], q[1])
             if w > 4 and h > 4: bad += 1; say(f'   OVERLAP {w}x{h}: {els[i][0][:24]} {p} / {els[j][0][:24]} {q}')
-    reader(True); shot(f'{NAME}-{demo}-0')
+    base = gmask(); reader(True); shot(f'{NAME}-{demo}-0')
     if not els: bad += 1; continue
+    if not tbl:
+        # أول مرة: كيف يكتب TalkBack منطوقه في السجل، وهل بقي مستوى السجل
+        tbl = 1; say(sh(f'grep -o "pref_log_level[^/]*" {P}/*.xml')); pid = sh(f'pidof {TB}').split()
+        say('TB LOG:', *[l[:220] for l in adb('logcat', '-d').splitlines() if pid and f' {pid[0]} ' in l][-25:], sep='\n')
     # اللمس: طرف الورقة الأيسر ثم الأيمن (مكان التراكب)
     for t, b in els:
         w = b[2] - b[0]; cy = (b[1] + b[3]) // 2
