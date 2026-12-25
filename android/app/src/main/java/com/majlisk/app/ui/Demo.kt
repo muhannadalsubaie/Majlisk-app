@@ -62,7 +62,10 @@ fun DemoRoot(screen: String) {
         if (screen.startsWith("look")) GoldTabs(Route.Look, {}) { LookScreen(start = "pool") {} } else com.majlisk.app.table.TableScreen("demo:z-pool", "u1") {}
         return
     }
+    // baloot-big: البلوت بترتيب «أوراق كبيرة»
+    Look.balootLayout = if (screen.endsWith("-big")) 1 else 0
     when (screen) {
+        "look-baloot" -> GoldTabs(Route.Look, {}) { LookScreen(start = "baloot") {} }
         "home" -> GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }
         "free" -> MainMenuScreen(profile, {}, {})
         "pro" -> ProScreen(profile, {}, {})
@@ -76,6 +79,6 @@ fun DemoRoot(screen: String) {
         "join" -> JoinTableScreen({}, {})
         "notes" -> { GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }; Notes.open.value = true; NotesOverlay() }
         "leaders" -> { GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }; LeaderboardDialog {} }
-        else -> com.majlisk.app.table.TableScreen("demo:$screen", "u1") {}
+        else -> com.majlisk.app.table.TableScreen("demo:${screen.removeSuffix("-big")}", "u1") {}
     }
 }

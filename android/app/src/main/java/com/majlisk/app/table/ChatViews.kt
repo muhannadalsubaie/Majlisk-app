@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.majlisk.app.i18n.Text
@@ -45,11 +47,51 @@ import com.majlisk.app.ui.PrimaryButton
 import com.majlisk.app.ui.SecondaryButton
 import kotlinx.coroutines.delay
 
+/** علامات أعلى الطاولة (الدردشة والميكروفون بدون كتابة): كلها بمقاس واحد */
+object TableIcons {
+    private fun icon(vararg paths: Pair<String, Boolean>) = androidx.compose.ui.graphics.vector.ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        val ink = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black)
+        paths.forEach { (d, line) ->
+            addPath(androidx.compose.ui.graphics.vector.addPathNodes(d), fill = if (line) null else ink, pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd,
+                stroke = if (line) ink else null, strokeLineWidth = if (line) 2f else 0f, strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }.build()
+    private val dots = listOf(7.5f, 12f, 16.5f).joinToString("") { "M${it - 1.4f} 10.2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z" }
+    val chat = icon("M4 3.5h16a2 2 0 0 1 2 2v9.5a2 2 0 0 1 -2 2h-8.5L6.5 21v-4H4a2 2 0 0 1 -2 -2V5.5a2 2 0 0 1 2 -2z$dots" to false)
+    private const val MIC = "M12 2.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1 -6 0V5.5a3 3 0 0 1 3 -3z"
+    private const val STAND = "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"
+    val mic = icon(MIC to false, STAND to true)
+    val micOff = icon(MIC to false, STAND to true, "M4 3.5L20 20.5" to true)
+}
+
+@Composable
+fun TableIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, base: androidx.compose.ui.graphics.Color = Palette.green700, border: Boolean = true) {
+    val shape = RoundedCornerShape(14.dp)
+    val c = androidx.compose.ui.graphics.Color
+    Box(
+        Modifier.size(44.dp, 42.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(base, c.White, 0.22f), base, androidx.compose.ui.graphics.lerp(base, c.Black, 0.18f))), shape)
+            .then(if (border) Modifier.border(1.dp, Palette.gold, shape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) { androidx.compose.material3.Icon(icon, null, Modifier.size(22.dp), tint = tint) }
+}
+
 /** زر الدردشة الكتابية (فوق الميكروفون): عليه عدد الرسائل غير المقروءة */
 @Composable
-fun ChatButton(conn: TableConnection, onOpen: () -> Unit) {
+fun ChatButton(conn: TableConnection, icon: Boolean = false, onOpen: () -> Unit) {
     val unread by conn.unread.collectAsState()
     val label = if (unread > 0) "الدردشة، $unread رسائل جديدة" else "الدردشة"
+    // علامة بس بدون كتابة (بلوت «أوراق كبيرة»: فوق في الزاوية)
+    if (icon) {
+        Box(Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(label); role = Role.Button; onClick { onOpen(); true } }.clickable(onClick = onOpen)) {
+            TableIcon(TableIcons.chat, Palette.goldSoft)
+            if (unread > 0) Text(if (unread > 9) "9+" else "$unread", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp).background(androidx.compose.ui.graphics.Color(0xFFC72929), RoundedCornerShape(50))
+                    .widthIn(min = 18.dp).padding(horizontal = 4.dp, vertical = 2.dp))
+        }
+        return
+    }
     Text(
         if (unread > 0) "💬 الدردشة ($unread)" else "💬 الدردشة",
         color = Palette.green900, fontSize = 13.sp,
@@ -238,8 +280,14 @@ private fun chatPersonTap(m: com.majlisk.app.data.ChatMessage, before: () -> Uni
 
 /** طاولة بدون نت: زر باهت ومكتوب تحته «يحتاج إنترنت» (الضغط يقولها بس) */
 @Composable
-fun NetPill(label: String) {
+fun NetPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     val say = { com.majlisk.app.a11y.Announcer.announce(com.majlisk.app.ui.NEEDS_NET) }
+    if (icon != null) {
+        Box(Modifier.alpha(0.45f).clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$label، ${com.majlisk.app.ui.NEEDS_NET}"); role = Role.Button; onClick { say(); true } }.clickable(onClick = say)) {
+            TableIcon(icon, Palette.textDim, border = false)
+        }
+        return
+    }
     androidx.compose.foundation.layout.Column(
         Modifier.alpha(0.45f).heightIn(min = 40.dp)
             .background(Palette.green700, RoundedCornerShape(20.dp))

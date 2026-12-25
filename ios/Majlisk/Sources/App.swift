@@ -212,6 +212,8 @@ struct DemoRoot: View {
         for (i, g) in Look.bgGames.enumerated() { Look.shared.gameBg[g] = (look + i) % Look.bgs.count }
         // look-pool-N وz-pool-N: شكل البلياردو رقم N (الطاولة والعصا)
         if screen.contains("-pool-"), let n = Int(screen.suffix(1)) { Look.shared.poolTableI = n; Look.shared.poolCueI = n; Look.shared.poolShapeI = n % 4 }
+        // baloot-big: البلوت بترتيب «أوراق كبيرة»
+        Look.shared.balootLayout = screen.hasSuffix("-big") ? 1 : 0
         Look.pro = !free
         Palette.goldMode = !free
     }
@@ -231,7 +233,8 @@ struct DemoRoot: View {
         case "join": JoinTableScreen(navigate: { _ in }, openTable: { _ in })
         case let s where s.hasPrefix("look-pool-"): GoldTabs(current: .look, navigate: { _ in }) { LookScreen(start: "pool") {} }
         case let s where s.hasPrefix("z-pool-") && Int(s.suffix(1)) != nil: TableScreen(tableId: "demo:z-pool", uid: "u1") {}
-        default: TableScreen(tableId: "demo:\(screen)", uid: "u1") {}
+        case "look-baloot": GoldTabs(current: .look, navigate: { _ in }) { LookScreen(start: "baloot") {} }
+        default: TableScreen(tableId: "demo:\(screen.hasSuffix("-big") ? String(screen.dropLast(4)) : screen)", uid: "u1") {}
         }
     }
 }

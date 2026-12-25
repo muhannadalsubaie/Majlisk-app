@@ -58,7 +58,7 @@ object MicFocus {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false) {
+fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false, glass: Boolean = false) {
     val raw by Voice.state.collectAsState()
     // أثناء إعادة الاتصال الصامتة يبقى الزر على حاله: في المحادثة والميكروفون مغلق
     val s = if (raw.reconnecting) raw.copy(joined = true, muted = true, busy = false) else raw
@@ -86,20 +86,7 @@ fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false) {
         onDispose { if (MicFocus.requester === fr) MicFocus.requester = null }
     }
     val silent by MicFocus.silent
-    Text(
-        // البولينج: علامة ميكروفون صغيرة بس (بدون كتابة)، والحالة لقارئ الشاشة
-        if (iconOnly) "🎤" else "🎤 $status",
-        color = fg,
-        // سطر واحد بخط أصغر (كان ياخذ سطرين)
-        fontSize = if (iconOnly) 18.sp else 11.sp,
-        lineHeight = if (iconOnly) 22.sp else 14.sp,
-        maxLines = 1,
-        softWrap = false,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        textAlign = if (iconOnly) androidx.compose.ui.text.style.TextAlign.Center else null,
-        modifier = (if (iconOnly) Modifier.size(44.dp).wrapContentHeight() else Modifier.widthIn(max = 260.dp).heightIn(min = 32.dp))
-            .background(bg, RoundedCornerShape(if (iconOnly) 22.dp else 20.dp))
-            .border(borderWidth, Palette.gold, RoundedCornerShape(20.dp))
+    val act = Modifier
             .focusRequester(fr)
             // صامت بعد لعب ورقة: ما ينطق شي أبداً (ولا «زر»)، عشان تسمع لعب اللي بعدك؛ وإلا حالته وإجراءاته.
             // نمسح دلالات الضغط نفسها (مو بس النص)، فما يعرّفه قارئ الشاشة كزر وقت الصمت
@@ -121,6 +108,29 @@ fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false) {
             }
             .focusable()
             .combinedClickable(onClick = toggleMute, onLongClick = toggleJoin)
+    // بلوت «أوراق كبيرة»: علامة ميكروفون بنفس شكل أزرار أعلى الطاولة
+    if (glass) {
+        androidx.compose.foundation.layout.Box(act) {
+            com.majlisk.app.table.TableIcon(if (s.joined && s.muted) com.majlisk.app.table.TableIcons.micOff else com.majlisk.app.table.TableIcons.mic,
+                tint = if (s.joined && s.muted) Palette.goldSoft else fg, base = bg)
+        }
+        return
+    }
+    Text(
+        // البولينج: علامة ميكروفون صغيرة بس (بدون كتابة)، والحالة لقارئ الشاشة
+        if (iconOnly) "🎤" else "🎤 $status",
+        color = fg,
+        // سطر واحد بخط أصغر (كان ياخذ سطرين)
+        fontSize = if (iconOnly) 18.sp else 11.sp,
+        lineHeight = if (iconOnly) 22.sp else 14.sp,
+        maxLines = 1,
+        softWrap = false,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        textAlign = if (iconOnly) androidx.compose.ui.text.style.TextAlign.Center else null,
+        modifier = (if (iconOnly) Modifier.size(44.dp).wrapContentHeight() else Modifier.widthIn(max = 260.dp).heightIn(min = 32.dp))
+            .background(bg, RoundedCornerShape(if (iconOnly) 22.dp else 20.dp))
+            .border(borderWidth, Palette.gold, RoundedCornerShape(20.dp))
+            .then(act)
             .padding(horizontal = if (iconOnly) 0.dp else 10.dp, vertical = if (iconOnly) 0.dp else 8.dp),
     )
 }

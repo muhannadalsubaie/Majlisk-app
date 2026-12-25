@@ -84,6 +84,9 @@ object Look {
     private fun saved(key: String) = Prefs.lookGet(key)
     var balootFelt by mutableIntStateOf(saved("balootFelt"))
     var balootShape by mutableIntStateOf(saved("balootShape"))
+    /** ترتيب شاشة البلوت: العادي، أو أوراقك كبيرة بعرض الشاشة والأزرار تحتها */
+    val BALOOT_LAYOUTS = listOf("العادي", "أوراق كبيرة")
+    var balootLayout by mutableIntStateOf(saved("balootLayout"))
     var balootRim by mutableIntStateOf(saved("balootRim"))
     var cardEdge by mutableIntStateOf(saved("cardEdge"))
     var cardFace by mutableIntStateOf(saved("cardFace"))
@@ -119,7 +122,7 @@ object Look {
     fun setEdge(game: String, i: Int) { if (game == "baloot") cardEdge = i else gameEdge[game] = i }
 
     fun save() {
-        mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
+        mapOf("balootFelt" to balootFelt, "balootShape" to balootShape, "balootLayout" to balootLayout, "balootRim" to balootRim, "cardEdge" to cardEdge, "cardFace" to cardFace,
             "dominoFelt" to dominoFelt, "dominoRim" to dominoRim, "dominoTile" to dominoTile, "dominoSize" to dominoSize,
             "jkBoard" to jkBoard, "ludoDice" to ludoDice, "farkleDice" to farkleDice, "trixShape" to trixShape,
             "poolTable" to poolTableI, "poolCue" to poolCueI, "poolCueShape" to poolShapeI).forEach { (k, v) -> Prefs.lookSet(k, v) }
@@ -135,6 +138,7 @@ object Look {
 
     val felt get() = pick(FELTS, balootFelt).colors
     val shape get() = if (pro) balootShape else 0
+    val bigCards get() = pro && balootLayout == 1
     val rim get() = pick(RIMS, balootRim).colors
     val edge get() = pick(CARD_EDGES, edgeOf(current)).colors[0]
     val face get() = if (pro) faceOf(current).coerceIn(0, FACES.lastIndex) else 0

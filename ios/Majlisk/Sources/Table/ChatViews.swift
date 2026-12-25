@@ -3,8 +3,26 @@ import SwiftUI
 /// زر الدردشة الكتابية (فوق الميكروفون): عليه عدد الرسائل غير المقروءة
 struct ChatButton: View {
     @ObservedObject var conn: TableConnection
+    /// علامة بس بدون كتابة (بلوت «أوراق كبيرة»: فوق في الزاوية)
+    var icon = false
     let open: () -> Void
     var body: some View {
+        if icon {
+            Button(action: open) { TableIcon.face("ellipsis.bubble.fill") }
+                .buttonStyle(RaisedStyle(base: Palette.green700, fg: Palette.goldSoft, border: Palette.gold))
+                .overlay(alignment: .topTrailing) {
+                    if conn.unread > 0 {
+                        Text(verbatim: conn.unread > 9 ? "9+" : "\(conn.unread)").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                            .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                            .background(Color(red: 0.78, green: 0.16, blue: 0.16), in: Capsule())
+                            .offset(x: 6, y: -6).allowsHitTesting(false)
+                    }
+                }
+                .accessibilityLabel(spokenText(label))
+        } else { pill }
+    }
+    private var label: String { conn.unread > 0 ? "الدردشة، \(conn.unread) رسائل جديدة" : "الدردشة" }
+    private var pill: some View {
         Button(action: open) {
             Text(trSpoken(conn.unread > 0 ? "💬 الدردشة (\(conn.unread))" : "💬 الدردشة"))
                 // زي الأندرويد: على قد الكلام (كان maxWidth يمدّه لين ٢٠٠)، وخط عادي مو عريض
@@ -17,7 +35,14 @@ struct ChatButton: View {
                 .background(Palette.gold)
                 .clipShape(RoundedRectangle(cornerRadius: 20))
         }
-        .accessibilityLabel(spokenText(conn.unread > 0 ? "الدردشة، \(conn.unread) رسائل جديدة" : "الدردشة"))
+        .accessibilityLabel(spokenText(label))
+    }
+}
+
+/// علامات أعلى الطاولة (الدردشة والميكروفون بدون كتابة): كلها بمقاس واحد
+enum TableIcon {
+    static func face(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 19, weight: .semibold)).frame(width: 44, height: 42).contentShape(Rectangle())
     }
 }
 
@@ -211,7 +236,16 @@ struct ChatPersonTap: ViewModifier {
 /// طاولة بدون نت: زر باهت ومكتوب تحته «يحتاج إنترنت» (الضغط يقولها بس)
 struct NetPill: View {
     let label: String
+    /// علامة بس بدون كتابة
+    var icon: String? = nil
     var body: some View {
+        if let icon {
+            TableIcon.face(icon).foregroundColor(Palette.textDim)
+                .background(Palette.green700).clipShape(RoundedRectangle(cornerRadius: 14))
+                .modifier(NeedsNet(label: label))
+        } else { pill.modifier(NeedsNet(label: label)) }
+    }
+    private var pill: some View {
         VStack(spacing: 1) {
             Text(trSpoken(label)).font(.system(size: fsT(13), weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
             Text(tr(NEEDS_NET)).font(.system(size: fsT(10))).foregroundColor(Palette.textDim).lineLimit(1)
@@ -220,6 +254,13 @@ struct NetPill: View {
         .frame(minHeight: 40)
         .background(Palette.green700)
         .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+private struct NeedsNet: ViewModifier {
+    let label: String
+    func body(content: Content) -> some View {
+        content
         .opacity(0.45)
         .contentShape(Rectangle())
         .onTapGesture { Announcer.announce(NEEDS_NET) }

@@ -76,8 +76,13 @@ struct MButton: View {
     }
 }
 
+/// أزرار لوحة البلوت «أوراق كبيرة»: عريضة تتقاسم عرض اللوحة
+private struct BarButtonKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var barButton: Bool { get { self[BarButtonKey.self] } set { self[BarButtonKey.self] = newValue } } }
+
 /// زر صغير: الرجوع، والمزايدة، وأزرار الصفوف (مع مساحة لمس كافية)
 struct SmallButton: View {
+    @Environment(\.barButton) private var bar
     let title: String
     var primary = false
     var enabled = true
@@ -90,10 +95,10 @@ struct SmallButton: View {
     var body: some View {
         Button(action: action) {
             Text(trSpoken(title))
-                .font(.system(size: fs(compact ? 12 : 15), weight: .bold))
-                .lineLimit(1)
+                .font(.system(size: fs(compact ? 12 : bar ? 17 : 15), weight: .bold))
+                .lineLimit(1).minimumScaleFactor(bar ? 0.6 : 1)
                 .fixedSize(horizontal: compact, vertical: false)
-                .frame(minWidth: compact ? 0 : 64, minHeight: compact ? 36 : 42)
+                .frame(minWidth: compact ? 0 : 64, maxWidth: bar ? .infinity : nil, minHeight: compact ? 36 : bar ? 48 : 42)
                 .padding(.horizontal, compact ? 7 : 12)
         }
         .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))

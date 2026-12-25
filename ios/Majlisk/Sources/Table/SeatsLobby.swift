@@ -377,6 +377,8 @@ struct VoiceButton: View {
     let uid: String
     /// البولينج: علامة ميكروفون صغيرة بس (بلا كتابة)، والحالة لقارئ الشاشة
     var iconOnly = false
+    /// بلوت «أوراق كبيرة»: علامة ميكروفون بنفس شكل أزرار أعلى الطاولة
+    var glass = false
     @ObservedObject private var voice = Voice.shared
     @ObservedObject private var micFocus = MicFocus.shared
     @AccessibilityFocusState private var focused: Bool
@@ -388,6 +390,16 @@ struct VoiceButton: View {
         let status = voice.busy && !voice.reconnecting ? "جارٍ الاتصال بالمحادثة الصوتية" : !joined ? "المحادثة الصوتية: اضغط مطولاً للانضمام" : muted ? "الميكروفون مغلق" : "الميكروفون مفتوح"
         // نفس ألوان زر الميكروفون في التطبيق الحالي: ذهبي مفتوح، وأخضر بإطار ذهبي مغلق، وباهت خارج المحادثة
         let on = joined && !muted
+        Group {
+            if glass {
+                TableIcon.face(joined && muted ? "mic.slash.fill" : "mic.fill")
+                    .foregroundColor(!joined ? Palette.textDim : muted ? Palette.goldSoft : Palette.green900)
+                    .background(on ? Palette.gold : Palette.green700)
+                    .overlay(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold, lineWidth: 1))
+                    .shadow(color: .black.opacity(0.5), radius: 5, y: 4)
+            } else {
         Text(iconOnly ? "🎤" : trSpoken("🎤 \(status)"))
             // سطر واحد بخط أصغر (كان ياخذ سطرين): لو ما كفّى يصغر الخط شوي بدل ما ينزل سطر ثاني
             .font(.system(size: iconOnly ? 18 : fsT(11), weight: .bold))
@@ -401,6 +413,9 @@ struct VoiceButton: View {
             .background(on ? Palette.gold : Palette.green700)
             .clipShape(RoundedRectangle(cornerRadius: iconOnly ? 22 : 20))
             .overlay(RoundedRectangle(cornerRadius: iconOnly ? 22 : 20).stroke(Palette.gold, lineWidth: joined && muted ? 2 : 1))
+            }
+        }
+            .contentShape(Rectangle())
             .onTapGesture(perform: toggleMute)
             .onLongPressGesture(perform: toggleJoin)
             .accessibilityElement(children: .ignore)
