@@ -112,10 +112,12 @@ def walk(demo):
         if g != seq[-1]: seq.append(g)
         if g and all(abs(p - q) <= 12 for p, q in zip(g, cards[-1][1])): break
     say('   swipe order:', ' | '.join(next((t[:14] for t, b in cards if g and all(abs(p - q) <= 12 for p, q in zip(g, b))), f'?{g}') for g in seq))
-for d in ('z-lono24', 'z-lono14', 'z-lono'): walk(d)
+# poolonly: البلياردو لحاله (الأوراق لها فحصها hand-talkback.py)
+ONLY = 'poolonly' in os.environ.get('TABLES', '')
+for d in () if ONLY else ('z-lono24', 'z-lono14', 'z-lono'): walk(d)
 # إجراءات الورقة: تتغير الجولة والمؤشر في مكانه. لازم تطلع إجراءات الجولة الجديدة (0 = بدون الإصلاح للمقارنة)
 # نسحب الإصبع ببطء على الورقة الوسطى (على شاشة 1080×2400) عشان المؤشر يوقف عليها
-for fix in (0, 1, 0, 1):
+for fix in () if ONLY else (0, 1, 0, 1):
     sh(f'settings put global majlisk_nofresh {1 - fix}'); acts(); t0 = time.time(); time.sleep(10)
     # نحاول نسحب على الورقة، وإذا ما وقف المؤشر عليها نمشي عنصر عنصر لين نوصلها
     step(f'acts fix={fix}: touch the card', lambda: run([{0: (560 - i, 1300 + i * 14)} for i in range(42)] + [{0: None}], 0.04))
