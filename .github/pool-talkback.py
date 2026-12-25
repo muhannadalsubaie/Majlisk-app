@@ -20,6 +20,7 @@ say('install:', adb('install', '-r', '-g', apk).strip())
 if 'talkback' not in sh('pm list packages'): raise SystemExit('NO TALKBACK ON THIS IMAGE')
 say(sh('id').strip()); say(sh('ls -lZ /dev/input/').strip())
 say('talkback:', sh('pm list packages | grep -i talkback').strip() or 'missing', '|', sh('dumpsys package com.google.android.marvin.talkback | grep versionName').strip())
+sh('settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
 sh('pm grant com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS')
 # طاولة البلوت: جولة شراء أولى، وبعد 45 ثانية جولة ثانية
 def acts(): sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo z-acts --ei demoColor 0 --ei demoBg 0')
@@ -73,7 +74,7 @@ for fix in (0, 1):
     step(f'acts fix={fix}: touch the card', lambda: run([{0: (480 + i, 1820 + i * 5)} for i in range(25)] + [{0: None}], 0.04)); shot(f'acts-{fix}-before')
     for i in range(2):
         step(f'acts fix={fix} round 1: swipe up', lambda: swipe(0, -500, y=1500)); step(f'acts fix={fix} round 1: double tap', lambda: tap2(540, 1200))
-    time.sleep(max(0, 50 - (time.time() - t0))); shot(f'acts-{fix}-after')
+    time.sleep(max(0, 65 - (time.time() - t0))); shot(f'acts-{fix}-after')
     for i in range(4):
         step(f'acts fix={fix} round 2: swipe up', lambda: swipe(0, -500, y=1500)); shot(f'acts-{fix}-r2-{i}'); step(f'acts fix={fix} round 2: double tap', lambda: tap2(540, 1200))
 sh('settings delete global majlisk_nofresh')
