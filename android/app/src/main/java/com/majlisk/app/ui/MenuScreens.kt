@@ -84,7 +84,10 @@ private fun CoinsPill(profile: Profile?, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 4.dp))
 }
 
-/** زر عريض بارز (إنشاء طاولة / انضمام) */
+/** الجوال القصير: نصغّر الأزرار والمسافات شوي عشان كل شي يبان بدون تمرير */
+@Composable
+fun shortScreen() = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
+
 /** زر «اللعب السريع» الذهبي في الرئيسية */
 @Composable
 fun QuickButton(onClick: () -> Unit) {
@@ -92,6 +95,7 @@ fun QuickButton(onClick: () -> Unit) {
     if (on) Big3D("⚡ اللعب السريع", Raised.gold, Raised.goldEdge, Palette.green900, 20, needsNet = isOffline(), onClick = onClick)
 }
 
+/** زر عريض بارز (إنشاء طاولة / انضمام) */
 @Composable
 private fun Big3D(text: String, face: androidx.compose.ui.graphics.Brush, edge: Color, fg: Color, size: Int, needsNet: Boolean = false, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
@@ -99,7 +103,7 @@ private fun Big3D(text: String, face: androidx.compose.ui.graphics.Brush, edge: 
         Modifier.fillMaxWidth().alpha(if (needsNet) 0.45f else 1f).raised3d(face, edge, shape, 7.dp).clip(shape)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = netClick(needsNet, onClick))
             .describe(text.dropWhile { !it.isLetter() } + if (needsNet) "، $NEEDS_NET" else "")
-            .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = if (shortScreen()) 46.dp else 60.dp).padding(horizontal = 16.dp, vertical = if (shortScreen()) 4.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -157,7 +161,9 @@ private fun ProBanner(onClick: () -> Unit) {
 private fun FeltLogo() {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // يصغر في الجوال القصير
-        val w = minOf(maxWidth, 340.dp, ((maxHeight - 40.dp) * 1.6f).coerceAtLeast(120.dp))
+        // ما يكفي للطاولة: الشعار لحاله
+        if (maxHeight < 110.dp) { if (maxHeight > 30.dp) Logo(minOf(maxHeight, 84.dp).value.toInt()); return@BoxWithConstraints }
+        val w = minOf(maxWidth, 340.dp, (maxHeight - 40.dp) * 1.6f)
         val h = w * 0.5f
         Box(Modifier.size(w, h + 30.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {

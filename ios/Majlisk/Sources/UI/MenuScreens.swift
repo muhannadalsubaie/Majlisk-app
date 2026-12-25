@@ -30,7 +30,9 @@ private struct CoinsPill: View {
     }
 }
 
-/// زر عريض بارز (إنشاء طاولة / انضمام)
+/// الجوال القصير: نصغّر الأزرار والمسافات شوي عشان كل شي يبان بدون تمرير
+var shortScreen: Bool { UIScreen.main.bounds.height < 740 }
+
 /// زر «اللعب السريع» الذهبي في الرئيسية
 struct QuickButton: View {
     @ObservedObject private var net = Net.shared
@@ -38,6 +40,7 @@ struct QuickButton: View {
     var body: some View { Big3D(text: "⚡ اللعب السريع", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20, action: action).needsNet(!net.online, "اللعب السريع") }
 }
 
+/// زر عريض بارز (إنشاء طاولة / انضمام)
 private struct Big3D: View {
     let text: String
     let face: LinearGradient
@@ -48,7 +51,7 @@ private struct Big3D: View {
     var body: some View {
         Button(action: action) {
             Text(trSpoken(text)).font(.system(size: fsT(size), weight: .heavy)).foregroundColor(fg).lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 60)
+                .frame(maxWidth: .infinity, minHeight: shortScreen ? 48 : 60)
                 .raised3d(face, edge, radius: 22, depth: 7)
         }
         .buttonStyle(.plain)
@@ -114,7 +117,9 @@ private struct ProBanner: View {
 private struct FeltLogo: View {
     var body: some View {
         GeometryReader { g in
-            let w = min(g.size.width, 340, max(120, (g.size.height - 40) * 1.6))
+            // ما يكفي للطاولة: الشعار لحاله
+            let small = g.size.height < 110
+            let w = min(g.size.width, 340, max(60, (g.size.height - 40) * 1.6))
             let h = w * 0.5
             let rim: CGFloat = 14
             ZStack {
@@ -129,12 +134,12 @@ private struct FeltLogo: View {
                     Ellipse().fill(RadialGradient(colors: [Color(red: 0.212, green: 0.627, blue: 0.439), Color(red: 0.09, green: 0.376, blue: 0.263), Color(red: 0.059, green: 0.267, blue: 0.188)], center: .center, startRadius: 0, endRadius: w * 0.5))
                         .frame(width: w - 2 * rim, height: h - rim * 1.1)
                 }
-                .offset(y: 10)
-                Logo(size: 110 * w / 340).offset(y: -12)
+                .offset(y: 10).opacity(small ? 0 : 1)
+                Logo(size: small ? min(84, g.size.height) : 110 * w / 340).offset(y: small ? 0 : -12)
             }
             .frame(width: g.size.width, height: g.size.height)
         }
-        .frame(minHeight: 96)
+        .frame(minHeight: 40)
     }
 }
 

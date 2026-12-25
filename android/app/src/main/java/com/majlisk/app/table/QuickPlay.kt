@@ -73,17 +73,18 @@ fun QuickWait(v: TableView, q: QuickInfo, conn: TableConnection, exit: () -> Uni
             if (Announcer.readerOn) Announcer.announce("باقي $s ثانية")
         }
     }
-    Box(Modifier.fillMaxWidth().height(140.dp).clearAndSetSemantics { contentDescription = tr("باقي $n ثانية") }, contentAlignment = Alignment.Center) {
+    val short = com.majlisk.app.ui.shortScreen()
+    Box(Modifier.fillMaxWidth().height(if (short) 92.dp else 140.dp).clearAndSetSemantics { contentDescription = tr("باقي $n ثانية") }, contentAlignment = Alignment.Center) {
         val base = Palette.text.copy(alpha = 0.15f); val gold = Palette.gold
-        Canvas(Modifier.size(128.dp)) {
-            val w = 11.dp.toPx()
+        Canvas(Modifier.size(if (short) 92.dp else 128.dp)) {
+            val w = (if (short) 8 else 11).dp.toPx()
             val o = androidx.compose.ui.geometry.Offset(w / 2, w / 2); val s = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
             drawArc(base, 0f, 360f, false, o, s, style = Stroke(w))
             drawArc(gold, -90f, 360f * (left / 60f).coerceAtMost(1f), false, o, s, style = Stroke(w, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$n", color = Palette.goldSoft, fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold)
-            Text("ثانية", color = Palette.textDim, fontSize = 14.sp)
+            Text("$n", color = Palette.goldSoft, fontSize = if (short) 32.sp else 46.sp, lineHeight = if (short) 34.sp else 50.sp, fontWeight = FontWeight.ExtraBold)
+            Text("ثانية", color = Palette.textDim, fontSize = if (short) 11.sp else 14.sp, lineHeight = 15.sp)
         }
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -106,18 +107,20 @@ private fun Seat(v: TableView, i: Int, modifier: Modifier) {
     val shape = RoundedCornerShape(16.dp)
     val s = v.seats.getOrNull(i)
     val gold = Palette.gold
+    val face = if (com.majlisk.app.ui.shortScreen()) 28.dp else 42.dp
+    val h = face + 46.dp
     if (s != null) {
         val name = if (i == v.mySeat) "${s.username} (أنت)" else s.username
-        Column(modifier.heightIn(min = 88.dp).background(Palette.green800, shape).border(1.dp, gold.copy(alpha = 0.45f), shape).padding(8.dp)
+        Column(modifier.heightIn(min = h).background(Palette.green800, shape).border(1.dp, gold.copy(alpha = 0.45f), shape).padding(if (face < 40.dp) 5.dp else 8.dp)
             .clearAndSetSemantics { contentDescription = tr(name) },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Avatar(v.seatUids.getOrNull(i), s.username, 42.dp)
+            Avatar(v.seatUids.getOrNull(i), s.username, face)
             Text(name, color = Palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    } else Column(modifier.heightIn(min = 88.dp).drawBehind {
+    } else Column(modifier.heightIn(min = h).drawBehind {
         drawRoundRect(gold.copy(alpha = 0.4f), cornerRadius = CornerRadius(16.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
-    }.padding(8.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Box(Modifier.height(42.dp), contentAlignment = Alignment.Center) { Text("+", color = Palette.textDim, fontSize = 28.sp) }
+    }.padding(if (face < 40.dp) 5.dp else 8.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.height(face), contentAlignment = Alignment.Center) { Text("+", color = Palette.textDim, fontSize = 28.sp) }
         Text("ننتظر لاعب…", color = Palette.textDim, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

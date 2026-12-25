@@ -9,9 +9,9 @@ struct QuickWait: View {
     let exit: () -> Void
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: shortScreen ? 9 : 14) {
             TimelineView(.periodic(from: .now, by: 0.5)) { ctx in ring(max(0, q.endsAt.map { $0.timeIntervalSince(ctx.date) } ?? 0)) }
-                .frame(height: 140)
+                .frame(height: shortScreen ? 100 : 140)
             VStack(spacing: 4) {
                 Text(trSpoken(quickCount(q))).font(.system(size: fsT(20), weight: .heavy)).foregroundColor(Palette.text)
                 Text(trSpoken("إذا خلص الوقت تكمّل الروبوتات")).font(.system(size: fsT(14))).foregroundColor(Palette.textDim)
@@ -47,11 +47,11 @@ struct QuickWait: View {
             Circle().stroke(Palette.text.opacity(0.15), lineWidth: 11)
             Circle().trim(from: 0, to: min(1, left / 60)).stroke(Palette.gold, style: StrokeStyle(lineWidth: 11, lineCap: .round)).rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
-                Text("\(n)").font(.system(size: 46, weight: .heavy)).monospacedDigit().foregroundColor(Palette.goldSoft)
+                Text("\(n)").font(.system(size: shortScreen ? 32 : 46, weight: .heavy)).monospacedDigit().foregroundColor(Palette.goldSoft)
                 Text(trSpoken("ثانية")).font(.system(size: 14)).foregroundColor(Palette.textDim)
             }
         }
-        .frame(width: 128, height: 128).padding(6).frame(maxWidth: .infinity)
+        .frame(width: shortScreen ? 90 : 128, height: shortScreen ? 90 : 128).padding(5).frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore).accessibilityLabel(spokenText("باقي \(n) ثانية"))
     }
 
@@ -60,18 +60,18 @@ struct QuickWait: View {
         if let s = v.seat(i) {
             let name = i == v.mySeat ? "\(s.username) (أنت)" : s.username
             VStack(spacing: 5) {
-                Avatar(uid: v.seatUid(i), name: s.username, size: 42)
+                Avatar(uid: v.seatUid(i), name: s.username, size: shortScreen ? 28 : 42)
                 Text(trSpoken(name)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.text).lineLimit(1).minimumScaleFactor(0.6)
             }
-            .padding(8).frame(maxWidth: .infinity, minHeight: 88)
+            .padding(shortScreen ? 5 : 8).frame(maxWidth: .infinity, minHeight: shortScreen ? 66 : 88)
             .background(shape.fill(Palette.green800)).overlay(shape.stroke(Palette.gold.opacity(0.45), lineWidth: 1))
             .accessibilityElement(children: .ignore).accessibilityLabel(spokenText(name))
         } else {
             VStack(spacing: 5) {
-                Text("+").font(.system(size: 28)).frame(height: 42)
+                Text("+").font(.system(size: 28)).frame(height: shortScreen ? 28 : 42)
                 Text(trSpoken("ننتظر لاعب…")).font(.system(size: fsT(14), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
             }
-            .foregroundColor(Palette.textDim.opacity(0.8)).padding(8).frame(maxWidth: .infinity, minHeight: 88)
+            .foregroundColor(Palette.textDim.opacity(0.8)).padding(shortScreen ? 5 : 8).frame(maxWidth: .infinity, minHeight: shortScreen ? 66 : 88)
             .overlay(shape.stroke(Palette.gold.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             .accessibilityHidden(true)
         }
