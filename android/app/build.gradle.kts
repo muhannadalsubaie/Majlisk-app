@@ -7,6 +7,8 @@ plugins {
 
 // رقم الإصدار يزيد مع كل بناء في GitHub Actions، ويبدأ فوق أرقام التطبيق القديم
 val versionCodeProp = (findProperty("VERSION_CODE") as String?)?.toInt() ?: 1
+// رقم النسخة اللي يعرفه الناس (2.0.11): واحد للآيفون والأندرويد، من ios/project.yml
+val release = Regex("MARKETING_VERSION: \"([0-9.]+)\"").find(rootProject.file("../ios/project.yml").readText())!!.groupValues[1]
 val keystoreFile: String? = System.getenv("ANDROID_KEYSTORE_FILE")
 
 android {
@@ -21,6 +23,7 @@ android {
         versionName = "2.0.$versionCodeProp"
         manifestPlaceholders["admobAppId"] = "ca-app-pub-4779146366215281~8891548077"
         buildConfigField("String", "API_URL", "\"https://majlisk-api.majlisk.workers.dev/api\"")
+        buildConfigField("String", "RELEASE", "\"$release\"")
         buildConfigField("String", "ADMOB_REWARDED", "\"ca-app-pub-4779146366215281/9350713079\"")
     }
 

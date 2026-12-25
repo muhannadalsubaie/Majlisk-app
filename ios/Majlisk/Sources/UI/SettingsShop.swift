@@ -82,6 +82,10 @@ struct SettingsScreen: View {
                     if !annMsg.isEmpty { Text(trSpoken(annMsg)).font(.system(size: fs(13))).foregroundColor(Palette.goldSoft) }
                 }
             }
+            // المطور بس: تنبيهات التحديث، كلها مطفية لين يشغلها
+            if !embedded && (session.profile?.dev == true || session.profile?.unlimited == true) {
+                FoldSection(icon: "🔄", title: "تنبيه التحديث", open: open == "upd", onToggle: { toggle("upd") }) { UpdatePanel() }
+            }
             // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط. محفوظة على حسابك
             FoldSection(icon: "🔒", title: "الخصوصية", open: open == "privacy", onToggle: { toggle("privacy") }) {
                 SwitchRow(label: "خصوصية اللاعب", isOn: privacy, onChange: { on in

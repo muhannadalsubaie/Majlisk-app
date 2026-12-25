@@ -68,6 +68,9 @@ fun DemoRoot(screen: String) {
         "look-baloot" -> GoldTabs(Route.Look, {}) { LookScreen(start = "baloot") {} }
         "home" -> GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }
         "free" -> MainMenuScreen(profile, {}, {})
+        "update-must" -> UpdateScreen(AppUpdate.Due(1, true, "يجب تحديث التطبيق للمتابعة.", ""))
+        "update-later" -> UpdateScreen(AppUpdate.Due(1, false, "يجب تحديث التطبيق للمتابعة.", ""))
+        "update-panel" -> Screen { UpdatePanel() }
         "pro" -> ProScreen(profile, {}, {})
         "look" -> GoldTabs(Route.Look, {}) { LookScreen {} }
         "about" -> GoldTabs(Route.Settings, {}) { SettingsScreen(onBack = {}, embedded = false, startOpen = "about") }

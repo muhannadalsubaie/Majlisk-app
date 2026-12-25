@@ -128,6 +128,7 @@ final class Hub: ObservableObject {
                 ws.resume()
                 // فتحت التطبيق (أو رجع الاتصال): إعلان المطور اللي فاتك
                 Announce.shared.refresh()
+                AppUpdate.shared.refresh()
                 // نبضة كل 15 ثانية: بها يعرف الخادم أنك متصل (وإذا انقطعت تصير "غير متصل" لأصدقائك)
                 let ping = Task { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 15_000_000_000); try? await ws.send(.string("ping")) } }
                 while !Task.isCancelled {

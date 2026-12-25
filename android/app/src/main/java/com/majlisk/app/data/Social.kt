@@ -143,7 +143,7 @@ object Hub {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         retry = 0
                         // فتحت التطبيق (أو رجع الاتصال): إعلان المطور اللي فاتك
-                        Session.scope.launch { Announce.refresh() }
+                        Session.scope.launch { Announce.refresh(); com.majlisk.app.ui.AppUpdate.refresh() }
                     }
                     override fun onMessage(webSocket: WebSocket, text: String) {
                         if (text == "pong") return

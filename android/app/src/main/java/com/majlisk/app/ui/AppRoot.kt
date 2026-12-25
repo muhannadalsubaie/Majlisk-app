@@ -87,7 +87,10 @@ fun AppRoot() {
     // ملف اللاعب ما وصل بعد: ننتظره (عشان ما يدخل أي شاشة قبل ما نعرف هل وافق على الشروط)
     val profileLoading = user != null && profile?.loaded != true && screen != Route.Splash && screen != Route.Auth
     // ما يطلع فوقها شي (دعوات، عروض، فتح طاولة) لين يخلص اسم المستخدم والموافقة
-    val gated = needsTerms || needsUsername || profileLoading
+    // شاشة التحديث (لو المطور شغّلها): ما تقطع عليه وهو في طاولة، تطلع أول ما يطلع منها
+    val updateDue by AppUpdate.due.collectAsState()
+    val update = updateDue?.takeIf { user != null && screen != Route.Table && screen != Route.Splash }
+    val gated = needsTerms || needsUsername || profileLoading || update != null
     // الحساب مفتوح في جهاز ثاني: هالجهاز مقفول (بدون تسجيل خروج) لين ترجع تفتحه هنا
     val locked by Hub.locked.collectAsState()
     when {
@@ -113,6 +116,7 @@ fun AppRoot() {
             Body("جارٍ التحميل…")
             SecondaryButton("تسجيل الخروج", { Session.signOut() }, fill = true)
         }
+        update != null -> UpdateScreen(update)
         needsTerms -> TermsScreen { termsOk = true }
         needsUsername -> ChooseUsernameScreen()
         // المشترك: علامات التبويب ثابتة تحت، وكل تبويب يفتح فوقها (ما يفتح صفحة مستقلة)
@@ -301,7 +305,7 @@ fun AppRoot() {
             offer = true
         }
     }
-    if (offer) ProOfferDialog(onSubscribe = { offer = false; screen = Route.Pro }, onDismiss = { offer = false })
+    if (offer && update == null) ProOfferDialog(onSubscribe = { offer = false; screen = Route.Pro }, onDismiss = { offer = false })
 
     // الملف الشخصي للاعب ولوحة المتصدرين وإعلان الرقم القياسي: فوق أي شاشة
     Players.tableId = if (screen == Route.Table && !com.majlisk.app.data.LocalTable.isLocal(tableId)) tableId else null

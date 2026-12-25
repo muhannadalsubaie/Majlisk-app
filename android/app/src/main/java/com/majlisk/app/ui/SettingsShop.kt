@@ -119,6 +119,8 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean, startOpen: String? = n
             SecondaryButton("مسح الإعلان الحالي", { scope.launch { annMsg = if (com.majlisk.app.data.Announce.send("")) "انمسح الإعلان، ما بيطلع لأحد بعد الحين" else "ما انمسح، جرّب مرة ثانية" } }, fill = true)
             if (annMsg.isNotEmpty()) Text(annMsg, color = Palette.goldSoft, fontSize = 13.sp)
         }
+        // المطور بس: تنبيهات التحديث، كلها مطفية لين يشغلها
+        if (isDev && !embedded) FoldSection("🔄", "تنبيه التحديث", open == "upd", { toggle("upd") }) { UpdatePanel() }
         // خصوصية اللاعب: طاولتك العامة للأصدقاء فقط. محفوظة على حسابك
         FoldSection("🔒", "الخصوصية", open == "privacy", { toggle("privacy") }) {
             var privacy by remember { mutableStateOf(false) }

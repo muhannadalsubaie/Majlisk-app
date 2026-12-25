@@ -13898,5 +13898,21 @@
  "المشاهدة في هالبطولة للمدعوين بس": {
   "en": "Only invited people can watch this tournament",
   "fr": "Seules les personnes invitées peuvent regarder ce tournoi"
+ },
+ "تحديث": {
+  "en": "Update",
+  "fr": "Mettre à jour"
+ },
+ "ذكرني لاحقاً": {
+  "en": "Remind me later",
+  "fr": "Me le rappeler plus tard"
+ },
+ "يجب تحديث التطبيق للمتابعة.": {
+  "en": "You need to update the app to continue.",
+  "fr": "Vous devez mettre à jour l’application pour continuer."
+ },
+ "فيه تحديث جديد. حدّث التطبيق من المتجر.": {
+  "en": "A new update is available. Update the app from the store.",
+  "fr": "Une nouvelle mise à jour est disponible. Mettez l’application à jour depuis la boutique."
  }
 }

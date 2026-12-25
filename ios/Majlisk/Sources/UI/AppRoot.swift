@@ -9,6 +9,7 @@ struct AppRoot: View {
     @ObservedObject private var push = Push.shared
     @ObservedObject private var announce = Announce.shared
     @ObservedObject private var players = Players.shared
+    @ObservedObject private var appUpdate = AppUpdate.shared
     @ObservedObject private var notes = Notes.shared
     @ObservedObject private var tours = Tours.shared
     @State private var route: Route = .splash
@@ -36,7 +37,9 @@ struct AppRoot: View {
     /// ملف اللاعب ما وصل بعد: ننتظره (عشان ما يدخل أي شاشة قبل ما نعرف هل وافق على الشروط)
     private var profileLoading: Bool { session.uid != nil && session.profile?.loaded != true && route != .splash && route != .auth }
     /// ما يطلع فوقها شي (دعوات، عروض، فتح طاولة) لين يخلص اسم المستخدم والموافقة
-    private var gated: Bool { needsTerms || needsUsername || profileLoading }
+    private var gated: Bool { needsTerms || needsUsername || profileLoading || update != nil }
+    /// شاشة التحديث (لو المطور شغّلها): ما تقطع عليه وهو في طاولة، تطلع أول ما يطلع منها
+    private var update: AppUpdate.Due? { session.uid != nil && route != .table && route != .splash ? appUpdate.due : nil }
     private var pendingInvite: TableInvite? { hub.state.invites.first { !(route == .table && tableId == $0.tableId) } }
 
     // نافذة «تحديث جديد» ملغية (التحديث يوصل من المتجر)
@@ -97,7 +100,7 @@ struct AppRoot: View {
             .onChange(of: route) { _ in maybeOffer() }
             .onChange(of: session.profile?.loaded) { l in maybeOffer(); if l == true { I18n.shared.sync() } }
             .overlay {
-                if offer {
+                if offer && update == nil {
                     ProOfferView(onSubscribe: { offer = false; route = .pro }, onDismiss: { offer = false })
                 }
             }
@@ -201,6 +204,8 @@ struct AppRoot: View {
                 BodyText("جارٍ التحميل…")
                 MButton("تسجيل الخروج") { Session.shared.signOut() }
             }
+        } else if let u = update {
+            UpdateScreen(d: u)
         } else if needsTerms {
             TermsScreen { termsOkUid = session.uid }
         } else if needsUsername {
