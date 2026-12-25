@@ -142,6 +142,8 @@ struct PlayerProfileView: View {
     /// صفحة «حسابي» (بعنوانها)، وإعدادات ملفك في النقاط الثلاث
     var page = false
     var selfItems: (() -> AnyView)? = nil
+    /// صورتك واسم المستخدم: فوق في صفحة «تعديل الملف الشخصي»
+    var selfEdit: (() -> AnyView)? = nil
     @State private var info: PlayerInfo?
     @State private var failed = false
     @State private var reload = 0
@@ -190,14 +192,14 @@ struct PlayerProfileView: View {
                 if page { Text(trSpoken("حسابي")).font(.system(size: 24, weight: .heavy)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader); Spacer() }
                 if let selfItems, info == nil || info?.me == true {
                     Menu {
+                        if let p = info { Button(tr("✏️ تعديل الملف الشخصي")) { bioText = p.bio; bioErr = ""; gender = p.gender; editBio = true } }
                         selfItems()
-                        if let p = info { Button(tr("✍️ تعديل النبذة")) { bioText = p.bio; bioErr = ""; gender = p.gender; editBio = true } }
                     } label: {
                         Text("⋮").font(.system(size: 28, weight: .bold)).foregroundColor(Palette.gold).frame(width: 48, height: 48)
                     }
                     .accessibilityLabel(tr("إعدادات الملف الشخصي"))
                 } else if let p = info {
-                    if p.me { SmallButton("✏️ تعديل", label: "تعديل النبذة") { bioText = p.bio; bioErr = ""; gender = p.gender; editBio = true } }
+                    if p.me { SmallButton("✏️ تعديل", label: "تعديل الملف الشخصي") { bioText = p.bio; bioErr = ""; gender = p.gender; editBio = true } }
                     else { menu(p) }
                 }
             }
@@ -209,7 +211,8 @@ struct PlayerProfileView: View {
         }
         .sheet(isPresented: $editBio) {
             // الجنس: يحدد أسماء الروبوتات اللي تضيفها
-            Sheet(title: "تعديل الملف", onBack: { editBio = false }) {
+            Sheet(title: "تعديل الملف الشخصي", onBack: { editBio = false }) {
+                if let selfEdit { selfEdit() }
                 Segmented(label: "الجنس", choices: ["ذكر", "أنثى"], value: gender == "f" ? 1 : gender == "m" ? 0 : -1, isOwner: true) { i in
                     let g = i == 1 ? "f" : "m"
                     gender = g
@@ -223,7 +226,7 @@ struct PlayerProfileView: View {
                     .onChange(of: bioText) { v in if v.count > 150 { bioText = String(v.prefix(150)) } }
                 Note("\(bioText.count) من 150")
                 if !bioErr.isEmpty { Text(trSpoken(bioErr)).foregroundColor(Palette.goldSoft) }
-                MButton("حفظ", .primary) {
+                MButton("حفظ النبذة", .primary) {
                     Task {
                         do { try await Api.post("/profile/bio", ["bio": bioText.trimmingCharacters(in: .whitespacesAndNewlines)]); editBio = false; Announcer.announce("انحفظت النبذة"); reload += 1 }
                         catch { bioErr = (error as? ApiError)?.code == "bad-word" ? "النبذة فيها كلمة غير مسموحة" : "تعذّر الحفظ، حاول مرة ثانية"; Announcer.announce(bioErr) }

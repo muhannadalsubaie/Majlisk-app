@@ -193,7 +193,9 @@ fun PlayerProfileDialog(uid: String?, username: String?, onClose: () -> Unit) {
 
 /** الملف الشخصي (للاعب أي أحد، أو «حسابي» لك). page: صفحة «حسابي» بعنوانها، وselfMenu: إعدادات ملفك في النقاط الثلاث */
 @Composable
-fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -> Unit, page: Boolean = false, selfMenu: (@Composable (close: () -> Unit) -> Unit)? = null) {
+fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -> Unit, page: Boolean = false,
+    /** صورتك واسم المستخدم: فوق في صفحة «تعديل الملف الشخصي» */
+    selfEdit: (@Composable () -> Unit)? = null, selfMenu: (@Composable (close: () -> Unit) -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     var info by remember(uid, username) { mutableStateOf<PlayerInfo?>(null) }
     var failed by remember(uid, username) { mutableStateOf(false) }
@@ -224,11 +226,11 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
                         modifier = Modifier.size(48.dp).clickable(role = Role.Button) { menu = true }.padding(top = 4.dp)
                             .semantics { contentDescription = tr("إعدادات الملف الشخصي") }, textAlign = TextAlign.Center)
                     DropdownMenu(menu, { menu = false }) {
+                        if (p != null) DropdownMenuItem({ Text("✏️ تعديل الملف الشخصي") }, { menu = false; editBio = true })
                         selfMenu { menu = false }
-                        if (p != null) DropdownMenuItem({ Text("✍️ تعديل النبذة") }, { menu = false; editBio = true })
                     }
                 }
-                else if (p != null && p.self) SmallButton("✏️ تعديل", { editBio = true }, description = "تعديل النبذة")
+                else if (p != null && p.self) SmallButton("✏️ تعديل", { editBio = true }, description = "تعديل الملف الشخصي")
                 else if (p != null) Box {
                     Text("⋮", color = Palette.gold, fontSize = 28.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.size(48.dp).clickable(role = Role.Button) { menu = true }.padding(top = 4.dp)
@@ -317,7 +319,8 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
             var err by remember { mutableStateOf("") }
             // الجنس: يحدد أسماء الروبوتات اللي تضيفها
             var gender by remember { mutableStateOf(p.gender) }
-            MajliskDialog("تعديل الملف", { editBio = false }, onBack = { editBio = false }) {
+            MajliskDialog("تعديل الملف الشخصي", { editBio = false }, onBack = { editBio = false }) {
+                selfEdit?.invoke()
                 Segmented("الجنس", listOf("ذكر", "أنثى"), if (gender == "f") 1 else if (gender == "m") 0 else -1, true) { i ->
                     val g = if (i == 1) "f" else "m"
                     gender = g
@@ -327,7 +330,7 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
                 OutlinedTextField(text, { text = it.take(150); err = "" }, label = { Text("اكتب نبذة عنك (150 حرف)") }, modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp))
                 Note("${text.length} من 150")
                 if (err.isNotEmpty()) Text(err, color = Palette.goldSoft)
-                PrimaryButton("حفظ", {
+                PrimaryButton("حفظ النبذة", {
                     scope.launch {
                         runCatching { Api.post("/profile/bio", jsonOf("bio" to text.trim())) }
                             .onSuccess { editBio = false; Announcer.announce("انحفظت النبذة"); reload++ }

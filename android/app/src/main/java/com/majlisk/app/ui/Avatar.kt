@@ -143,17 +143,16 @@ fun ProfileScreen(profile: com.majlisk.app.data.Profile?, onBack: () -> Unit) {
     val wait = nextAt?.let { it - System.currentTimeMillis() }?.takeIf { it > 0 }
     // «حسابي» = ملفك الشخصي مثل ما يشوفه غيرك، وإعداداته في النقاط الثلاث فوق
     Screen {
-        PlayerProfileBody(uid, profile?.username, onBack, page = true) { close ->
-            androidx.compose.material3.DropdownMenuItem({ Text("📷 تغيير الصورة") }, {
-                close(); picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, enabled = !busy)
-            androidx.compose.material3.DropdownMenuItem({ Text("🗑️ حذف الصورة") }, { close(); removePhoto() }, enabled = !busy)
-            androidx.compose.material3.DropdownMenuItem({
-                androidx.compose.foundation.layout.Column {
-                    Text("✏️ تغيير اسم المستخدم")
-                    Text(if (wait != null) "تقدر بعد ${(wait / 86_400_000L) + 1} يوم" else "مرة كل ستة أشهر", color = Palette.textDim, fontSize = 12.sp)
-                }
-            }, { close(); rename = true }, enabled = nextAt != null && wait == null)
+        PlayerProfileBody(uid, profile?.username, onBack, page = true, selfEdit = {
+            // صفحة «تعديل الملف الشخصي»: الصورة واسم المستخدم (وتحتهم الجنس والنبذة)
+            Box(Modifier.fillMaxWidth().clearAndSetSemantics { }, contentAlignment = Alignment.Center) { Avatar(uid, profile?.username.orEmpty(), 84.dp) }
+            SecondaryButton("📷 تغيير الصورة", {
+                picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, fill = true, enabled = !busy)
+            SecondaryButton("🗑️ حذف الصورة", { removePhoto() }, fill = true, enabled = !busy)
+            SecondaryButton("✏️ تغيير اسم المستخدم", { rename = true }, fill = true, enabled = nextAt != null && wait == null)
+            Note(if (wait != null) "تقدر بعد ${(wait / 86_400_000L) + 1} يوم" else "مرة كل ستة أشهر")
+        }) { close ->
             androidx.compose.material3.DropdownMenuItem({ Text("🚪 تسجيل الخروج") }, { close(); com.majlisk.app.data.Session.signOut() })
             androidx.compose.material3.DropdownMenuItem({ Text("⚠️ حذف الحساب", color = androidx.compose.ui.graphics.Color(0xFFFF8A80)) }, { close(); confirmDelete = true })
         }

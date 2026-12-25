@@ -82,22 +82,15 @@ struct ProfileScreen: View {
     @State private var renameError = ""
     @State private var confirmDelete = false
 
-    @State private var picking = false
-
     var body: some View {
         // «حسابي» = ملفك الشخصي مثل ما يشوفه غيرك، وإعداداته في النقاط الثلاث فوق
         let wait = nextAt.map { $0 / 1000 - Date().timeIntervalSince1970 }.flatMap { $0 > 0 ? $0 : nil }
         PlayerProfileView(target: PlayerTarget(uid: session.uid, username: profile?.username), onClose: onBack, page: true, selfItems: {
             AnyView(Group {
-                Button(tr("📷 تغيير الصورة")) { picking = true }.disabled(busy)
-                Button(tr("🗑️ حذف الصورة")) { Task { await send(["remove": true], ok: "تم حذف صورتك", fail: "تعذّر حذف الصورة") } }.disabled(busy)
-                Button(tr(wait.map { "✏️ تغيير اسم المستخدم (بعد \(Int($0 / 86400) + 1) يوم)" } ?? "✏️ تغيير اسم المستخدم")) { newName = ""; renameError = ""; renaming = true }
-                    .disabled(nextAt == nil || wait != nil)
                 Button(tr("🚪 تسجيل الخروج")) { Session.shared.signOut() }
                 Button(tr("⚠️ حذف الحساب"), role: .destructive) { confirmDelete = true }
             })
-        })
-        .photosPicker(isPresented: $picking, selection: $pick, matching: .images)
+        }, selfEdit: { AnyView(editRows(wait)) })
         .confirm("حذف الحساب", isPresented: $confirmDelete,
                  message: "سيتم حذف حسابك نهائياً: اسم المستخدم، والعملات، وقائمة الأصدقاء، وبيانات الدخول. لا يمكن التراجع عن هذا الإجراء.",
                  confirm: "حذف نهائياً", destructive: true) {
@@ -110,15 +103,6 @@ struct ProfileScreen: View {
         .task(id: profile?.username ?? "") {
             if let r = try? await Api.post("/profile/rename", ["check": true]) { nextAt = (r["nextAt"] as? NSNumber)?.doubleValue ?? 0 }
         }
-        .sheet(isPresented: $renaming) {
-            Sheet(title: "تغيير اسم المستخدم", onBack: { if !busy { renaming = false } }) {
-                Text(trSpoken("اسمك الحالي: \(profile?.username ?? ""). بعد التغيير ما تقدر تغيّره مرة ثانية إلا بعد ستة أشهر، واسمك القديم يقدر ياخذه أي أحد."))
-                    .foregroundColor(Palette.text)
-                UsernameField(name: $newName)
-                if !renameError.isEmpty { Text(trSpoken(renameError)).foregroundColor(Palette.goldSoft) }
-                MButton("تأكيد التغيير", .primary, enabled: !busy) { Task { @MainActor in await rename() } }
-            }
-        }
         .onChange(of: pick) { item in
             guard let item else { return }
             Task {
@@ -128,6 +112,35 @@ struct ProfileScreen: View {
                     Announcer.announce("تعذّر فتح الصورة"); return
                 }
                 await send(["image": b64], ok: "تم تغيير صورتك", fail: "تعذّر رفع الصورة، حاول مرة أخرى")
+            }
+        }
+    }
+
+    /// صفحة «تعديل الملف الشخصي»: الصورة واسم المستخدم (وتحتهم الجنس والنبذة)
+    private func editRows(_ wait: Double?) -> some View {
+        VStack(spacing: 12) {
+            Avatar(uid: session.uid, name: profile?.username ?? "", size: 84)
+                .padding(3).overlay(Circle().stroke(Palette.gold, lineWidth: 2)).accessibilityHidden(true)
+            HStack(spacing: 10) {
+                PhotosPicker(selection: $pick, matching: .images) {
+                    Text(trSpoken("📷 تغيير الصورة")).font(.system(size: fs(15), weight: .bold)).foregroundColor(Palette.text)
+                        .frame(maxWidth: .infinity, minHeight: 48).background(Palette.green700).clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain).disabled(busy).accessibilityLabel(spokenText("تغيير الصورة"))
+                MButton("🗑️ حذف الصورة", enabled: !busy, label: "حذف الصورة") {
+                    Task { await send(["remove": true], ok: "تم حذف صورتك", fail: "تعذّر حذف الصورة") }
+                }
+            }
+            MButton("✏️ تغيير اسم المستخدم", enabled: nextAt != nil && wait == nil, label: "تغيير اسم المستخدم") { newName = ""; renameError = ""; renaming = true }
+            Note(wait.map { "تقدر بعد \(Int($0 / 86400) + 1) يوم" } ?? "مرة كل ستة أشهر")
+        }
+        .sheet(isPresented: $renaming) {
+            Sheet(title: "تغيير اسم المستخدم", onBack: { if !busy { renaming = false } }) {
+                Text(trSpoken("اسمك الحالي: \(profile?.username ?? ""). بعد التغيير ما تقدر تغيّره مرة ثانية إلا بعد ستة أشهر، واسمك القديم يقدر ياخذه أي أحد."))
+                    .foregroundColor(Palette.text)
+                UsernameField(name: $newName)
+                if !renameError.isEmpty { Text(trSpoken(renameError)).foregroundColor(Palette.goldSoft) }
+                MButton("تأكيد التغيير", .primary, enabled: !busy) { Task { @MainActor in await rename() } }
             }
         }
     }

@@ -9661,7 +9661,7 @@
  },
  "ما كتبت نبذة عنك، اضغط تعديل": {
   "en": "You haven't written a bio, tap Edit",
-  "fr": "Vous n'avez pas écrit de bio, touchez Modifier"
+  "fr": "Vous n'avez pas encore écrit de bio, touchez Modifier"
  },
  "إحصائيات الشهر": {
   "en": "This month's stats",
@@ -11787,17 +11787,9 @@
   "en": "⚠️ Delete account",
   "fr": "⚠️ Supprimer le compte"
  },
- "✍️ تعديل النبذة": {
-  "en": "✍️ Edit bio",
-  "fr": "✍️ Modifier la bio"
- },
  "✏️ تغيير اسم المستخدم": {
   "en": "✏️ Change username",
   "fr": "✏️ Changer de nom d'utilisateur"
- },
- "✏️ تغيير اسم المستخدم (بعد {0} يوم)": {
-  "en": "✏️ Change username (in {0} days)",
-  "fr": "✏️ Changer de nom d'utilisateur (dans {0} jours)"
  },
  "🎙️ المحادثة بين اللاعبين": {
   "en": "🎙️ Chat between players",
@@ -12190,10 +12182,6 @@
  "انحفظ": {
   "en": "Saved",
   "fr": "Enregistré"
- },
- "تعديل الملف": {
-  "en": "Edit profile",
-  "fr": "Modifier le profil"
  },
  "يحدد أسماء الروبوتات اللي تضيفها في طاولتك. ما يطلع لأحد في ملفك.": {
   "en": "Sets the names of the bots you add to your table. Nobody sees it on your profile.",
@@ -13438,5 +13426,17 @@
  "رمادي": {
   "en": "Grey",
   "fr": "Gris"
+ },
+ "✏️ تعديل الملف الشخصي": {
+  "en": "✏️ Edit profile",
+  "fr": "✏️ Modifier le profil"
+ },
+ "تعديل الملف الشخصي": {
+  "en": "Edit profile",
+  "fr": "Modifier le profil"
+ },
+ "حفظ النبذة": {
+  "en": "Save bio",
+  "fr": "Enregistrer la bio"
  }
 }
