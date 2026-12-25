@@ -427,7 +427,8 @@ fun Segmented(label: String, choices: List<String>, value: Int, isOwner: Boolean
                 Box(
                     Modifier.weight(1f).fillMaxHeight()
                         .background(if (on) Palette.gold else Palette.green700)
-                        .clickable(enabled = isOwner && !on, role = androidx.compose.ui.semantics.Role.Button) { send(i) }
+                        // المحدد ما ينقفل: الزر المقفول يقراه قارئ الشاشة «غير مفعّل» مع إنه هو المختار
+                        .clickable(enabled = isOwner || on, role = androidx.compose.ui.semantics.Role.Button) { if (isOwner && !on) send(i) }
                         .clearAndSetSemantics {
                             contentDescription = tr("${if (label.isNotEmpty()) "$label: " else ""}$name${if (on) "، محدد" else ""}")
                             if (isOwner && !on) onClick { send(i); true }
