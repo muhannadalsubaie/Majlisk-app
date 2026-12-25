@@ -58,7 +58,9 @@ object Tours {
     val TEAMS = setOf("baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "n99", "farkle", "scopa")
     val SOLO = setOf("domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa")
 
-    suspend fun list(): JSONArray = Api.post("/tours/public").optJSONArray("tours") ?: JSONArray()
+    /** وضع العرض (الصور): بطولات ثابتة بدل الخادم */
+    var demo: JSONArray? = null
+    suspend fun list(): JSONArray = demo ?: Api.post("/tours/public").optJSONArray("tours") ?: JSONArray()
     suspend fun get(id: String): JSONObject = Api.post("/tours/get", jsonOf("id" to id)).getJSONObject("tour")
     /** كم سوى هالشهر، والبطولة الجاية بكم (المجانية ثم بعملات لين الحد) */
     class Quota(val unlimited: Boolean, val free: Int, val left: Int, val price: Int, val cap: Int) {

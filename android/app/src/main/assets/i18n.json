@@ -13914,5 +13914,85 @@
  "فيه تحديث جديد. حدّث التطبيق من المتجر.": {
   "en": "A new update is available. Update the app from the store.",
   "fr": "Une nouvelle mise à jour est disponible. Mettez l’application à jour depuis la boutique."
+ },
+ "مباشر": {
+  "en": "Live",
+  "fr": "En direct"
+ },
+ "بطولاتي": {
+  "en": "Mine",
+  "fr": "Les miens"
+ },
+ "النتائج": {
+  "en": "Results",
+  "fr": "Résultats"
+ },
+ "ما فيه مباريات مباشرة الحين.": {
+  "en": "No live matches right now.",
+  "fr": "Aucun match en direct pour le moment."
+ },
+ "ما عندك بطولات الحين.": {
+  "en": "You have no tournaments right now.",
+  "fr": "Vous n’avez aucun tournoi pour le moment."
+ },
+ "بطولات أنشأتها": {
+  "en": "Tournaments you created",
+  "fr": "Tournois que vous avez créés"
+ },
+ "بطولات مسجل فيها": {
+  "en": "Tournaments you joined",
+  "fr": "Tournois où vous êtes inscrit"
+ },
+ "انتهت وانلغت": {
+  "en": "Finished and cancelled",
+  "fr": "Terminés et annulés"
+ },
+ "تختفي بعد 24 ساعة.": {
+  "en": "They disappear after 24 hours.",
+  "fr": "Ils disparaissent au bout de 24 heures."
+ },
+ "ما فيه بطولات خلصت في آخر 24 ساعة.": {
+  "en": "No tournaments finished in the last 24 hours.",
+  "fr": "Aucun tournoi terminé au cours des dernières 24 heures."
+ },
+ "تنتظر ردك": {
+  "en": "Waiting for your reply",
+  "fr": "En attente de votre réponse"
+ },
+ "التسجيل قريب": {
+  "en": "Registration soon",
+  "fr": "Inscriptions bientôt"
+ },
+ "تبدأ {0}": {
+  "en": "Starts {0}",
+  "fr": "Commence {0}"
+ },
+ "تبدأ أول ما يكتمل العدد": {
+  "en": "Starts as soon as it is full",
+  "fr": "Commence dès que le nombre est atteint"
+ },
+ "مباراتك الجاية {0}": {
+  "en": "Your next match {0}",
+  "fr": "Votre prochain match {0}"
+ },
+ "المسجلين {0} من {1}": {
+  "en": "{0} of {1} registered",
+  "fr": "{0} inscrits sur {1}"
+ },
+ "سجّل": {
+  "en": "Register",
+  "fr": "S’inscrire"
+ },
+ "سجّل في {0}": {
+  "en": "Register in {0}",
+  "fr": "S’inscrire à {0}"
+ },
+ "الطاولة مفتوحة، بتبدأ بعد شوي": {
+  "en": "The table is open, starting shortly",
+  "fr": "La table est ouverte, début imminent"
+ },
+ "ادخل": {
+  "en": "Enter",
+  "fr": "Entrer"
  }
 }

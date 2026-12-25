@@ -59,7 +59,9 @@ final class Tours: ObservableObject {
     nonisolated static let teamKinds: Set<String> = ["baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "n99", "farkle", "scopa"]
     nonisolated static let soloKinds: Set<String> = ["domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa"]
 
-    static func list() async throws -> [JSON] { try await Api.post("/tours/public").objs("tours") }
+    /// وضع العرض (الصور): بطولات ثابتة بدل الخادم
+    nonisolated(unsafe) static var demo: [JSON]?
+    static func list() async throws -> [JSON] { if let demo { return demo }; return try await Api.post("/tours/public").objs("tours") }
     static func get(_ id: String) async throws -> JSON { try await Api.post("/tours/get", ["id": id]).obj("tour") ?? [:] }
     /// كم سوى هالشهر، والبطولة الجاية بكم (المجانية ثم بعملات لين الحد)
     struct Quota {

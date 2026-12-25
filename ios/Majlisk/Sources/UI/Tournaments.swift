@@ -13,11 +13,13 @@ struct ToursScreen: View {
     @ObservedObject private var tours = Tours.shared
     @State private var openId: String?
     @State private var creating = 0 // ١ بطولة أصدقاء، ٢ بطولة عامة (المطور)
+    /// ٠ مباشر، ١ بطولاتي، ٢ البطولات، ٣ النتائج (يبقى مكانه لما ترجع من صفحة بطولة)
+    @State var tab = 0
     var body: some View {
         Group {
             if creating != 0 { TourCreateScreen(open: creating == 2, onBack: { creating = 0 }) { id in creating = 0; openId = id } }
             else if let openId { TourPage(id: openId, onBack: { self.openId = nil }, openTable: openTable).id(openId) }
-            else { ToursList(profile: profile, navigate: navigate, onOpen: { openId = $0 }, onCreate: { creating = $0 }) }
+            else { ToursList(profile: profile, navigate: navigate, tab: $tab, openTable: openTable, onOpen: { openId = $0 }, onCreate: { creating = $0 }) }
         }
         .onAppear { take() }
         .onChange(of: tours.openId) { _ in take() }
@@ -46,6 +48,8 @@ private struct Pill: View {
 private struct ToursList: View {
     let profile: Profile?
     let navigate: (Route) -> Void
+    @Binding var tab: Int
+    let openTable: (String) -> Void
     let onOpen: (String) -> Void
     let onCreate: (Int) -> Void
     @ObservedObject private var tours = Tours.shared
@@ -54,63 +58,208 @@ private struct ToursList: View {
     var body: some View {
         Screen {
             TopBar("البطولات", onBack: { navigate(.menu) }, tabRoot: true)
-            if profile?.isPro == true {
-                MButton(tours.quota?.button("➕ إنشاء بطولة فورية") ?? "➕ إنشاء بطولة فورية", .primary, enabled: tours.quota?.full != true) { onCreate(1) }
-                    .task(id: tours.bump) { await Tours.loadQuota() }
-            }
-            else { Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.") }
-            if profile?.dev == true { MButton("📣 بطولة عامة (للمطور)") { onCreate(2) } }
+            Segmented(label: "", choices: ["مباشر", "بطولاتي", "البطولات", "النتائج"], value: tab, isOwner: true) { tab = $0 }
+            if tab == 1 { create }
             if let err { Note(err) }
-            if let list {
-                if list.isEmpty { Note("ما فيه بطولات الحين.") }
-                ForEach(Array(list.enumerated()), id: \.offset) { _, t in TourRow(t: t) { onOpen(t.str("id")) } }
-            } else if err == nil { Note("جارٍ التحميل…") }
+            if let list { rows(list) } else if err == nil { Note("جارٍ التحميل…") }
         }
         .task(id: tours.bump) {
             while !Task.isCancelled {
                 do { list = try await Tours.list(); err = nil } catch { if list == nil { err = Tours.error(error) } }
-                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                // «مباشر»: النتايج تتحدث أسرع
+                try? await Task.sleep(nanoseconds: tab == 0 ? 15_000_000_000 : 30_000_000_000)
             }
+        }
+    }
+
+    @ViewBuilder private var create: some View {
+        if profile?.isPro == true {
+            MButton(tours.quota?.button("➕ إنشاء بطولة") ?? "➕ إنشاء بطولة", .primary, enabled: tours.quota?.full != true) { onCreate(1) }
+                .task(id: tours.bump) { await Tours.loadQuota() }
+        } else { Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.") }
+        if profile?.dev == true { MButton("📣 بطولة عامة (للمطور)") { onCreate(2) } }
+    }
+
+    private func ended(_ t: JSON) -> Bool { ["done", "cancel"].contains(t.str("phase")) }
+
+    @ViewBuilder private func rows(_ l: [JSON]) -> some View {
+        switch tab {
+        case 0: section(l.filter { !$0.objs("lives").isEmpty }, empty: "ما فيه مباريات مباشرة الحين.")
+        case 1:
+            let my = l.filter { $0.bool("isOwner") || $0.bool("joined") || $0.bool("invited") }
+            let old = my.filter { ended($0) }
+            if my.isEmpty { Note("ما عندك بطولات الحين.") }
+            section(my.filter { !ended($0) && $0.bool("isOwner") }, title: "بطولات أنشأتها")
+            section(my.filter { !ended($0) && !$0.bool("isOwner") }, title: "بطولات مسجل فيها")
+            section(old, title: "انتهت وانلغت", note: "تختفي بعد 24 ساعة.")
+        case 2: section(l.filter { !ended($0) }, empty: "ما فيه بطولات الحين.")
+        default: section(l.filter { $0.str("phase") == "done" }.sorted { $0.num("endedAt") > $1.num("endedAt") }, empty: "ما فيه بطولات خلصت في آخر 24 ساعة.")
+        }
+    }
+
+    @ViewBuilder private func section(_ l: [JSON], title: String = "", note: String = "", empty: String = "") -> some View {
+        if l.isEmpty { if !empty.isEmpty { Note(empty) } } else {
+            if !title.isEmpty { SectionTitle(title) }
+            if !note.isEmpty { Note(note) }
+            ForEach(Array(l.enumerated()), id: \.offset) { _, t in
+                TourRow(t: t, tab: tab, watch: { watch(t.str("id"), $0) }) { onOpen(t.str("id")) }
+            }
+        }
+    }
+
+    private func watch(_ id: String, _ match: String) {
+        Task { @MainActor in
+            do { let tid = try await Tours.act("watch", id, ["match": match]).str("tableId"); if !tid.isEmpty { openTable(tid) } }
+            catch { Announcer.announce(Tours.error(error)) }
         }
     }
 }
 
+/// بطاقة البطولة: الضغط عليها يفتح صفحتها. وتحتها (حسب التبويب) المباريات المباشرة، أو التسجيل والمواعيد
 private struct TourRow: View {
     let t: JSON
+    let tab: Int
+    let watch: (String) -> Void
     let onClick: () -> Void
+
+    private var phase: String { t.str("phase") }
+    private var joined: Bool { t.bool("joined") || t.bool("isOwner") }
+    private var friend: Bool { t.bool("friend") && !joined }
+    private var now: Double { Date().timeIntervalSince1970 * 1000 }
+    private var canJoin: Bool {
+        guard let o = t.obj("open"), !t.bool("joined") else { return false }
+        return o.num("openAt") <= now && now < o.num("closeAt") && o.int("count") < o.int("max")
+    }
+    private var state: String {
+        if t.bool("invited") && phase == "invite" { return "تنتظر ردك" }
+        if t.int("live") > 0 { return "مباشر" }
+        guard phase == "invite" else { return phaseText(phase, false) }
+        guard let o = t.obj("open") else { return "تنتظر" }
+        return o.num("openAt") > now ? "التسجيل قريب" : canJoin || t.bool("joined") ? "التسجيل مفتوح" : "تنتظر"
+    }
+    private var stateColor: Color {
+        switch state {
+        case "مباشر": return liveRed
+        case "التسجيل مفتوح", "شغالة": return winGreen
+        case "انتهت", "انلغت": return Palette.textDim
+        default: return Palette.gold
+        }
+    }
+    private var lines: [String] {
+        var out = ["\(t.str("game"))، \(Tours.formatName(t.str("format")))، \(t.int("teams")) \(t.int("teamSize") == 2 ? "فريق" : "لاعب")"]
+        if tab == 0 { return out }
+        if tab == 2 { out.append("المنظم \(t.str("owner"))") }
+        if phase == "done" {
+            if tab == 3 { out += places.map { "\($0.1): \($0.2)" } }
+            else if !t.str("champ").isEmpty { out.append("البطل \(t.str("champ"))") }
+        } else if phase == "invite" {
+            let o = t.obj("open")
+            if let o {
+                out.append(o.num("openAt") > now ? "التسجيل يفتح \(Tours.whenText(o.num("openAt")))، وينقفل \(Tours.whenText(o.num("closeAt")))." : "التسجيل مفتوح لين \(Tours.whenText(o.num("closeAt"))).")
+            }
+            if t.num("startAt") > 0 { out.append("تبدأ \(Tours.whenText(t.num("startAt")))") }
+            else if o == nil { out.append("تبدأ أول ما يكتمل العدد") }
+        } else if tab == 1 && t.num("myNext") > 0 { out.append("مباراتك الجاية \(Tours.whenText(t.num("myNext")))") }
+        else if t.num("next") > 0 { out.append("المباراة الجاية \(Tours.whenText(t.num("next")))") }
+        return out
+    }
+    /// (الميدالية، المركز، الاسم)
+    private var places: [(String, String, String)] {
+        [("🥇", "الأول", t.str("champ")), ("🥈", "الثاني", t.str("second")), ("🥉", "الثالث", t.str("third"))].filter { !$0.2.isEmpty }
+    }
+    private var spoken: String {
+        let tags = (joined && tab != 1 ? ["أنت فيها"] : []) + (friend ? ["فيها أخوياك"] : [])
+        return ([t.str("name"), state] + tags + lines.map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }).joined(separator: "، ")
+    }
+
     var body: some View {
-        let phase = t.str("phase"), live = t.int("live"), mine = t.bool("mine"), friend = t.bool("friend")
-        let unit = t.int("teamSize") == 2 ? "فريق" : "لاعب"
-        var sub = ["\(t.str("game"))، \(Tours.formatName(t.str("format")))، \(t.int("teams")) \(unit)", phase == "invite" ? "تنتظر البداية" : phaseText(phase, false)]
-        if live > 0 { sub.append(live == 1 ? "مباراة مباشرة" : "\(live) مباريات مباشرة") }
-        if phase == "done" && !t.str("champ").isEmpty { sub.append("البطل \(t.str("champ"))") }
-        else if t.num("next") > 0 { sub.append("المباراة الجاية \(Tours.whenText(t.num("next")))") }
-        let spoken = ([t.str("name")] + (mine ? ["أنت فيها"] : []) + (friend && !mine ? ["فيها أخوياك"] : []) + sub).joined(separator: "، ")
-        return Button(action: onClick) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text("🏆").font(.system(size: 22))
-                    Text(t.str("name")).font(.system(size: fs(17), weight: .heavy)).foregroundColor(Palette.text).lineLimit(1)
-                    Spacer()
-                    if live > 0 { Pill(text: "● مباشر", color: liveRed) }
-                    else { Pill(text: phase == "invite" ? "تنتظر" : phaseText(phase, false), color: phase == "done" ? Palette.textDim : Palette.gold) }
-                }
-                Text(tr(sub.joined(separator: " · "))).font(.system(size: fs(13))).foregroundColor(Palette.textDim).multilineTextAlignment(.leading)
-                if mine || friend {
-                    HStack(spacing: 6) {
-                        if mine { Pill(text: "أنت فيها", color: Palette.gold) }
-                        if friend { Pill(text: "فيها أخوياك", color: winGreen) }
-                    }
+        VStack(alignment: .leading, spacing: 8) {
+            Button(action: onClick) { head.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenText(spoken))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { onClick() }
+            if tab == 0 { ForEach(Array(t.objs("lives").enumerated()), id: \.offset) { _, m in LiveLine(m: m) { watch(m.str("id")) } } }
+            if tab == 2 { extra }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardBg).clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(joined ? Palette.gold : Palette.gold.opacity(0.18), lineWidth: joined ? 1.5 : 1))
+    }
+
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("🏆").font(.system(size: 22))
+                Text(t.str("name")).font(.system(size: fs(17), weight: .heavy)).foregroundColor(Palette.text).lineLimit(1)
+                Spacer()
+                Pill(text: state, color: stateColor).fixedSize()
+            }
+            ForEach(Array((tab == 3 ? Array(lines.prefix(1)) : lines).enumerated()), id: \.offset) { _, x in
+                Text(tr(x)).font(.system(size: fs(13))).foregroundColor(Palette.textDim).multilineTextAlignment(.leading)
+            }
+            if tab == 3 {
+                ForEach(places, id: \.1) { p in Text("\(p.0) \(p.2)").font(.system(size: fs(14))).foregroundColor(Palette.text) }
+            }
+            if (joined && tab != 1) || friend {
+                HStack(spacing: 6) {
+                    if joined && tab != 1 { Pill(text: "أنت فيها", color: Palette.gold) }
+                    if friend { Pill(text: "فيها أخوياك", color: winGreen) }
                 }
             }
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardBg).clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(mine ? Palette.gold : Palette.gold.opacity(0.18), lineWidth: mine ? 1.5 : 1))
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var extra: some View {
+        let rounds = t.objs("rounds")
+        if !rounds.isEmpty && !t.bool("instant") {
+            Text(trSpoken(rounds.map { "\($0.str("label")): \(Tours.whenText($0.num("at")))" }.joined(separator: "\n")))
+                .font(.system(size: fs(13))).foregroundColor(Palette.text).frame(maxWidth: .infinity, alignment: .leading).modifier(Inset())
+        }
+        if let o = t.obj("open") {
+            HStack(spacing: 8) {
+                Text(trSpoken("المسجلين \(o.int("count")) من \(o.int("max"))")).font(.system(size: fs(13))).foregroundColor(Palette.text)
+                Spacer()
+                // التسجيل من صفحتها (فردي أو مع شريك)
+                if canJoin { SmallButton("سجّل", primary: true, label: "سجّل في \(t.str("name"))", action: onClick) }
+            }
+            .modifier(Inset())
+        }
+    }
+}
+
+private struct Inset: ViewModifier {
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, 11).padding(.vertical, 8).background(Color.black.opacity(0.25)).clipShape(RoundedRectangle(cornerRadius: 11))
+    }
+}
+
+/// مباراة مباشرة: مين ضد مين والنتيجة، والضغط يدخلك الطاولة متفرج (أو مقعدك لو هي مباراتك)
+private struct LiveLine: View {
+    let m: JSON
+    let go: () -> Void
+    var body: some View {
+        let score = m.str("score").isEmpty ? (m.str("st") == "open" ? "الطاولة مفتوحة، بتبدأ بعد شوي" : "") : m.str("score")
+        let button = m.bool("mine") ? "ادخل" : "تفرج"
+        let who = "\(m.str("a")) ضد \(m.str("b"))"
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tr(m.str("label"))).font(.system(size: fs(12))).foregroundColor(Palette.goldSoft)
+                Text(tr(who)).font(.system(size: fs(14), weight: .bold)).foregroundColor(Palette.text)
+                if !score.isEmpty { Text(tr(score)).font(.system(size: fs(12))).foregroundColor(Palette.textDim) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            SmallButton(button, primary: true, action: go)
+        }
+        .modifier(Inset())
+        .contentShape(Rectangle()).onTapGesture(perform: go)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText(spoken))
+        .accessibilityLabel(spokenText("\(button)، \(m.str("label"))، \(who)" + (score.isEmpty ? "" : "، \(score)")))
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { go() }
     }
 }
 

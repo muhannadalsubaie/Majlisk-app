@@ -63,9 +63,10 @@ private val Win = Color(0xFF2FA84F)
 
 /** تبويب «البطولات»: كل البطولات للكل (الجدول والنتايج والتفرج)، وإنشاء بطولة للمشترك، وبطولة عامة للمطور */
 @Composable
-fun ToursScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (String) -> Unit) {
+fun ToursScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (String) -> Unit, startTab: Int = 0) {
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableIntStateOf(0) } // ١ بطولة أصدقاء، ٢ بطولة عامة (المطور)
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
     val pushed by Tours.openId.collectAsState()
     LaunchedEffect(pushed) { pushed?.let { openId = it; creating = 0; Tours.openId.value = null } }
     // زر الرجوع في الجهاز: من صفحة البطولة أو الإنشاء يرجع للقائمة
@@ -73,36 +74,79 @@ fun ToursScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (String
     when {
         creating != 0 -> TourCreateScreen(open = creating == 2, onBack = { creating = 0 }) { id -> creating = 0; openId = id }
         openId != null -> TourPage(openId!!, onBack = { openId = null }, openTable = openTable)
-        else -> ToursList(profile, navigate, onOpen = { openId = it }, onCreate = { creating = it })
+        else -> ToursList(profile, navigate, tab, { tab = it }, openTable, onOpen = { openId = it }, onCreate = { creating = it })
     }
 }
 
+/** التبويبات: مباشر، بطولاتي، البطولات، النتائج */
+private val TOUR_TABS = listOf("مباشر", "بطولاتي", "البطولات", "النتائج")
+
 @Composable
-private fun ToursList(profile: Profile?, navigate: (Route) -> Unit, onOpen: (String) -> Unit, onCreate: (Int) -> Unit) {
+private fun ToursList(profile: Profile?, navigate: (Route) -> Unit, tab: Int, onTab: (Int) -> Unit, openTable: (String) -> Unit, onOpen: (String) -> Unit, onCreate: (Int) -> Unit) {
     val bump by Tours.bump.collectAsState()
     var list by remember { mutableStateOf<List<JSONObject>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val curTab by androidx.compose.runtime.rememberUpdatedState(tab)
     LaunchedEffect(bump) {
         while (true) {
             runCatching { Tours.list() }.onSuccess { list = it.objects(); err = null }.onFailure { if (list == null) err = Tours.error(it) }
-            delay(30_000)
+            // «مباشر»: النتايج تتحدث أسرع
+            delay(if (curTab == 0) 15_000 else 30_000)
+        }
+    }
+    val watch: (String, String) -> Unit = { id, match ->
+        scope.launch {
+            runCatching { Tours.act("watch", id, "match" to match).optString("tableId") }
+                .onSuccess { if (it.isNotEmpty()) openTable(it) }
+                .onFailure { Announcer.announce(Tours.error(it)) }
         }
     }
     Screen {
         TopBar("البطولات", onBack = { navigate(Route.Menu) }, tabRoot = true)
-        if (profile?.isPro == true) {
-            val quota by Tours.quota.collectAsState()
-            LaunchedEffect(bump) { Tours.loadQuota() }
-            PrimaryButton(quota?.button("➕ إنشاء بطولة فورية") ?: "➕ إنشاء بطولة فورية", { onCreate(1) }, enabled = quota?.full != true)
+        Segmented("", TOUR_TABS, tab, true) { onTab(it) }
+        if (tab == 1) {
+            if (profile?.isPro == true) {
+                val quota by Tours.quota.collectAsState()
+                LaunchedEffect(bump) { Tours.loadQuota() }
+                PrimaryButton(quota?.button("➕ إنشاء بطولة") ?: "➕ إنشاء بطولة", { onCreate(1) }, enabled = quota?.full != true)
+            } else Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.")
+            if (profile?.dev == true) SecondaryButton("📣 بطولة عامة (للمطور)", { onCreate(2) }, fill = true)
         }
-        else Note("إنشاء البطولات للمشتركين في الباقة، والمشاركة والتفرج للكل.")
-        if (profile?.dev == true) SecondaryButton("📣 بطولة عامة (للمطور)", { onCreate(2) }, fill = true)
         err?.let { Note(it) }
         val l = list
-        when {
-            l == null && err == null -> Note("جارٍ التحميل…")
-            l != null && l.isEmpty() -> Note("ما فيه بطولات الحين.")
-            l != null -> l.forEach { TourRow(it) { onOpen(it.optString("id")) } }
+        if (l == null) { if (err == null) Note("جارٍ التحميل…"); return@Screen }
+        val ended = { t: JSONObject -> t.optString("phase") in setOf("done", "cancel") }
+        val row: @Composable (JSONObject) -> Unit = { t -> TourRow(t, tab, watch = { m -> watch(t.optString("id"), m) }) { onOpen(t.optString("id")) } }
+        when (tab) {
+            0 -> {
+                val live = l.filter { it.optJSONArray("lives").objects().isNotEmpty() }
+                if (live.isEmpty()) Note("ما فيه مباريات مباشرة الحين.")
+                live.forEach { row(it) }
+            }
+            1 -> {
+                val my = l.filter { it.optBoolean("isOwner") || it.optBoolean("joined") || it.optBoolean("invited") }
+                val made = my.filter { !ended(it) && it.optBoolean("isOwner") }
+                val joined = my.filter { !ended(it) && !it.optBoolean("isOwner") }
+                val old = my.filter(ended)
+                if (my.isEmpty()) Note("ما عندك بطولات الحين.")
+                if (made.isNotEmpty()) SectionTitle("بطولات أنشأتها")
+                made.forEach { row(it) }
+                if (joined.isNotEmpty()) SectionTitle("بطولات مسجل فيها")
+                joined.forEach { row(it) }
+                if (old.isNotEmpty()) { SectionTitle("انتهت وانلغت"); Note("تختفي بعد 24 ساعة.") }
+                old.forEach { row(it) }
+            }
+            2 -> {
+                val now = l.filter { !ended(it) }
+                if (now.isEmpty()) Note("ما فيه بطولات الحين.")
+                now.forEach { row(it) }
+            }
+            else -> {
+                val done = l.filter { it.optString("phase") == "done" }.sortedByDescending { it.optLong("endedAt", 0) }
+                if (done.isEmpty()) Note("ما فيه بطولات خلصت في آخر 24 ساعة.")
+                done.forEach { row(it) }
+            }
         }
     }
 }
@@ -114,42 +158,105 @@ private fun phaseText(phase: String, open: Boolean) = when (phase) {
     else -> if (open) "التسجيل مفتوح" else "تنتظر الموافقات"
 }
 
+/** بطاقة البطولة: الضغط عليها يفتح صفحتها. وتحتها (حسب التبويب) المباريات المباشرة، أو التسجيل والمواعيد */
 @Composable
-private fun TourRow(t: JSONObject, onClick: () -> Unit) {
+private fun TourRow(t: JSONObject, tab: Int, watch: (String) -> Unit, go: () -> Unit) {
     val phase = t.optString("phase")
+    val lives = t.optJSONArray("lives").objects()
     val live = t.optInt("live")
-    val mine = t.optBoolean("mine")
+    val joined = t.optBoolean("joined") || t.optBoolean("isOwner")
     val friend = t.optBoolean("friend")
-    val teams = t.optInt("teams")
-    val unit = if (t.optInt("teamSize") == 2) "فريق" else "لاعب"
-    val champ = t.optString("champ")
-    val next = t.optLong("next", 0)
-    val sub = buildList {
-        add("${t.optString("game")}، ${Tours.formatName(t.optString("format"))}، $teams $unit")
-        add(phaseText(phase, false).let { if (phase == "invite") "تنتظر البداية" else it })
-        if (live > 0) add(if (live == 1) "مباراة مباشرة" else "$live مباريات مباشرة")
-        if (phase == "done" && champ.isNotEmpty()) add("البطل $champ")
-        else if (next > 0) add("المباراة الجاية ${Tours.whenText(next)}")
+    val team = t.optInt("teamSize") == 2
+    val open = t.optJSONObject("open")
+    val now = System.currentTimeMillis()
+    val canJoin = open != null && !t.optBoolean("joined") && open.optLong("openAt") <= now && now < open.optLong("closeAt") && open.optInt("count") < open.optInt("max")
+    val state = when {
+        t.optBoolean("invited") && phase == "invite" -> "تنتظر ردك"
+        live > 0 -> "مباشر"
+        phase == "invite" && open != null -> if (open.optLong("openAt") > now) "التسجيل قريب" else if (canJoin || t.optBoolean("joined")) "التسجيل مفتوح" else "تنتظر"
+        phase == "invite" -> "تنتظر"
+        else -> phaseText(phase, false)
     }
-    val spoken = listOfNotNull(t.optString("name"), if (mine) "أنت فيها" else null, if (friend && !mine) "فيها أخوياك" else null).joinToString("، ") + "، " + sub.joinToString("، ")
+    val color = when (state) { "مباشر" -> Live; "التسجيل مفتوح", "شغالة" -> Win; "انتهت", "انلغت" -> Palette.textDim; else -> Palette.gold }
+    val lines = buildList {
+        add("${t.optString("game")}، ${Tours.formatName(t.optString("format"))}، ${t.optInt("teams")} ${if (team) "فريق" else "لاعب"}")
+        if (tab == 0) return@buildList
+        if (tab == 2) add("المنظم ${t.optString("owner")}")
+        if (phase == "done") {
+            if (tab == 3) {
+                listOf("champ" to "الأول", "second" to "الثاني", "third" to "الثالث").forEach { (k, n) -> t.optString(k).takeIf { it.isNotEmpty() && it != "null" }?.let { add("$n: $it") } }
+            } else if (t.optString("champ").isNotEmpty()) add("البطل ${t.optString("champ")}")
+        } else if (phase == "invite") {
+            if (open != null) add(if (open.optLong("openAt") > now) "التسجيل يفتح ${Tours.whenText(open.optLong("openAt"))}، وينقفل ${Tours.whenText(open.optLong("closeAt"))}." else "التسجيل مفتوح لين ${Tours.whenText(open.optLong("closeAt"))}.")
+            if (t.optLong("startAt", 0) > 0) add("تبدأ ${Tours.whenText(t.optLong("startAt"))}")
+            else if (open == null) add("تبدأ أول ما يكتمل العدد")
+        } else {
+            val mine = t.optLong("myNext", 0); val next = t.optLong("next", 0)
+            if (tab == 1 && mine > 0) add("مباراتك الجاية ${Tours.whenText(mine)}") else if (next > 0) add("المباراة الجاية ${Tours.whenText(next)}")
+        }
+    }
+    val spoken = (listOfNotNull(t.optString("name"), state, if (joined && tab != 1) "أنت فيها" else null, if (friend && !joined) "فيها أخوياك" else null) + lines.map { it.trimEnd('.') }).joinToString("، ")
     Column(
         Modifier.fillMaxWidth().background(CardBg, RoundedCornerShape(16.dp))
-            .border(if (mine) 1.5.dp else 1.dp, if (mine) Palette.gold else Palette.gold.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick).padding(14.dp)
-            .clearAndSetSemantics { contentDescription = tr(spoken) },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .border(if (joined) 1.5.dp else 1.dp, if (joined) Palette.gold else Palette.gold.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("🏆", fontSize = 22.sp)
-            Text(t.optString("name"), color = Palette.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (live > 0) Pill("● مباشر", Live)
-            else Pill(phaseText(phase, false).let { if (phase == "invite") "تنتظر" else it }, if (phase == "done") Palette.textDim else Palette.gold)
+        Column(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = go).clearAndSetSemantics { contentDescription = tr(spoken) },
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("🏆", fontSize = 22.sp)
+                Text(t.optString("name"), color = Palette.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Pill(state, color)
+            }
+            lines.forEachIndexed { i, x ->
+                val medal = if (tab == 3) listOf("الأول: " to "🥇", "الثاني: " to "🥈", "الثالث: " to "🥉").firstOrNull { x.startsWith(it.first) } else null
+                Text(if (medal != null) "${medal.second} ${x.removePrefix(medal.first)}" else x, color = if (medal != null) Palette.text else Palette.textDim, fontSize = if (medal != null) 14.sp else 13.sp)
+            }
+            if ((joined && tab != 1) || (friend && !joined)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (joined && tab != 1) Pill("أنت فيها", Palette.gold)
+                if (friend && !joined) Pill("فيها أخوياك", Win)
+            }
         }
-        Text(sub.joinToString(" · "), color = Palette.textDim, fontSize = 13.sp)
-        if (mine || friend) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (mine) Pill("أنت فيها", Palette.gold)
-            if (friend) Pill("فيها أخوياك", Win)
+        if (tab == 0) lives.forEach { m -> LiveLine(m) { watch(m.optString("id")) } }
+        if (tab == 2) {
+            val rounds = t.optJSONArray("rounds").objects()
+            if (rounds.isNotEmpty() && !t.optBoolean("instant")) Inset { Text(rounds.joinToString("\n") { "${it.optString("label")}: ${Tours.whenText(it.optLong("at"))}" }, color = Palette.text, fontSize = 13.sp, modifier = Modifier.weight(1f)) }
+            if (open != null) Inset {
+                Text("المسجلين ${open.optInt("count")} من ${open.optInt("max")}", color = Palette.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                // التسجيل من صفحتها (فردي أو مع شريك)
+                if (canJoin) SmallButton("سجّل", go, primary = true, description = "سجّل في ${t.optString("name")}")
+            }
         }
+    }
+}
+
+@Composable
+private fun Inset(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.25f), RoundedCornerShape(11.dp)).padding(horizontal = 11.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+}
+
+/** مباراة مباشرة: مين ضد مين والنتيجة، والضغط يدخلك الطاولة متفرج (أو مقعدك لو هي مباراتك) */
+@Composable
+private fun LiveLine(m: JSONObject, go: () -> Unit) {
+    val mine = m.optBoolean("mine")
+    val score = m.optString("score").ifEmpty { if (m.optString("st") == "open") "الطاولة مفتوحة، بتبدأ بعد شوي" else "" }
+    val button = if (mine) "ادخل" else "تفرج"
+    Row(
+        Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.25f), RoundedCornerShape(11.dp)).clickable(role = Role.Button, onClick = go).padding(horizontal = 11.dp, vertical = 8.dp)
+            .clearAndSetSemantics {
+                contentDescription = tr("$button، ${m.optString("label")}، ${m.optString("a")} ضد ${m.optString("b")}${if (score.isNotEmpty()) "، $score" else ""}")
+            },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(m.optString("label"), color = Palette.goldSoft, fontSize = 12.sp)
+            Text("${m.optString("a")} ضد ${m.optString("b")}", color = Palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (score.isNotEmpty()) Text(score, color = Palette.textDim, fontSize = 12.sp)
+        }
+        SmallButton(button, go, primary = true)
     }
 }
 

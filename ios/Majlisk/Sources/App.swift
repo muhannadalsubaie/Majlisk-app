@@ -238,6 +238,18 @@ struct DemoRoot: View {
         if screen.contains("-pool-"), let n = Int(screen.suffix(1)) { Look.shared.poolTableI = n; Look.shared.poolCueI = n; Look.shared.poolShapeI = n % 4 }
         // z-projectpick: نافذة «افرش مشروعك» مفتوحة
         if screen.hasPrefix("z-projectpick") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { ProjectPick.shared.open = true } }
+        // صفحة البطولات: بيانات ثابتة، والأوقات في الملف بالساعات من الآن
+        if screen.hasPrefix("tours-"), let u = Bundle.main.url(forResource: "tours", withExtension: "json", subdirectory: "Media/demo"),
+           let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? JSON {
+            func fix(_ x: JSON) -> JSON {
+                var x = x
+                for k in ["next", "myNext", "startAt", "endedAt", "at", "openAt", "closeAt"] where x[k] != nil { x[k] = NSNumber(value: Date().timeIntervalSince1970 * 1000 + x.num(k) * 3_600_000) }
+                if let p = x.obj("open") { x["open"] = fix(p) }
+                if x["rounds"] != nil { x["rounds"] = x.objs("rounds").map(fix) }
+                return x
+            }
+            Tours.demo = o.objs("tours").map(fix)
+        }
         Look.pro = !free
         Palette.goldMode = !free
     }
@@ -255,6 +267,8 @@ struct DemoRoot: View {
         case "shop": ShopScreen(profile: session.profile) { _ in }
         case "profile": GoldTabs(current: .profile, navigate: { _ in }) { ProfileScreen(profile: session.profile) {} }
         case "more": GoldTabs(current: .more, navigate: { _ in }) { MoreScreen { _ in } }
+        case "tours-0", "tours-1", "tours-2", "tours-3":
+            GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }, tab: Int(screen.suffix(1)) ?? 0) }
         case "tours": GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }) }
         case "create": CreateTableScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in })
         case "join": JoinTableScreen(navigate: { _ in }, openTable: { _ in })

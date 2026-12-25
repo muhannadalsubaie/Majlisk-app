@@ -78,6 +78,21 @@ fun DemoRoot(screen: String) {
         "shop" -> ShopScreen(profile, {})
         "profile" -> GoldTabs(Route.Profile, {}) { ProfileScreen(profile) {} }
         "more" -> GoldTabs(Route.More, {}) { MoreScreen {} }
+        "tours-0", "tours-1", "tours-2", "tours-3" -> {
+            com.majlisk.app.data.Tours.demo = remember {
+                val now = System.currentTimeMillis()
+                // الأوقات في الملف بالساعات من الآن
+                fun fix(o: org.json.JSONObject) {
+                    for (k in listOf("next", "myNext", "startAt", "endedAt", "at", "openAt", "closeAt")) if (o.has(k)) o.put(k, now + (o.getDouble(k) * 3_600_000).toLong())
+                    o.optJSONObject("open")?.let { fix(it) }
+                    o.optJSONArray("rounds")?.let { a -> for (i in 0 until a.length()) fix(a.getJSONObject(i)) }
+                }
+                val a = org.json.JSONObject(com.majlisk.app.data.Prefs.app.assets.open("demo/tours.json").bufferedReader().readText()).getJSONArray("tours")
+                for (i in 0 until a.length()) fix(a.getJSONObject(i))
+                a
+            }
+            GoldTabs(Route.Tours, {}) { ToursScreen(profile, {}, {}, screen.takeLast(1).toInt()) }
+        }
         "tours" -> GoldTabs(Route.Tours, {}) { ToursScreen(profile, {}, {}) }
         "create" -> CreateTableScreen(profile, {}, {})
         "join" -> JoinTableScreen({}, {})
