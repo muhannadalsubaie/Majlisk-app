@@ -27,13 +27,17 @@ import org.json.JSONObject
 
 val GAME_NAMES = mapOf(
     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
-    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج", "bowling" to "بولينج",
+    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج",
     "lono" to "لونو", "n99" to "99", "farkle" to "فاركل", "scopa" to "سكوبا", "pool" to "بلياردو",
 )
-/** ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص) */
+/** ألعاب الخادم التجريبي في التطبيق (الجديدة) */
 val STAGING_CARD_GAMES = listOf("chess", "lono", "n99", "farkle", "scopa", "pool")
 /** ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features) */
 val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
+
+/** السعر بالعملات على الزر: المشترك ما ينخصم منه شي، فما يطلع له ولا يقراه قارئ الشاشة */
+fun priced(s: String, coins: Int) = if (Look.pro) s else "$s ($coins 🪙)"
+fun pricedSpoken(s: String) = if (Look.pro) s else "$s، عملة واحدة"
 
 /**
  * زر «عشوائي»: أنسب طاولة عامة (بدون قفل ولا طلب انضمام) من اللعبة اللي اختارها، فيها مكان للاعب.
@@ -691,7 +695,7 @@ object Features {
     val betaGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
     /** هالحساب مسموح له بالخادم التجريبي (يطلع له زر التحويل في الإعدادات) */
     val staging = kotlinx.coroutines.flow.MutableStateFlow(false)
-    /** ألعاب الخادم التجريبي (البولينج والشطرنج): السيرفر يرسلها بس لما يكون التطبيق متصل فيه */
+    /** ألعاب الخادم التجريبي (الجديدة): السيرفر يرسلها بس لما يكون التطبيق متصل فيه */
     val stagingGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(
         // آخر قائمة وصلت (محفوظة): بدون نت تبقى الألعاب نفسها ظاهرة
         Prefs.app.getSharedPreferences("majlisk", 0).getString("stagingGamesCache", "").orEmpty().split(",").filter { it in STAGING_CARD_GAMES })

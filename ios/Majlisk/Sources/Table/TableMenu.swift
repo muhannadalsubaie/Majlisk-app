@@ -344,7 +344,7 @@ struct TableMenu: View {
                 }
                 // روبوت مكانه (حتى أثناء اللعب: ياخذ أوراق المقعد)
                 if view.seat(seat)?.isBot != true {
-                    MButton("روبوت (1 🪙)", .primary, label: "روبوت، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); go(.players) }
+                    MButton(priced("روبوت", 1), .primary, label: pricedSpoken("روبوت")) { conn.send("replace", ["seat": seat, "uid": "bot"]); go(.players) }
                 }
                 if view.spectators.isEmpty { Note("ما فيه مشاهدين. تقدر تحط روبوت، أو تدعو صديق وبعد ما يدخل يطلع هنا.") }
             }
@@ -352,7 +352,7 @@ struct TableMenu: View {
     }
 }
 
-/// رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس، والبولينج ما له صفحة)
+/// رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس)
 func howToURL(_ kind: String?) -> URL? {
     guard let kind, ["baloot", "tarneeb", "trix", "konkan", "shayeb", "domino", "ludo", "jackaroo", "chess", "lono", "n99", "farkle", "scopa", "pool"].contains(kind) else { return nil }
     let site = Server.staging && ["chess", "lono", "n99", "farkle", "scopa", "pool"].contains(kind) ? Server.stagingAPI.replacingOccurrences(of: "/api", with: "") : Api.site

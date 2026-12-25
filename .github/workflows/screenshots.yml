@@ -88,7 +88,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd shots && zip -qr ../table-android.zip android && cd ..
-          gh release upload bowling-ci-shots table-android.zip --clobber -R ${{ github.repository }}
+          gh release view ci-shots -R ${{ github.repository }} >/dev/null 2>&1 || gh release create ci-shots --prerelease -t "Screenshots (CI only)" -n "Table screenshots" -R ${{ github.repository }} || true
+          gh release upload ci-shots table-android.zip --clobber -R ${{ github.repository }}
 
   ios:
     if: inputs.only != 'android'
@@ -127,5 +128,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd shots && zip -qr ../table-ios.zip ios && cd ..
-          gh release upload bowling-ci-shots table-ios.zip --clobber -R ${{ github.repository }}
+          gh release view ci-shots -R ${{ github.repository }} >/dev/null 2>&1 || gh release create ci-shots --prerelease -t "Screenshots (CI only)" -n "Table screenshots" -R ${{ github.repository }} || true
+          gh release upload ci-shots table-ios.zip --clobber -R ${{ github.repository }}
 

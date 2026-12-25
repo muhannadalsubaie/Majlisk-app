@@ -139,7 +139,7 @@ object Look {
     }
 
     /** المشترك يشوف اختياره، وغيره الشكل العادي */
-    private val pro get() = Session.profile.value?.isPro == true
+    val pro get() = Session.profile.value?.isPro == true
     private fun <T> pick(list: List<T>, i: Int): T = if (pro) list.getOrElse(i) { list[0] } else list[0]
 
     val felt get() = pick(FELTS, balootFelt).colors

@@ -224,7 +224,6 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     // متابعة المنضمين للمحادثة الصوتية صارت في اتصال الطاولة نفسه (تشتغل والتطبيق في الخلفية)
 
     val leave = { conn.send("leave"); exit() }
-    // البولينج: طلعت من المباراة الشغالة = مغادرة الطاولة (نفس باقي الألعاب)
 
     // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
     val under = v.hasGame && v.game != null && com.majlisk.app.data.Look.buttonsUnder

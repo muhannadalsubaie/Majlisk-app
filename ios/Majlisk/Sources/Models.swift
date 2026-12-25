@@ -81,14 +81,6 @@ struct Doubling: Equatable {
     /** اسم الخيار: دبل، ثري، فور، قهوة */
     var label: String { ["دبل", "دبل", "ثري", "فور", "قهوة"][min(max(level, 1), 4)] }
 }
-/// مباراة البولينج في الطاولة: الرقم، خلصت؟، مجموع كل مقعد، القاعة، غرفة المباراة، الأسماء والمقاعد
-struct BowlingTableView: Equatable {
-    let no: Int; let over: Bool; let totals: [Int]; let theme: String; let room: String; let names: [String]; let seats: [Int]
-    init(_ o: JSON) {
-        no = o.int("no"); over = o.bool("over"); totals = o.ints("totals"); theme = o.str("theme", "dark")
-        room = o.str("room"); names = o.strs("names"); seats = o.ints("seats")
-    }
-}
 struct Declared: Equatable { let seat: Int; let kinds: [String]; let cards: [String]?; let cancelled: Bool; var faces: [Card] = [] }
 struct LastHand: Equatable { let points: [Int]; let kaboot: Int? }
 
@@ -214,9 +206,6 @@ struct TableView {
     let ludo: LudoView?
     /// ألعاب الورق الجديدة (طرنيب، تريكس، كنكان، شايب)
     var cards: CardsView?
-    /// البولينج (الخادم التجريبي): المباراة الحالية/الأخيرة، وكورة كل مقعد
-    var bowling: BowlingTableView?
-    var bowlingBalls: [String] = []
     /// طاولة مباراة بطولة: بدون دردشة ولا صوت، وزر «جاهز»، والمتفرجين عدد بس
     var tour: TourInfo?
     /// غرفة انتظار البطولة الفورية
@@ -264,7 +253,7 @@ struct TableView {
 
     var hasGame: Bool { game != nil || otherGame }
     var playing: Bool {
-        (game != nil && game!.phase != "matchOver") || (domino != nil && domino!.phase != "matchOver") || jackaroo?.phase == "playing" || (ludo != nil && ludo!.phase != "over") || (cards != nil && !cards!.over) || (bowling != nil && !bowling!.over)
+        (game != nil && game!.phase != "matchOver") || (domino != nil && domino!.phase != "matchOver") || jackaroo?.phase == "playing" || (ludo != nil && ludo!.phase != "over") || (cards != nil && !cards!.over)
     }
     func seat(_ i: Int) -> SeatInfo? { i < seats.count ? seats[i] : nil }
     func seatUid(_ i: Int) -> String { i < seatUids.count ? seatUids[i] : "" }
@@ -282,9 +271,7 @@ struct TableView {
         game = o.obj("game").map(TableView.parseGame)
         kind = o.str("kind", "baloot")
         variant = o.str("variant", "classic")
-        otherGame = ["domino", "jackaroo", "ludo", "cards", "bowling"].contains { o.obj($0) != nil }
-        bowling = o.obj("bowling").map(BowlingTableView.init)
-        bowlingBalls = o.arr("bowlingBalls").map { $0 as? String ?? "" }
+        otherGame = ["domino", "jackaroo", "ludo", "cards"].contains { o.obj($0) != nil }
         tour = o.obj("tour").map(TourInfo.init)
         wait = o.obj("wait").map { WaitInfo(id: $0.str("id"), name: $0.str("name"), left: ($0["left"] as? NSNumber)?.doubleValue) }
         history = o.objs("history").map(TableView.parseRecord)

@@ -25,7 +25,7 @@ struct PlayerTarget: Identifiable, Equatable { let id = UUID(); let uid: String?
 let MEDAL_ICONS = ["", "🥉", "🥈", "🥇", "👑"]
 let MEDAL_LABELS = ["", "برونزية", "فضية", "ذهبية", "بطل الشهر"]
 private let MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
-private let GAME_ORDER = ["baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "chess", "lono", "n99", "farkle", "scopa", "pool", "bowling"]
+private let GAME_ORDER = ["baloot", "domino", "jackaroo", "ludo", "tarneeb", "trix", "konkan", "shayeb", "chess", "lono", "n99", "farkle", "scopa", "pool"]
 func monthLabel(_ m: String) -> String {
     let i = (Int(m.dropFirst(5).prefix(2)) ?? 1) - 1
     return "\(MONTHS.indices.contains(i) ? MONTHS[i] : "") \(m.prefix(4))"

@@ -146,8 +146,6 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
     val groups = when {
         // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
         v.seats.size == 2 -> listOf("المقاعد" to listOf(0, 1))
-        // البولينج: كل واحد لنفسه (من 2 إلى 4)
-        v.kind == "bowling" -> listOf("المقاعد" to (0 until minOf(4, v.seats.size)).toList())
         // 99 كلاسيك: فرق من اثنين (ثلاث فرق) أو من ثلاثة (فريقين)
         // فرق الاثنين: فريقين، والثالث بزر «إضافة فريق» (أو لو أحد جالس فيه)
         (v.kind == "n99" || v.kind == "farkle") && n99Teams(v) == 1 && v.seats.size >= 6 -> listOf("الفريق الأول" to listOf(0, 3), "الفريق الثاني" to listOf(1, 4)) +
@@ -218,7 +216,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             val list = candidates(p.seat).filter { it.first.isNotEmpty() }
             list.forEach { (u, label) -> SecondaryButton(label, { conn.send("replace", "seat" to p.seat, "uid" to u); panel = null }, fill = true) }
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
-            PrimaryButton(if (conn.local) "إضافة روبوت" else "إضافة روبوت (1 🪙)", { conn.send("addBot", "seat" to p.seat); panel = null }, description = if (conn.local) "إضافة روبوت" else "إضافة روبوت، عملة واحدة")
+            PrimaryButton(if (conn.local) "إضافة روبوت" else com.majlisk.app.data.priced("إضافة روبوت", 1), { conn.send("addBot", "seat" to p.seat); panel = null }, description = if (conn.local) "إضافة روبوت" else com.majlisk.app.data.pricedSpoken("إضافة روبوت"))
         }
         is SeatPanel.Change -> MajliskDialog("${seatName(v, p.seat)}: ${occupantLabel(v, p.seat)}", { panel = null }, onBack = { panel = null }) {
             val list = candidates(p.seat).filter { it.first.isNotEmpty() }
@@ -226,7 +224,7 @@ fun SeatsLobby(v: TableView, uid: String, conn: TableConnection) {
             if (list.isEmpty()) Body("لا يوجد أحد آخر في الطاولة.")
             val seatInfo = v.seats.getOrNull(p.seat)
             if (seatInfo?.isBot != true)
-                PrimaryButton(if (conn.local) "روبوت مكانه" else "روبوت مكانه (1 🪙)", { conn.send("replace", "seat" to p.seat, "uid" to "bot"); panel = null }, description = if (conn.local) "روبوت مكانه" else "روبوت مكانه، عملة واحدة")
+                PrimaryButton(if (conn.local) "روبوت مكانه" else com.majlisk.app.data.priced("روبوت مكانه", 1), { conn.send("replace", "seat" to p.seat, "uid" to "bot"); panel = null }, description = if (conn.local) "روبوت مكانه" else com.majlisk.app.data.pricedSpoken("روبوت مكانه"))
             DangerButton(
                 when { seatInfo?.isBot == true -> "إزالة الروبوت"; p.seat == v.mySeat -> "أخلِ مقعدي وأصبح مشاهداً"; else -> "إخلاء المقعد (يصبح مشاهداً)" },
                 { conn.send("vacate", "seat" to p.seat); panel = null },

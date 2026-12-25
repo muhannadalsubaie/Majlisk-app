@@ -10,7 +10,7 @@ import FirebaseMessaging
 struct Friend: Identifiable, Equatable { let uid: String; let username: String; var online = false; var tableId: String? = nil; var tablePrivate = false; var tableGame = ""; var id: String { uid } }
 struct TableInvite: Equatable {
     let tableId: String; let code: String; let fromUid: String; let fromName: String; var game = ""
-    /// دعوة تفرج (البولينج)
+    /// دعوة تفرج
     var watch = false
 }
 struct HubState: Equatable { var friends: [Friend] = []; var requests: [Friend] = []; var invites: [TableInvite] = [] }
@@ -214,11 +214,7 @@ final class Hub: ObservableObject {
             Sounds.shared.inviteIn()
             let inv = msg.obj("invite"), g = inv?.str("game") ?? ""
             let from = inv?.str("fromName") ?? ""
-            if inv?.str("tableId").hasPrefix("bowling-") == true {
-                Announcer.announce(inv?.bool("watch") == true ? "\(from) يدعوك تتفرج على مباراة بولينج" : "\(from) يدعوك تلعب معه بولينج")
-            } else {
-                Announcer.announce(g.isEmpty ? "\(from) يدعوك لطاولته" : "\(from) دعاك لطاولة \(g)")
-            }
+            Announcer.announce(g.isEmpty ? "\(from) يدعوك لطاولته" : "\(from) دعاك لطاولة \(g)")
         default: break
         }
     }
@@ -343,9 +339,9 @@ final class Online: ObservableObject {
 }
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج", "bowling": "بولينج",
+                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج",
                   "lono": "لونو", "n99": "99", "farkle": "فاركل", "scopa": "سكوبا", "pool": "بلياردو"]
-/// ألعاب الخادم التجريبي في التطبيق (البولينج له دخول خاص)
+/// ألعاب الخادم التجريبي في التطبيق (الجديدة)
 let STAGING_CARD_GAMES = ["chess", "lono", "n99", "farkle", "scopa", "pool"]
 /// ألعاب الورق التجريبية: تطلع بس للي فتحها له الخادم (/me/features)
 let BETA_GAMES = ["tarneeb", "trix", "konkan", "shayeb"]
@@ -389,7 +385,7 @@ final class Features: ObservableObject {
     @Published private(set) var betaGames: [String] = []
     /// مسموح لك بالخادم التجريبي السري؟ (يطلع زر التحويل في الإعدادات)
     @Published private(set) var staging = false
-    /// ألعاب الخادم التجريبي (البولينج والشطرنج): السيرفر يرسلها بس لما يكون التطبيق متصل فيه
+    /// ألعاب الخادم التجريبي (الجديدة): السيرفر يرسلها بس لما يكون التطبيق متصل فيه
     /// آخر قائمة وصلت (محفوظة): بدون نت تبقى الألعاب نفسها ظاهرة
     @Published private(set) var stagingGames: [String] = (UserDefaults.standard.stringArray(forKey: "stagingGamesCache") ?? []).filter { STAGING_CARD_GAMES.contains($0) } {
         didSet { UserDefaults.standard.set(stagingGames, forKey: "stagingGamesCache") }
@@ -446,6 +442,10 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
     if kind == "scopa" && variant == "spanish" { return "سكوبا الإسبانية" }
     return base
 }
+
+/// السعر بالعملات على الزر: المشترك ما ينخصم منه شي، فما يطلع له ولا يقراه قارئ الشاشة
+func priced(_ s: String, _ coins: Int) -> String { Look.pro ? s : "\(s) (\(coins) 🪙)" }
+func pricedSpoken(_ s: String) -> String { Look.pro ? s : "\(s)، عملة واحدة" }
 
 /// زر «عشوائي»: أنسب طاولة عامة (بدون قفل ولا طلب انضمام) من اللعبة اللي اختارها، فيها مكان للاعب.
 /// - قيد اللعب أول: بشرط ما فيها مشاهدين (اللي يدخل يصير مشاهد والمالك يجلسه مكان الروبوت)، والمكان = روبوت أو كرسي فاضي

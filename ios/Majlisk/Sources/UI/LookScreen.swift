@@ -26,7 +26,7 @@ private struct Choice<Swatch: View>: View {
     }
 }
 
-/// صورة من مجلد Media (صور البولينج)
+/// صورة من مجلد Media
 func mediaImage(_ name: String) -> UIImage? {
     Bundle.main.path(forResource: name, ofType: "png", inDirectory: "Media").flatMap { UIImage(contentsOfFile: $0) }
 }

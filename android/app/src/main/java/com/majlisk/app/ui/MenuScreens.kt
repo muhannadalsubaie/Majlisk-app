@@ -254,7 +254,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
             CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
             CardsGameTile("شايب", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
-            // ألعاب الخادم التجريبي (البولينج والشطرنج): تطلع بس وأنت متصل فيه بحساب مسموح
+            // ألعاب الخادم التجريبي (الجديدة): تطلع بس وأنت متصل فيه بحساب مسموح
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
             if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
             if ("pool" in stagingGames) CardsGameTile("بلياردو", listOf("🎱" to "")) { picked = "pool"; variant = "classic" }
@@ -277,7 +277,6 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
     Screen {
         TopBar("طاولة ${gameTitle(picked!!, variant)}", onBack = { backFromSetup() })
         // النسخة (عادي/كمبلكس، فردي/فرق) وهدف الدومينو تنختار من صفحة المقاعد داخل الطاولة، فما تطلع هنا
-        val balance = if (profile?.unlimited == true) "لا محدود" else "${profile?.coins ?: "…"} عملة"
         // اسم الطاولة: للمشترك (عامة أو خاصة أو بكلمة مرور)، يظهر للناس بدل اسمك
         if (profile?.isPro == true) androidx.compose.material3.OutlinedTextField(
             value = title, onValueChange = { title = it.take(24) }, label = { Text("👑 اسم الطاولة (اختياري)") },
@@ -296,7 +295,7 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
             )
         }
         if (error.isNotEmpty()) Text(error, color = Palette.goldSoft, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-        PrimaryButton("إنشاء الطاولة (2 🪙)", {
+        PrimaryButton(com.majlisk.app.data.priced("إنشاء الطاولة", 2), {
             busy = true; error = ""
             scope.launch {
                 runCatching { Tables.create(isPrivate, picked!!, variant, if (pinned && profile?.isPro == true) password.trim() else null, title.trim().takeIf { it.isNotEmpty() && profile?.isPro == true }) }

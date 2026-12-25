@@ -117,7 +117,7 @@ fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false, glass: 
         return
     }
     Text(
-        // البولينج: علامة ميكروفون صغيرة بس (بدون كتابة)، والحالة لقارئ الشاشة
+        // علامة ميكروفون صغيرة بس (بدون كتابة)، والحالة لقارئ الشاشة
         if (iconOnly) "🎤" else "🎤 $status",
         color = fg,
         // سطر واحد بخط أصغر (كان ياخذ سطرين)

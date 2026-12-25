@@ -286,9 +286,17 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
         ChessStrip(v, c, ch, myColor, stripH)
     }
         // الاستسلام (وبعد المباراة «مباراة جديدة»): مكانه محجوز دائماً، في المنتصف فوق الدردشة والميكروفون على طول
-        Row(Modifier.fillMaxWidth().padding(top = gap.dp).height(RESIGN_H.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        // وعلى جنبيه عرض التعادل (أو قبوله ورفضه): تطلع بس لو الخادم أرسلها
+        val drawButton = @Composable { id: String, primary: Boolean ->
+            c.buttons.firstOrNull { it.id == id }?.let { b ->
+                com.majlisk.app.ui.SmallButton(b.label, { conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", id))) }, primary = primary)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = gap.dp).height(RESIGN_H.dp).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { drawButton("drawYes", true) }
             if (c.buttons.any { it.id == "resign" }) com.majlisk.app.ui.SmallButton("استسلام", { ChessAsk.resign = true })
             if (c.over && isOwner) NewMatchButton("مباراة جديدة", v, conn)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { drawButton("draw", false); drawButton("drawNo", false) }
         }
     }
     }

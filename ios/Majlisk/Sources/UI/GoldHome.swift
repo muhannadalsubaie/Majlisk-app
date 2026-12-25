@@ -101,7 +101,7 @@ struct GoldMenuScreen: View {
     let navigate: (Route) -> Void
     @State private var getCoins = false
     @ObservedObject private var theme = UiTheme.shared
-    @ObservedObject private var bowlingFeatures = Features.shared
+    @ObservedObject private var newFeatures = Features.shared
 
     private func play(_ game: String?) { PendingGame.game = game; navigate(.createTable) }
 
@@ -168,8 +168,8 @@ struct GoldMenuScreen: View {
                         GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
                         GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
-                    // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
-                    let tiles = STAGING_CARD_GAMES.filter { bowlingFeatures.stagingGames.contains($0) }
+                    // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
+                    let tiles = STAGING_CARD_GAMES.filter { newFeatures.stagingGames.contains($0) }
                     ForEach(Array(stride(from: 0, to: tiles.count, by: 2)), id: \.self) { i in
                         HStack(spacing: 14) {
                             ForEach(tiles[i..<min(i + 2, tiles.count)], id: \.self) { g in

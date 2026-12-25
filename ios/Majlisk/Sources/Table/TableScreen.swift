@@ -37,7 +37,6 @@ struct TableScreen: View {
     @ObservedObject private var net = Net.shared
     @State private var netBack = false
     @State private var netAsked = false
-    /// البولينج: المباراة ثلاثية الأبعاد داخل الطاولة
 
     init(tableId: String, uid: String, exit: @escaping () -> Void) {
         self.tableId = tableId; self.uid = uid; self.exit = exit
@@ -239,7 +238,7 @@ struct TableScreen: View {
             } else if let g = v.game {
                 BalootBoard(v: v, g: g, uid: uid, conn: conn, under: under).padding(.horizontal, -16)
             }
-            if v.hasGame && v.cards == nil && v.kind != "bowling" && v.game == nil && v.jackaroo == nil { Spacer(minLength: 0) }
+            if v.hasGame && v.cards == nil && v.game == nil && v.jackaroo == nil { Spacer(minLength: 0) }
             // الدومينو: قطعك تحت فوق الميكروفون
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
         }

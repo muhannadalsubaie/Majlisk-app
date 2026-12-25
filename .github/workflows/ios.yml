@@ -9,7 +9,7 @@
 name: iOS
 
 on:
-  # البناء التلقائي على الأساسي بس (فرع البولينج يدوي)
+  # البناء التلقائي على الأساسي بس (فرع التطوير يدوي)
   push:
     branches: [main]
     paths:
@@ -70,14 +70,6 @@ jobs:
           X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$X" ]; then sudo xcode-select -s "$X"; else echo "::warning::no Xcode 26 on this image"; ls /Applications | grep -i xcode; fi
           xcodebuild -version
-      # البولينج (فرع البولينج بس): مكتبات المحرك وملفات القاعات قبل توليد المشروع
-      - name: Bowling engine and assets
-        if: hashFiles('bowling/tools/build_ios.sh') != ''
-        run: |
-          command -v cmake >/dev/null || brew install cmake
-          bowling/tools/fetch_deps.sh ios
-          bowling/tools/prepare_assets.sh
-          if [ "$UPLOAD" = "true" ]; then bowling/tools/build_ios.sh device; else bowling/tools/build_ios.sh simulator; fi
       - name: Generate Xcode project
         working-directory: ios
         run: |
@@ -94,25 +86,6 @@ jobs:
           xcodebuild -project Majlisk.xcodeproj -scheme Majlisk -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee $RUNNER_TEMP/build.log | grep -E "error:|BUILD" | head -n 80
-      # البولينج: يشغّل التدريب على محاكي آيفون ويصوّر الشاشة (نشوف الرسم بدون جوال)
-      - name: Bowling screenshot on simulator
-        if: env.UPLOAD != 'true' && hashFiles('bowling/tools/build_ios.sh') != ''
-        working-directory: ios
-        continue-on-error: true
-        run: |
-          APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/Majlisk-*/Build/Products/Debug-iphonesimulator/*.app | head -1)
-          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if 'iPhone' in x['name']))")
-          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
-          xcrun simctl install "$DEV" "$APP"
-          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          xcrun simctl launch --console-pty "$DEV" "$BID" -demo bowling > $RUNNER_TEMP/bowling-console.txt 2>&1 &
-          mkdir -p $RUNNER_TEMP/shots
-          for t in 8 16 30; do sleep 8; xcrun simctl io "$DEV" screenshot $RUNNER_TEMP/shots/bowling_$t.png; done
-          sleep 2; tail -n 80 $RUNNER_TEMP/bowling-console.txt; cp $RUNNER_TEMP/bowling-console.txt $RUNNER_TEMP/shots/
-          # تقرير الانهيار (لو طاح) وسجل النظام للتطبيق
-          for f in ~/Library/Logs/DiagnosticReports/*Majlisk*; do [ -f "$f" ] && cp "$f" $RUNNER_TEMP/shots/crash-$(basename "$f").txt; done
-          xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Majlisk"' 2>/dev/null | grep -iv "sampler parameters\|clearCoat" | tail -n 300 > $RUNNER_TEMP/shots/syslog.txt || true
-          ls $RUNNER_TEMP/shots
       # طاولات الورق (الكنكان ١٤ ورقة والبلوت): صورة من المحاكي نشوف فيها مكان الأوراق من أزرار الميكروفون والدردشة
       - name: Card tables screenshots on simulator
         if: env.UPLOAD != 'true'
@@ -131,15 +104,15 @@ jobs:
             xcrun simctl io "$DEV" screenshot $RUNNER_TEMP/shots/table_$g.png
           done
           ls $RUNNER_TEMP/shots
-      # الصور على رابط ثابت (ios-bowling-shots) نقدر نفتحه
-      - name: Publish bowling screenshots
+      # الصور على رابط ثابت (ios-shots) نقدر نفتحه
+      - name: Publish screenshots
         if: env.UPLOAD != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view ios-bowling-shots >/dev/null 2>&1 || gh release create ios-bowling-shots --prerelease --target "$GITHUB_SHA" -t "iOS bowling screenshots (CI)" -n "Simulator screenshots of the bowling game"
-          gh release upload ios-bowling-shots $RUNNER_TEMP/shots/* --clobber
+          gh release view ios-shots >/dev/null 2>&1 || gh release create ios-shots --prerelease --target "$GITHUB_SHA" -t "iOS screenshots (CI)" -n "Simulator screenshots"
+          gh release upload ios-shots $RUNNER_TEMP/shots/* --clobber
       - name: Archive and upload to TestFlight
         if: env.HAS_KEYS == 'true' && env.UPLOAD == 'true'
         working-directory: ios

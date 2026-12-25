@@ -366,13 +366,13 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             v.spectators.forEach { s -> PrimaryButton(s.username, { conn.send("replace", "seat" to p.seat, "uid" to s.uid); go(Page.Players) }) }
             // روبوت مكانه (حتى أثناء اللعب: ياخذ أوراق المقعد)
             if (v.seats.getOrNull(p.seat)?.isBot != true)
-                PrimaryButton("روبوت (1 🪙)", { conn.send("replace", "seat" to p.seat, "uid" to "bot"); go(Page.Players) }, description = "روبوت، عملة واحدة")
+                PrimaryButton(com.majlisk.app.data.priced("روبوت", 1), { conn.send("replace", "seat" to p.seat, "uid" to "bot"); go(Page.Players) }, description = com.majlisk.app.data.pricedSpoken("روبوت"))
             if (v.spectators.isEmpty()) Note("ما فيه مشاهدين. تقدر تحط روبوت، أو تدعو صديق وبعد ما يدخل يطلع هنا.")
         }
     }
 }
 
-/** رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس، والبولينج ما له صفحة) */
+/** رابط صفحة «كيفية اللعب» للعبة (الشطرنج على الخادم التجريبي بس) */
 fun howToUrl(kind: String?): String? {
     if (kind !in setOf("baloot", "tarneeb", "trix", "konkan", "shayeb", "domino", "ludo", "jackaroo", "chess", "lono", "n99", "farkle", "scopa", "pool")) return null
     val site = if (com.majlisk.app.data.Prefs.staging && kind in setOf("chess", "lono", "n99", "farkle", "scopa", "pool")) com.majlisk.app.data.Server.stagingAPI.removeSuffix("/api") else com.majlisk.app.net.Api.SITE

@@ -224,7 +224,7 @@ struct CreateTableScreen: View {
                     if pinned { Field(label: "كلمة المرور (٦ أرقام)", text: $password, digits: 6) }
                 }
                 if !error.isEmpty { Text(trSpoken(error)).foregroundColor(Palette.goldSoft) }
-                MButton("إنشاء الطاولة (2 🪙)", .primary, enabled: !busy && (!pinned || password.count == 6)) {
+                MButton(priced("إنشاء الطاولة", 2), .primary, enabled: !busy && (!pinned || password.count == 6)) {
                     busy = true; error = ""
                     Task { @MainActor in
                         do {
@@ -256,7 +256,7 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
                 CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
-                // ألعاب الخادم التجريبي (البولينج والشطرنج): بس وأنت متصل فيه بحساب مسموح
+                // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
                 if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" } }
                 if features.stagingGames.contains("pool") { CardsGameTile(name: "بلياردو", cards: [("🎱", "")]) { picked = "pool"; variant = "classic" } }
                 if features.stagingGames.contains("lono") { CardsGameTile(name: "لونو", cards: CARD_FANS["lono"]!) { picked = "lono"; variant = "classic" } }

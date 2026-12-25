@@ -90,8 +90,6 @@ struct SeatsLobby: View {
     private var groups: [Team] {
         // الشطرنج: لاعبين بس (الأبيض والأسود)، بدون فرق
         if v.seats.count == 2 { return [Team(id: "المقاعد", seats: [0, 1])] }
-        // البولينج: كل واحد لنفسه (من 2 إلى 4)
-        if v.kind == "bowling" { return [Team(id: "المقاعد", seats: Array(0..<min(4, v.seats.count)))] }
         // 99 كلاسيك: فرق من اثنين (ثلاث فرق) أو من ثلاثة (فريقين)
         // فرق الاثنين: فريقين، والثالث بزر «إضافة فريق» (أو لو أحد جالس فيه)
         if (v.kind == "n99" || v.kind == "farkle") && v.seats.count >= 6 && n99Teams(v) == 1 {
@@ -224,7 +222,6 @@ struct SeatsLobby: View {
                 .font(.system(size: fsT(14))).foregroundColor(Palette.textDim).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
             // «بدء المباراة» يفتح نافذة إعدادات المباراة: فيها وقت كل دور (قائمة منسدلة) وأي إعدادات تنضاف بعدين، ثم «ابدأ»
             if isOwner {
-                // البولينج: ما فيه وقت للدور، تبدأ على طول بالقاعة اللي اخترتها من «المظهر»
                 MButton("بدء المباراة", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {
                     setup = true
                 }
@@ -243,7 +240,7 @@ struct SeatsLobby: View {
                     let list = candidates(seat)
                     ForEach(list) { c in MButton(c.label) { conn.send("replace", ["seat": seat, "uid": c.id]); panel = nil } }
                     if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
-                    MButton(conn.local ? "إضافة روبوت" : "إضافة روبوت (1 🪙)", .primary, label: conn.local ? "إضافة روبوت" : "إضافة روبوت، عملة واحدة") { conn.send("addBot", ["seat": seat]); panel = nil }
+                    MButton(conn.local ? "إضافة روبوت" : priced("إضافة روبوت", 1), .primary, label: conn.local ? "إضافة روبوت" : pricedSpoken("إضافة روبوت")) { conn.send("addBot", ["seat": seat]); panel = nil }
                 }
             case .change(let seat):
                 Sheet(title: "\(seatName(v, seat)): \(occupantLabel(v, seat))", onBack: { panel = nil }) {
@@ -252,7 +249,7 @@ struct SeatsLobby: View {
                     if list.isEmpty { BodyText("لا يوجد أحد آخر في الطاولة.") }
                     let info = v.seat(seat)
                     if info?.isBot != true {
-                        MButton(conn.local ? "روبوت مكانه" : "روبوت مكانه (1 🪙)", .primary, label: conn.local ? "روبوت مكانه" : "روبوت مكانه، عملة واحدة") { conn.send("replace", ["seat": seat, "uid": "bot"]); panel = nil }
+                        MButton(conn.local ? "روبوت مكانه" : priced("روبوت مكانه", 1), .primary, label: conn.local ? "روبوت مكانه" : pricedSpoken("روبوت مكانه")) { conn.send("replace", ["seat": seat, "uid": "bot"]); panel = nil }
                     }
                     MButton(info?.isBot == true ? "إزالة الروبوت" : seat == v.mySeat ? "أخلِ مقعدي وأصبح مشاهداً" : "إخلاء المقعد (يصبح مشاهداً)", .danger) {
                         conn.send("vacate", ["seat": seat]); panel = nil
@@ -375,7 +372,7 @@ final class MicFocus: ObservableObject {
 struct VoiceButton: View {
     let tableId: String
     let uid: String
-    /// البولينج: علامة ميكروفون صغيرة بس (بلا كتابة)، والحالة لقارئ الشاشة
+    /// علامة ميكروفون صغيرة بس (بلا كتابة)، والحالة لقارئ الشاشة
     var iconOnly = false
     /// بلوت «أوراق كبيرة»: علامة ميكروفون بنفس شكل أزرار أعلى الطاولة
     var glass = false

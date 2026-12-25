@@ -153,11 +153,14 @@ struct ChessBoardView: View {
             ChessStrip(v: v, c: c, ch: ch, color: mine, h: stripH)
             Spacer(minLength: 0)
             // مكانه محجوز دائماً، فما يتحرك شي
-            HStack(spacing: 8) {
+            // الاستسلام في المنتصف بالضبط، وعرض التعادل (أو قبوله ورفضه) على جنبيه
+            HStack(spacing: 6) {
+                HStack(spacing: 0) { drawButton("drawYes", primary: true) }.frame(maxWidth: .infinity)
                 if c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { ask.resign = true } }
                 if c.over && isOwner { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
+                HStack(spacing: 0) { drawButton("draw"); drawButton("drawNo") }.frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity).frame(height: 44)
+            .padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 44)
         }
         .frame(width: area.size.width, height: area.size.height)
         }
@@ -178,6 +181,13 @@ struct ChessBoardView: View {
             Alert(title: Text(trSpoken("تبغى تستسلم؟")),
                   primaryButton: .destructive(Text(trSpoken("نعم، أستسلم"))) { conn.send(["type": "cards", "action": ["op": "button", "id": "resign"]]) },
                   secondaryButton: .cancel(Text(trSpoken("لا"))))
+        }
+    }
+
+    /// زر من أزرار التعادل (يطلع بس لو الخادم أرسله)
+    @ViewBuilder private func drawButton(_ id: String, primary: Bool = false) -> some View {
+        if let b = c.buttons.first(where: { $0.id == id }) {
+            SmallButton(b.label, primary: primary) { conn.send(["type": "cards", "action": ["op": "button", "id": id]]) }
         }
     }
 

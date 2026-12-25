@@ -8135,14 +8135,6 @@
   "en": "{0} reached the target, final round",
   "fr": "{0} a atteint l'objectif, dernier tour"
  },
- "{0} يدعوك تتفرج على مباراة بولينج": {
-  "en": "{0} invites you to watch a bowling match",
-  "fr": "{0} vous invite à regarder un match de bowling"
- },
- "{0} يدعوك تلعب معه بولينج": {
-  "en": "{0} invites you to play bowling",
-  "fr": "{0} vous invite à jouer au bowling"
- },
  "{0}. المجموع {1}": {
   "en": "{0}. Total {1}",
   "fr": "{0}. Total {1}"
@@ -8699,10 +8691,6 @@
   "en": "Match over, {0} won with {1}",
   "fr": "Match terminé, {0} gagne avec {1}"
  },
- "انتهت مباراة البولينج: {0}": {
-  "en": "Bowling match over: {0}",
-  "fr": "Match de bowling terminé : {0}"
- },
  "انتهت، {0}": {
   "en": "Over, {0}",
   "fr": "Terminé, {0}"
@@ -8751,10 +8739,6 @@
   "en": "Lono{0} started with {1} players, target {2}. First card {3}, {4} starts",
   "fr": "Lono{0} commence avec {1} joueurs, objectif {2}. Première carte {3}, {4} commence"
  },
- "بدأت مباراة البولينج: {0}": {
-  "en": "Bowling match started: {0}",
-  "fr": "Match de bowling commencé : {0}"
- },
  "بدون حكم": {
   "en": "No trump",
   "fr": "Sans atout"
@@ -8794,10 +8778,6 @@
  "بمقاس كبير": {
   "en": "Large size",
   "fr": "Grande taille"
- },
- "بولينج": {
-  "en": "Bowling",
-  "fr": "Bowling"
  },
  "تاكل {0}{1}": {
   "en": "Captures {0}{1}",
@@ -8934,10 +8914,6 @@
  "توقعك {0}: {1}": {
   "en": "Your prediction {0}: {1}",
   "fr": "Votre prédiction {0} : {1}"
- },
- "توقفت مباراة البولينج: ما أحد من اللاعبين متصل": {
-  "en": "Bowling match stopped: no players are connected",
-  "fr": "Match de bowling arrêté : aucun joueur connecté"
  },
  "ثلاث فاركل ورا بعض تنقص 1000": {
   "en": "Three farkles in a row cost 1000",
