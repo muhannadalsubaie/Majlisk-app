@@ -103,22 +103,32 @@ final class Sounds {
     /// ما تطلع إلا والتطبيق مفتوح قدامك، وتوقف لو طلعت منه. الصامت والهزاز ما يكتمونها (مثل باقي الأصوات)
     private var opening: AVAudioPlayer?
     private var opened = false
+    private var frames: CADisplayLink?
+    private var frameCount = 0
+    /// الآيفون أحياناً يشغّل التطبيق ويبلغه إنه «انفتح» وهو مو ظاهر (كانت النغمة تطلع مع لوحة المفاتيح في تطبيق ثاني).
+    /// فما نكتفي بكلامه: ننتظر الشاشة ترسم التطبيق فعلاً (١٥ رسمة، حول ربع ثانية)، والتطبيق اللي مو ظاهر ما ينرسم
     func appOpen() {
-        guard !opened else { return }
-        // لحظة نتأكد فيها إن التطبيق انفتح قدامك فعلاً (وقت النداء نفسه تكون الحالة لسا ما اكتملت)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
-            guard !opened, UIApplication.shared.applicationState == .active,
-                  UIApplication.shared.connectedScenes.contains(where: { $0.activationState == .foregroundActive }) else { return }
-            opened = true
-            let group = SoundGroup.of("app-open")
-            guard !Prefs.muted, Prefs.soundOn(group), VoiceAudioDevice.active == nil, let d = data["app-open"], let p = try? AVAudioPlayer(data: d) else { return }
-            p.volume = min(1, 0.8 * Float(Prefs.soundVolume(group)) / 100)
-            p.play()
-            opening = p
-        }
+        guard !opened, frames == nil else { return }
+        frameCount = 0
+        let l = CADisplayLink(target: self, selector: #selector(openFrame))
+        l.add(to: .main, forMode: .common)
+        frames = l
+    }
+    @objc private func openFrame() {
+        guard UIApplication.shared.applicationState == .active,
+              UIApplication.shared.connectedScenes.contains(where: { $0.activationState == .foregroundActive }) else { frameCount = 0; return }
+        frameCount += 1
+        guard frameCount >= 15 else { return }
+        frames?.invalidate(); frames = nil
+        opened = true
+        let group = SoundGroup.of("app-open")
+        guard !Prefs.muted, Prefs.soundOn(group), VoiceAudioDevice.active == nil, let d = data["app-open"], let p = try? AVAudioPlayer(data: d) else { return }
+        p.volume = min(1, 0.8 * Float(Prefs.soundVolume(group)) / 100)
+        p.play()
+        opening = p
     }
     /// طلعت من التطبيق: توقف وما تكمل بعدين
-    func endOpening() { opening?.stop(); opening = nil }
+    func endOpening() { frames?.invalidate(); frames = nil; opening?.stop(); opening = nil }
 
     /// لاعب انضم للطاولة أو رجع اتصاله (هارب يطلع) / غادرها أو انقطع اتصاله (فقاعتان تنزلان)
     func tableJoin() { play("table-join", gain: 0.7, vary: false) }
