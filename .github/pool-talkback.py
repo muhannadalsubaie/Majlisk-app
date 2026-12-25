@@ -67,14 +67,27 @@ def tap2(x, y, fingers=1):
 def step(name, f, wait=2.2):
     adb('logcat', '-c'); e = f(); e and say('   ', e); time.sleep(wait)
     say(f'== {name}'); say('\n'.join(l.split(' D pool')[-1] for l in adb('logcat', '-d', '-s', 'pool:D').splitlines() if ' D pool' in l) or '   (nothing)')
+def on_card():
+    """إطار قارئ الشاشة الأخضر في منطقة أوراق اللاعب؟"""
+    b = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True).stdout; w, h = struct.unpack('<II', b[:8]); o = len(b) - w * h * 4; n = 0
+    for y in range(1660, 2110, 3):
+        for x in range(0, w, 3):
+            p = o + (y * w + x) * 4; r, g, bl = b[p], b[p + 1], b[p + 2]
+            n += g > 120 and g > r + 50 and g > bl + 80
+    return n > 60
 # إجراءات الورقة: تتغير الجولة والمؤشر في مكانه. لازم تطلع إجراءات الجولة الجديدة (0 = بدون الإصلاح للمقارنة)
 # نسحب الإصبع ببطء على الورقة الوسطى (على شاشة 1080×2400) عشان المؤشر يوقف عليها
 for fix in (0, 1):
     sh(f'settings put global majlisk_nofresh {1 - fix}'); acts(); t0 = time.time(); time.sleep(10)
-    step(f'acts fix={fix}: touch the card', lambda: run([{0: (480 + i, 1820 + i * 5)} for i in range(25)] + [{0: None}], 0.04)); shot(f'acts-{fix}-before')
+    # نحاول نسحب على الورقة، وإذا ما وقف المؤشر عليها نمشي عنصر عنصر لين نوصلها
+    step(f'acts fix={fix}: touch the card', lambda: run([{0: (560 - i, 1300 + i * 14)} for i in range(42)] + [{0: None}], 0.04))
+    for k in range(40):
+        if on_card(): break
+        swipe(420, 0); time.sleep(1.2)
+    say('on a card:', on_card(), 'moves', k); shot(f'acts-{fix}-before')
     for i in range(2):
         step(f'acts fix={fix} round 1: swipe up', lambda: swipe(0, -500, y=1500)); step(f'acts fix={fix} round 1: double tap', lambda: tap2(540, 1200))
-    time.sleep(max(0, 65 - (time.time() - t0))); shot(f'acts-{fix}-after')
+    time.sleep(max(0, 125 - (time.time() - t0))); shot(f'acts-{fix}-after')
     for i in range(4):
         step(f'acts fix={fix} round 2: swipe up', lambda: swipe(0, -500, y=1500)); shot(f'acts-{fix}-r2-{i}'); step(f'acts fix={fix} round 2: double tap', lambda: tap2(540, 1200))
 sh('settings delete global majlisk_nofresh')
