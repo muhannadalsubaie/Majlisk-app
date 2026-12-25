@@ -112,7 +112,7 @@ fun NewGamePlayers(v: TableView, c: CardsView) {
         ) {
             Text(if (s.turn) "⏱ $name" else name, color = if (s.turn) gold else Palette.text, fontSize = if (big) 14.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val info = listOfNotNull(if (c.game == "farkle") null else "🂠 ${s.count}", s.note.takeIf { it.isNotEmpty() }, sc?.let { "سكوبا $it" }).joinToString(" · ")
-            Text(info.ifEmpty { " " }, color = Palette.textDim, fontSize = if (big) 11.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitText(info.ifEmpty { " " }, if (big) 11f else 10f, Palette.textDim)
             if (score != null) Text(fmt(score), color = gold, fontSize = if (big) 18.sp else 15.sp, fontWeight = FontWeight.Bold)
         }
     }
@@ -175,6 +175,9 @@ fun Table3D(game: String, modifier: Modifier = Modifier, tilt: Float = 24f, cont
     )
 }
 
+/** خلفية الكلام المكتوب على الطاولة أو حافتها (لونها يختاره المشترك وممكن يكون فاتح) */
+private val LABEL_BACK = Color(0x99000000)
+
 /** 99 الحركة والكلاسيك (العدّ): المجموع في دائرة بارزة في نص الطاولة، والسحب وآخر ورقة تحتها */
 @Composable
 private fun N99Count(b: CardsBoardInfo) {
@@ -196,15 +199,16 @@ private fun N99Count(b: CardsBoardInfo) {
                 Text("المجموع", color = Palette.goldSoft, fontSize = 13.sp)
             }
         }
-        Text(if (t.dir == 1) "↻ مع عقارب الساعة" else "↺ عكس عقارب الساعة", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.clearAndSetSemantics { })
+        Text(if (t.dir == 1) "↻ مع عقارب الساعة" else "↺ عكس عقارب الساعة", color = Palette.goldSoft, fontSize = 12.sp,
+            modifier = Modifier.clearAndSetSemantics { }.background(LABEL_BACK, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 1.dp))
         Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CardBack(46.dp)
-                Text("${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp)
+                Text("${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp).background(LABEL_BACK, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 b.discard?.card?.let { CardsFace(it, 52, 74) } ?: Box(Modifier.size(52.dp, 74.dp).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(6.dp)))
-                Text("آخر ورقة", color = Palette.textDim, fontSize = 11.sp)
+                Text("آخر ورقة", color = Palette.goldSoft, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp).background(LABEL_BACK, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
             }
         }
     }
@@ -400,8 +404,9 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
             .border(2.dp, WOOD_EDGE, Look.wideShape("farkle")).padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(if (mine) "نردك" else "نرد ${d.name}", color = Color(0xFFF3E2BF), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clearAndSetSemantics { })
+        // خلفية غامقة ورا الكلام: يبان على أي لون حافة يختاره المشترك
+        Text(if (mine) "نردك" else "نرد ${d.name}", color = Color(0xFFF3E2BF), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            modifier = Modifier.clearAndSetSemantics { }.background(LABEL_BACK, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp))
         Spacer(Modifier.height(4.dp))
         Box(
             Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(18.dp))
@@ -435,7 +440,8 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
         Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp).clearAndSetSemantics { contentDescription = tr("نقاط الدور ${d.turnPts + d.sel}${if (d.sel > 0) "، منها المحدد ${d.sel}" else ""}") },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { d.kept.forEach { Die(it, size = 22.dp) } }
-            Text("الدور ${d.turnPts + d.sel}${if (d.sel > 0) " (+${d.sel})" else ""}", color = Color(0xFFFFE6A8), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("الدور ${d.turnPts + d.sel}${if (d.sel > 0) " (+${d.sel})" else ""}", color = Color(0xFFFFE6A8), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.background(LABEL_BACK, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp))
         }
     }
 }

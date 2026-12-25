@@ -99,6 +99,33 @@ private object SeatReveal {
     val text = androidx.compose.runtime.mutableStateMapOf<Int, String>()
 }
 
+/** اللاعب في سطر واحد (تركس الجوال القصير): اسمه ومؤقته وكم ورقة معه، وأوراق ٢ المكشوفة جنبه */
+@Composable
+private fun CardsSeatChip(v: TableView, s: com.majlisk.app.model.CardsSeat, modifier: Modifier = Modifier) {
+    val me = s.seat == v.mySeat
+    val name = if (me) "أنت" else s.name
+    val target = v.seatUids.getOrNull(s.seat)
+    val human = !me && target != null && !target.startsWith("bot-") && v.seats.getOrNull(s.seat)?.isBot != true
+    val twos = SeatReveal.text[s.seat].orEmpty()
+    Row(
+        modifier.height(24.dp).background(Color(0xFF173D2C), RoundedCornerShape(12.dp))
+            .border(if (s.turn) 2.dp else 1.dp, if (s.turn) Palette.gold else Color(0xFF2C5A44), RoundedCornerShape(12.dp))
+            .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = tr("$name، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (twos.isNotEmpty()) "، معه $twos" else ""}${if (s.turn) "، عليه الدور" else ""}")
+                if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
+            }
+            .padding(horizontal = 5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+    ) {
+        TurnClock(v, s.seat, s.turn)
+        FitText(name, 11f, if (s.turn) Palette.gold else Palette.text, Modifier.weight(1f, fill = false), bold = true)
+        val cards = SeatReveal.shown[s.seat].orEmpty()
+        if (cards.isEmpty()) Text("🂠${s.count}", color = Palette.textDim, fontSize = 10.sp, maxLines = 1, softWrap = false)
+        else Row(horizontalArrangement = Arrangement.spacedBy(if (cards.size > 2) (-3).dp else 1.dp)) { cards.forEach { CardsFace(it, 13, 19) } }
+    }
+}
+
 /** لاعب حول الطاولة: صورته (ومؤقت الدور حولها)، واسمه، وكم ورقة معه، وملاحظته */
 @Composable
 /** small: صف التركس (الأربعة جنب بعض فوق الطاولة)، أصغر شوي */
@@ -229,6 +256,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         }
     }
 
+    // الجوال القصير: كل جزء ياخذ أقل مكان يكفيه، عشان الطاولة وأوراقك يبانون كاملين
+    val short = shortScreen()
     val lastDown = remember { longArrayOf(0L) }
     // لونو: آخر سحبة أفقية (الاتجاه والوقت) عشان السحبتين ورا بعض
     val lastSide = remember { longArrayOf(-1L, 0L) }
@@ -259,7 +288,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             lastDown[0] = if (it == SwipeDir.Down) now else 0L
             Announcer.announceNow(when (it) { SwipeDir.Up -> x.readUp; SwipeDir.Down -> x.readDown; SwipeDir.Left -> x.readLeft; SwipeDir.Right -> x.readRight })
         },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (short) 4.dp else 6.dp),
     ) {
         // الحالة: سطر واحد ثابت (الشطرنج: حالته فوق جنب «القائمة»، فالرقعة تاخذ سطرها)
         if (c.game != "chess") Text(c.status.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -269,7 +298,17 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         val konkanBoxes = c.game == "konkan" || wide
         if (c.game == "konkan") KonkanPlayers(v, c) else if (wide) NewGamePlayers(v, c)
         // النقاط
-        if (!konkanBoxes && c.game != "chess") Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (short && !konkanBoxes && c.game != "chess") { if (c.scores.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // الجوال القصير: الاسم والنقاط في سطر واحد
+            c.scores.forEach { (name, value) ->
+                Row(Modifier.weight(1f).height(24.dp).background(Color(0xFF173D2C), RoundedCornerShape(10.dp)).padding(horizontal = 6.dp).clearAndSetSemantics { contentDescription = tr("$name $value") },
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    FitText(name, 11f, Palette.textDim, Modifier.weight(1f, fill = false))
+                    Text("$value", color = Palette.gold, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                }
+            }
+        } }
+        else if (!konkanBoxes && c.game != "chess") Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             c.scores.forEach { (name, value) ->
                 Column(
                     Modifier.weight(1f).background(Color(0xFF173D2C), RoundedCornerShape(10.dp)).padding(vertical = 3.dp)
@@ -329,14 +368,15 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 // الشاشة ما كفّت: الطاولة هي اللي تصغر شوي (مو أوراقك)، فصفوف اليد تبان كاملة دايماً
                 .then(if (!hasRows) Modifier.weight(10f, fill = false) else Modifier)
                 .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x661B4D39), Color.Transparent)), RoundedCornerShape(24.dp))
-                .padding(vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(vertical = if (short) 2.dp else 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 4.dp else 6.dp),
         ) {
             if (trixRows.isNotEmpty()) {
                 // التركس: اللاعبين الأربعة (وأنت معهم) في صف واحد فوق بحجم أصغر، والطاولة كلها بعرض الشاشة لصفوف الأنواع الأربعة
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     val all = if (myIdx >= 0) listOf(c.seats[myIdx]) + others else c.seats
-                    all.forEach { CardsSeatTag(v, it, small = true) }
+                    if (short) all.forEach { CardsSeatChip(v, it, Modifier.weight(1f).padding(horizontal = 2.dp)) }
+                    else all.forEach { CardsSeatTag(v, it, small = true) }
                 }
                 Box(
                     Modifier.fillMaxWidth()
@@ -344,13 +384,13 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                         .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), com.majlisk.app.data.Look.trixShapeOf(oval = false)),
                 ) { TrixRows(trixRows) }
             } else {
-                // لونو في الجوال القصير (إلى 6 لاعبين): اللي فوق بحجم أصغر عشان الطاولة ما تنضغط
-                val lonoShort = c.game == "lono" && shortScreen()
-                if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows || lonoShort) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    topRow.forEach { CardsSeatTag(v, it, small = lonoShort) }
+                // الجوال القصير: اللي فوق بحجم أصغر (والتركس سطر واحد) عشان الطاولة ما تنضغط
+                val chipTop = short && c.game == "trix"
+                if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = if (hasRows || short) 0.dp else 92.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    topRow.forEach { if (chipTop) CardsSeatChip(v, it, Modifier.width(120.dp)) else CardsSeatTag(v, it, small = short) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!konkanBoxes) Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side1?.let { CardsSeatTag(v, it) } }
+                    if (!konkanBoxes) Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side1?.let { CardsSeatTag(v, it, small = short && c.game != "lono") } }
                     else Spacer(Modifier.width(30.dp))
                     // وسط الطاولة: الأكلة الحالية (وفوقها الأوراق الخطرة وعداد العقد)، أو السحب والأرض (الكنكان)، أو كومة الأزواج (الشايب)
                     val heaps = board?.stock != null || board?.discard != null
@@ -362,7 +402,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     val ovalShape = if (trix) com.majlisk.app.data.Look.trixShapeOf(oval = true) else RoundedCornerShape(70.dp)
                     Box(
                         // أقل حجم يسع الأكلة مع مكان الأوراق الخطرة والعداد (كانت تنضغط لين تنقص الأوراق تحت)
-                        Modifier.weight(1f).then(if (hasRows) Modifier.height(112.dp) else Modifier.heightIn(min = if (marks.isNotEmpty() || trix) 150.dp else 90.dp).height(if (marks.isNotEmpty() || trix) 200.dp else 160.dp))
+                        Modifier.weight(1f).then(if (hasRows) Modifier.height(if (short) 78.dp else 112.dp) else Modifier.heightIn(min = if (marks.isNotEmpty() || trix) (if (short) 138.dp else 150.dp) else if (short) 76.dp else 90.dp).height(if (marks.isNotEmpty() || trix) 200.dp else 160.dp))
                             .background(com.majlisk.app.data.Look.cardsFelt(c.game), ovalShape)
                             .border(3.dp, com.majlisk.app.data.Look.cardsRim(c.game), ovalShape)
                             .then(if (heaps) Modifier else Modifier.semantics(mergeDescendants = true) {
@@ -407,7 +447,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                             }
                         }
                     }
-                    if (!konkanBoxes) Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side2?.let { CardsSeatTag(v, it) } }
+                    if (!konkanBoxes) Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { side2?.let { CardsSeatTag(v, it, small = short && c.game != "lono") } }
                     else Spacer(Modifier.width(30.dp))
                 }
             }
@@ -497,7 +537,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // لو ما كفّى السطر تنزل الأوراق لسطر تحته. حجم الورقة ومكان اليد ثابتين طول اللعبة
         // (المكان يكبر بس لو احتاج، وما يصغر)، فالشاشة ما تطلع وتنزل
         var keptRows by remember(c.game) { mutableStateOf(1) }
-        var slotW by remember(c.game) { mutableStateOf(HAND_SLOTS.first()) }
+        var slotW by remember(c.game) { mutableStateOf(if (short && c.game in SHORT_HAND) 46.dp else HAND_SLOTS.first()) }
         if (c.game != "farkle") androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val avail = maxWidth
             val sizes = handGroups.map { it.size }
@@ -563,6 +603,9 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
 
 /** ألعاب صوت الورقة فيها يجي من الخادم (لونو: صوت حسب نوع الورقة، سكوبا: أكل أو نزول، 99: حسب الورقة) */
 private val LOCAL_SOUND_SKIP = setOf("lono", "n99", "scopa")
+
+/** ألعاب فوق طاولتها وتحتها أشياء كثيرة: أوراق اليد تبدأ أصغر في الجوال القصير */
+private val SHORT_HAND = setOf("konkan", "shayeb")
 
 /** عرض خانة الورقة في اليد (من الأكبر للأصغر): أكبر حجم يخلي اليد في صفين (ولو ما صار ففي ٣) */
 private val HAND_SLOTS = listOf(54.dp, 52.dp, 50.dp, 48.dp, 46.dp, 44.dp, 42.dp, 40.dp, 38.dp, 36.dp, 34.dp, 31.dp)

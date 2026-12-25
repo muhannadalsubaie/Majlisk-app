@@ -74,22 +74,22 @@ fun QuickWait(v: TableView, q: QuickInfo, conn: TableConnection, exit: () -> Uni
         }
     }
     val short = com.majlisk.app.ui.shortScreen()
-    Box(Modifier.fillMaxWidth().height(if (short) 92.dp else 140.dp).clearAndSetSemantics { contentDescription = tr("باقي $n ثانية") }, contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(if (short) 76.dp else 140.dp).clearAndSetSemantics { contentDescription = tr("باقي $n ثانية") }, contentAlignment = Alignment.Center) {
         val base = Palette.text.copy(alpha = 0.15f); val gold = Palette.gold
-        Canvas(Modifier.size(if (short) 92.dp else 128.dp)) {
+        Canvas(Modifier.size(if (short) 76.dp else 128.dp)) {
             val w = (if (short) 8 else 11).dp.toPx()
             val o = androidx.compose.ui.geometry.Offset(w / 2, w / 2); val s = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
             drawArc(base, 0f, 360f, false, o, s, style = Stroke(w))
             drawArc(gold, -90f, 360f * (left / 60f).coerceAtMost(1f), false, o, s, style = Stroke(w, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$n", color = Palette.goldSoft, fontSize = if (short) 32.sp else 46.sp, lineHeight = if (short) 34.sp else 50.sp, fontWeight = FontWeight.ExtraBold)
-            Text("ثانية", color = Palette.textDim, fontSize = if (short) 11.sp else 14.sp, lineHeight = 15.sp)
+            Text("$n", color = Palette.goldSoft, fontSize = if (short) 26.sp else 46.sp, lineHeight = if (short) 28.sp else 50.sp, fontWeight = FontWeight.ExtraBold)
+            Text("ثانية", color = Palette.textDim, fontSize = if (short) 11.sp else 14.sp, lineHeight = if (short) 13.sp else 15.sp)
         }
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(quickCount(q), color = Palette.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-        Text("إذا خلص الوقت تكمّل الروبوتات", color = Palette.textDim, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(quickCount(q), color = Palette.text, fontSize = if (short) 18.sp else 20.sp, lineHeight = if (short) 22.sp else 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        Text("إذا خلص الوقت تكمّل الروبوتات", color = Palette.textDim, fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
     }
     (0 until q.size).chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { Seat(v, it, Modifier.weight(1f)) } }
@@ -109,6 +109,17 @@ private fun Seat(v: TableView, i: Int, modifier: Modifier) {
     val gold = Palette.gold
     val face = if (com.majlisk.app.ui.shortScreen()) 28.dp else 42.dp
     val h = face + 46.dp
+    // الجوال القصير: الصورة والاسم جنب بعض، فالأزرار كلها تبان بدون تمرير
+    if (face < 40.dp) {
+        val name = if (s == null) "ننتظر لاعب…" else if (i == v.mySeat) "${s.username} (أنت)" else s.username
+        Row(modifier.height(44.dp).then(if (s != null) Modifier.background(Palette.green800, shape) else Modifier).border(1.dp, gold.copy(alpha = if (s != null) 0.45f else 0.25f), shape).padding(horizontal = 8.dp)
+            .clearAndSetSemantics { if (s != null) contentDescription = tr(name) },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+            if (s != null) Avatar(v.seatUids.getOrNull(i), s.username, face)
+            Text(name, color = if (s != null) Palette.text else Palette.textDim, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     if (s != null) {
         val name = if (i == v.mySeat) "${s.username} (أنت)" else s.username
         Column(modifier.heightIn(min = h).background(Palette.green800, shape).border(1.dp, gold.copy(alpha = 0.45f), shape).padding(if (face < 40.dp) 5.dp else 8.dp)

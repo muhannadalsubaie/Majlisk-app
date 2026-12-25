@@ -152,7 +152,9 @@ struct TableScreen: View {
         let under = v.hasGame && v.game != nil && Look.buttonsUnder
         // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
         let chess = v.hasGame && v.cards?.chess != nil
-        let big = under || (v.hasGame && (v.game != nil || v.kind == "lono") && SHORT_SCREEN)
+        // (وألعاب الورق والدومينو في الجوال القصير: صف الدردشة تحت كان ياخذ من الطاولة)
+        let roomy = v.game != nil || v.domino != nil || (v.cards != nil && v.cards?.chess == nil && v.cards?.pool == nil)
+        let big = under || (v.hasGame && roomy && SHORT_SCREEN)
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
         Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: under ? 0 : chess ? 6 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {

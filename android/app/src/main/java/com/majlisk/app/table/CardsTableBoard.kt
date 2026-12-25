@@ -29,6 +29,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -58,19 +59,34 @@ fun boardTone(tone: String): Color = when (tone) {
     else -> Palette.gold
 }
 
+/** سطر واحد يصغر خطه لين يكفي مكانه (بدل ما ينقص آخره) */
+@Composable
+internal fun FitText(text: String, size: Float, color: Color, modifier: Modifier = Modifier, bold: Boolean = false) {
+    var sp by remember(text, size) { mutableStateOf(size) }
+    var ready by remember(text, size) { mutableStateOf(false) }
+    Text(text, color = color, fontSize = sp.sp, lineHeight = (size * 1.3f).sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+        fontWeight = if (bold) FontWeight.Bold else null,
+        onTextLayout = { r -> if (r.hasVisualOverflow && sp > 6f) sp -= 0.5f else ready = true },
+        modifier = modifier.drawWithContent { if (ready) drawContent() })
+}
+
 /** رأس اللوحة: اسم العقد بلونه، وتحته وش تتجنب، وعقود المملكة (انلعب مشطوب، الحين بلونه، الباقي باهت) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CardsBoardHeader(b: CardsBoardInfo) {
     val tone = boardTone(b.tone)
+    val short = shortScreen()
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (b.title.isNotEmpty()) Text(b.title, color = tone, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+        // الجوال القصير: اسم العقد مكتوب في سطر الحالة فوق، فما نكرره
+        if (b.title.isNotEmpty() && !(short && b.steps.isNotEmpty())) Text(b.title, color = tone, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
             modifier = Modifier.semantics { heading() })
         // سطرين محجوزين دايماً (قصير أو طويل) فالطاولة ما تطلع وتنزل
-        if (b.sub.isNotEmpty()) Text(b.sub, color = Palette.textDim, fontSize = 12.sp, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        // (الجوال القصير: سطر واحد يصغر خطه على قده)
+        if (b.sub.isNotEmpty() && short) FitText(b.sub, 12f, Palette.textDim, Modifier.fillMaxWidth())
+        else if (b.sub.isNotEmpty()) Text(b.sub, color = Palette.textDim, fontSize = 12.sp, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         // صف واحد (ما ينزل لسطر ثاني ويدف الطاولة)
         if (b.steps.isNotEmpty()) Row(
-            Modifier.fillMaxWidth().padding(top = 4.dp)
+            Modifier.fillMaxWidth().padding(top = if (short) 2.dp else 4.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = tr("العقود: " + b.steps.joinToString("، ") { "${it.label} ${when (it.state) { "done" -> "انلعب"; "now" -> "الحين"; else -> "باقي" }}" })
                 },
@@ -120,9 +136,9 @@ fun CardsMarksRow(b: CardsBoardInfo, small: Boolean = false) {
 
 /** خانة فاضية مكان الورقة اللي تنزل بعدها في صف التركس (ذهبية إذا معك) */
 @Composable
-private fun RowSlot(label: String, mine: Boolean) {
+private fun RowSlot(label: String, mine: Boolean, h: Int = 34) {
     Box(
-        Modifier.size(24.dp, 34.dp)
+        Modifier.size(24.dp, h.dp)
             .background(if (mine) Palette.gold.copy(alpha = 0.35f) else Color(0x10FFFFFF), RoundedCornerShape(6.dp))
             .border(1.dp, if (mine) Palette.gold else Color(0x55FFFFFF), RoundedCornerShape(6.dp)),
         contentAlignment = Alignment.Center,
@@ -132,7 +148,10 @@ private fun RowSlot(label: String, mine: Boolean) {
 /** صفوف التركس على الطاولة: كل نوع صف، الولد في النص، والأصغر من جهة والأكبر من الجهة الثانية */
 @Composable
 fun TrixRows(rows: List<CardsRowInfo>) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    // الجوال القصير: الصفوف متقاربة عشان الأربعة تبان كاملة
+    val short = shortScreen()
+    val cardH = if (short) 31 else 34
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (short) 5.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(if (short) 2.dp else 5.dp)) {
         rows.forEach { r ->
             Row(
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = tr(r.text) },
@@ -145,9 +164,9 @@ fun TrixRows(rows: List<CardsRowInfo>) {
                     Modifier.weight(1f).clearAndSetSemantics { },
                     horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    r.low?.let { RowSlot(it, r.lowMine) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(if (r.cards.size > 6) (-11).dp else 2.dp)) { r.cards.forEach { CardsFace(it, 24, 34) } }
-                    r.high?.let { RowSlot(it, r.highMine) }
+                    r.low?.let { RowSlot(it, r.lowMine, cardH) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(if (r.cards.size > 6) (-11).dp else 2.dp)) { r.cards.forEach { CardsFace(it, 24, cardH) } }
+                    r.high?.let { RowSlot(it, r.highMine, cardH) }
                 }
             }
         }
@@ -167,6 +186,7 @@ private fun CardBack(w: Int, h: Int) {
 /** الكنكان: كومة السحب (مقلوبة) وكومة الأرض (آخر ورقة مكشوفة)، وتنضغط إذا تقدر تسحب منها */
 @Composable
 fun KonkanHeaps(stock: CardsHeap?, discard: CardsHeap?, onStock: () -> Unit, onDiscard: () -> Unit) {
+    val (w, h) = if (shortScreen()) 32 to 46 else 40 to 58
     Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
         stock?.let { st ->
             Column(
@@ -175,7 +195,7 @@ fun KonkanHeaps(stock: CardsHeap?, discard: CardsHeap?, onStock: () -> Unit, onD
                     .semantics(mergeDescendants = true) { contentDescription = tr(st.text) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box { CardBack(40, 58); Box(Modifier.padding(start = 3.dp, top = 3.dp)) { CardBack(40, 58) } }
+                Box { CardBack(w, h); Box(Modifier.padding(start = 3.dp, top = 3.dp)) { CardBack(w, h) } }
                 Text("السحب ${st.count}", color = Palette.textDim, fontSize = 10.sp, modifier = Modifier.clearAndSetSemantics { })
             }
         }
@@ -186,8 +206,8 @@ fun KonkanHeaps(stock: CardsHeap?, discard: CardsHeap?, onStock: () -> Unit, onD
                     .semantics(mergeDescendants = true) { contentDescription = tr(d.text) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (d.card != null) CardsFace(d.card, 40, 58)
-                else Box(Modifier.size(40.dp, 58.dp).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(7.dp)))
+                if (d.card != null) CardsFace(d.card, w, h)
+                else Box(Modifier.size(w.dp, h.dp).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(7.dp)))
                 Text("الأرض ${d.count}", color = Palette.textDim, fontSize = 10.sp, modifier = Modifier.clearAndSetSemantics { })
             }
         }
@@ -199,8 +219,9 @@ fun KonkanHeaps(stock: CardsHeap?, discard: CardsHeap?, onStock: () -> Unit, onD
 fun KonkanProgress(p: CardsProgress) {
     val done = p.value >= p.need
     val frac = (p.value.toFloat() / p.need).coerceIn(0f, 1f)
+    val lines = if (shortScreen()) 1 else 2
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = tr(p.text) }) {
-        Text(p.text, color = if (done) Color(0xFF7FCF9A) else Palette.goldSoft, fontSize = 12.sp, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { })
+        Text(p.text, color = if (done) Color(0xFF7FCF9A) else Palette.goldSoft, fontSize = 12.sp, minLines = lines, maxLines = lines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { })
         Box(Modifier.fillMaxWidth().height(6.dp).background(Color(0x22FFFFFF), RoundedCornerShape(3.dp)).clearAndSetSemantics { }) {
             Box(Modifier.fillMaxWidth(frac).height(6.dp).background(if (done) Color(0xFF7FCF9A) else Palette.gold, RoundedCornerShape(3.dp)))
         }

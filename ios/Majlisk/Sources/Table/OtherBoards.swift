@@ -411,7 +411,7 @@ struct DominoBoard: View {
     private func dominoBoardHeight() -> CGFloat {
         let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
         let safe = (win?.safeAreaInsets.top ?? 47) + (win?.safeAreaInsets.bottom ?? 34)
-        return min(max(logicalScreen.height - safe - 400, 260), 620)
+        return min(max(logicalScreen.height - safe - (SHORT_SCREEN ? 362 : 400), 260), 620)
     }
 
     private func read(_ raw: SwipeDir) -> Bool {

@@ -95,7 +95,7 @@ struct CardsBoardHeader: View {
                 Text(trSpoken(b.title)).font(.system(size: fsT(18), weight: .heavy)).foregroundColor(tone).lineLimit(1).accessibilityAddTraits(.isHeader)
             }
             if !b.sub.isEmpty {
-                Text(trSpoken(b.sub)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
+                Text(trSpoken(b.sub)).font(.system(size: fsT(12))).foregroundColor(Palette.textDim).multilineTextAlignment(.center).lineLimit(SHORT_SCREEN ? 1 : 2, reservesSpace: true).minimumScaleFactor(SHORT_SCREEN ? 0.5 : 0.8)
             }
             if !b.steps.isEmpty {
                 // صف واحد (ما ينزل لسطر ثاني ويدف الطاولة)
@@ -175,13 +175,17 @@ struct TrixRows: View {
     }
 }
 
+/// ورقة الكومة (السحب والأرض): أصغر في الجوال القصير عشان التنزيلات يبقى لها مكان
+private let HEAP_W: CGFloat = SHORT_SCREEN ? 32 : 40
+private let HEAP_H: CGFloat = SHORT_SCREEN ? 46 : 58
+
 /// ظهر الورقة (كومة السحب)
 private struct CardBack: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 7)
             .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.18, blue: 0.18), Color(red: 0.29, green: 0.10, blue: 0.10)], startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(red: 0.91, green: 0.84, blue: 0.65), lineWidth: 2))
-            .frame(width: 40, height: 58)
+            .frame(width: HEAP_W, height: HEAP_H)
     }
 }
 
@@ -206,8 +210,8 @@ struct KonkanHeaps: View {
             if let d = discard {
                 Button(action: onDiscard) {
                     VStack(spacing: 2) {
-                        if let card = d.card { CardsFace(c: card, w: 40, h: 58) }
-                        else { RoundedRectangle(cornerRadius: 7).stroke(Color.white.opacity(0.33), lineWidth: 1).frame(width: 40, height: 58) }
+                        if let card = d.card { CardsFace(c: card, w: HEAP_W, h: HEAP_H) }
+                        else { RoundedRectangle(cornerRadius: 7).stroke(Color.white.opacity(0.33), lineWidth: 1).frame(width: HEAP_W, height: HEAP_H) }
                         Text(trSpoken("الأرض \(d.count)")).font(.system(size: fsT(10))).foregroundColor(Palette.textDim)
                     }
                     .padding(4)
@@ -228,7 +232,7 @@ struct KonkanProgress: View {
         let frac = min(1, max(0, CGFloat(p.value) / CGFloat(max(p.need, 1))))
         let color = done ? Color(red: 0.50, green: 0.81, blue: 0.60) : Palette.gold
         VStack(alignment: .leading, spacing: 3) {
-            Text(trSpoken(p.text)).font(.system(size: fsT(12))).foregroundColor(done ? color : Palette.goldSoft).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
+            Text(trSpoken(p.text)).font(.system(size: fsT(12))).foregroundColor(done ? color : Palette.goldSoft).lineLimit(SHORT_SCREEN ? 1 : 2, reservesSpace: true).minimumScaleFactor(SHORT_SCREEN ? 0.6 : 0.8)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.13))

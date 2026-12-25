@@ -154,6 +154,11 @@ struct CardBackView: View {
     }
 }
 
+private extension View {
+    /// خلفية غامقة ورا الكلام المكتوب على الطاولة أو حافتها (لونها يختاره المشترك وممكن يكون فاتح)
+    func labelBack() -> some View { padding(.horizontal, 9).padding(.vertical, 1).background(Capsule().fill(Color.black.opacity(0.6))) }
+}
+
 /// 99 الحركة والكلاسيك (العدّ): المجموع في دائرة بارزة في نص الطاولة، والسحب وآخر ورقة تحتها
 private struct N99CountView: View {
     let b: CardsBoardInfo
@@ -173,16 +178,16 @@ private struct N99CountView: View {
             }
             .frame(width: 150, height: 150)
             .shadow(color: .black.opacity(0.5), radius: 8, y: 6)
-            Text(trSpoken(t.dir == 1 ? "↻ مع عقارب الساعة" : "↺ عكس عقارب الساعة")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft)
+            Text(trSpoken(t.dir == 1 ? "↻ مع عقارب الساعة" : "↺ عكس عقارب الساعة")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).labelBack()
             HStack(alignment: .bottom, spacing: 28) {
                 VStack(spacing: 2) {
                     CardBackView(w: 46)
-                    Text(verbatim: "\(b.stock?.count ?? 0)").font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft)
+                    Text(verbatim: "\(b.stock?.count ?? 0)").font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).labelBack()
                 }
                 VStack(spacing: 2) {
                     if let card = b.discard?.card { CardsFace(c: card, w: 52, h: 74) }
                     else { RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.33), lineWidth: 1).frame(width: 52, height: 74) }
-                    Text(trSpoken("آخر ورقة")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
+                    Text(trSpoken("آخر ورقة")).font(.system(size: fsT(11))).foregroundColor(Palette.goldSoft).labelBack()
                 }
             }
         }
@@ -393,7 +398,8 @@ private struct FarkleTray: View {
         // دورك وما رميت: نردك الست قدامك. دور غيرك وما رمى: الصينية فاضية
         let faces: [Int] = waiting ? (mine ? Array(repeating: 0, count: 6) : []) : (shown.count == d.values.count ? shown : d.values)
         VStack(spacing: 6) {
-            Text(trSpoken(mine ? "نردك" : "نرد \(d.name)")).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Color(red: 0.95, green: 0.89, blue: 0.75))
+            Text(trSpoken(mine ? "نردك" : "نرد \(d.name)")).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Color(red: 0.95, green: 0.89, blue: 0.75)).lineLimit(1)
+                .labelBack()
                 .accessibilityHidden(true)
             ZStack {
                 RoundedRectangle(cornerRadius: 18).fill(RadialGradient(colors: Look.feltColors("farkle"), center: .center, startRadius: 0, endRadius: 220))
@@ -428,7 +434,7 @@ private struct FarkleTray: View {
                 HStack(spacing: 3) { ForEach(Array(d.kept.enumerated()), id: \.offset) { _, k in DieView(value: k, size: 22) } }
                 Spacer()
                 Text(trSpoken("الدور \(d.turnPts + d.sel)\(d.sel > 0 ? " (+\(d.sel))" : "")")).font(.system(size: fsT(15), weight: .bold))
-                    .foregroundColor(Color(red: 1, green: 0.9, blue: 0.66))
+                    .foregroundColor(Color(red: 1, green: 0.9, blue: 0.66)).labelBack()
             }
             // بعيد عن زوايا الطاولة المدورة (كانت تقص الرقم)
             .padding(.horizontal, 36)
