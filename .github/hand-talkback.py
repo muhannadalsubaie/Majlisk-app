@@ -37,6 +37,9 @@ say(sh(f'am force-stop {TB}; mkdir -p {P}; cp /data/local/tmp/p.xml {P}/{TB}_pre
 def reader(on):
     if on: sh(f'settings put secure enabled_accessibility_services {svc}; settings put secure accessibility_enabled 1'); time.sleep(7)
     else: sh('settings put secure accessibility_enabled 0; settings delete secure enabled_accessibility_services'); time.sleep(2)
+# إعداداته تنكتب أول ما يشتغل: نضيف مستوى السجل بعدها
+reader(True); reader(False); sh(f'am force-stop {TB}')
+say(sh(f'grep -q pref_log_level {P}/{TB}_preferences.xml || sed -i \'s#</map>#<string name="pref_log_level">2</string></map>#\' {P}/{TB}_preferences.xml; ls -l {P}; grep -c pref_log_level {P}/*.xml').strip())
 info = sh('getevent -pl'); dev = None
 for blk in info.split('add device')[1:]:
     if 'ABS_MT_POSITION_X' in blk and (dev is None or re.search(r'multi_touch_1"', blk)):
@@ -67,14 +70,13 @@ def raw():
     b = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True).stdout; w, h = struct.unpack('<II', b[:8])
     return np.frombuffer(b[len(b) - w * h * 4:], np.uint8).reshape(h, w, 4).astype(int)
 def gmask():
+    """اللي تغيّر عن الشاشة قبل القارئ وصار أخضر: إطار القارئ (حتى فوق ورقة ملونة)"""
     a = raw(); r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    return (r >= 40) & (r <= 110) & (g >= 135) & (g <= 200) & (b <= 80) & (g - r > 70)
+    return (np.abs(a[..., :3] - base).sum(2) > 45) & (g - b > 50) & (g > r + 8)
 base = None
 def green():
     """مربع إطار قارئ الشاشة (يسار، فوق، يمين، تحت)"""
     m = gmask()
-    # الأخضر اللي في الشاشة نفسها (أوراق لونو) مو إطار القارئ
-    if base is not None: m &= ~base
     m[:60] = False
     X = np.where(m.sum(0) > 40)[0]; Y = np.where(m.sum(1) > 30)[0]
     return (int(X[0]), int(Y[0]), int(X[-1]), int(Y[-1])) if len(X) and len(Y) else None
@@ -108,12 +110,12 @@ for demo in SCREENS:
         for j in range(i + 1, len(els)):
             p, q = els[i][1], els[j][1]; w = min(p[2], q[2]) - max(p[0], q[0]); h = min(p[3], q[3]) - max(p[1], q[1])
             if w > 4 and h > 4: bad += 1; say(f'   OVERLAP {w}x{h}: {els[i][0][:24]} {p} / {els[j][0][:24]} {q}')
-    base = gmask(); reader(True); shot(f'{NAME}-{demo}-0')
+    base = raw()[..., :3]; reader(True); shot(f'{NAME}-{demo}-0')
     if not els: bad += 1; continue
     if not tbl:
         # أول مرة: كيف يكتب TalkBack منطوقه في السجل، وهل بقي مستوى السجل
         tbl = 1; say(sh(f'grep -o "pref_log_level[^/]*" {P}/*.xml')); pid = sh(f'pidof {TB}').split()
-        say('TB LOG:\n' + '\n'.join([l[:220] for l in adb('logcat', '-d').splitlines() if pid and f' {pid[0]} ' in l][-25:]))
+        say('TB LOG:\n' + '\n'.join([l[:220] for l in adb('logcat', '-d').splitlines() if pid and f' {pid[0]} ' in l if 'peak' in l or 'text=' in l or 'ERROR' in l][-25:]))
     # اللمس: طرف الورقة الأيسر ثم الأيمن (مكان التراكب)
     for t, b in els:
         w = b[2] - b[0]; cy = (b[1] + b[3]) // 2

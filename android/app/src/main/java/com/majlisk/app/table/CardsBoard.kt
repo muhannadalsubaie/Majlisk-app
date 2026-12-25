@@ -548,7 +548,10 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             if (!(watcher && c.hand.isEmpty())) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val handH = bigHandHeight(c.game, maxWidth.value, short)
                 val spots = bigHandSpots(c.hand.size, maxWidth.value, handH, if (c.game == "lono") 1f / LonoCards.RATIO else 1.45f, c.select || c.game in SELECT_GAMES, com.majlisk.app.i18n.I18n.rtl)
-                Box(Modifier.fillMaxWidth().height(handH.dp).semantics { isTraversalGroup = true }) {
+                // النظام يكبّر مربع أي زر أصغر من ٤٨ نقطة لقارئ الشاشة، فينزل على الورقة اللي جنبه: هنا المربع على قد الجزء الظاهر بالضبط
+                val vc = androidx.compose.ui.platform.LocalViewConfiguration.current
+                val exact = remember(vc) { object : androidx.compose.ui.platform.ViewConfiguration by vc { override val minimumTouchTargetSize get() = androidx.compose.ui.unit.DpSize.Zero } }
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalViewConfiguration provides exact) { Box(Modifier.fillMaxWidth().height(handH.dp).semantics { isTraversalGroup = true }) {
                     c.hand.forEachIndexed { i, h -> key(i) {
                         val p = spots[i]
                         val fr = remember { FocusRequester() }
@@ -583,7 +586,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                             }
                         }
                     } }
-                }
+                } }
             }
         } else if (c.game != "farkle") androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val avail = maxWidth
