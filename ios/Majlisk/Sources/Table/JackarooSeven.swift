@@ -91,50 +91,65 @@ struct JackarooSeven: View {
 
     var body: some View {
         let plan = SevenPlan(moves: h.moves)
-        VStack(spacing: 6) {
-            HStack(spacing: 8) {
+        // شريط مستطيل نحيف: سطر صغير، وتحته كل الأزرار في صف واحد (يكفي 4 أحجار، أو 7 أرقام)
+        VStack(spacing: 3) {
+            Text(trSpoken(first == nil ? "اختر الحجر" : n == nil ? "\(shown(first!)): كم يمشي؟" : "اختر الحجر اللي يمشي \(7 - n!)"))
+                .font(.system(size: 12, weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity).frame(height: 15).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 4) {
+                ForEach(items(plan)) { x in key(x).accessibilityFocused($focus, equals: x.id) }
                 // مشى الأول: ما فيه رجوع (ومكان الزر محجوز)
-                SmallButton("رجوع", compact: true) { back() }.opacity(walked == nil ? 1 : 0).disabled(walked != nil).accessibilityHidden(walked != nil)
-                Text(trSpoken(first == nil ? "اختر الحجر" : n == nil ? "\(shown(first!)): كم يمشي؟" : "اختر الحجر اللي يمشي \(7 - n!)"))
-                    .font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                key(SevenItem(id: -1, text: "رجوع", spoken: "رجوع") { back() }, dark: true).frame(width: 50)
+                    .opacity(walked == nil ? 1 : 0).disabled(walked != nil).accessibilityHidden(walked != nil)
             }
-            .frame(height: 38)
-            Group {
-                if let a = first, let k = n {
-                    grid(plan.others(a, k).enumerated().map { i, b in
-                        let m = plan.find(a, k, b)
-                        return (i, shown(b), "\(spoken(b))، يمشي \(7 - k) ويوصل \(m.map { plan.landing($0, b) } ?? "")", { if let m { finish(m) } })
-                    }, 2)
-                } else if let a = first {
-                    grid(plan.steps(a).enumerated().map { i, k in
-                        let o = plan.others(a, k)
-                        let m = plan.find(a, k, o.first)
-                        let to = "حرك \(k)، يوصل \(m.map { plan.landing($0, a) } ?? "")"
-                        let rest = k == 7 ? "" : o.count == 1 ? "، والباقي \(7 - k) لـ\(name(o[0]))" : "، والباقي \(7 - k) لحجر ثاني تختاره"
-                        return (i, "حرك \(k)", to + rest, { choose(plan, a, k) })
-                    }, 4)
-                } else {
-                    grid(plan.marbles.enumerated().map { i, a in (i, shown(a), spoken(a), { first = a }) }, 2)
-                }
-            }
-            .frame(height: 94, alignment: .top).disabled(sent)
+            .frame(height: 42).disabled(sent)
         }
-        .padding(8).frame(maxWidth: 420)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(red: 0.043, green: 0.102, blue: 0.078).opacity(0.96)))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold, lineWidth: 1.5))
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 6).padding(.vertical, 4).frame(maxWidth: 420)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.043, green: 0.102, blue: 0.078).opacity(0.96)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold, lineWidth: 1.5))
+        .padding(.horizontal, 6)
         .environment(\.layoutDirection, I18n.direction)
         .accessibilityElement(children: .contain).accessibilityAction(.escape) { back() }
         // المؤشر لأول خيار مع كل خطوة
         .task(id: "\(first?.index ?? -1)-\(n ?? 0)") { try? await Task.sleep(nanoseconds: 250_000_000); focus = 0 }
     }
 
-    private func grid(_ items: [(Int, String, String, () -> Void)], _ cols: Int) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: cols), spacing: 6) {
-            ForEach(items, id: \.0) { x in
-                SmallButton(x.1, primary: true, label: x.2, action: x.3).frame(maxWidth: .infinity).accessibilityFocused($focus, equals: x.0)
+    private func place(_ m: SevenMarble) -> String {
+        guard let x = marble(m) else { return "" }
+        return x.zone == "safe" ? "الأمان \(x.pos + 1)" : "\(x.pos)"
+    }
+
+    private func items(_ plan: SevenPlan) -> [SevenItem] {
+        if let a = first, let k = n {
+            return plan.others(a, k).enumerated().map { i, b in
+                let m = plan.find(a, k, b)
+                let to = m.map { plan.landing($0, b) } ?? ""
+                return SevenItem(id: i, text: name(b), place: place(b), spoken: "\(spoken(b))، يمشي \(7 - k) ويوصل \(to)") { if let m { finish(m) } }
             }
         }
+        if let a = first {
+            return plan.steps(a).enumerated().map { i, k in
+                let o = plan.others(a, k)
+                let to = plan.find(a, k, o.first).map { plan.landing($0, a) } ?? ""
+                let rest = k == 7 ? "" : o.count == 1 ? "، والباقي \(7 - k) لـ\(name(o[0]))" : "، والباقي \(7 - k) لحجر ثاني تختاره"
+                return SevenItem(id: i, text: "\(k)", spoken: "حرك \(k)، يوصل \(to)" + rest) { choose(plan, a, k) }
+            }
+        }
+        return plan.marbles.enumerated().map { i, a in SevenItem(id: i, text: name(a), place: place(a), spoken: spoken(a)) { first = a } }
+    }
+
+    private func key(_ x: SevenItem, dark: Bool = false) -> some View {
+        Button(action: x.go) {
+            VStack(spacing: 0) {
+                Text(trSpoken(x.text)).font(.system(size: x.place.isEmpty && !dark ? 18 : 13, weight: .bold))
+                if !x.place.isEmpty { Text(trSpoken(x.place)).font(.system(size: 13, weight: .heavy)) }
+            }
+            .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .buttonStyle(RaisedStyle(base: dark ? Palette.green700 : Palette.gold, fg: dark ? Palette.text : Palette.green900, border: dark ? Palette.gold : nil, radius: 9))
+        .accessibilityLabel(spokenText(x.spoken))
     }
 }
+
+/// زر: السطر الأول (حجر 1، أو الرقم)، وتحته رقم خانته
+private struct SevenItem: Identifiable { let id: Int; let text: String; var place = ""; let spoken: String; let go: () -> Void }
