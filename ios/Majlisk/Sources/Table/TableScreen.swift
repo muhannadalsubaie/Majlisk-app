@@ -566,7 +566,7 @@ struct BalootBoard: View {
                 .frame(height: z.tableH)
             }
             .frame(maxWidth: .infinity)
-            .overlay(ProjectSpotlight(g: g, text: text, faces: (0..<4).map { text.faces($0) }))
+            .overlay(ProjectSpotlight(g: g, text: text, faces: (0..<4).map { text.faces($0) }, flat: v.id == "demo-flat"))
             .overlay { matchOverPanel }
             .zIndex(1)
             Spacer(minLength: 0)
@@ -1326,6 +1326,8 @@ private struct ProjectSpotlight: View {
     let g: GameView
     let text: BalootText
     let faces: [[Card]]
+    /// للتصوير بس: بدون اللوحة الكبيرة
+    var flat = false
     @ObservedObject private var hub = ProjectSpot.shared
     @State private var queue: [Spot] = []
     var body: some View {
@@ -1334,7 +1336,12 @@ private struct ProjectSpotlight: View {
             if Palette.goldMode, let spot = hub.spot { SpotPanel(spot: spot).id(spot.id) }
         }
         // task(id:) تاخذ الحالة الجديدة نفسها (onChange تقرأ اللي قبلها، فكانت اللوحة تتأخر)
-        .task(id: faces.map(\.count)) { scan() }
+        .task(id: faces.map(\.count)) {
+            #if DEBUG
+            if flat { return }
+            #endif
+            scan()
+        }
         .onChange(of: hub.spot?.id) { _ in next() }
     }
     private func scan() {

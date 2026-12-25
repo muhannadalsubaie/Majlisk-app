@@ -1143,7 +1143,7 @@ private val projectSpot = mutableStateOf<Spot?>(null)
 @Composable
 private fun ProjectSpotlight(v: TableView, g: GameView, text: BalootText) {
     // ميزة للمشتركين في الباقة الاحترافية بس (غيرهم يشوفون الأوراق الصغيرة تحت الاسم)
-    if (!Palette.goldMode) return
+    if (!Palette.goldMode || (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-flat")) return
     val queue = remember { androidx.compose.runtime.mutableStateListOf<Spot>() }
     val now = (0..3).map { text.faces(it) }
     // مرة وحدة بس لكل لاعب في الصكة، ووقت اللفة الثانية نفسها بس (ما تنعاد لو انبنت الشاشة أو رجع الاتصال، وما تطلع في الثالثة)
