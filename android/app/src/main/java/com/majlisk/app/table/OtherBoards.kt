@@ -554,7 +554,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     val names = names(v)
     var picked by remember { mutableStateOf<JackarooHandCard?>(null) }
     // رقم 7 مع قارئ الشاشة: أزرار فوق الأوراق بدل القائمة
-    var seven by remember { mutableStateOf<com.majlisk.app.model.JackarooCard?>(null) }
+    var seven by remember { mutableStateOf(if (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven") j.hand.firstOrNull { it.card.rank == "7" }?.card else null) }
     var sevenPos by remember { mutableStateOf(0) }
     var sevenClosed by remember { mutableStateOf(0) }
     // أماكن الأحجار (من فوق لتحت): أحجارك أولاً ثم كل لاعب

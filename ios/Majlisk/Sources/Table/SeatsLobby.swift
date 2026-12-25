@@ -554,7 +554,7 @@ struct StartMatchSheet: View {
                     SwitchRow(label: "السحب التلقائي للورقة الأخيرة", isOn: autoLast, onChange: { autoLast = $0 })
                     Note("🔒 هذي الخيارات تتفعل بس لو كل اللاعبين مشتركين في الباقة، وتنضبط قبل بداية المباراة بس. بعد ما تبدأ يتغير المؤقت فقط.")
                 } else if session.profile?.proAccess == true {
-                    Note("👑 إعلان المشاريع يدوي، والقيد والقطع، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
+                    Note("👑 إعلان المشاريع يدوي، والقيد والقطع، والقيد الحر، وتحديد المشروع يدوي، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
                 }
             }
             MButton("ابدأ", .primary, enabled: v.startCounts.contains(v.seats.filter { $0 != nil }.count)) {

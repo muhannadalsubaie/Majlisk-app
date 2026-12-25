@@ -660,7 +660,12 @@ struct JackarooBoard: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { slotFocus = n - 1 }
             }
         }
-        .onAppear { Gestures.shared.set("jackaroo") { read($0) } }
+        .onAppear {
+            Gestures.shared.set("jackaroo") { read($0) }
+            #if DEBUG
+            if v.id == "demo-seven" { seven = j.hand.first { $0.card.rank == "7" }?.card }
+            #endif
+        }
         .onDisappear { Gestures.shared.clear("jackaroo") }
         .sheet(isPresented: $posOpen) {
             let cur = conn.view?.jackaroo ?? j

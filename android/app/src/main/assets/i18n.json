@@ -1871,10 +1871,6 @@
   "en": "Ignore",
   "fr": "Ignorer"
  },
- "🎲 عشوائي": {
-  "en": "🎲 Random",
-  "fr": "🎲 Aléatoire"
- },
  "اختر نوع اللعبة": {
   "en": "Choose the game",
   "fr": "Choisissez le jeu"
@@ -12591,10 +12587,6 @@
   "en": "Place cue ball here",
   "fr": "Placer la blanche ici"
  },
- "حطها ورا الخط: الصفوف من 13 إلى 16": {
-  "en": "Place it behind the line: rows 13 to 16",
-  "fr": "Placez-la derrière la ligne : rangées 13 à 16"
- },
  "دخلت البيضاء": {
   "en": "Scratch: the cue ball went in",
   "fr": "La blanche est entrée"
@@ -13574,5 +13566,225 @@
  "شايب‏": {
   "en": "Old Maid (Shayeb)",
   "fr": "Pouilleux (Shayeb)"
+ },
+ "اللعب السريع": {
+  "en": "Quick play",
+  "fr": "Partie rapide"
+ },
+ "⚡ اللعب السريع": {
+  "en": "⚡ Quick play",
+  "fr": "⚡ Partie rapide"
+ },
+ "⚡ {0} — اللعب السريع": {
+  "en": "⚡ {0} — Quick play",
+  "fr": "⚡ {0} — Partie rapide"
+ },
+ "⚡ اللعب السريع: طاولة عامة بدون مالك ولا دعوات": {
+  "en": "⚡ Quick play: a public table with no owner and no invites",
+  "fr": "⚡ Partie rapide : une table publique sans propriétaire ni invitations"
+ },
+ "ابدأ الآن مع البوتات": {
+  "en": "Start now with bots",
+  "fr": "Commencer maintenant avec des robots"
+ },
+ "🤖 ابدأ الآن مع البوتات": {
+  "en": "🤖 Start now with bots",
+  "fr": "🤖 Commencer maintenant avec des robots"
+ },
+ "إذا خلص الوقت تكمّل الروبوتات": {
+  "en": "When time runs out, bots fill the seats",
+  "fr": "À la fin du temps, des robots complètent la table"
+ },
+ "اختر اللعبة وتدخل على طول": {
+  "en": "Choose a game and join right away",
+  "fr": "Choisissez un jeu et rejoignez tout de suite"
+ },
+ "العب مرة ثانية": {
+  "en": "Play again",
+  "fr": "Rejouer"
+ },
+ "خلصت اللعبة": {
+  "en": "The game is over",
+  "fr": "La partie est terminée"
+ },
+ "ننتظر لاعب…": {
+  "en": "Waiting for a player…",
+  "fr": "En attente d'un joueur…"
+ },
+ "ثانية": {
+  "en": "seconds",
+  "fr": "secondes"
+ },
+ "وافقت، ننتظر الباقين": {
+  "en": "You agreed, waiting for the others",
+  "fr": "Vous êtes prêt, on attend les autres"
+ },
+ "✓ وافقت، ننتظر الباقين": {
+  "en": "✓ Agreed, waiting for the others",
+  "fr": "✓ Prêt, on attend les autres"
+ },
+ "✓ وافقت": {
+  "en": "✓ Agreed",
+  "fr": "✓ Prêt"
+ },
+ "وافق {0} من {1}": {
+  "en": "{0} of {1} agreed",
+  "fr": "{0} sur {1} sont prêts"
+ },
+ "وافق {0} من {1}، تبدأ بعد {2} ثانية": {
+  "en": "{0} of {1} agreed, starts in {2} seconds",
+  "fr": "{0} sur {1} sont prêts, début dans {2} secondes"
+ },
+ "دخل {0}، باقي {1} لاعبين": {
+  "en": "{0} joined, {1} players to go",
+  "fr": "{0} : table rejointe, il manque {1} joueurs"
+ },
+ "دخل {0}، باقي لاعبين": {
+  "en": "{0} joined, 2 players to go",
+  "fr": "{0} : table rejointe, il manque 2 joueurs"
+ },
+ "دخل {0}، باقي لاعب واحد": {
+  "en": "{0} joined, 1 player to go",
+  "fr": "{0} : table rejointe, il manque 1 joueur"
+ },
+ "دخل {0}، اكتمل العدد": {
+  "en": "{0} joined, the table is full",
+  "fr": "{0} : table rejointe, la table est complète"
+ },
+ "باقي {0} لاعبين": {
+  "en": "{0} players to go",
+  "fr": "il manque {0} joueurs"
+ },
+ "باقي لاعبين": {
+  "en": "2 players to go",
+  "fr": "il manque 2 joueurs"
+ },
+ "باقي لاعب واحد": {
+  "en": "1 player to go",
+  "fr": "il manque 1 joueur"
+ },
+ "دخل {0} مكان الروبوت {1}": {
+  "en": "{0} replaced the bot {1}",
+  "fr": "{0} remplace le robot {1}"
+ },
+ "{0} موافق يبدأ مع البوتات، {1} من {2}": {
+  "en": "{0} agrees to start with bots, {1} of {2}",
+  "fr": "{0} accepte de commencer avec des robots, {1} sur {2}"
+ },
+ "{0} يبي يلعب مرة ثانية، {1} من {2}": {
+  "en": "{0} wants to play again, {1} of {2}",
+  "fr": "{0} veut rejouer, {1} sur {2}"
+ },
+ "هذا مقفل في اللعب السريع": {
+  "en": "This is locked in quick play",
+  "fr": "Ceci est bloqué en partie rapide"
+ },
+ "حدّث التطبيق عشان اللعب السريع": {
+  "en": "Update the app to use quick play",
+  "fr": "Mettez à jour l'application pour la partie rapide"
+ },
+ "حدّث التطبيق عشان تقدر تدخل": {
+  "en": "Update the app to join",
+  "fr": "Mettez à jour l'application pour rejoindre"
+ },
+ "تعذّر الدخول، حاول مرة أخرى": {
+  "en": "Couldn't join, try again",
+  "fr": "Impossible de rejoindre, réessayez"
+ },
+ "جارٍ الدخول…": {
+  "en": "Joining…",
+  "fr": "Connexion à la table…"
+ },
+ "تغيير اللعبة بعملتين 🪙": {
+  "en": "Changing the game costs two coins 🪙",
+  "fr": "Changer de jeu coûte deux pièces 🪙"
+ },
+ "اختر الحجر اللي يمشي {0}": {
+  "en": "Choose the piece that moves {0}",
+  "fr": "Choisissez le pion qui avance de {0}"
+ },
+ "{0}: كم يمشي؟": {
+  "en": "{0}: how many steps?",
+  "fr": "{0} : combien de pas ?"
+ },
+ "{0} (الأمان {1})": {
+  "en": "{0} (safe {1})",
+  "fr": "{0} (zone sûre {1})"
+ },
+ "{0}، في الأمان {1}": {
+  "en": "{0}, in safe zone square {1}",
+  "fr": "{0}, zone sûre, case {1}"
+ },
+ "حرك {0}": {
+  "en": "Move {0}",
+  "fr": "Avancer de {0}"
+ },
+ "حرك {0}، يوصل {1}": {
+  "en": "Move {0}, lands on {1}",
+  "fr": "Avancer de {0}, arrive en {1}"
+ },
+ "حرك {0}، يوصل {1}، والباقي {2} لـحجر {3}": {
+  "en": "Move {0}, lands on {1}, and the other {2} go to piece {3}",
+  "fr": "Avancer de {0}, arrive en {1}, et les {2} restants pour le pion {3}"
+ },
+ "حرك {0}، يوصل {1}، والباقي {2} لحجر ثاني تختاره": {
+  "en": "Move {0}, lands on {1}, and the other {2} go to a piece you choose",
+  "fr": "Avancer de {0}, arrive en {1}, et les {2} restants pour un pion à choisir"
+ },
+ "{0}، يمشي {1} ويوصل {2}": {
+  "en": "{0}, moves {1} and lands on {2}",
+  "fr": "{0}, avance de {1} et arrive en {2}"
+ },
+ "طاء": {
+  "en": "I",
+  "fr": "I"
+ },
+ "طاء {0}": {
+  "en": "I {0}",
+  "fr": "I {0}"
+ },
+ "{0} في طاء {1}": {
+  "en": "{0} at I {1}",
+  "fr": "{0} en I {1}"
+ },
+ "حطها ورا الخط: الصفوف من 14 إلى 17": {
+  "en": "Place it behind the line: rows 14 to 17",
+  "fr": "Placez-la derrière la ligne : rangées 14 à 17"
+ },
+ "إعلان المشاريع يدوي، والقيد والقطع، والقيد الحر، وتحديد المشروع يدوي": {
+  "en": "Manual project declaration, Qaid, free Qaid, and choosing project cards yourself",
+  "fr": "Annonces manuelles, Qaid, Qaid libre et choix manuel des cartes du projet"
+ },
+ "👑 إعلان المشاريع يدوي، والقيد والقطع، والقيد الحر، وتحديد المشروع يدوي، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.": {
+  "en": "👑 Manual projects, Qaid, free Qaid, choosing project cards yourself, and changing the timer during play: for Pro plan subscribers.",
+  "fr": "👑 Annonces manuelles, Qaid, Qaid libre, choix manuel des cartes du projet et modification du minuteur en cours de partie : réservés aux abonnés Pro."
+ },
+ "{0}، في الخانة {1}": {
+  "en": "{0}, on square {1}",
+  "fr": "{0}, sur la case {1}"
+ },
+ "حجر {0} ({1})": {
+  "en": "Piece {0} ({1})",
+  "fr": "Pion {0} ({1})"
+ },
+ "حجر {0} (الأمان {1})": {
+  "en": "Piece {0} (safe {1})",
+  "fr": "Pion {0} (zone sûre {1})"
+ },
+ "حجر {0} ({1}): كم يمشي؟": {
+  "en": "Piece {0} ({1}): how many steps?",
+  "fr": "Pion {0} ({1}) : combien de pas ?"
+ },
+ "حجر {0} (الأمان {1}): كم يمشي؟": {
+  "en": "Piece {0} (safe {1}): how many steps?",
+  "fr": "Pion {0} (zone sûre {1}) : combien de pas ?"
+ },
+ "{0}، في الخانة {1}، يمشي {2} ويوصل {3}": {
+  "en": "{0}, on square {1}, moves {2} and lands on {3}",
+  "fr": "{0}, sur la case {1}, avance de {2} et arrive en {3}"
+ },
+ "{0}، في الأمان {1}، يمشي {2} ويوصل {3}": {
+  "en": "{0}, in safe zone square {1}, moves {2} and lands on {3}",
+  "fr": "{0}, zone sûre, case {1}, avance de {2} et arrive en {3}"
  }
 }

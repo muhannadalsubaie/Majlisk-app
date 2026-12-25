@@ -358,7 +358,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
                 com.majlisk.app.ui.SwitchRow("السحب التلقائي للورقة الأخيرة", autoLast, { autoLast = it }, description = "في آخر أكلة تنزل ورقة كل لاعب لحالها، ولو توقفه كل واحد يلعب ورقته الأخيرة بنفسه")
                 Note("🔒 هذي الخيارات تتفعل بس لو كل اللاعبين مشتركين في الباقة، وتنضبط قبل بداية المباراة بس. بعد ما تبدأ يتغير المؤقت فقط.")
             } else if (com.majlisk.app.data.Session.profile.collectAsState().value?.proAccess == true)
-                Note("👑 إعلان المشاريع يدوي، والقيد والقطع، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
+                Note("👑 إعلان المشاريع يدوي، والقيد والقطع، والقيد الحر، وتحديد المشروع يدوي، وتغيير المؤقت أثناء اللعب: للمشتركين في الباقة الاحترافية.")
         }
         PrimaryButton("ابدأ", { onDismiss()
             toggles.forEach { oc -> val on = tog[oc.key] == true; if (on != (oc.value == 1)) conn.send("setOptions", "key" to oc.key, "value" to (if (on) 1 else 0)) }
