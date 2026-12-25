@@ -56,14 +56,18 @@ object Optimistic {
                 val f = { v: TableView ->
                     val j = v.jackaroo
                     val i = j?.hand?.indexOfFirst { it.card == card && it.usable } ?: -1
-                    if (j == null || !j.myTurn || i < 0) null
+                    // الحجر الثاني من السبعة: الأزرار تتسكر على طول
+                    if (j?.seven != null && card.rank == "7") v.copy(jackaroo = j.copy(seven = null, myTurn = false, prompt = ""))
+                    else if (j == null || !j.myTurn || i < 0) null
                     else v.copy(jackaroo = j.copy(
                         hand = j.hand.filterIndexed { k, _ -> k != i },
                         handCounts = j.handCounts.mapIndexed { k, n -> if (k == seat) (n - 1).coerceAtLeast(0) else n },
                         myTurn = false, prompt = "",
+                        // الأول من السبعة: تبقى أزرار الأحجار اللي تكمل
+                        seven = com.majlisk.app.model.SevenRest.after(j.hand[i], action.optJSONObject("move")),
                     ))
                 }
-                f.takeIf { it(view) != null }?.also { Sounds.jackarooCard(); Sounds.markLocal("jackaroo") }
+                f.takeIf { it(view) != null }?.also { if (view.jackaroo?.seven == null) Sounds.jackarooCard(); Sounds.markLocal("jackaroo") }
             }
             else -> null
         }

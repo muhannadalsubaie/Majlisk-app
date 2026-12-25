@@ -48,8 +48,17 @@ enum Optimistic {
             guard let c = action.obj("card") else { return nil }
             let card = JackarooCard(rank: c.str("rank"), suit: c.str("suit"))
             f = { v in
+                // الحجر الثاني من السبعة: الأزرار تتسكر على طول
+                if var j = v.jackaroo, j.seven != nil, card.rank == "7" {
+                    j.seven = nil; j.myTurn = false; j.prompt = ""
+                    var out = v
+                    out.jackaroo = j
+                    return out
+                }
                 guard var j = v.jackaroo, j.myTurn, let i = j.hand.firstIndex(where: { $0.card == card && $0.usable }) else { return nil }
                 var out = v
+                // الأول من السبعة: تبقى أزرار الأحجار اللي تكمل
+                j.seven = SevenRest.after(j.hand[i], action.obj("move"))
                 j.hand.remove(at: i)
                 j.handCounts = minus(j.handCounts)
                 j.myTurn = false; j.prompt = ""
@@ -57,7 +66,8 @@ enum Optimistic {
                 return out
             }
             guard f(view) != nil else { return nil }
-            Sounds.shared.jackarooCard(); Sounds.shared.markLocal("jackaroo")
+            if view.jackaroo?.seven == nil { Sounds.shared.jackarooCard() }
+            Sounds.shared.markLocal("jackaroo")
             return f
         default:
             return nil

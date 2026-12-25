@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// حجر في حركة السبعة: صاحبه ورقمه
-struct SevenMarble: Hashable { let owner: Int; let index: Int }
-
 /// خيارات السبعة من حركات الخادم: الحجر، ثم كم يمشي، ثم الحجر الثاني
 struct SevenPlan {
     let moves: [JackarooMove]
-    private func ref(_ o: JSON?) -> SevenMarble? { o.map { SevenMarble(owner: $0.int("owner"), index: $0.int("index")) } }
+    private func ref(_ o: JSON?) -> SevenMarble? { SevenMarble(o) }
     private func parts(_ m: JackarooMove) -> [(SevenMarble, Int)] {
         if m.move.str("kind") == "forward", let r = ref(m.move.obj("marble")) { return [(r, m.move.int("steps"))] }
         return m.move.objs("parts").compactMap { p in ref(p.obj("marble")).map { ($0, p.int("steps")) } }
@@ -37,22 +34,23 @@ struct SevenPlan {
     }
 }
 
-/// رقم 7 في الجاكارو: أزرار فوق أوراقك على طول بمكان ثابت (عائمة، ما تحرك الشاشة):
-/// تختار الحجر، ثم كم يمشي، والباقي للحجر الثاني (لو حجر واحد يكمل يمشي تلقائي، ولو أكثر تختاره)
+/// رقم 7 في الجاكارو (للكل): أزرار فوق أوراقك على طول بمكان ثابت (عائمة، ما تحرك الشاشة):
+/// تختار الحجر، ثم كم يمشي، فيمشي عند الكل على طول. والباقي للحجر الثاني: لو واحد بس يمشي لحاله بعده،
+/// ولو أكثر تبقى الأزرار وتختاره (اللي مشى ما ينضغط)
 struct JackarooSeven: View {
     let j: JackarooView
-    let h: JackarooHandCard
-    /// الحجر الأول مشى (وين صار): يبان على اللوحة على طول، والثاني يمشي بعده
-    let step: (SevenMarble, Marble) -> Void
-    let play: (JSON) -> Void
+    /// ورقة السبعة (nil: انلعبت ومشى الأول)
+    let h: JackarooHandCard?
+    /// الحركة، والورقة، وهل خلص اللي عليك
+    let play: (JSON, JackarooCard, Bool) -> Void
     let close: () -> Void
     @State private var first: SevenMarble?
-    @State private var n: Int?
-    /// متى يخلص مشي الأول (nil: ما مشى)
-    @State private var walked: Date?
-    @State private var sent = false
+    /// الخطوة اللي انرسلت (ما تنضغط مرتين)
+    @State private var sentAt: String?
     @AccessibilityFocusState private var focus: Int?
 
+    private var stage: String { "\(j.moveSig)|\(j.seven == nil)" }
+    private var sent: Bool { sentAt == stage }
     private func name(_ m: SevenMarble) -> String { "حجر \(m.index + 1)" }
     private func marble(_ m: SevenMarble) -> Marble? { m.owner < j.marbles.count && m.index < j.marbles[m.owner].count ? j.marbles[m.owner][m.index] : nil }
     private func shown(_ m: SevenMarble) -> String {
@@ -64,43 +62,37 @@ struct JackarooSeven: View {
         return "\(name(m))، \(x.zone == "safe" ? "في الأمان \(x.pos + 1)" : "في الخانة \(x.pos)")"
     }
 
-    /// اخترت الحجر وعدده: يمشي على طول، ولو ما فيه إلا حجر ثاني واحد يمشي بالباقي بعده لحاله
+    /// اخترت الحجر وعدده: يمشي عند الكل، والباقي للثاني
     private func choose(_ plan: SevenPlan, _ a: SevenMarble, _ k: Int) {
         let o = plan.others(a, k)
-        guard let m = plan.find(a, k, o.first) else { return }
-        if k == 7 { play(m.move); return }
-        if plan.aFirst(m, a) {
-            let to = plan.landing(m, a), num = Int(to.filter(\.isNumber)) ?? 0
-            step(a, to.contains("الأمان") ? Marble(zone: "safe", pos: num - 1) : Marble(zone: "track", pos: num))
-            Sounds.shared.jackarooSeven(k)
-            walked = Date().addingTimeInterval(Double(k) * Sounds.stepGap + 0.3)
-        }
-        if o.count == 1 { finish(m) } else {
-            n = k
-            if walked != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Announcer.announce("\(name(a)) وصل \(plan.landing(m, a))") } }
-        }
+        guard let m = plan.find(a, k, o.first), let h else { return }
+        // (نادر: ما ينفع إلا الثاني يمشي قبله، فتنرسل كاملة بترتيبها)
+        if k == 7 || !plan.aFirst(m, a) { send(m.move, h.card, true) }
+        else { send(["kind": "forward", "marble": a.json, "steps": k], h.card, o.count == 1) }
     }
-    /// الثاني يمشي بعد ما يخلص الأول
-    private func finish(_ m: JackarooMove) {
+    private func send(_ m: JSON, _ c: JackarooCard, _ done: Bool) {
         guard !sent else { return }
-        sent = true
-        let wait = max(0, walked?.timeIntervalSinceNow ?? 0)
-        if wait == 0 { play(m.move) } else { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { play(m.move) } }
+        let at = stage
+        sentAt = at
+        play(m, c, done)
+        // انرسلت وما وصل رد (النت): ترجع الأزرار تشتغل
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if sentAt == at { sentAt = nil } }
     }
-    private func back() { if walked != nil { return }; if n != nil { n = nil } else if first != nil { first = nil } else { close() } }
+    private func back() { if j.seven != nil || sent { return }; if first != nil { first = nil } else { close() } }
 
     var body: some View {
-        let plan = SevenPlan(moves: h.moves)
+        let plan = SevenPlan(moves: h?.moves ?? [])
+        let row = items(plan)
         // شريط مستطيل نحيف: سطر صغير، وتحته كل الأزرار في صف واحد (يكفي 4 أحجار، أو 7 أرقام)
         VStack(spacing: 3) {
-            Text(trSpoken(first == nil ? "اختر الحجر" : n == nil ? "\(shown(first!)): كم يمشي؟" : "اختر الحجر اللي يمشي \(7 - n!)"))
+            Text(trSpoken(j.seven.map { "اختر الحجر اللي يمشي \($0.left)" } ?? first.map { "\(shown($0)): كم يمشي؟" } ?? "اختر الحجر"))
                 .font(.system(size: 12, weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity).frame(height: 15).accessibilityAddTraits(.isHeader)
             HStack(spacing: 4) {
-                ForEach(items(plan)) { x in key(x).accessibilityFocused($focus, equals: x.id) }
+                ForEach(row) { x in key(x).accessibilityFocused($focus, equals: x.id) }
                 // مشى الأول: ما فيه رجوع (ومكان الزر محجوز)
                 key(SevenItem(id: -1, text: "رجوع", spoken: "رجوع") { back() }, dark: true).frame(width: 50)
-                    .opacity(walked == nil ? 1 : 0).disabled(walked != nil).accessibilityHidden(walked != nil)
+                    .opacity(j.seven == nil ? 1 : 0).disabled(j.seven != nil).accessibilityHidden(j.seven != nil)
             }
             .frame(height: 42).disabled(sent)
         }
@@ -111,7 +103,7 @@ struct JackarooSeven: View {
         .environment(\.layoutDirection, I18n.direction)
         .accessibilityElement(children: .contain).accessibilityAction(.escape) { back() }
         // المؤشر لأول خيار مع كل خطوة
-        .task(id: "\(first?.index ?? -1)-\(n ?? 0)") { try? await Task.sleep(nanoseconds: 250_000_000); focus = 0 }
+        .task(id: "\(first?.index ?? -1)-\(j.seven == nil)") { try? await Task.sleep(nanoseconds: 250_000_000); focus = row.first { !$0.off }?.id }
     }
 
     private func place(_ m: SevenMarble) -> String {
@@ -120,11 +112,16 @@ struct JackarooSeven: View {
     }
 
     private func items(_ plan: SevenPlan) -> [SevenItem] {
-        if let a = first, let k = n {
-            return plan.others(a, k).enumerated().map { i, b in
-                let m = plan.find(a, k, b)
-                let to = m.map { plan.landing($0, b) } ?? ""
-                return SevenItem(id: i, text: name(b), place: place(b), spoken: "\(spoken(b))، يمشي \(7 - k) ويوصل \(to)") { if let m { finish(m) } }
+        if let r = j.seven {
+            let left = SevenPlan(moves: r.options)
+            let row = (left.marbles + [r.moved]).sorted { ($0.owner, $0.index) < ($1.owner, $1.index) }
+            return row.enumerated().map { i, b in
+                if b == r.moved { return SevenItem(id: i, text: name(b), place: place(b), off: true, spoken: "\(spoken(b))، مشى") { } }
+                let m = left.find(b, r.left, nil)
+                let to = m.map { left.landing($0, b) } ?? ""
+                return SevenItem(id: i, text: name(b), place: place(b), spoken: "\(spoken(b))، يمشي \(r.left) ويوصل \(to)") {
+                    if let m { send(m.move, JackarooCard(rank: "7", suit: j.pile.last?.suit ?? ""), true) }
+                }
             }
         }
         if let a = first {
@@ -147,9 +144,11 @@ struct JackarooSeven: View {
             .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .buttonStyle(RaisedStyle(base: dark ? Palette.green700 : Palette.gold, fg: dark ? Palette.text : Palette.green900, border: dark ? Palette.gold : nil, radius: 9))
+        .opacity(x.off ? 0.4 : 1).disabled(x.off)
         .accessibilityLabel(spokenText(x.spoken))
     }
 }
 
 /// زر: السطر الأول (حجر 1، أو الرقم)، وتحته رقم خانته
-private struct SevenItem: Identifiable { let id: Int; let text: String; var place = ""; let spoken: String; let go: () -> Void }
+private struct SevenItem: Identifiable { let id: Int; let text: String; var place = ""; /// ما ينضغط (الحجر اللي مشى)
+    var off = false; let spoken: String; let go: () -> Void }

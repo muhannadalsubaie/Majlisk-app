@@ -155,10 +155,6 @@ final class Sounds {
         for i in 0..<min(max(n, 1), 13) { play(i % 2 == 0 ? "step1" : "step2", at: at + Double(i) * Sounds.stepGap, gain: 0.9) }
     }
     /// مشي حجر الجاكارو: نقرة خفيفة لكل خطوة (غير صوت اللودو)
-    /// السبعة المقسومة: خطوات الأول طلعت وقت ما مشى، فالباقي بس وقت توصل الحركة
-    private(set) var sevenSteps = 0
-    func jackarooSeven(_ n: Int) { sevenSteps = n; marbleSteps(n) }
-    func takeSeven() -> Int { defer { sevenSteps = 0 }; return sevenSteps }
     func marbleSteps(_ n: Int, at: Double = 0) {
         for i in 0..<min(max(n, 1), 13) { play(i % 2 == 0 ? "marble1" : "marble2", at: at + Double(i) * Sounds.stepGap, gain: 0.9) }
     }

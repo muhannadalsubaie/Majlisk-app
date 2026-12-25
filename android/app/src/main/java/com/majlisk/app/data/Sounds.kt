@@ -171,10 +171,6 @@ object Sounds {
     // (تنسمع نقرة وحدة أو ولا شي). الحين كل عدد خطوات ملف واحد جاهز فيه النقرات كلها بنفس التوقيت
     fun steps(n: Int, at: Double = 0.0) = play("steps-${n.coerceIn(1, 13)}", at = at, gain = 0.9f, vary = false)
     /** مشي حجر الجاكارو: نقرة خفيفة لكل خطوة (غير صوت اللودو) */
-    /** السبعة المقسومة: خطوات الأول طلعت وقت ما مشى، فالباقي بس وقت توصل الحركة */
-    private var sevenSteps = 0
-    fun jackarooSeven(n: Int) { sevenSteps = n; marbleSteps(n) }
-    fun takeSeven() = sevenSteps.also { sevenSteps = 0 }
     fun marbleSteps(n: Int, at: Double = 0.0) = play("marbles-${n.coerceIn(1, 13)}", at = at, gain = 0.9f, vary = false)
 
     /** جرس خفيف لك أنت لما تفتح الميكروفون أو تسكّره */

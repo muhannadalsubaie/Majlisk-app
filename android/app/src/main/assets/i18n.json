@@ -13790,5 +13790,13 @@
  "حجر {0} وصل {1}": {
   "en": "Piece {0} is now on {1}",
   "fr": "Le pion {0} est maintenant en {1}"
+ },
+ "{0}، في الخانة {1}، مشى": {
+  "en": "{0}, on square {1}, already moved",
+  "fr": "{0}, case {1}, déjà avancé"
+ },
+ "{0}، في الأمان {1}، مشى": {
+  "en": "{0}, in safe {1}, already moved",
+  "fr": "{0}, zone sûre {1}, déjà avancé"
  }
 }
