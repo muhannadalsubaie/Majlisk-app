@@ -556,7 +556,7 @@ enum Tables {
                 .map { (name: $0["name"] as? String ?? "", role: $0["role"] as? String ?? "") },
             score: x["score"] as? String ?? "",
             // لعبة جديدة: مقفلة بس عن النسخ القديمة (gen = أقل جيل يدعمها)
-            locked: x["locked"] as? Bool == true && !(1...(Int(appGen) ?? 0)).contains((x["gen"] as? NSNumber)?.intValue ?? 0),
+            locked: x["locked"] as? Bool == true && !(1...(Int(Api.appGen) ?? 0)).contains((x["gen"] as? NSNumber)?.intValue ?? 0),
             tableName: x["title"] as? String ?? "",
             seats: (x["seats"] as? NSNumber)?.intValue ?? 0,
             tourTitle: tour == nil ? "" : "🏆 \(tourName)\(tourLabel.isEmpty ? "" : " · \(tourLabel)")",
