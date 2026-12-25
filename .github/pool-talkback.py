@@ -75,6 +75,37 @@ def on_card():
             p = o + (y * w + x) * 4; r, g, bl = b[p], b[p + 1], b[p + 2]
             n += g > 120 and g > r + 50 and g > bl + 80
     return n > 60
+def green():
+    """مربع إطار قارئ الشاشة على الشاشة (يسار، فوق، يمين، تحت)"""
+    b = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True).stdout; w, h = struct.unpack('<II', b[:8]); o = len(b) - w * h * 4
+    xs, ys = {}, {}
+    for y in range(150, h, 2):
+        for x in range(0, w, 2):
+            p = o + (y * w + x) * 4; r, g, bl = b[p], b[p + 1], b[p + 2]
+            if 40 <= r <= 110 and 135 <= g <= 200 and bl <= 80 and g - r > 70: xs[x] = xs.get(x, 0) + 1; ys[y] = ys.get(y, 0) + 1
+    X = [x for x, n in xs.items() if n > 25]; Y = [y for y, n in ys.items() if n > 20]
+    return (min(X), min(Y), max(X), max(Y)) if X and Y else None
+def walk(demo):
+    """صفين أوراق: المس كل ورقة وتأكد إن الإطار عليها هي بس، وبعدين امش بالسحب ورقة ورقة"""
+    sh('settings put secure accessibility_enabled 0; settings delete secure enabled_accessibility_services'); time.sleep(2)
+    sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity --es demo {demo} --ei demoColor 0 --ei demoBg 0'); time.sleep(8)
+    sh('uiautomator dump /sdcard/a.xml'); xml = sh('cat /sdcard/a.xml'); cards = []
+    for n in re.findall(r'<node [^>]*>', xml):
+        g = lambda k: (re.search(r'\b' + k + '="([^"]*)"', n) or ['', ''])[1]
+        b = tuple(map(int, re.findall(r'\d+', g('bounds')))); t = g('content-desc') or g('text')
+        if t and g('clickable') == 'true' and b[1] > 1300: cards.append((t, b))
+    sh(f'settings put secure enabled_accessibility_services {svc}; settings put secure accessibility_enabled 1'); time.sleep(7)
+    say(f'== walk {demo}: {len(cards)} items'); bad = 0
+    for t, b in cards:
+        cx, cy = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+        run([{0: (cx - 6 + i, cy)} for i in range(12)] + [{0: None}], 0.05); time.sleep(0.7); g = green()
+        ok = g is not None and all(abs(p - q) <= 12 for p, q in zip(g, b)); bad += not ok
+        say('  ', 'ok ' if ok else 'BAD', t[:26], b, 'frame', g)
+    say(f'== walk {demo}: bad {bad}'); shot(f'walk-{demo}')
+    b = cards[0][1]; run([{0: ((b[0] + b[2]) // 2 - 6 + i, (b[1] + b[3]) // 2)} for i in range(12)] + [{0: None}], 0.05); time.sleep(0.7); seq = [green()]
+    for _ in cards[1:]: swipe(420, 0); time.sleep(0.7); seq.append(green())
+    say('   swipe order:', ' | '.join(next((t[:14] for t, b in cards if g and all(abs(p - q) <= 12 for p, q in zip(g, b))), f'?{g}') for g in seq))
+for d in ('z-trix13', 'z-lono24', 'z-konkan6', 'z-shayeb20'): walk(d)
 # إجراءات الورقة: تتغير الجولة والمؤشر في مكانه. لازم تطلع إجراءات الجولة الجديدة (0 = بدون الإصلاح للمقارنة)
 # نسحب الإصبع ببطء على الورقة الوسطى (على شاشة 1080×2400) عشان المؤشر يوقف عليها
 for fix in (0, 1):
