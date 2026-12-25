@@ -81,9 +81,10 @@ def green():
     X = np.where(m.sum(0) > 40)[0]; Y = np.where(m.sum(1) > 30)[0]
     return (int(X[0]), int(Y[0]), int(X[-1]), int(Y[-1])) if len(X) and len(Y) else None
 def spoken():
-    return ' / '.join(re.findall(r'Speaking fragment text=(.*?), utteranceId', adb('logcat', '-d'), re.S))
+    return ' '.join(re.findall(r'Speaking fragment text "(.*?)" with spans', adb('logcat', '-d'), re.S))
 near = lambda g, b: g is not None and all(abs(p - q) <= 12 for p, q in zip(g, b))
-clean = lambda t: re.sub(r'\s+', ' ', t).strip()
+# بدون مسافات وعلامات: TalkBack يقسم الجملة قطع
+clean = lambda t: re.sub(r'[\W_]+', '', t)
 total = bad = 0
 def check(kind, t, b):
     global total, bad
