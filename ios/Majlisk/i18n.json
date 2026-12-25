@@ -13234,5 +13234,125 @@
  "فور مفتوح": {
   "en": "Four, open",
   "fr": "Quatre, ouvert"
+ },
+ "الأكلة الأولى": {
+  "en": "Trick 1",
+  "fr": "Pli 1"
+ },
+ "الأكلة الثانية": {
+  "en": "Trick 2",
+  "fr": "Pli 2"
+ },
+ "الأكلة الثالثة": {
+  "en": "Trick 3",
+  "fr": "Pli 3"
+ },
+ "الأكلة الرابعة": {
+  "en": "Trick 4",
+  "fr": "Pli 4"
+ },
+ "الأكلة الخامسة": {
+  "en": "Trick 5",
+  "fr": "Pli 5"
+ },
+ "الأكلة السادسة": {
+  "en": "Trick 6",
+  "fr": "Pli 6"
+ },
+ "الأكلة السابعة": {
+  "en": "Trick 7",
+  "fr": "Pli 7"
+ },
+ "الأكلة الثامنة": {
+  "en": "Trick 8",
+  "fr": "Pli 8"
+ },
+ "قيد حر، تحديد الأوراق يدوي": {
+  "en": "Free foul call: pick the card yourself",
+  "fr": "Faute libre : choisir la carte soi-même"
+ },
+ "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته خلال 15 ثانية. لو اختار غلط تنحسب عليه": {
+  "en": "The caller sees the tricks and the remaining cards, and picks the foul type and the card that proves it within 15 seconds. A wrong pick counts against them",
+  "fr": "Celui qui signale voit les plis et les cartes restantes, puis choisit la faute et la carte qui la prouve en 15 secondes. Une erreur compte contre lui"
+ },
+ "{0} يسجّل على {1}": {
+  "en": "{0} is calling a foul on {1}",
+  "fr": "{0} signale une faute de {1}"
+ },
+ "{0} يسجّل على {1}، اللعب متوقف": {
+  "en": "{0} is calling a foul on {1}, play is paused",
+  "fr": "{0} signale une faute de {1}, le jeu est en pause"
+ },
+ "{0} يسجّل الحين": {
+  "en": "{0} is calling a foul now",
+  "fr": "{0} signale déjà une faute"
+ },
+ "{0} سجّل على {1}: {2}": {
+  "en": "{0} called a foul on {1}: {2}",
+  "fr": "{0} a signalé {1} : {2}"
+ },
+ "خلص وقت {0} وما اختار — {1}": {
+  "en": "{0} ran out of time without choosing — {1}",
+  "fr": "{0} n'a pas choisi à temps — {1}"
+ },
+ "خلص الوقت وما اختار": {
+  "en": "Ran out of time",
+  "fr": "Temps écoulé"
+ },
+ "اللعب متوقف لين يختار": {
+  "en": "Play is paused until they choose",
+  "fr": "Le jeu est en pause jusqu'à son choix"
+ },
+ "اختر نوع الغلط، ثم الورقة اللي تثبته": {
+  "en": "Choose the foul, then the card that proves it",
+  "fr": "Choisissez la faute, puis la carte qui la prouve"
+ },
+ "الأكلات": {
+  "en": "Tricks",
+  "fr": "Plis"
+ },
+ "الأوراق الباقية": {
+  "en": "Remaining cards",
+  "fr": "Cartes restantes"
+ },
+ "اختر النوع والورقة": {
+  "en": "Choose the foul and the card",
+  "fr": "Choisissez la faute et la carte"
+ },
+ "اختر الورقة": {
+  "en": "Choose the card",
+  "fr": "Choisissez la carte"
+ },
+ "تحديد النوع والورقة": {
+  "en": "Choose the foul and the card",
+  "fr": "Choisir la faute et la carte"
+ },
+ "حدد نوع الغلط والورقة": {
+  "en": "Choose the foul and the card",
+  "fr": "Choisissez la faute et la carte"
+ },
+ "سجّل: {0}، {1}": {
+  "en": "Call: {0}, {1}",
+  "fr": "Signaler : {0}, {1}"
+ },
+ "لعبها {0}": {
+  "en": "played by {0}",
+  "fr": "jouée par {0}"
+ },
+ "{0} — المشتري {1}": {
+  "en": "{0} — bought by {1}",
+  "fr": "{0} — preneur {1}"
+ },
+ "باقي {0} ثانية": {
+  "en": "{0} seconds left",
+  "fr": "{0} secondes restantes"
+ },
+ "القيد الحر مفعّل: المسجّل يحدد الورقة بنفسه": {
+  "en": "Free foul call is on: the caller picks the card",
+  "fr": "Faute libre activée : celui qui signale choisit la carte"
+ },
+ "القيد الحر: لازم {0} يحدّث التطبيق": {
+  "en": "Free foul call: {0} must update the app",
+  "fr": "Faute libre : {0} doit mettre à jour l'application"
  }
 }

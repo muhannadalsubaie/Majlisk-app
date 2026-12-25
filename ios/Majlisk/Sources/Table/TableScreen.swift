@@ -279,6 +279,10 @@ struct TableScreen: View {
         .overlay(alignment: big ? .topTrailing : .bottomLeading) {
             if !chatOpen { ChatToast(conn: conn).padding(.top, big ? 54 : 0) }
         }
+        // القيد الحر: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة
+        .overlay {
+            if let g = v.game { FreeQaidLayer(v: v, g: g, demo: tableId.hasPrefix("demo:")) { conn.send(["type": "action", "action": $0]) } }
+        }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)
@@ -1658,6 +1662,9 @@ private struct QaidButtons: View {
     @State private var projectOpen = false
     @ObservedObject private var hub = ProjectSpot.shared
     @Environment(\.barButton) private var bar
+    /// القيد الحر: اسم اللاعب يفتح شاشة الأوراق على طول. لو يمكن فيه «تربيع بحكم مقفل» أو «سوا غلط» (ما يحتاجون ورقة) يختار قبل
+    private var special: [String] { (g.doubling.locked ? ["lockedLead"] : []) + (g.sawaHands != nil ? ["badSawa"] : []) }
+    private func openFree(_ s: Int) { qaidOpen = false; act(["type": "qaidOpen", "target": s]) }
     @ViewBuilder private var empty: some View {
         if slots { Color.clear.frame(maxWidth: .infinity, maxHeight: 48).accessibilityHidden(true) }
     }
@@ -1679,7 +1686,8 @@ private struct QaidButtons: View {
             if let t = target {
                 Sheet(title: "تسجيلة على \(v.seat(t)?.username ?? "")", onBack: { target = nil }) {
                     FlowLayout(spacing: 8) {
-                        ForEach(QAID_OPTIONS.filter { $0.0 != "badSawa" || v.sawaOn }, id: \.0) { kind, name in
+                        if v.freeQaid { SmallButton("تحديد النوع والورقة", primary: true) { openFree(t) } }
+                        ForEach(QAID_OPTIONS.filter { ($0.0 != "badSawa" || v.sawaOn) && (!v.freeQaid || special.contains($0.0)) }, id: \.0) { kind, name in
                             SmallButton(name, primary: true) { qaidOpen = false; act(["type": "qaid", "target": t, "kind": kind]) }
                         }
                     }
@@ -1688,7 +1696,7 @@ private struct QaidButtons: View {
                 Sheet(title: "تسجيلة على مين؟", onBack: { qaidOpen = false }) {
                     FlowLayout(spacing: 8) {
                         ForEach(g.actions.qaidTargets, id: \.self) { s in
-                            SmallButton(v.seat(s)?.username ?? "لاعب", primary: true) { target = s }
+                            SmallButton(v.seat(s)?.username ?? "لاعب", primary: true) { if v.freeQaid && special.isEmpty { openFree(s) } else { target = s } }
                         }
                     }
                 }

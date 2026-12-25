@@ -1,0 +1,268 @@
+import SwiftUI
+import UIKit
+
+/// القيد الحر: مدة التسجيلة (نفس الخادم)، وكم تبقى بطاقة النتيجة
+private let FREE_QAID_SECS = 15
+private let QAID_CARD_SHOW: Double = 1.5
+private let QAID_GOLD = Color(red: 1, green: 0.85, blue: 0.41)
+private let TRICK_NAMES = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"]
+private let FREE_KINDS = [("noTrump", "ما دق بالحكم"), ("noRaise", "ما طلع بالحكم"), ("revoke", "قاطع")]
+
+/// القيد الحر فوق الطاولة: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة للكل
+struct FreeQaidLayer: View {
+    let v: TableView
+    let g: GameView
+    let demo: Bool
+    let act: (JSON) -> Void
+    @State private var showing = false
+    private var key: String { g.qaidShown.map { "\($0.by)|\($0.target)|\($0.kind)|\($0.card?.image ?? "")" } ?? "" }
+
+    var body: some View {
+        ZStack {
+            if let p = g.qaidPick {
+                if let hands = p.hands, p.seat == v.mySeat { FreeQaidPicker(v: v, g: g, pick: p, hands: hands, act: act) }
+                else { waiting(p) }
+            } else if let r = g.qaidShown, showing || demo { result(r).transition(.scale(scale: 0.85).combined(with: .opacity)) }
+        }
+        .animation(.easeOut(duration: 0.18), value: showing)
+        .onChange(of: key) { k in
+            guard !k.isEmpty else { showing = false; return }
+            showing = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + QAID_CARD_SHOW) { if key == k { showing = false } }
+        }
+    }
+
+    private func name(_ s: Int) -> String { v.seat(s)?.username ?? "لاعب" }
+
+    private func panel<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        VStack(spacing: 12, content: c)
+            .padding(.vertical, 22).padding(.horizontal, 18)
+            .frame(maxWidth: 330)
+            .background(RoundedRectangle(cornerRadius: 24).fill(Color(red: 0.06, green: 0.086, blue: 0.114).opacity(0.96)))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Palette.gold, lineWidth: 1))
+            .shadow(color: .black.opacity(0.8), radius: 20, y: 12)
+            .padding(.horizontal, 28)
+    }
+
+    /// الباقين: اللعب متوقف، ويقدرون يستخدمون الدردشة والقائمة
+    private func waiting(_ p: QaidPick) -> some View {
+        panel {
+            QaidClock(deadline: p.deadline)
+            Text(trSpoken("\(name(p.seat)) يسجّل على \(name(p.target))")).font(.system(size: 20, weight: .heavy)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center)
+            Text(trSpoken("اللعب متوقف لين يختار")).font(.system(size: 15)).foregroundColor(Palette.text)
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// النتيجة: السيرفر ينطقها لقارئ الشاشة، فالبطاقة للعرض بس
+    private func result(_ r: QaidShown) -> some View {
+        panel {
+            Text(trSpoken(r.correct ? "تسجيلة صحيحة" : "تسجيلة غلط")).font(.system(size: 23, weight: .heavy))
+                .foregroundColor(r.correct ? Color(red: 0.5, green: 0.88, blue: 0.63) : Color(red: 1, green: 0.48, blue: 0.44))
+            Text(trSpoken("\(name(r.by)) سجّل على \(name(r.target)): \(r.kind)")).font(.system(size: 16)).foregroundColor(Palette.text).multilineTextAlignment(.center)
+            if let c = r.card { QaidCardFace(card: c, w: 96, selected: true) }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// العدّاد: ثواني المسجّل
+private struct QaidClock: View {
+    let deadline: Date
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+            let left = min(Double(FREE_QAID_SECS), max(0, deadline.timeIntervalSince(ctx.date)))
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.15), lineWidth: 4.5)
+                Circle().trim(from: 0, to: left / Double(FREE_QAID_SECS)).stroke(Palette.gold, style: StrokeStyle(lineWidth: 4.5, lineCap: .round)).rotationEffect(.degrees(-90))
+                Text("\(Int(left.rounded(.up)))").font(.system(size: 19, weight: .heavy)).foregroundColor(Palette.goldSoft).monospacedDigit()
+            }
+            .frame(width: 46, height: 46)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText("باقي \(Int(left.rounded(.up))) ثانية"))
+        }
+    }
+}
+
+private struct QaidCardFace: View {
+    let card: Card
+    let w: CGFloat
+    var selected = false
+    var body: some View {
+        let r = max(3, w * 0.09)
+        CardFace(card: card).frame(width: w, height: w * 1.45)
+            .background(Color.white, ignoresSafeAreaEdges: [])
+            .clipShape(RoundedRectangle(cornerRadius: r))
+            .overlay(RoundedRectangle(cornerRadius: r).stroke(selected ? QAID_GOLD : Look.edge, lineWidth: selected ? 3 : 0.5))
+            .shadow(color: selected ? QAID_GOLD.opacity(0.8) : .black.opacity(0.4), radius: selected ? 7 : 2, y: selected ? 0 : 1)
+            .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// شاشة المسجّل: النوع فوق، وكل الأكلات، والأوراق الباقية مع كل لاعب، وزر التسجيل
+private struct FreeQaidPicker: View {
+    let v: TableView
+    let g: GameView
+    let pick: QaidPick
+    let hands: [[Card]]
+    let act: (JSON) -> Void
+    @State private var kind: String?
+    @State private var card: Card?
+    @State private var sent = false
+
+    private var tricks: [[PlayedCard]] { pick.tricks ?? [] }
+    private func name(_ s: Int) -> String { v.seat(s)?.username ?? "لاعب" }
+    /// اللي تسجّل عليه أول، ثم الباقين، وأنت آخر واحد
+    private var order: [Int] {
+        [pick.target] + (0..<hands.count).filter { $0 != pick.target && $0 != pick.seat } + [pick.seat]
+    }
+    private var playText: String {
+        guard let c = g.contract else { return "" }
+        let what = c.mode == "sun" ? "صن" : "حكم \(SUIT_NAMES[c.trump ?? ""] ?? "") \(SUIT_SYMBOLS[c.trump ?? ""] ?? "")"
+        return "\(what) — المشتري \(name(c.buyer))"
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(trSpoken("تسجيلة على \(name(pick.target))")).font(.system(size: 21, weight: .heavy)).foregroundColor(Palette.goldSoft).accessibilityAddTraits(.isHeader)
+                    Text(trSpoken("اختر نوع الغلط، ثم الورقة اللي تثبته")).font(.system(size: 13)).foregroundColor(Palette.textDim)
+                }
+                .lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+                QaidClock(deadline: pick.deadline)
+            }
+            .accessibilitySortPriority(5)
+            HStack(spacing: 7) {
+                ForEach(FREE_KINDS, id: \.0) { k, label in
+                    let on = kind == k
+                    Button { kind = k } label: {
+                        Text(trSpoken(label)).font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                            .foregroundColor(on ? Palette.green900 : Palette.text).padding(.horizontal, 6)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(RoundedRectangle(cornerRadius: 13).fill(on ? QAID_GOLD : Palette.green700))
+                            .overlay(RoundedRectangle(cornerRadius: 13).stroke(on ? Color.white.opacity(0.7) : Palette.gold.opacity(0.45), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
+                }
+            }
+            .accessibilityElement(children: .contain).accessibilitySortPriority(4)
+            GeometryReader { geo in grid(geo.size) }
+                .accessibilityElement(children: .contain).accessibilitySortPriority(3)
+            MButton(label, .primary, enabled: kind != nil && card != nil && !sent) {
+                guard let kind, let card else { return }
+                sent = true
+                act(["type": "qaid", "target": pick.target, "kind": kind, "card": card.json])
+                // ما وصلت (انقطع الاتصال): يقدر يضغط مرة ثانية
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { sent = false }
+            }
+            .accessibilitySortPriority(1)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: [Color(red: 0.106, green: 0.145, blue: 0.188), Color(red: 0.043, green: 0.059, blue: 0.078)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { UIAccessibility.post(notification: .screenChanged, argument: nil) } }
+    }
+
+    private var label: String {
+        guard let k = FREE_KINDS.first(where: { $0.0 == kind })?.1 else { return "اختر النوع والورقة" }
+        guard let card else { return "اختر الورقة" }
+        return "سجّل: \(k)، \(card.label)"
+    }
+
+    /// كل شي يكفي الشاشة بدون تمرير: حجم الأوراق يتحسب من المساحة وعدد الصفوف
+    private func grid(_ size: CGSize) -> some View {
+        let most = hands.map(\.count).max() ?? 0
+        let tRows = (tricks.count + 1) / 2
+        // أوراق كثيرة: كل لاعب سطر كامل، وقليلة: لاعبين في السطر
+        let hCols = most > 4 ? 1 : 2
+        let hRows = most == 0 ? 0 : 4 / hCols
+        let labels: CGFloat = CGFloat((tRows > 0 ? 1 : 0) + (hRows > 0 ? 1 : 0)) * 25
+        let rows = CGFloat(max(1, tRows + hRows))
+        let rowH = min(108, (size.height - labels - 6 * rows) / rows)
+        let half = (size.width - 6) / 2
+        let tW = max(16, min((half - 14 - 12) / 4, (rowH - 38) / 1.45))
+        let hW = max(16, min(((hCols == 1 ? size.width : half) - 14 - CGFloat(max(0, most - 1)) * 4) / CGFloat(max(1, most)), (rowH - 28) / 1.45))
+        return VStack(alignment: .leading, spacing: 6) {
+            if tRows > 0 {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        section("الأكلات")
+                        Spacer(minLength: 0)
+                        Text(trSpoken(playText)).font(.system(size: 13, weight: .bold)).foregroundColor(Palette.text).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .frame(height: 19)
+                    LazyVGrid(columns: [GridItem(.fixed(half), spacing: 6), GridItem(.fixed(half), spacing: 6)], spacing: 6) {
+                        ForEach(Array(tricks.enumerated()), id: \.offset) { i, t in trickCell(i, t, w: tW, h: rowH) }
+                    }
+                }
+                .accessibilityElement(children: .contain).accessibilitySortPriority(1)
+            }
+            if hRows > 0 {
+                VStack(alignment: .leading, spacing: 6) {
+                    section("الأوراق الباقية").frame(height: 19)
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(hCols == 1 ? size.width : half), spacing: 6), count: hCols), spacing: 6) {
+                        ForEach(order, id: \.self) { s in handCell(s, w: hW, h: rowH) }
+                    }
+                }
+                .accessibilityElement(children: .contain).accessibilitySortPriority(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(width: size.width, height: size.height, alignment: .top)
+    }
+
+    private func section(_ t: String) -> some View {
+        Text(trSpoken(t)).font(.system(size: 14, weight: .bold)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
+    }
+
+    private func trickCell(_ i: Int, _ t: [PlayedCard], w: CGFloat, h: CGFloat) -> some View {
+        let title = "الأكلة \(i < TRICK_NAMES.count ? TRICK_NAMES[i] : "\(i + 1)")"
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(trSpoken(title)).font(.system(size: 11)).foregroundColor(Palette.textDim).frame(height: 13).accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 4) {
+                ForEach(t, id: \.seat) { p in
+                    VStack(spacing: 1) {
+                        button(p.card, w: w, said: "\(p.card.label)، لعبها \(name(p.seat))، \(title)")
+                        Text(name(p.seat)).font(.system(size: 10, weight: p.seat == pick.target ? .heavy : .regular))
+                            .foregroundColor(p.seat == pick.target ? QAID_GOLD : Palette.textDim)
+                            .lineLimit(1).minimumScaleFactor(0.7).frame(width: w + 3, height: 12).accessibilityHidden(true)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 7).padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.05)))
+    }
+
+    private func handCell(_ s: Int, w: CGFloat, h: CGFloat) -> some View {
+        let target = s == pick.target
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(trSpoken(s == pick.seat ? "\(name(s)) (أنت)" : name(s))).font(.system(size: 13, weight: .bold)).foregroundColor(target ? QAID_GOLD : Palette.text)
+                .lineLimit(1).frame(height: 15).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 4) {
+                ForEach(sortHand(hands[s]).reversed(), id: \.self) { c in button(c, w: w, said: "\(c.label)، مع \(name(s))") }
+            }
+        }
+        .padding(.horizontal, 7).padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(target ? Palette.gold.opacity(0.14) : Color.white.opacity(0.05)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(target ? Palette.gold : .clear, lineWidth: 1))
+    }
+
+    private func button(_ c: Card, w: CGFloat, said: String) -> some View {
+        Button { card = c } label: { QaidCardFace(card: c, w: w, selected: card == c) }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText(said))
+            .accessibilityAddTraits(card == c ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { card = c }
+    }
+}

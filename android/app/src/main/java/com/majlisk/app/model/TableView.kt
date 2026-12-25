@@ -57,6 +57,11 @@ data class GameActions(
     val qaidTargets: List<Int> = emptyList(),
 )
 
+/** القيد الحر: لاعب يسجّل على لاعب. الأكلات والأوراق الباقية تجي للمسجّل بس */
+data class QaidPick(val seat: Int, val target: Int, val deadline: Long, val tricks: List<List<PlayedCard>>?, val hands: List<List<Card>>?)
+/** القيد الحر: نتيجة التسجيلة قدام الكل */
+data class QaidShown(val correct: Boolean, val by: Int, val target: Int, val kind: String, val card: Card?)
+
 data class GameView(
     val phase: String,
     val scores: List<Int>,
@@ -88,6 +93,9 @@ data class GameView(
     val kindDeclared: List<Pair<Int, String>> = emptyList(),
     /** القيد: نتيجة آخر تسجيلة (صحيحة؟) — null لو ما فيه */
     val qaidCorrect: Boolean? = null,
+    /** القيد الحر: مين يسجّل الحين، وبطاقة نتيجة التسجيلة */
+    val qaidPick: QaidPick? = null,
+    val qaidShown: QaidShown? = null,
     val actions: GameActions,
     val hokmBidKey: String?,
     /** من اشترى الحكم الثاني (قبل وبعد ما يحدد اللون) */
@@ -171,6 +179,7 @@ data class TableView(
     /** خيارات مباراة البلوت (الباقة الاحترافية): إعلان المشاريع يدوي، والقيد والقطع */
     val manualProjects: Boolean = false,
     val qaid: Boolean = false,
+    val freeQaid: Boolean = false,
     /** زر سوا مسموح في هالمباراة */
     val sawaOn: Boolean = true,
     /** كل اللاعبين مشتركين: المالك يقدر يغير المؤقت أثناء اللعب */
@@ -243,6 +252,7 @@ data class TableView(
             title = o.optString("title"),
             manualProjects = o.optBoolean("manualProjects"),
             qaid = o.optBoolean("qaid"),
+            freeQaid = o.optBoolean("freeQaid"),
             sawaOn = o.optBoolean("sawaOn", true),
             allPro = o.optBoolean("allPro"),
             pinned = o.optBoolean("pinned"),
@@ -283,6 +293,14 @@ data class TableView(
                 projectsWinningTeam = g.optJSONObject("projects")?.optIntOrNull("winningTeam"),
                 kindDeclared = g.optJSONArray("kindDeclared").objects().map { it.optInt("seat") to it.optString("kind") },
                 qaidCorrect = g.optJSONObject("qaidResult")?.optBoolean("correct"),
+                qaidPick = g.optJSONObject("qaidPick")?.let { p ->
+                    QaidPick(p.optInt("seat"), p.optInt("target"), System.currentTimeMillis() + p.optLong("remainingMs"),
+                        p.optJSONArray("tricks")?.let { a -> (0 until a.length()).map { played(a.optJSONArray(it)) } },
+                        p.optJSONArray("hands")?.let { a -> (0 until a.length()).map { i -> a.optJSONArray(i).objects().mapNotNull { Card.from(it) } } })
+                },
+                qaidShown = g.optJSONObject("qaidResult")?.takeIf { it.optBoolean("free") }?.let {
+                    QaidShown(it.optBoolean("correct"), it.optInt("by"), it.optInt("target"), it.optString("kind"), Card.from(it.optJSONObject("card")))
+                },
                 declared = g.optJSONArray("declared").objects().map {
                     Declared(
                         it.optInt("seat"),

@@ -291,6 +291,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
     // خيارات المباراة اللي قبلها تبقى محددة (يقدر يغيرها)
     var manual by remember { mutableStateOf(v.manualProjects) }
     var qaid by remember { mutableStateOf(v.qaid) }
+    var freeQaid by remember { mutableStateOf(v.freeQaid) }
     var sawa by remember { mutableStateOf(true) }
     var autoLast by remember { mutableStateOf(true) }
     // التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
@@ -352,6 +353,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
             if (pro) {
                 com.majlisk.app.ui.SwitchRow("إعلان المشاريع يدوي", manual, { manual = it }, description = "كل لاعب يعلن مشروعه بنفسه قبل ورقته الأولى")
                 com.majlisk.app.ui.SwitchRow("القيد والقطع", qaid, { qaid = it }, description = "اللعب حر، واللي يغلط يتسجّل عليه بزر تسجيلة")
+                if (qaid) com.majlisk.app.ui.SwitchRow("قيد حر، تحديد الأوراق يدوي", freeQaid, { freeQaid = it }, description = "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته خلال 15 ثانية. لو اختار غلط تنحسب عليه")
                 com.majlisk.app.ui.SwitchRow("زر سوا", sawa, { sawa = it }, description = "زر سوا يطلع للكل، ولو توقفه ما يطلع لأحد في هالمباراة")
                 com.majlisk.app.ui.SwitchRow("السحب التلقائي للورقة الأخيرة", autoLast, { autoLast = it }, description = "في آخر أكلة تنزل ورقة كل لاعب لحالها، ولو توقفه كل واحد يلعب ورقته الأخيرة بنفسه")
                 Note("🔒 هذي الخيارات تتفعل بس لو كل اللاعبين مشتركين في الباقة، وتنضبط قبل بداية المباراة بس. بعد ما تبدأ يتغير المؤقت فقط.")
@@ -361,7 +363,7 @@ fun StartMatchDialog(v: TableView, conn: TableConnection, onDismiss: () -> Unit)
         PrimaryButton("ابدأ", { onDismiss()
             toggles.forEach { oc -> val on = tog[oc.key] == true; if (on != (oc.value == 1)) conn.send("setOptions", "key" to oc.key, "value" to (if (on) 1 else 0)) }
             startNums.forEach { oc -> val n = nums[oc.key] ?: oc.value; if (n != oc.value) conn.send("setOptions", "key" to oc.key, "value" to n) }
-            conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
+            conn.send("start", "turnLimit" to (if (chess) 0 else limit), "chessClock" to (if (chess) mins else 0), "manualProjects" to (pro && manual), "qaid" to (pro && qaid), "freeQaid" to (pro && qaid && freeQaid), "sawa" to (!pro || sawa), "autoLast" to (!pro || autoLast), "twos" to twos) }, enabled = seated in v.startCounts)
     }
 }
 

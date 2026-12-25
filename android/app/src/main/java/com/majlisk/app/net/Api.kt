@@ -37,7 +37,7 @@ object Api {
         .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("X-App-Gen", APP_GEN).build()) }
         .build()
 
-    const val APP_GEN = "3"
+    const val APP_GEN = "4"
 
     private val JSON = "application/json".toMediaType()
 

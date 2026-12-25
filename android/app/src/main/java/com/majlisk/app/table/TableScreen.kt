@@ -352,6 +352,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         if (!connected) Note("انقطع الاتصال — جارٍ إعادة المحاولة…", Modifier.align(Alignment.TopCenter).padding(top = 60.dp)
             .background(Palette.green900.copy(alpha = 0.92f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
     }
+    // القيد الحر: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة
+    v.game?.let { g -> FreeQaidLayer(v, g, demo = com.majlisk.app.BuildConfig.DEBUG && tableId.startsWith("demo:")) { conn.send(jsonOf("type" to "action", "action" to it)) } }
     if (chatOpen) ChatDialog(conn) { chatOpen = false; conn.chatOpen = false }
     // طاولة بدون نت ورجع النت: نسأله يطلع للرئيسية (يلعب مع أخوياك) أو يكمل (ما يبان متصل لين يطلع)
     if (conn.local) {
@@ -1521,6 +1523,10 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
     var qaidOpen by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf<Int?>(null) }
     var projectOpen by remember { mutableStateOf(false) }
+    // القيد الحر: اسم اللاعب يفتح شاشة الأوراق على طول. لو يمكن فيه «تربيع بحكم مقفل» أو «سوا غلط» (ما يحتاجون ورقة) يختار قبل
+    val special = listOfNotNull(if (g.doubling.locked) "lockedLead" else null, if (g.sawaHands != null) "badSawa" else null)
+    val freeOnly = v.freeQaid && special.isEmpty()
+    val openFree = { s: Int -> qaidOpen = false; act(jsonOf("type" to "qaidOpen", "target" to s)) }
     // «أوراق كبيرة»: أزرارها عريضة تتقاسم عرض اللوحة
     val btn: @Composable androidx.compose.foundation.layout.RowScope.(String, () -> Unit) -> Unit = { t, run ->
         if (big) com.majlisk.app.ui.RaisedButton(t, run, Modifier.weight(1f), minHeight = 48.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 8.dp), fontSize = 16.sp, maxLines = 1)
@@ -1543,11 +1549,12 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
         val t = target
         if (t == null) com.majlisk.app.ui.MajliskDialog("تسجيلة على مين؟", { qaidOpen = false }, onBack = { qaidOpen = false }) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                g.actions.qaidTargets.forEach { s -> com.majlisk.app.ui.SmallButton(v.seats.getOrNull(s)?.username ?: "لاعب", { target = s }, primary = true) }
+                g.actions.qaidTargets.forEach { s -> com.majlisk.app.ui.SmallButton(v.seats.getOrNull(s)?.username ?: "لاعب", { if (freeOnly) openFree(s) else target = s }, primary = true) }
             }
         } else com.majlisk.app.ui.MajliskDialog("تسجيلة على ${v.seats.getOrNull(t)?.username ?: ""}", { qaidOpen = false }, onBack = { target = null }) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                QAID_OPTIONS.filter { it.first != "badSawa" || v.sawaOn }.forEach { (kind, name) ->
+                if (v.freeQaid) com.majlisk.app.ui.SmallButton("تحديد النوع والورقة", { openFree(t) }, primary = true)
+                QAID_OPTIONS.filter { (it.first != "badSawa" || v.sawaOn) && (!v.freeQaid || it.first in special) }.forEach { (kind, name) ->
                     com.majlisk.app.ui.SmallButton(name, { qaidOpen = false; act(jsonOf("type" to "qaid", "target" to t, "kind" to kind)) }, primary = true)
                 }
             }

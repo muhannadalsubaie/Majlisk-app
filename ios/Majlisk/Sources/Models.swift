@@ -113,6 +113,11 @@ struct GameActions {
     var qaidTargets: [Int] = []
 }
 
+/// القيد الحر: لاعب يسجّل على لاعب. الأكلات والأوراق الباقية تجي للمسجّل بس
+struct QaidPick { let seat: Int; let target: Int; let deadline: Date; let tricks: [[PlayedCard]]?; let hands: [[Card]]? }
+/// القيد الحر: نتيجة التسجيلة قدام الكل
+struct QaidShown { let correct: Bool; let by: Int; let target: Int; let kind: String; let card: Card? }
+
 struct GameView {
     let phase: String
     let scores: [Int]
@@ -154,6 +159,9 @@ struct GameView {
     var kindDeclared: [(seat: Int, kind: String)] = []
     /// القيد: نتيجة آخر تسجيلة (صحيحة؟) — nil لو ما فيه
     var qaidCorrect: Bool? = nil
+    /// القيد الحر: مين يسجّل الحين، وبطاقة نتيجة التسجيلة
+    var qaidPick: QaidPick? = nil
+    var qaidShown: QaidShown? = nil
 
     var myTurn: Bool {
         !actions.bids.isEmpty || actions.doubleLabel != nil || actions.canPassDouble || actions.chooseLock || !actions.legal.isEmpty || actions.waraqDecision
@@ -233,6 +241,7 @@ struct TableView {
     /// خيارات مباراة البلوت (الباقة الاحترافية): إعلان المشاريع يدوي، والقيد والقطع
     var manualProjects = false
     var qaid = false
+    var freeQaid = false
     /// زر سوا مسموح في هالمباراة
     var sawaOn = true
     /// كل اللاعبين مشتركين: المالك يقدر يغير المؤقت أثناء اللعب
@@ -294,6 +303,7 @@ struct TableView {
         tableName = o.str("title")
         manualProjects = o.bool("manualProjects")
         qaid = o.bool("qaid")
+        freeQaid = o.bool("freeQaid")
         sawaOn = (o["sawaOn"] as? Bool) ?? true
         allPro = o.bool("allPro")
         pinned = o.bool("pinned")
@@ -358,8 +368,16 @@ struct TableView {
             pendingBuy: g.obj("pendingBuy").map { (seat: $0.int("seat"), kind: $0.bool("qablak") ? "qablak" : $0.str("kind")) },
             sawaHands: g.obj("sawaReveal").map { r in r.arr("hands").map { (($0 as? [Any]) ?? []).compactMap { ($0 as? JSON).flatMap { Card($0) } } } },
             kindDeclared: g.objs("kindDeclared").map { (seat: $0.int("seat"), kind: $0.str("kind")) },
-            qaidCorrect: g.obj("qaidResult").map { $0.bool("correct") }
+            qaidCorrect: g.obj("qaidResult").map { $0.bool("correct") },
+            qaidPick: g.obj("qaidPick").map(parsePick),
+            qaidShown: g.obj("qaidResult").flatMap { $0.bool("free") ? QaidShown(correct: $0.bool("correct"), by: $0.int("by"), target: $0.int("target"), kind: $0.str("kind"), card: Card($0.obj("card"))) : nil }
         )
+    }
+
+    private static func parsePick(_ p: JSON) -> QaidPick {
+        let tricks = (p["tricks"] as? [[JSON]])?.map { t in t.compactMap { c in Card(c.obj("card")).map { PlayedCard(seat: c.int("seat"), card: $0) } } }
+        let hands = (p["hands"] as? [[JSON]])?.map { h in h.compactMap { Card($0) } }
+        return QaidPick(seat: p.int("seat"), target: p.int("target"), deadline: Date().addingTimeInterval(Double(p.int("remainingMs")) / 1000), tricks: tricks, hands: hands)
     }
 
     private static func parseRecord(_ r: JSON) -> HandRecord {
