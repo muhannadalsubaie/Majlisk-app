@@ -104,7 +104,8 @@ struct JackarooView {
     let phase: String, turn: Int
     let winnerTeam: Int?
     let dealNo: Int, segment: Int
-    let marbles: [[Marble]]
+    /// var: السبعة تحرك حجرك الأول على شاشتك قبل الثاني
+    var marbles: [[Marble]]
     var handCounts: [Int]
     let moveSig: String
     let hasMove: Bool

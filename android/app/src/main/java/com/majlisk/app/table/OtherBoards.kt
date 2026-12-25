@@ -555,6 +555,14 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     var picked by remember { mutableStateOf<JackarooHandCard?>(null) }
     // رقم 7 مع قارئ الشاشة: أزرار فوق الأوراق بدل القائمة
     var seven by remember { mutableStateOf(if (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven") j.hand.firstOrNull { it.card.rank == "7" }?.card else null) }
+    // حجر السبعة الأول مشى على شاشتك قبل ما توصل الحركة للخادم
+    var walk by remember { mutableStateOf<SevenWalk?>(null) }
+    val shownJ = walk?.takeIf { it.sig == j.moveSig && j.myTurn }?.let { k ->
+        j.copy(marbles = j.marbles.mapIndexed { o, row -> row.mapIndexed { i, m ->
+            if (o == k.marble.owner && i == k.marble.index) k.to
+            else if (k.to.zone == "track" && m == k.to) com.majlisk.app.model.Marble("home", 0) else m
+        } })
+    } ?: j
     var sevenPos by remember { mutableStateOf(0) }
     var sevenClosed by remember { mutableStateOf(0) }
     // أماكن الأحجار (من فوق لتحت): أحجارك أولاً ثم كل لاعب
@@ -603,7 +611,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
             Box(Modifier.fillMaxWidth().height(area.dp).zIndex(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.TopLeft) {
                 // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
                 Box(Modifier.absoluteOffset(left.dp, top.dp).size(side.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) { drawJackaroo(j, mySeat ?: 0) }
+                    Canvas(Modifier.fillMaxSize()) { drawJackaroo(shownJ, mySeat ?: 0) }
                     // أوراق اللفة الحالية في وسط الطاولة (تنمسح مع كل لفة جديدة)
                     val pw = side * 0.112f
                     val n = j.centerCards.size
@@ -651,7 +659,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                     ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 20.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                     val h7 = if (j.myTurn) j.hand.firstOrNull { it.card == seven } else null
                     if (h7 != null) Box(Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
-                        JackarooSeven(j, h7, play = { m ->
+                        JackarooSeven(j, h7, step = { m, to -> walk = SevenWalk(j.moveSig, m, to) }, play = { m ->
                             seven = null; sevenClosed++
                             Announcer.interruptNextEvents()
                             act(conn, "jackaroo", jsonOf("type" to "play", "card" to h7.card.json(), "move" to m))
@@ -1591,13 +1599,15 @@ class OtherGameSounds {
                     if (!first && j.hasMove) {
                         // ورقتك (لعب فوري): صوتها طلع وقت الضغط
                         if (!Sounds.consumeLocal("jackaroo")) Sounds.jackarooCard()
+                        val seven = Sounds.takeSeven()
+                        val steps = if (j.lastKind == "split") j.lastSteps - seven else j.lastSteps
                         // رجوع ٤ وتبديل حجرين: صوتهم الخاص بدل نقرات الخطوات
                         when (j.lastKind) {
                             "back" -> Sounds.jackarooBack(at = 0.25)
                             "swap" -> Sounds.jackarooSwap(at = 0.25)
-                            else -> if (j.lastSteps > 0) Sounds.marbleSteps(j.lastSteps, at = 0.25)
+                            else -> if (steps > 0) Sounds.marbleSteps(steps, at = 0.25)
                         }
-                        val arrive = 0.25 + j.lastSteps.coerceIn(1, 13) * Sounds.STEP_GAP
+                        val arrive = 0.25 + steps.coerceIn(1, 13) * Sounds.STEP_GAP
                         // أكل حجر: بعد ما يوصل الحجر
                         if (j.captures > 0) Sounds.capture(at = arrive)
                         // دخل حجر منطقة الأمان (المنزل)

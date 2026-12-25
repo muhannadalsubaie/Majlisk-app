@@ -573,6 +573,8 @@ private let JK_COLORS: [Color] = [Color(red: 0.83, green: 0.69, blue: 0.22), Col
 private let JK_COLOR_NAMES = ["الذهبي", "الأحمر", "الأزرق", "الأخضر"]
 
 /// ورقة جاكارو في مكانها من اليد: الهوية رقم المكان (مو الورقة)
+private struct SevenWalk { let sig: String; let marble: SevenMarble; let to: Marble }
+
 private struct JackarooSlot: Identifiable {
     let id: Int
     let h: JackarooHandCard
@@ -592,6 +594,15 @@ struct JackarooBoard: View {
     @State private var picked: JackarooHandCard?
     /// رقم 7 مع قارئ الشاشة: أزرار فوق الأوراق بدل القائمة
     @State private var seven: JackarooCard?
+    /// حجر السبعة الأول مشى على شاشتك قبل ما توصل الحركة للخادم
+    @State private var walk: SevenWalk?
+    private var shownJ: JackarooView {
+        guard let k = walk, k.sig == j.moveSig, j.myTurn else { return j }
+        var c = j
+        for o in c.marbles.indices { for i in c.marbles[o].indices where k.to.zone == "track" && c.marbles[o][i].zone == "track" && c.marbles[o][i].pos == k.to.pos { c.marbles[o][i] = Marble(zone: "home", pos: 0) } }
+        c.marbles[k.marble.owner][k.marble.index] = k.to
+        return c
+    }
     /// كل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
     @AccessibilityFocusState private var slotFocus: Int?
     @State private var playedPos: Int?
@@ -641,7 +652,7 @@ struct JackarooBoard: View {
                     burnLine(z).frame(width: z.w, height: z.burn)
                         .overlay(alignment: .bottom) {
                             if j.myTurn, let c = seven, let h = j.hand.first(where: { $0.card == c }) {
-                                JackarooSeven(j: j, h: h) { m in seven = nil; played(playedPos); act(["type": "play", "card": h.card.json, "move": m]); focusHand() } close: { seven = nil; focusHand() }
+                                JackarooSeven(j: j, h: h, step: { m, to in walk = SevenWalk(sig: j.moveSig, marble: m, to: to) }) { m in seven = nil; played(playedPos); act(["type": "play", "card": h.card.json, "move": m]); focusHand() } close: { seven = nil; focusHand() }
                                     .fixedSize(horizontal: false, vertical: true).frame(width: z.w)
                             }
                         }
@@ -699,7 +710,7 @@ struct JackarooBoard: View {
             Color.clear
             // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
             ZStack {
-                Canvas { ctx, size in drawJackaroo(ctx, size, j, v.mySeat ?? 0) }
+                Canvas { ctx, size in drawJackaroo(ctx, size, shownJ, v.mySeat ?? 0) }
                 center(z.side * 0.112)
             }
             .frame(width: z.side, height: z.side).offset(x: z.left, y: z.top).accessibilityHidden(true)
@@ -1642,13 +1653,14 @@ final class OtherGameSounds {
                 if !first && j.hasMove {
                     // ورقتك (لعب فوري): صوتها طلع وقت الضغط
                     if !s.consumeLocal("jackaroo") { s.jackarooCard() }
+                    let seven = s.takeSeven(), steps = j.lastKind == "split" ? j.lastSteps - seven : j.lastSteps
                     // رجوع ٤ وتبديل حجرين: صوتهم الخاص بدل نقرات الخطوات
                     switch j.lastKind {
                     case "back": s.jackarooBack(at: 0.25)
                     case "swap": s.jackarooSwap(at: 0.25)
-                    default: if j.lastSteps > 0 { s.marbleSteps(j.lastSteps, at: 0.25) }
+                    default: if steps > 0 { s.marbleSteps(steps, at: 0.25) }
                     }
-                    let arrive = 0.25 + Double(min(max(j.lastSteps, 1), 13)) * Sounds.stepGap
+                    let arrive = 0.25 + Double(min(max(steps, 1), 13)) * Sounds.stepGap
                     // أكل حجر: بعد ما يوصل الحجر
                     if j.captures > 0 { s.capture(at: arrive) }
                     // دخل حجر منطقة الأمان (المنزل)

@@ -16,8 +16,12 @@ struct SevenPlan {
     func steps(_ a: SevenMarble) -> [Int] { Array(Set(moves.flatMap { parts($0).filter { $0.0 == a }.map(\.1) })).sorted() }
     /// الأحجار اللي تكمل الباقي
     func others(_ a: SevenMarble, _ n: Int) -> [SevenMarble] {
-        n == 7 ? [] : marbles.filter { b in b != a && find(a, n, b) != nil }
+        let all = n == 7 ? [] : marbles.filter { b in b != a && find(a, n, b) != nil }
+        let after = all.filter { b in find(a, n, b).map { aFirst($0, a) } == true }
+        return after.isEmpty ? all : after
     }
+    /// هالحجر هو اللي يمشي أول في الحركة
+    func aFirst(_ m: JackarooMove, _ a: SevenMarble) -> Bool { parts(m).first?.0 == a }
     /// الحجر اللي اخترته يمشي أول (ولو ما ينفع إلا بالعكس نلعبها بالعكس)
     func find(_ a: SevenMarble, _ n: Int, _ b: SevenMarble?) -> JackarooMove? {
         guard let b else { return moves.first { let p = parts($0); return p.count == 1 && p[0].0 == a && p[0].1 == n } }
@@ -38,10 +42,15 @@ struct SevenPlan {
 struct JackarooSeven: View {
     let j: JackarooView
     let h: JackarooHandCard
+    /// الحجر الأول مشى (وين صار): يبان على اللوحة على طول، والثاني يمشي بعده
+    let step: (SevenMarble, Marble) -> Void
     let play: (JSON) -> Void
     let close: () -> Void
     @State private var first: SevenMarble?
     @State private var n: Int?
+    /// متى يخلص مشي الأول (nil: ما مشى)
+    @State private var walked: Date?
+    @State private var sent = false
     @AccessibilityFocusState private var focus: Int?
 
     private func name(_ m: SevenMarble) -> String { "حجر \(m.index + 1)" }
@@ -55,13 +64,37 @@ struct JackarooSeven: View {
         return "\(name(m))، \(x.zone == "safe" ? "في الأمان \(x.pos + 1)" : "في الخانة \(x.pos)")"
     }
 
-    private func back() { if n != nil { n = nil } else if first != nil { first = nil } else { close() } }
+    /// اخترت الحجر وعدده: يمشي على طول، ولو ما فيه إلا حجر ثاني واحد يمشي بالباقي بعده لحاله
+    private func choose(_ plan: SevenPlan, _ a: SevenMarble, _ k: Int) {
+        let o = plan.others(a, k)
+        guard let m = plan.find(a, k, o.first) else { return }
+        if k == 7 { play(m.move); return }
+        if plan.aFirst(m, a) {
+            let to = plan.landing(m, a), num = Int(to.filter(\.isNumber)) ?? 0
+            step(a, to.contains("الأمان") ? Marble(zone: "safe", pos: num - 1) : Marble(zone: "track", pos: num))
+            Sounds.shared.jackarooSeven(k)
+            walked = Date().addingTimeInterval(Double(k) * Sounds.stepGap + 0.3)
+        }
+        if o.count == 1 { finish(m) } else {
+            n = k
+            if walked != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Announcer.announce("\(name(a)) وصل \(plan.landing(m, a))") } }
+        }
+    }
+    /// الثاني يمشي بعد ما يخلص الأول
+    private func finish(_ m: JackarooMove) {
+        guard !sent else { return }
+        sent = true
+        let wait = max(0, walked?.timeIntervalSinceNow ?? 0)
+        if wait == 0 { play(m.move) } else { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { play(m.move) } }
+    }
+    private func back() { if walked != nil { return }; if n != nil { n = nil } else if first != nil { first = nil } else { close() } }
 
     var body: some View {
         let plan = SevenPlan(moves: h.moves)
         VStack(spacing: 6) {
             HStack(spacing: 8) {
-                SmallButton("رجوع", compact: true) { back() }
+                // مشى الأول: ما فيه رجوع (ومكان الزر محجوز)
+                SmallButton("رجوع", compact: true) { back() }.opacity(walked == nil ? 1 : 0).disabled(walked != nil).accessibilityHidden(walked != nil)
                 Text(trSpoken(first == nil ? "اختر الحجر" : n == nil ? "\(shown(first!)): كم يمشي؟" : "اختر الحجر اللي يمشي \(7 - n!)"))
                     .font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
@@ -71,7 +104,7 @@ struct JackarooSeven: View {
                 if let a = first, let k = n {
                     grid(plan.others(a, k).enumerated().map { i, b in
                         let m = plan.find(a, k, b)
-                        return (i, shown(b), "\(spoken(b))، يمشي \(7 - k) ويوصل \(m.map { plan.landing($0, b) } ?? "")", { if let m { play(m.move) } })
+                        return (i, shown(b), "\(spoken(b))، يمشي \(7 - k) ويوصل \(m.map { plan.landing($0, b) } ?? "")", { if let m { finish(m) } })
                     }, 2)
                 } else if let a = first {
                     grid(plan.steps(a).enumerated().map { i, k in
@@ -79,13 +112,13 @@ struct JackarooSeven: View {
                         let m = plan.find(a, k, o.first)
                         let to = "حرك \(k)، يوصل \(m.map { plan.landing($0, a) } ?? "")"
                         let rest = k == 7 ? "" : o.count == 1 ? "، والباقي \(7 - k) لـ\(name(o[0]))" : "، والباقي \(7 - k) لحجر ثاني تختاره"
-                        return (i, "حرك \(k)", to + rest, { if k == 7 || o.count == 1 { if let m { play(m.move) } } else { n = k } })
+                        return (i, "حرك \(k)", to + rest, { choose(plan, a, k) })
                     }, 4)
                 } else {
                     grid(plan.marbles.enumerated().map { i, a in (i, shown(a), spoken(a), { first = a }) }, 2)
                 }
             }
-            .frame(height: 94, alignment: .top)
+            .frame(height: 94, alignment: .top).disabled(sent)
         }
         .padding(8).frame(maxWidth: 420)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color(red: 0.043, green: 0.102, blue: 0.078).opacity(0.96)))

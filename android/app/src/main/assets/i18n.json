@@ -13786,5 +13786,9 @@
  "{0}، في الأمان {1}، يمشي {2} ويوصل {3}": {
   "en": "{0}, in safe zone square {1}, moves {2} and lands on {3}",
   "fr": "{0}, zone sûre, case {1}, avance de {2} et arrive en {3}"
+ },
+ "حجر {0} وصل {1}": {
+  "en": "Piece {0} is now on {1}",
+  "fr": "Le pion {0} est maintenant en {1}"
  }
 }
