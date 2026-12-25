@@ -107,7 +107,7 @@ struct WideTable: View {
     }
     var body: some View {
         if c.game == "farkle", let d = c.board?.dice {
-            FarkleTray(d: d, mine: d.seat == v.mySeat, press: press).frame(minHeight: 220, maxHeight: .infinity)
+            FarkleTray(d: d, mine: d.seat == v.mySeat, press: press).frame(minHeight: 220, maxHeight: 520).frame(maxHeight: .infinity, alignment: .bottom)
         } else if c.game == "scopa", let b = c.board {
             Table3D(game: c.game) { ScopaTable(v: v, c: c, b: b) }.frame(minHeight: 240, maxHeight: .infinity)
         } else if c.game == "n99", let b = c.board, b.total != nil {
@@ -402,11 +402,9 @@ private struct FarkleTray: View {
                 .labelBack()
                 .accessibilityHidden(true)
             ZStack {
-                RoundedRectangle(cornerRadius: 18).fill(RadialGradient(colors: Look.feltColors("farkle"), center: .center, startRadius: 0, endRadius: 220))
-                RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.33), lineWidth: 2)
                 // الطاولة تملأ المساحة، والنرد يكبر على قدها
                 GeometryReader { geo in
-                let die: CGFloat = min(92, max(44, min((geo.size.width - 60) / 3, (geo.size.height - 52) / 2)))
+                let die: CGFloat = min(96, max(40, min((geo.size.width - 64) / 3, (geo.size.height - 24) / 2.3)))
                 VStack(spacing: die * 0.3) {
                     ForEach(Array(stride(from: 0, to: faces.count, by: 3)), id: \.self) { r in
                         HStack(spacing: die * 0.24) {
@@ -435,24 +433,27 @@ private struct FarkleTray: View {
                 }
             }
             .frame(maxHeight: .infinity)
-            HStack {
-                HStack(spacing: 3) { ForEach(Array(d.kept.enumerated()), id: \.offset) { _, k in DieView(value: k, size: 22) } }
-                Spacer()
+            HStack(spacing: 10) {
+                if !d.kept.isEmpty { HStack(spacing: 3) { ForEach(Array(d.kept.enumerated()), id: \.offset) { _, k in DieView(value: k, size: 22) } } }
                 Text(trSpoken("الدور \(d.turnPts + d.sel)\(d.sel > 0 ? " (+\(d.sel))" : "")")).font(.system(size: fsT(15), weight: .bold))
                     .foregroundColor(Color(red: 1, green: 0.9, blue: 0.66)).labelBack()
             }
-            // بعيد عن زوايا الطاولة المدورة (كانت تقص الرقم)
-            .padding(.horizontal, 36)
+            .frame(maxWidth: .infinity).frame(height: 24)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText("نقاط الدور \(d.turnPts + d.sel)\(d.sel > 0 ? "، منها المحدد \(d.sel)" : "")"))
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
+        .padding(.horizontal, 8).padding(.vertical, 10)
+        // المفرش بنفس شكل الطاولة، والكلام كله داخله (ما تقصه الزوايا)
+        .background(Look.wideShape("farkle").fill(RadialGradient(colors: Look.feltColors("farkle"), center: .center, startRadius: 0, endRadius: 260)))
+        .overlay(Look.wideShape("farkle").stroke(Color.black.opacity(0.33), lineWidth: 2).allowsHitTesting(false))
+        .padding(12)
         // صينية مجسّمة: حافتها وشكلها ومفرشها من «المظهر» (فاركل)
         .background(Look.wideShape("farkle").fill(LinearGradient(colors: Look.rimColors("farkle"), startPoint: .top, endPoint: .bottom)))
         .overlay(Look.wideShape("farkle").stroke(edge, lineWidth: 2))
         .compositingGroup()
         .shadow(color: .black.opacity(0.5), radius: 10, y: 8)
-        .rotation3DEffect(.degrees(14), axis: (x: 1, y: 0, z: 0), anchor: .center, perspective: 0.45)
+        // الميلان من الحافة اللي تحت، فما تطلع الطاولة برا مكانها
+        .rotation3DEffect(.degrees(8), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.4)
         // الرمي: النرد يتقلب لحظة قبل ما يوقف على الأرقام
         .task(id: "\(d.seat)-\(d.rolls)") {
             guard !d.values.isEmpty else { shown = []; return }

@@ -419,9 +419,11 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
     val faces = if (waiting) (if (mine) List(6) { 0 } else emptyList()) else shown
     Column(
         // صينية مجسّمة: حافتها وشكلها ومفرشها من «المظهر» (فاركل)
-        modifier.fillMaxWidth().graphicsLayer { rotationX = 16f; cameraDistance = 0.02f * size.width }
+        modifier.fillMaxWidth().graphicsLayer { rotationX = 9f; cameraDistance = 0.02f * size.width; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }
             .shadow(12.dp, Look.wideShape("farkle")).background(Brush.verticalGradient(Look.rimColors("farkle")), Look.wideShape("farkle"))
-            .border(2.dp, WOOD_EDGE, Look.wideShape("farkle")).padding(horizontal = 14.dp, vertical = 12.dp),
+            .border(2.dp, WOOD_EDGE, Look.wideShape("farkle")).padding(12.dp).clip(Look.wideShape("farkle"))
+            .drawBehind { drawRect(Brush.radialGradient(Look.feltColors("farkle"), Offset(size.width / 2, size.height / 2), size.maxDimension * 0.7f)) }
+            .border(2.dp, Color(0x55000000), Look.wideShape("farkle")).padding(horizontal = 8.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // خلفية غامقة ورا الكلام: يبان على أي لون حافة يختاره المشترك
@@ -430,12 +432,10 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
         Spacer(Modifier.height(4.dp))
         // الطاولة تملأ المساحة، والنرد يكبر على قدها
         BoxWithConstraints(
-            Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))
-                .drawBehind { drawRect(Brush.radialGradient(Look.feltColors("farkle"), Offset(size.width / 2, size.height / 2), size.maxDimension * 0.7f)) }
-                .border(2.dp, Color(0x55000000), RoundedCornerShape(18.dp)),
+            Modifier.fillMaxWidth().weight(1f),
             contentAlignment = Alignment.Center,
         ) {
-            val die = minOf((maxWidth - 60.dp) / 3, (maxHeight - 52.dp) / 2).coerceIn(44.dp, 92.dp)
+            val die = minOf((maxWidth - 64.dp) / 3, (maxHeight - 24.dp) / 2.3f).coerceIn(40.dp, 96.dp)
             Column(verticalArrangement = Arrangement.spacedBy(die * 0.3f), horizontalAlignment = Alignment.CenterHorizontally) {
                 faces.chunked(3).forEachIndexed { r, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(die * 0.24f)) {
@@ -459,9 +459,9 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
         }
         Spacer(Modifier.height(6.dp))
         // بعيد عن زوايا الطاولة المدورة (كانت تقص الرقم)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp).clearAndSetSemantics { contentDescription = tr("نقاط الدور ${d.turnPts + d.sel}${if (d.sel > 0) "، منها المحدد ${d.sel}" else ""}") },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { d.kept.forEach { Die(it, size = 22.dp) } }
+        Row(Modifier.fillMaxWidth().height(24.dp).clearAndSetSemantics { contentDescription = tr("نقاط الدور ${d.turnPts + d.sel}${if (d.sel > 0) "، منها المحدد ${d.sel}" else ""}") },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+            if (d.kept.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { d.kept.forEach { Die(it, size = 22.dp) } }
             Text("الدور ${d.turnPts + d.sel}${if (d.sel > 0) " (+${d.sel})" else ""}", color = Color(0xFFFFE6A8), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.background(LABEL_BACK, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp))
         }

@@ -417,7 +417,7 @@ fun DominoBoard(v: TableView, d: DominoView, conn: TableConnection, isOwner: Boo
                 seatChip(bottom, Modifier.align(Alignment.BottomCenter))
                 // نهاية الصكة أو المباراة: نافذة فوق الطاولة (ما تغيّر طول الشاشة)
                 if (d.phase != "playing") Column(
-                    Modifier.align(Alignment.Center).widthIn(max = 300.dp)
+                    Modifier.align(Alignment.Center).padding(horizontal = 66.dp).widthIn(max = 300.dp)
                         .background(Color(0xEE0B1A14), RoundedCornerShape(18.dp))
                         .border(1.5.dp, Palette.gold, RoundedCornerShape(18.dp))
                         .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -462,7 +462,10 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
         }
         val played: (Int) -> Unit = { i -> if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i } }
         // ارتفاع ثابت لسطرين: لو زادت القطع بالسحب تنزل داخله بالتمرير والشاشة ما تتحرك
-        FlowRow(Modifier.fillMaxWidth().height((2 * (tileUnit * 2 + 12) + 8).dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // وإلى ٧ قطع (وهي الأغلب) تكبر في صف واحد يملأ نفس المكان
+        androidx.compose.foundation.layout.BoxWithConstraints {
+        val unit = if (d.hand.size > 7) tileUnit else minOf(38f * com.majlisk.app.data.Look.tileScale, maxWidth.value / 7 - 17f, tileUnit * 2 + 6).coerceAtLeast(tileUnit)
+        FlowRow(Modifier.fillMaxWidth().height((2 * (tileUnit * 2 + 12) + 8).dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
             d.hand.forEachIndexed { i, h ->
                 androidx.compose.runtime.key(i) {
                     val fr = remember { FocusRequester() }
@@ -484,9 +487,10 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
                             }
                             .semantics(mergeDescendants = true) { contentDescription = com.majlisk.app.i18n.tr(h.label) }
                             .padding(4.dp),
-                    ) { DominoTileView(h.tile, vertical = true, unit = 24f * com.majlisk.app.data.Look.tileScale, dim = d.myTurn && !h.legal) }
+                    ) { DominoTileView(h.tile, vertical = true, unit = unit, dim = d.myTurn && !h.legal) }
                 }
             }
+        }
         }
         // تحت حجارك: مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
         ButtonsBar {
@@ -636,7 +640,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                 tag(2, w / 2, top - headH, !tall)
                 tag(1, maxOf(left + 36, 38f), top - 30, false)
                 tag(3, minOf(left + side - 36, w - 38), top - 30, false)
-                tag(0, minOf(left + side - 36, w - 38), top + side - JK_TAG + 20, false)
+                tag(0, minOf(left + side - 36, w - 38), minOf(top + side - JK_TAG + 20, area - JK_TAG), false)
                 // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
                 if (j.phase == "over") Box(Modifier.absoluteOffset(0.dp, top.dp).size(w.dp, side.dp), contentAlignment = Alignment.Center) {
                     val win = j.winnerTeam ?: 0

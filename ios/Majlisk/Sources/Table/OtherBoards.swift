@@ -374,6 +374,7 @@ struct DominoBoard: View {
                 .frame(maxWidth: 300)
                 .background(RoundedRectangle(cornerRadius: 18).fill(Color(red: 0.04, green: 0.10, blue: 0.08).opacity(0.93)))
                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold, lineWidth: 1.5))
+                .padding(.horizontal, 66)
                 }
             }
             // الطرفين: سطر محجوز دائماً (قبل أول قطعة يبقى فاضي) فالشاشة ما تتحرك
@@ -453,6 +454,9 @@ struct DominoHand: View {
 
     var body: some View {
         if v.mySeat != nil {
+            // إلى ٧ قطع (وهي الأغلب) تكبر في صف واحد يملأ نفس مكان الصفين
+            let base = 24 * Look.tileScale
+            let unit: CGFloat = d.hand.count > 7 ? base : max(base, min(38 * Look.tileScale, (UIScreen.main.bounds.width - 32) / 7 - 17, base * 2 + 6))
             VStack(spacing: 8) {
                 Text(trSpoken("قطعك")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
                 // مكان القطع ثابت لسطرين: لما تقل قطعك ما تتحرك الشاشة، ولو زادت بالسحب تنزل داخله بالتمرير
@@ -465,7 +469,7 @@ struct DominoHand: View {
                         else if h.askSide { lockAsk = false; playedPos = slot.id; chooseSide = h }
                         else { played(slot.id); act(["type": "play", "tile": h.tile.json]) }
                     } label: {
-                        DominoTileView(t: h.tile, vertical: true, unit: 24 * Look.tileScale, dim: d.myTurn && !h.legal)
+                        DominoTileView(t: h.tile, vertical: true, unit: unit, dim: d.myTurn && !h.legal)
                             .padding(4)
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(h.legal ? Palette.gold : .clear, lineWidth: 2))
                     }
@@ -473,8 +477,9 @@ struct DominoHand: View {
                     .accessibilityLabel(spokenText(h.label))
                     .accessibilityFocused($slotFocus, equals: slot.id)
                 }
+                .frame(minHeight: 2 * (base * 2 + 12) + 8)
                 }
-                .frame(height: 2 * (24 * Look.tileScale * 2 + 12) + 8)
+                .frame(height: 2 * (base * 2 + 12) + 8)
                 .accessibilityElement(children: .contain)
                 // تحت حجارك: مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
                 ButtonsBar {
@@ -688,7 +693,7 @@ struct JackarooBoard: View {
             tag(2, x: z.w / 2, y: z.top - z.head, compact: !z.tall)
             tag(1, x: max(z.left + 36, 38), y: z.top - 30)
             tag(3, x: edge, y: z.top - 30)
-            tag(0, x: edge, y: z.top + z.side - JK_TAG + 20)
+            tag(0, x: edge, y: min(z.top + z.side - JK_TAG + 20, z.area - JK_TAG))
             // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
             if j.phase == "over" { wonCard.frame(width: z.w, height: z.side).offset(y: z.top) }
         }
