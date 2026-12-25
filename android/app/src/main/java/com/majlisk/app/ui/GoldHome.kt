@@ -194,7 +194,7 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 GameCard("كنكان", "♦️", false, Modifier.weight(1f), CARD_FANS.getValue("konkan")) { play("konkan") }
-                GameCard("شايب", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
+                GameCard("شايب\u200F", "👴", false, Modifier.weight(1f), CARD_FANS.getValue("shayeb")) { play("shayeb") }
             }
             // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()

@@ -90,7 +90,7 @@ private func agoText(_ at: Double) -> String {
     case 120..<180: ago = "قبل ساعتين"
     default: ago = "قبل \(m / 60) ساعات"
     }
-    let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = "h:mm a"
+    let f = DateFormatter(); f.locale = I18n.dateLocale; f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = "h:mm a"
     return "\(ago) · \(f.string(from: Date(timeIntervalSince1970: at / 1000)))"
 }
 

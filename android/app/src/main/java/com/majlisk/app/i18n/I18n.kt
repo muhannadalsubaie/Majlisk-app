@@ -105,6 +105,11 @@ object I18n {
         kotlinx.coroutines.GlobalScope.launch { runCatching { com.majlisk.app.net.Api.post("/profile/lang", org.json.JSONObject().put("lang", l)) } }
     }
 
+    /** التواريخ والأوقات بلغة التطبيق (الشهور والأرقام) */
+    val dateLocale: java.util.Locale get() = java.util.Locale(lang.value)
+    /** الأرقام ٠-٩ في النصوص تصير 0-9 في غير العربي */
+    private fun latinDigits(s: String) = if (s.none { it in '٠'..'٩' }) s else s.map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.joinToString("")
+
     val rtl: Boolean get() = lang.value == AR
 
     fun tr(s: String): String {
@@ -113,7 +118,7 @@ object I18n {
         if (s.isEmpty() || !arabic.containsMatchIn(s)) return s
         init()
         synchronized(cache) { cache[s]?.let { return it } }
-        val r = translate(s, if (l == "fr") 1 else 0, 0)
+        val r = latinDigits(translate(s, if (l == "fr") 1 else 0, 0))
         synchronized(cache) { if (cache.size > 4000) cache.clear(); cache[s] = r }
         return r
     }
@@ -134,8 +139,9 @@ object I18n {
         }
         if (best != null && leftover(best) == 0) return best
         // نقسم على الفواصل ونترجم كل جزء (لو القالب بلع نص طويل فيه أكثر من جملة، نختار الأنظف)
-        for ((sep, rep) in SEPARATORS) {
+        for ((sep, en, fr) in SEPARATORS) {
             if (!s.contains(sep)) continue
+            val rep = if (i == 1) fr else en
             val alt = s.split(sep).joinToString(rep) { translate(it, i, depth + 1) }
             return if (best == null || leftover(alt) < leftover(best)) alt else best
         }
@@ -145,7 +151,7 @@ object I18n {
     /** كم حرف عربي باقي بعد الترجمة */
     private fun leftover(s: String) = letters.findAll(s).count()
 
-    private val SEPARATORS = listOf("\n" to "\n", ". " to ". ", " — " to " — ", "، " to ", ", "،" to ",", ": " to ": ", " · " to " · ", " و" to " & ")
+    private val SEPARATORS = listOf(Triple("\n", "\n", "\n"), Triple(". ", ". ", ". "), Triple(" — ", " — ", " — "), Triple("، ", ", ", ", "), Triple("،", ",", ","), Triple(": ", ": ", " : "), Triple(" · ", " · ", " · "), Triple(" و", " and ", " et "))
 }
 
 /** ترجمة نص للغة التطبيق */

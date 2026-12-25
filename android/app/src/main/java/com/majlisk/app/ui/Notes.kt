@@ -113,7 +113,7 @@ private fun agoText(at: Long): String {
         m < 120 -> "قبل ساعة"
         m < 180 -> "قبل ساعتين"
         else -> "قبل ${m / 60} ساعات"
-    } + " · " + java.text.SimpleDateFormat("h:mm a", java.util.Locale("ar")).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Riyadh") }.format(java.util.Date(at))
+    } + " · " + java.text.SimpleDateFormat("h:mm a", com.majlisk.app.i18n.I18n.dateLocale).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Riyadh") }.format(java.util.Date(at))
 }
 
 /** صفحة التنبيهات ودعوة البطولة: فوق أي شاشة */

@@ -84,6 +84,8 @@ final class I18n: ObservableObject {
     static func hasArabic(_ s: String) -> Bool { arabic.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
 
     var rtl: Bool { lang == "ar" }
+    /// التواريخ والأوقات بلغة التطبيق (الشهور والأرقام)
+    static var dateLocale: Locale { Locale(identifier: shared.lang) }
     static var direction: LayoutDirection { shared.rtl ? .rightToLeft : .leftToRight }
 
     func set(_ l: String) {
@@ -104,12 +106,12 @@ final class I18n: ObservableObject {
         if l == "ar" { return cardNames == "levant" ? CardNames.levant(s) : s }
         if s.isEmpty || !I18n.hasArabic(s) { return s }
         lock.lock(); if let c = cache[s] { lock.unlock(); return c }; lock.unlock()
-        let r = translate(s, l == "fr" ? 1 : 0, 0)
+        let r = I18n.latinDigits(translate(s, l == "fr" ? 1 : 0, 0))
         lock.lock(); if cache.count > 4000 { cache.removeAll() }; cache[s] = r; lock.unlock()
         return r
     }
 
-    private static let separators: [(String, String)] = [("\n", "\n"), (". ", ". "), (" — ", " — "), ("، ", ", "), ("،", ","), (": ", ": "), (" · ", " · "), (" و", " & ")]
+    private static let separators: [(String, String, String)] = [("\n", "\n", "\n"), (". ", ". ", ". "), (" — ", " — ", " — "), ("، ", ", ", ", "), ("،", ",", ","), (": ", ": ", " : "), (" · ", " · ", " · "), (" و", " and ", " et ")]
 
     private func translate(_ s: String, _ i: Int, _ depth: Int) -> String {
         if s.isEmpty || depth > 8 || !I18n.hasArabic(s) { return s }
@@ -132,12 +134,21 @@ final class I18n: ObservableObject {
         }
         if let b = best, I18n.leftover(b) == 0 { return b }
         // نقسم على الفواصل ونترجم كل جزء (لو القالب بلع نص طويل فيه أكثر من جملة، نختار الأنظف)
-        for (sep, rep) in I18n.separators where s.contains(sep) {
+        for (sep, en, fr) in I18n.separators where s.contains(sep) {
+            let rep = i == 1 ? fr : en
             let alt = s.components(separatedBy: sep).map { translate($0, i, depth + 1) }.joined(separator: rep)
             if let b = best, I18n.leftover(alt) >= I18n.leftover(b) { return b }
             return alt
         }
         return best ?? s
+    }
+
+    /// الأرقام ٠-٩ في النصوص تصير 0-9 في غير العربي
+    private static func latinDigits(_ s: String) -> String {
+        guard s.unicodeScalars.contains(where: { (0x0660...0x0669).contains($0.value) }) else { return s }
+        var out = String.UnicodeScalarView()
+        for u in s.unicodeScalars { out.append((0x0660...0x0669).contains(u.value) ? Unicode.Scalar(UInt8(u.value - 0x0660 + 48)) : u) }
+        return String(out)
     }
 
     /// كم حرف عربي باقي بعد الترجمة

@@ -166,7 +166,7 @@ struct GoldMenuScreen: View {
                     }
                     HStack(spacing: 14) {
                         GameCard(name: "كنكان", icon: "♦️", featured: false, fan: CARD_FANS["konkan"]) { play("konkan") }
-                        GameCard(name: "شايب", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
+                        GameCard(name: "شايب\u{200F}", icon: "👴", featured: false, fan: CARD_FANS["shayeb"]) { play("shayeb") }
                     }
                     // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
                     let tiles = STAGING_CARD_GAMES.filter { newFeatures.stagingGames.contains($0) }

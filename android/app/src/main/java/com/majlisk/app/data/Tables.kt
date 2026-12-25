@@ -27,7 +27,7 @@ import org.json.JSONObject
 
 val GAME_NAMES = mapOf(
     "baloot" to "بلوت", "domino" to "دومينو", "jackaroo" to "جاكارو", "ludo" to "لودو",
-    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب", "chess" to "شطرنج",
+    "tarneeb" to "طرنيب", "trix" to "تريكس", "konkan" to "كنكان", "shayeb" to "شايب\u200F", "chess" to "شطرنج",
     "lono" to "لونو", "n99" to "99", "farkle" to "فاركل", "scopa" to "سكوبا", "pool" to "بلياردو",
 )
 /** ألعاب الخادم التجريبي في التطبيق (الجديدة) */

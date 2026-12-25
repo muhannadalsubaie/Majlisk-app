@@ -339,7 +339,7 @@ final class Online: ObservableObject {
 }
 
 let GAME_NAMES = ["baloot": "بلوت", "domino": "دومينو", "jackaroo": "جاكارو", "ludo": "لودو",
-                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب", "chess": "شطرنج",
+                  "tarneeb": "طرنيب", "trix": "تريكس", "konkan": "كنكان", "shayeb": "شايب\u{200F}", "chess": "شطرنج",
                   "lono": "لونو", "n99": "99", "farkle": "فاركل", "scopa": "سكوبا", "pool": "بلياردو"]
 /// ألعاب الخادم التجريبي في التطبيق (الجديدة)
 let STAGING_CARD_GAMES = ["chess", "lono", "n99", "farkle", "scopa", "pool"]

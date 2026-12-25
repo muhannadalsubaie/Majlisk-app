@@ -88,7 +88,7 @@ final class Tours: ObservableObject {
 
     // ───── الأوقات بتوقيت السعودية ─────
     nonisolated private static func fmt(_ p: String) -> DateFormatter {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = p; return f
+        let f = DateFormatter(); f.locale = I18n.dateLocale; f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = p; return f
     }
     nonisolated private static func dayKey(_ t: Double) -> String { fmt("yyyyMMdd").string(from: Date(timeIntervalSince1970: t / 1000)) }
 

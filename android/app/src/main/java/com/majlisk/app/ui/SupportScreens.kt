@@ -83,7 +83,7 @@ private fun prepareImage(bytes: ByteArray): String? {
     return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
 }
 
-private fun time(ms: Long) = java.text.SimpleDateFormat("d/M h:mm a", java.util.Locale("ar")).format(java.util.Date(ms))
+private fun time(ms: Long) = java.text.SimpleDateFormat("d/M h:mm a", com.majlisk.app.i18n.I18n.dateLocale).format(java.util.Date(ms))
 
 /**
  * المساعدة والدعم: شكوى أو استفسار (نص بدون حد، ولين 4 صور)، وتذاكرك وردود المطور عليها.

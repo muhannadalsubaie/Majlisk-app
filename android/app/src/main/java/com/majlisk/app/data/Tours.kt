@@ -83,7 +83,7 @@ object Tours {
 
     // ───── الأوقات بتوقيت السعودية ─────
     private val riyadh = java.util.TimeZone.getTimeZone("Asia/Riyadh")
-    private fun fmt(p: String) = java.text.SimpleDateFormat(p, java.util.Locale("ar")).apply { timeZone = riyadh }
+    private fun fmt(p: String) = java.text.SimpleDateFormat(p, com.majlisk.app.i18n.I18n.dateLocale).apply { timeZone = riyadh }
     private fun dayKey(t: Long) = fmt("yyyyMMdd").format(java.util.Date(t))
 
     /** «اليوم ٩:٠٠ م» / «بكرة ١٠:٣٠ م» / «الخميس ٢٠ ديسمبر ٩:٠٠ م» */

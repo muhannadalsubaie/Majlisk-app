@@ -285,7 +285,7 @@ struct PlayerProfileView: View {
         } else if tab == 2 {
             if p.trophies.isEmpty { Note("ما عنده كؤوس للحين") }
             ForEach(Array(p.trophies.enumerated()), id: \.offset) { _, t in
-                let f: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = "d MMMM yyyy"; return f }()
+                let f: DateFormatter = { let f = DateFormatter(); f.locale = I18n.dateLocale; f.timeZone = TimeZone(identifier: "Asia/Riyadh"); f.dateFormat = "d MMMM yyyy"; return f }()
                 let sub = [gameName(t.kind)] + (t.partner.isEmpty ? [] : ["مع \(t.partner)"]) + ["\(t.teams) \(t.partner.isEmpty ? "لاعب" : "فريق")", f.string(from: Date(timeIntervalSince1970: t.at / 1000))]
                 VStack(alignment: .leading, spacing: 4) {
                     Text(trSpoken(trophyTitle(t))).font(.system(size: fs(16), weight: .bold)).foregroundColor(trophyColor(t.t))

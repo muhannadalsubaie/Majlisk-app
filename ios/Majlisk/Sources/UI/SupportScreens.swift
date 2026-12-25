@@ -22,7 +22,7 @@ struct Ticket: Identifiable, Equatable {
 }
 
 private func timeText(_ ms: Double) -> String {
-    let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "d/M h:mm a"
+    let f = DateFormatter(); f.locale = I18n.dateLocale; f.dateFormat = "d/M h:mm a"
     return f.string(from: Date(timeIntervalSince1970: ms / 1000))
 }
 

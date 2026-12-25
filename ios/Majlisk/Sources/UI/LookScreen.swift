@@ -67,7 +67,7 @@ struct LookScreen: View {
     init(start: String = "ui", onBack: @escaping () -> Void) { _game = State(initialValue: start); self.onBack = onBack }
     @State private var menuOpen = false
     static let items = [("ui", "الواجهة"), ("baloot", "بلوت"), ("domino", "دومينو"), ("jackaroo", "جاكارو"), ("ludo", "لودو"),
-                        ("tarneeb", "طرنيب"), ("trix", "تريكس"), ("konkan", "كنكان"), ("shayeb", "شايب")]
+                        ("tarneeb", "طرنيب"), ("trix", "تريكس"), ("konkan", "كنكان"), ("shayeb", "شايب\u{200F}")]
 
     var body: some View {
         Screen {

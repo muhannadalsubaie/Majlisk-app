@@ -217,7 +217,7 @@
  },
  "{0} دعاك للعب {1}": {
   "en": "{0} invited you to play {1}",
-  "fr": "{0} vous invite à jouer au {1}"
+  "fr": "{0} vous invite à jouer : {1}"
  },
  "{0} دقائق": {
   "en": "{0} minutes",
@@ -268,8 +268,8 @@
   "fr": "{0} en jeu"
  },
  "{0} قطع": {
-  "en": "{0} trumped",
-  "fr": "{0} a coupé"
+  "en": "{0} tiles",
+  "fr": "{0} dominos"
  },
  "{0} كمبلكس": {
   "en": "{0} complex",
@@ -380,8 +380,8 @@
   "fr": "{0} : avance de {1}, de {2} à {3}"
  },
  "{0}: يطلع من البيت": {
-  "en": "{0}: leaves home",
-  "fr": "{0} : sort de la maison"
+  "en": "{0}: leaves the yard",
+  "fr": "{0} : sort de l'écurie"
  },
  "{0}{1} — مشاهد": {
   "en": "{0}{1} — spectator",
@@ -392,8 +392,8 @@
   "fr": "{0}{1}, {2}"
  },
  "{0}{1}، {2} قطع{3}": {
-  "en": "{0}{1}, {2} trumped{3}",
-  "fr": "{0}{1}, {2} a coupé{3}"
+  "en": "{0}{1}, {2} tiles{3}",
+  "fr": "{0}{1}, {2} dominos{3}"
  },
  "{0}{1}، {2}، {3} أوراق{4}": {
   "en": "{0}{1}, {2}, {3} cards{4}",
@@ -533,7 +533,7 @@
  },
  "أربعمية": {
   "en": "Four Hundred",
-  "fr": "Quatre-cents"
+  "fr": "Quatre cents"
  },
  "أرسلت له دعوة قبل شوي. تقدر ترسل له دعوة ثانية بعد ١٠ دقائق من الأولى": {
   "en": "You invited them a moment ago. You can invite them again 10 minutes after the first invite",
@@ -2200,8 +2200,8 @@
   "fr": "Me notifier et lire avec le lecteur d'écran"
  },
  "ثري": {
-  "en": "Three",
-  "fr": "Trois"
+  "en": "Triple",
+  "fr": "Triple"
  },
  "ثلاثة": {
   "en": "Three",
@@ -2745,7 +2745,7 @@
  },
  "زر «ورق» متاح لك حتى لو مو دورك": {
   "en": "The «Waraq» button is available to you even when it's not your turn",
-  "fr": "Le bouton « Waraq » est disponible même quand ce n'est pas votre tour"
+  "fr": "Le bouton « Waraq » est disponible même quand ce n'est pas votre tour"
  },
  "زر سوا": {
   "en": "Sawa button",
@@ -2777,7 +2777,7 @@
  },
  "سرا": {
   "en": "Sira",
-  "fr": "Sira"
+  "fr": "Tierce"
  },
  "سوا": {
   "en": "Sawa",
@@ -3128,8 +3128,8 @@
   "fr": "Vous avez gagné !"
  },
  "فور": {
-  "en": "Four",
-  "fr": "Quatre"
+  "en": "Quadruple",
+  "fr": "Quadruple"
  },
  "في {0}، الخانة {1} من 5": {
   "en": "In {0}, square {1} of 5",
@@ -3265,7 +3265,7 @@
  },
  "كبوت": {
   "en": "Kaboot",
-  "fr": "Kaboot"
+  "fr": "Capot"
  },
  "كبير": {
   "en": "Large",
@@ -4509,7 +4509,7 @@
  },
  "، كبوت": {
   "en": ", Kaboot",
-  "fr": ", Kaboot"
+  "fr": ", Capot"
  },
  "، محدد": {
   "en": ", selected",
@@ -4825,7 +4825,7 @@
  },
  "في اللفة اللي بعدها اضغط «فرش المشروع» وينفرش لحاله.": {
   "en": "In the next trick, tap \"Show project\" and it is shown automatically.",
-  "fr": "Au pli suivant, touchez « Montrer l'annonce » et elle s'affiche automatiquement."
+  "fr": "Au pli suivant, touchez « Montrer l'annonce » et elle s'affiche automatiquement."
  },
  "ما معه المشروع اللي أعلنه": {
   "en": "doesn't have the declared project",
@@ -5193,11 +5193,11 @@
  },
  "{0} دعاك لطاولة {1}": {
   "en": "{0} invited you to a {1} table",
-  "fr": "{0} vous invite à une table de {1}"
+  "fr": "{0} vous invite à une table : {1}"
  },
  "جاكارو كمبلكس": {
   "en": "Jackaroo Complex",
-  "fr": "Jackaroo Complex"
+  "fr": "Jackaroo Complexe"
  },
  "لودو فرق": {
   "en": "Ludo Teams",
@@ -6276,8 +6276,8 @@
   "fr": "Double blocage erroné de {0}, 50 contre lui"
  },
  "قفلة غشيم من {0}، عليه 25": {
-  "en": "Careless lock by {0}, 25 against him",
-  "fr": "Blocage naïf de {0}, 25 contre lui"
+  "en": "Blind lock by {0}, they get 25",
+  "fr": "Blocage à l'aveugle de {0}, 25 points contre lui"
  },
  "قفلة معلنة من {0}": {
   "en": "Lock called by {0}",
@@ -6396,8 +6396,8 @@
   "fr": "{0} · Table {1}"
  },
  "، المركز {0}": {
-  "en": ", place {0}",
-  "fr": ", place {0}"
+  "en": ", {0} place",
+  "fr": ", {0} place"
  },
  "الأول": {
   "en": "1st",
@@ -6501,7 +6501,7 @@
  },
  "اختر السبب. الخادم يتحقق من البلاغ من آخر ربع ساعة في الطاولة، ولو تحقق يوصل للدعم على طول. «أخرى» اكتب فيها وش صار.": {
   "en": "Choose a reason. The server checks the report against the last 15 minutes at the table, and if confirmed it goes straight to support. For «Other», write what happened.",
-  "fr": "Choisissez un motif. Le serveur vérifie le signalement sur le dernier quart d'heure à la table, et s'il est confirmé il part directement au support. Pour « Autre », décrivez ce qui s'est passé."
+  "fr": "Choisissez un motif. Le serveur vérifie le signalement sur le dernier quart d'heure à la table, et s'il est confirmé il part directement au support. Pour « Autre », décrivez ce qui s'est passé."
  },
  "قذف أو شتم": {
   "en": "Insults or abuse",
@@ -6509,7 +6509,7 @@
  },
  "قيد خاطئ متعمد": {
   "en": "Deliberate false Qaid call",
-  "fr": "Fausse annonce de Qaid volontaire"
+  "fr": "Fausse faute signalée volontairement"
  },
  "ملاحظة (اختياري)": {
   "en": "Note (optional)",
@@ -6657,7 +6657,7 @@
  },
  "تسجيل القيد": {
   "en": "Qaid calls",
-  "fr": "Annonces de Qaid"
+  "fr": "Signalement des fautes"
  },
  "تسميات الأوراق": {
   "en": "Card names",
@@ -6909,7 +6909,7 @@
  },
  "أعلنت هالمشروع": {
   "en": "You already declared this project",
-  "fr": "Vous avez déjà annoncé ce projet"
+  "fr": "Vous avez déjà fait cette annonce"
  },
  "أكل الشايب −{0}": {
   "en": "took the King −{0}",
@@ -7681,7 +7681,7 @@
  },
  "غيّر مالك الطاولة اسمها إلى «{0}»": {
   "en": "The table owner renamed the table to «{0}»",
-  "fr": "Le propriétaire a renommé la table en «{0}»"
+  "fr": "Le propriétaire a renommé la table en « {0} »"
  },
  "يظهر في قائمة الطاولات وفوق الطاولة. تسمية الطاولة للمشتركين في الباقة الاحترافية.": {
   "en": "Shown in the tables list and above the table. Naming a table is for Pro subscribers.",
@@ -8564,16 +8564,16 @@
   "fr": "Atout {0}"
  },
  "الخامس": {
-  "en": "Fifth",
-  "fr": "Cinquième"
+  "en": "5th",
+  "fr": "5e"
  },
  "السادس": {
-  "en": "Sixth",
-  "fr": "Sixième"
+  "en": "6th",
+  "fr": "6e"
  },
  "السابع": {
-  "en": "Seventh",
-  "fr": "Septième"
+  "en": "7th",
+  "fr": "7e"
  },
  "الدك {0}": {
   "en": "Deck {0}",
@@ -8824,8 +8824,8 @@
   "fr": "Promotion"
  },
  "تعادل": {
-  "en": "Draws",
-  "fr": "Nuls"
+  "en": "Draw",
+  "fr": "Nul"
  },
  "تعادل {0}": {
   "en": "Draw {0}",
@@ -9529,7 +9529,7 @@
  },
  "ارمِ النرد أول": {
   "en": "Roll the dice first",
-  "fr": "Lance d’abord les dés"
+  "fr": "Lancez d'abord les dés"
  },
  "نرد مشتعل!": {
   "en": "Blazing dice!",
@@ -9877,7 +9877,7 @@
  },
  "{0} (شريكك)": {
   "en": "{0} (your partner)",
-  "fr": "{0} (ton partenaire)"
+  "fr": "{0} (votre partenaire)"
  },
  "البطولات": {
   "en": "Tournaments",
@@ -10285,7 +10285,7 @@
  },
  "الدوري لـ٤ أو ٨ بس.": {
   "en": "League is for 4 or 8 only.",
-  "fr": "Le championnat est pour 4 ou 8 seulement."
+  "fr": "Le championnat se joue à 4 ou 8 seulement."
  },
  "، أكثر من المقاعد": {
   "en": ", more than the seats",
@@ -10357,7 +10357,7 @@
  },
  "بطولة «{0}» ما اكتمل عددها. افتحها واختر: تكمل بروبوتات، أو قرعة، أو تلغيها": {
   "en": "Tournament «{0}» isn't full. Open it and choose: fill with bots, a draw, or cancel",
-  "fr": "Le tournoi «{0}» n'est pas complet. Ouvrez-le et choisissez : robots, tirage au sort ou annulation"
+  "fr": "Le tournoi « {0} » n'est pas complet. Ouvrez-le et choisissez : robots, tirage au sort ou annulation"
  },
  "➕ إنشاء بطولة فردية": {
   "en": "➕ Create personal tournament",
@@ -10397,7 +10397,7 @@
  },
  "{0} ألغى تسجيله في «{1}». أنت باقي مسجل لحالك، وتقدر تدعو شريك ثاني": {
   "en": "{0} withdrew from «{1}». You're still registered alone and can invite another partner",
-  "fr": "{0} s'est désinscrit de «{1}». Vous restez inscrit seul et pouvez inviter un autre partenaire"
+  "fr": "{0} s'est désinscrit de « {1} ». Vous restez inscrit seul et pouvez inviter un autre partenaire"
  },
  "{0} أيام": {
   "en": "{0} days",
@@ -10405,11 +10405,11 @@
  },
  "{0} اعتذر عن الشراكة في «{1}»": {
   "en": "{0} declined the partnership in «{1}»",
-  "fr": "{0} a refusé le partenariat dans «{1}»"
+  "fr": "{0} a refusé le partenariat dans « {1} »"
  },
  "{0} اعتذر عن بطولة «{1}»": {
   "en": "{0} declined the tournament «{1}»",
-  "fr": "{0} a décliné le tournoi «{1}»"
+  "fr": "{0} a décliné le tournoi « {1} »"
  },
  "{0} الساعة {1}": {
   "en": "{0} at {1}",
@@ -10425,7 +10425,7 @@
  },
  "{0} بطل «{1}» 🏆": {
   "en": "{0} is the champion of «{1}» 🏆",
-  "fr": "{0} est champion de «{1}» 🏆"
+  "fr": "{0} est champion de « {1} » 🏆"
  },
  "{0} بـ{1}": {
   "en": "{0} with {1}",
@@ -10433,7 +10433,7 @@
  },
  "{0} تأهل إلى {1} في «{2}»": {
   "en": "{0} qualified for {1} in «{2}»",
-  "fr": "{0} s'est qualifié pour {1} dans «{2}»"
+  "fr": "{0} s'est qualifié pour {1} dans « {2} »"
  },
  "{0} تأهل مباشر": {
   "en": "{0} qualified directly",
@@ -10457,15 +10457,15 @@
  },
  "{0} دعاك لبطولة «{1}» ({2})": {
   "en": "{0} invited you to the tournament «{1}» ({2})",
-  "fr": "{0} vous a invité au tournoi «{1}» ({2})"
+  "fr": "{0} vous a invité au tournoi « {1} » ({2})"
  },
  "{0} دعاك لبطولة «{1}».": {
   "en": "{0} invited you to the tournament «{1}».",
-  "fr": "{0} vous a invité au tournoi «{1}»."
+  "fr": "{0} vous a invité au tournoi « {1} »."
  },
  "{0} دعاك لبطولة «{1}»{2}": {
   "en": "{0} invited you to the tournament «{1}»{2}",
-  "fr": "{0} vous a invité au tournoi «{1}»{2}"
+  "fr": "{0} vous a invité au tournoi « {1} »{2}"
  },
  "{0} دقايق": {
   "en": "{0} minutes",
@@ -10481,7 +10481,7 @@
  },
  "{0} ص": {
   "en": "{0} AM",
-  "fr": "{0} h du matin"
+  "fr": "{0} du matin"
  },
  "{0} ضد {1}": {
   "en": "{0} vs {1}",
@@ -10489,51 +10489,51 @@
  },
  "{0} فاز ببطولة «{1}» 🏆{2}": {
   "en": "{0} won the tournament «{1}» 🏆{2}",
-  "fr": "{0} a gagné le tournoi «{1}» 🏆{2}"
+  "fr": "{0} a gagné le tournoi « {1} » 🏆{2}"
  },
  "{0} فاز ببطولة «{1}»، وما تنحسب كأس لأحد": {
   "en": "{0} won the tournament «{1}», and no one gets a cup",
-  "fr": "{0} a gagné le tournoi «{1}», et personne ne reçoit de coupe"
+  "fr": "{0} a gagné le tournoi « {1} », et personne ne reçoit de coupe"
  },
  "{0} فتح التسجيل في بطولة «{1}» ({2})": {
   "en": "{0} opened registration for the tournament «{1}» ({2})",
-  "fr": "{0} a ouvert les inscriptions du tournoi «{1}» ({2})"
+  "fr": "{0} a ouvert les inscriptions du tournoi « {1} » ({2})"
  },
  "{0} في «{1}» {2}: {3}": {
   "en": "{0} in «{1}» {2}: {3}",
-  "fr": "{0} dans «{1}» {2} : {3}"
+  "fr": "{0} dans « {1} » {2} : {3}"
  },
  "{0} في «{1}» صار {2}": {
   "en": "{0} in «{1}» is now {2}",
-  "fr": "{0} dans «{1}» est maintenant {2}"
+  "fr": "{0} dans « {1} » est maintenant {2}"
  },
  "{0} في «{1}»: {2} ضد {3}. الطاولة مفتوحة، ادخل واضغط «جاهز»": {
   "en": "{0} in «{1}»: {2} vs {3}. The table is open, go in and tap Ready",
-  "fr": "{0} dans «{1}» : {2} contre {3}. La table est ouverte, entrez et appuyez sur Prêt"
+  "fr": "{0} dans « {1} » : {2} contre {3}. La table est ouverte, entrez et appuyez sur Prêt"
  },
  "{0} في «{1}»: {2} ضد {3}. تبدأ بعد {4} ثواني": {
   "en": "{0} in «{1}»: {2} vs {3}. Starts in {4} seconds",
-  "fr": "{0} dans «{1}» : {2} contre {3}. Commence dans {4} secondes"
+  "fr": "{0} dans « {1} » : {2} contre {3}. Commence dans {4} secondes"
  },
  "{0} في «{1}»: {2} ضد {3}. موعدها {4}، تبون تبدون الحين؟ اضغطوا «جاهز» كلكم": {
   "en": "{0} in «{1}»: {2} vs {3}. Set for {4}, start now? Everyone tap Ready",
-  "fr": "{0} dans «{1}» : {2} contre {3}. Prévu {4}, on commence maintenant ? Appuyez tous sur Prêt"
+  "fr": "{0} dans « {1} » : {2} contre {3}. Prévu {4}, on commence maintenant ? Appuyez tous sur Prêt"
  },
  "{0} في «{1}»: {2} ضد {3}، {4}": {
   "en": "{0} in «{1}»: {2} vs {3}, {4}",
-  "fr": "{0} dans «{1}» : {2} contre {3}, {4}"
+  "fr": "{0} dans « {1} » : {2} contre {3}, {4}"
  },
  "{0} في «{1}»: {2} و{3}، خسارة للطرفين": {
   "en": "{0} in «{1}»: {2} and {3}, both lose",
-  "fr": "{0} dans «{1}» : {2} et {3}, défaite pour les deux"
+  "fr": "{0} dans « {1} » : {2} et {3}, défaite pour les deux"
  },
  "{0} في «{1}»: فاز {2}": {
   "en": "{0} in «{1}»: {2} won",
-  "fr": "{0} dans «{1}» : {2} a gagné"
+  "fr": "{0} dans « {1} » : {2} a gagné"
  },
  "{0} في «{1}»: فاز {2}{3}{4}": {
   "en": "{0} in «{1}»: {2} won{3}{4}",
-  "fr": "{0} dans «{1}» : {2} a gagné{3}{4}"
+  "fr": "{0} dans « {1} » : {2} a gagné{3}{4}"
  },
  "{0} كسر الرقم القياسي في {1}: {2} فوز متتالي، وأخذ الميدالية {3}": {
   "en": "{0} broke the record in {1}: {2} wins in a row, and earned the {3} medal",
@@ -10561,15 +10561,15 @@
  },
  "{0} وافق، وتسجلتوا فريق في «{1}»": {
   "en": "{0} accepted, you're registered as a team in «{1}»",
-  "fr": "{0} a accepté, vous êtes inscrits en équipe dans «{1}»"
+  "fr": "{0} a accepté, vous êtes inscrits en équipe dans « {1} »"
  },
  "{0} وقف على 99، جولة جديدة": {
-  "en": "{0} stopped at 99, new round",
-  "fr": "{0} bloqué à 99, nouvelle manche"
+  "en": "{0} landed on 99, new round",
+  "fr": "{0} est tombé sur 99, nouvelle manche"
  },
  "{0} يبغاك شريكه في بطولة «{1}». افتح البطولات ووافق أو ارفض": {
   "en": "{0} wants you as a partner in the tournament «{1}». Open Tournaments to accept or decline",
-  "fr": "{0} vous veut comme partenaire dans le tournoi «{1}». Ouvrez Tournois pour accepter ou refuser"
+  "fr": "{0} vous veut comme partenaire dans le tournoi « {1} ». Ouvrez Tournois pour accepter ou refuser"
  },
  "{0} يبي يلعب في الموعد": {
   "en": "{0} wants to play at the set time",
@@ -10581,11 +10581,11 @@
  },
  "{0} يدعوك لبطولة «{1}» في {2}. افتح البطولات ووافق أو ارفض": {
   "en": "{0} invites you to the tournament «{1}» in {2}. Open Tournaments to accept or decline",
-  "fr": "{0} vous invite au tournoi «{1}» de {2}. Ouvrez Tournois pour accepter ou refuser"
+  "fr": "{0} vous invite au tournoi « {1} » de {2}. Ouvrez Tournois pour accepter ou refuser"
  },
  "{0} يطلبون تأجيل مباراتكم في «{1}» إلى {2}. افتح البطولة ووافق أو ارفض": {
   "en": "{0} request to postpone your match in «{1}» to {2}. Open the tournament to accept or decline",
-  "fr": "{0} demandent de reporter votre match dans «{1}» à {2}. Ouvrez le tournoi pour accepter ou refuser"
+  "fr": "{0} demandent de reporter votre match dans « {1} » à {2}. Ouvrez le tournoi pour accepter ou refuser"
  },
  "{0} يوم بعد": {
   "en": "{0} day later",
@@ -10681,7 +10681,7 @@
  },
  "أخذت المركز الثاني في بطولة «{0}» وميداليتها الذهبية": {
   "en": "You took second place in «{0}» and its gold medal",
-  "fr": "Vous êtes deuxième de «{0}» et gagnez sa médaille d'or"
+  "fr": "Vous êtes deuxième de « {0} » et gagnez sa médaille d'or"
  },
  "أرسلت دعوة شراكة لـ{0}، تنتظر رده.": {
   "en": "Partner invite sent to {0}, waiting for a reply.",
@@ -10809,7 +10809,7 @@
  },
  "اكتملت بطولة «{0}» ({1} {2}). {3}. الجدول في صفحة البطولة": {
   "en": "The tournament «{0}» is full ({1} {2}). {3}. The schedule is on the tournament page",
-  "fr": "Le tournoi «{0}» est complet ({1} {2}). {3}. Le calendrier est sur la page du tournoi"
+  "fr": "Le tournoi « {0} » est complet ({1} {2}). {3}. Le calendrier est sur la page du tournoi"
  },
  "البداية": {
   "en": "Start",
@@ -10897,7 +10897,7 @@
  },
  "الدوري لـ٤ أو ٨ بس، والـ١٦ خروج المغلوب أو مجموعات": {
   "en": "League is for 4 or 8 only; 16 is knockout or groups",
-  "fr": "Le championnat est pour 4 ou 8 ; 16 c'est élimination directe ou groupes"
+  "fr": "Le championnat se joue à 4 ou 8 seulement ; à 16, c'est l'élimination directe ou les groupes"
  },
  "الطاولة مفتوحة": {
   "en": "The table is open",
@@ -11045,7 +11045,7 @@
  },
  "المشاريع يدوي": {
   "en": "Manual projects",
-  "fr": "Projets manuels"
+  "fr": "Annonces manuelles"
  },
  "المقاعد {0}{1} بس": {
   "en": "Only {0}{1} seats",
@@ -11117,7 +11117,7 @@
  },
  "انرفض طلب التأجيل في «{0}»، المباراة في موعدها{1}": {
   "en": "Postponement declined in «{0}», the match stays on time{1}",
-  "fr": "Report refusé dans «{0}», le match reste à l'heure{1}"
+  "fr": "Report refusé dans « {0} », le match reste à l'heure{1}"
  },
  "انشأت البطولة ووصلت الدعوات": {
   "en": "Tournament created and invites sent",
@@ -11133,11 +11133,11 @@
  },
  "انلغت بطولة «{0}»": {
   "en": "The tournament «{0}» was cancelled",
-  "fr": "Le tournoi «{0}» a été annulé"
+  "fr": "Le tournoi « {0} » a été annulé"
  },
  "انلغت بطولة «{0}»: ما اكتمل العدد": {
   "en": "The tournament «{0}» was cancelled: not enough players",
-  "fr": "Le tournoi «{0}» a été annulé : pas assez de joueurs"
+  "fr": "Le tournoi « {0} » a été annulé : pas assez de joueurs"
  },
  "باقي": {
   "en": "Left",
@@ -11173,7 +11173,7 @@
  },
  "بطولة جديدة: «{0}» في {1}. التسجيل مفتوح، سجل من صفحة البطولات": {
   "en": "New tournament: «{0}» in {1}. Registration is open, sign up from the Tournaments page",
-  "fr": "Nouveau tournoi : «{0}» de {1}. Inscriptions ouvertes depuis la page Tournois"
+  "fr": "Nouveau tournoi : « {0} » de {1}. Inscriptions ouvertes depuis la page Tournois"
  },
  "بعد ": {
   "en": "in ",
@@ -11197,7 +11197,7 @@
  },
  "تأجلت مباراتكم في «{0}» إلى {1}": {
   "en": "Your match in «{0}» was postponed to {1}",
-  "fr": "Votre match dans «{0}» est reporté à {1}"
+  "fr": "Votre match dans « {0} » est reporté à {1}"
  },
  "تأكد من اتصالك بالإنترنت": {
   "en": "Check your internet connection",
@@ -11229,7 +11229,7 @@
  },
  "تسجلت مع {0} فريق في «{1}»": {
   "en": "You registered with {0} as a team in «{1}»",
-  "fr": "Vous êtes inscrit en équipe avec {0} dans «{1}»"
+  "fr": "Vous êtes inscrit en équipe avec {0} dans « {1} »"
  },
  "تسجلتوا فريق": {
   "en": "You're registered as a team",
@@ -11261,7 +11261,7 @@
  },
  "تلغي «{0}»؟ يوصل إشعار للكل{1}.": {
   "en": "Cancel «{0}»? Everyone will be notified{1}.",
-  "fr": "Annuler «{0}» ? Tout le monde sera averti{1}."
+  "fr": "Annuler « {0} » ? Tout le monde sera averti{1}."
  },
  "تم التسجيل": {
   "en": "Registered",
@@ -11409,7 +11409,7 @@
  },
  "شريكك طلب تأجيل مباراتكم في «{0}» إلى {1}، ننتظر رد {2}": {
   "en": "Your partner asked to postpone your match in «{0}» to {1}, waiting for {2}",
-  "fr": "Votre partenaire a demandé de reporter votre match dans «{0}» à {1}, en attente de {2}"
+  "fr": "Votre partenaire a demandé de reporter votre match dans « {0} » à {1}, en attente de {2}"
  },
  "صكة وحدة": {
   "en": "Single game",
@@ -11461,7 +11461,7 @@
  },
  "فزت ببطولة «{0}»، والكأس انضاف لملفك": {
   "en": "You won «{0}», and the cup was added to your profile",
-  "fr": "Vous avez gagné «{0}», et la coupe est ajoutée à votre profil"
+  "fr": "Vous avez gagné « {0} », et la coupe est ajoutée à votre profil"
  },
  "فيه طلب تأجيل ينتظر الرد": {
   "en": "A postponement request is waiting",
@@ -11881,7 +11881,7 @@
  },
  "{0} رفض الشراكة في «{1}». اختر شريك ثاني": {
   "en": "{0} declined the partnership in “{1}”. Pick another partner",
-  "fr": "{0} a refusé le partenariat dans « {1} ». Choisissez un autre partenaire"
+  "fr": "{0} a refusé le partenariat dans « {1} ». Choisissez un autre partenaire"
  },
  "{0} رفض طلبك قبل": {
   "en": "{0} already declined your request",
@@ -11893,27 +11893,27 @@
  },
  "{0} صار عنده شريك في «{1}». اختر غيره": {
   "en": "{0} now has a partner in “{1}”. Pick someone else",
-  "fr": "{0} a maintenant un partenaire dans « {1} ». Choisissez quelqu'un d'autre"
+  "fr": "{0} a maintenant un partenaire dans « {1} ». Choisissez quelqu'un d'autre"
  },
  "{0} صاروا فريق في «{1}»": {
   "en": "{0} are now a team in “{1}”",
-  "fr": "{0} forment maintenant une équipe dans « {1} »"
+  "fr": "{0} forment maintenant une équipe dans « {1} »"
  },
  "{0} و{1} صاروا فريق في «{2}»": {
   "en": "{0} and {1} are now a team in “{2}”",
-  "fr": "{0} et {1} forment maintenant une équipe dans « {2} »"
+  "fr": "{0} et {1} forment maintenant une équipe dans « {2} »"
  },
  "{0} وافق، وصرتوا فريق في «{1}»": {
   "en": "{0} accepted — you're a team in “{1}”",
-  "fr": "{0} a accepté — vous êtes une équipe dans « {1} »"
+  "fr": "{0} a accepté — vous êtes une équipe dans « {1} »"
  },
  "{0} يبغاك شريكه في «{1}» ({2})": {
   "en": "{0} wants you as a partner in “{1}” ({2})",
-  "fr": "{0} vous veut comme partenaire dans « {1} » ({2})"
+  "fr": "{0} vous veut comme partenaire dans « {1} » ({2})"
  },
  "{0} يبغاك شريكه في «{1}»{2}": {
   "en": "{0} wants you as a partner in “{1}”{2}",
-  "fr": "{0} vous veut comme partenaire dans « {1} »{2}"
+  "fr": "{0} vous veut comme partenaire dans « {1} »{2}"
  },
  "{0}القرعة بعد {1}:{2}": {
   "en": "{0}Draw in {1}:{2}",
@@ -11993,7 +11993,7 @@
  },
  "انلغت بطولة «{0}»: ما وافق أحد": {
   "en": "“{0}” was cancelled: no one accepted",
-  "fr": "« {0} » a été annulé : personne n'a accepté"
+  "fr": "« {0} » a été annulé : personne n'a accepté"
  },
  "بانتظار رده": {
   "en": "Waiting for their answer",
@@ -12113,15 +12113,15 @@
  },
  "{0} فاز ببطولة «{1}» 🏆{2}{3}": {
   "en": "{0} won the «{1}» tournament 🏆{2}{3}",
-  "fr": "{0} a remporté le tournoi «{1}» 🏆{2}{3}"
+  "fr": "{0} a remporté le tournoi « {1} » 🏆{2}{3}"
  },
  "أخذت المركز الثالث في بطولة «{0}» وميداليتها البرونزية": {
   "en": "You took third place in «{0}» and its bronze medal",
-  "fr": "Vous avez pris la troisième place de «{0}» et sa médaille de bronze"
+  "fr": "Vous avez pris la troisième place de « {0} » et sa médaille de bronze"
  },
  "أخذت المركز الثاني في بطولة «{0}» وميداليتها الفضية": {
   "en": "You took second place in «{0}» and its silver medal",
-  "fr": "Vous avez pris la deuxième place de «{0}» et sa médaille d'argent"
+  "fr": "Vous avez pris la deuxième place de « {0} » et sa médaille d'argent"
  },
  "المجموعة {0}، مباراة فاصلة": {
   "en": "Group {0}, tiebreak match",
@@ -12133,7 +12133,7 @@
  },
  "فزت ببطولة «{0}»، والكأس والميدالية الذهبية انضافوا لملفك": {
   "en": "You won «{0}»; the cup and the gold medal were added to your profile",
-  "fr": "Vous avez remporté «{0}» ; la coupe et la médaille d'or ont été ajoutées à votre profil"
+  "fr": "Vous avez remporté « {0} » ; la coupe et la médaille d'or ont été ajoutées à votre profil"
  },
  "مباراة المركز الثالث": {
   "en": "Third-place match",
@@ -12221,7 +12221,7 @@
  },
  "انفتح التسجيل في بطولة «{0}» ({1})": {
   "en": "Registration opened for «{0}» ({1})",
-  "fr": "Les inscriptions sont ouvertes pour «{0}» ({1})"
+  "fr": "Les inscriptions sont ouvertes pour « {0} » ({1})"
  },
  "بداية التسجيل": {
   "en": "Registration opens",
@@ -12233,11 +12233,11 @@
  },
  "بطولة جديدة: «{0}» في {1}. التسجيل مفتوح لين {2} وبعدها تبدأ على طول، سجل من صفحة البطولات": {
   "en": "New tournament: «{0}» in {1}. Registration is open until {2}, then it starts right away. Register from the Tournaments page",
-  "fr": "Nouveau tournoi : «{0}» en {1}. Inscriptions ouvertes jusqu'à {2}, puis il commence aussitôt. Inscrivez-vous depuis la page Tournois"
+  "fr": "Nouveau tournoi : « {0} » en {1}. Inscriptions ouvertes jusqu'à {2}, puis il commence aussitôt. Inscrivez-vous depuis la page Tournois"
  },
  "بطولة جديدة: «{0}» في {1}. التسجيل يفتح {2}": {
   "en": "New tournament: «{0}» in {1}. Registration opens {2}",
-  "fr": "Nouveau tournoi : «{0}» en {1}. Les inscriptions ouvrent {2}"
+  "fr": "Nouveau tournoi : « {0} » en {1}. Les inscriptions ouvrent {2}"
  },
  "زر التسجيل يطلع لما يفتح التسجيل.": {
   "en": "The register button appears when registration opens.",
@@ -13041,11 +13041,11 @@
  },
  "{0} في «{1}» قربت": {
   "en": "{0} in “{1}” is about to start",
-  "fr": "{0} dans « {1} » va bientôt commencer"
+  "fr": "{0} dans « {1} » va bientôt commencer"
  },
  "{0} في «{1}» قربت. انتقلت لغرفة الانتظار": {
   "en": "{0} in “{1}” is about to start. You were moved to the waiting room",
-  "fr": "{0} dans « {1} » va bientôt commencer. Vous êtes dans la salle d'attente"
+  "fr": "{0} dans « {1} » va bientôt commencer. Vous êtes dans la salle d'attente"
  },
  "أول ما ينتهي التسجيل المباريات تبدأ بعد ٥ دقايق. وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً، وبعدها طاولتك. اللي ما يدخل ينحسب غايب.": {
   "en": "When registration ends, matches start after 5 minutes. 3 minutes before, you enter the waiting room automatically, then your table. Anyone who doesn't join counts as absent.",
@@ -13073,11 +13073,11 @@
  },
  "مباراتك الأولى في «{0}» بعد {1} دقايق. أنت في غرفة الانتظار": {
   "en": "Your first match in “{0}” is in {1} minutes. You are in the waiting room",
-  "fr": "Votre premier match dans « {0} » est dans {1} minutes. Vous êtes dans la salle d'attente"
+  "fr": "Votre premier match dans « {0} » est dans {1} minutes. Vous êtes dans la salle d'attente"
  },
  "مباراتك الأولى في «{0}» قربت. أنت في غرفة الانتظار": {
   "en": "Your first match in “{0}” is about to start. You are in the waiting room",
-  "fr": "Votre premier match dans « {0} » va bientôt commencer. Vous êtes dans la salle d'attente"
+  "fr": "Votre premier match dans « {0} » va bientôt commencer. Vous êtes dans la salle d'attente"
  },
  "مباراتك الحين 🏆": {
   "en": "Your match is now 🏆",
@@ -13093,19 +13093,19 @@
  },
  "اكتملت بطولة «{0}» ({1} لاعبين). تبدأ بعد ٣ دقايق، وتدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
   "en": "“{0}” is full ({1} players). It starts in 3 minutes and you enter the waiting room automatically. The schedule is on the tournament page",
-  "fr": "« {0} » est complet ({1} joueurs). Il commence dans 3 minutes et vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+  "fr": "« {0} » est complet ({1} joueurs). Il commence dans 3 minutes et vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
  },
  "اكتملت بطولة «{0}» ({1} فرق). تبدأ بعد ٣ دقايق، وتدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
   "en": "“{0}” is full ({1} teams). It starts in 3 minutes and you enter the waiting room automatically. The schedule is on the tournament page",
-  "fr": "« {0} » est complet ({1} équipes). Il commence dans 3 minutes et vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+  "fr": "« {0} » est complet ({1} équipes). Il commence dans 3 minutes et vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
  },
  "اكتملت بطولة «{0}» ({1} لاعبين). المباريات تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
   "en": "“{0}” is full ({1} players). Matches start in 5 minutes, and 3 minutes before you enter the waiting room automatically. The schedule is on the tournament page",
-  "fr": "« {0} » est complet ({1} joueurs). Les matchs commencent dans 5 minutes, et 3 minutes avant vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+  "fr": "« {0} » est complet ({1} joueurs). Les matchs commencent dans 5 minutes, et 3 minutes avant vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
  },
  "اكتملت بطولة «{0}» ({1} فرق). المباريات تبدأ بعد ٥ دقايق، وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً. الجدول في صفحة البطولة": {
   "en": "“{0}” is full ({1} teams). Matches start in 5 minutes, and 3 minutes before you enter the waiting room automatically. The schedule is on the tournament page",
-  "fr": "« {0} » est complet ({1} équipes). Les matchs commencent dans 5 minutes, et 3 minutes avant vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
+  "fr": "« {0} » est complet ({1} équipes). Les matchs commencent dans 5 minutes, et 3 minutes avant vous entrez automatiquement dans la salle d'attente. Le programme est sur la page du tournoi"
  },
  "الجولة لم تبدأ، حاول بعد قليل": {
   "en": "The round hasn't started yet, try again shortly",
@@ -13164,20 +13164,20 @@
   "fr": "Double, ouvert"
  },
  "ثري مقفل": {
-  "en": "Three, locked",
-  "fr": "Trois, fermé"
+  "en": "Triple, locked",
+  "fr": "Triple, fermé"
  },
  "ثري مفتوح": {
-  "en": "Three, open",
-  "fr": "Trois, ouvert"
+  "en": "Triple, open",
+  "fr": "Triple, ouvert"
  },
  "فور مقفل": {
-  "en": "Four, locked",
-  "fr": "Quatre, fermé"
+  "en": "Quadruple, locked",
+  "fr": "Quadruple, fermé"
  },
  "فور مفتوح": {
-  "en": "Four, open",
-  "fr": "Quatre, ouvert"
+  "en": "Quadruple, open",
+  "fr": "Quadruple, ouvert"
  },
  "الأكلة الأولى": {
   "en": "Trick 1",
@@ -13365,11 +13365,11 @@
  },
  "اللاعب يحدد أوراق مشروعه بنفسه وقت الفرش، والناقص أو الغلط ينمسك بتسجيلة «مشروع غلط». يشغّل معه إعلان المشاريع يدوي": {
   "en": "Players choose their own project cards when showing them, and an incomplete or wrong one is caught with a “Wrong project” foul. Turns on manual project declaration too",
-  "fr": "Chaque joueur choisit lui-même les cartes de son annonce ; une annonce incomplète ou fausse est sanctionnée par la faute « Annonce erronée ». Active aussi la déclaration manuelle"
+  "fr": "Chaque joueur choisit lui-même les cartes de son annonce ; une annonce incomplète ou fausse est sanctionnée par la faute « Annonce erronée ». Active aussi la déclaration manuelle"
  },
  "في اللفة اللي بعدها اضغط «فرش المشروع» وحدد أوراقه بنفسك.": {
   "en": "In the next trick, tap “Show project” and choose its cards yourself.",
-  "fr": "Au pli suivant, touchez « Montrer l'annonce » et choisissez ses cartes vous-même."
+  "fr": "Au pli suivant, touchez « Montrer l'annonce » et choisissez ses cartes vous-même."
  },
  "حدد كل أوراق المشروع بنفسك، ثم اضغط افرش. لو نقصت ورقة أو غلطت يقدر الخصم يسجّل عليك": {
   "en": "Choose every card of the project yourself, then tap Show. If a card is missing or wrong, the opponent can call a foul on you",
@@ -13438,5 +13438,141 @@
  "حفظ النبذة": {
   "en": "Save bio",
   "fr": "Enregistrer la bio"
+ },
+ "لم يشترِ أحد بعد، اللفة الأولى{0}، {1}": {
+  "en": "Nobody has bought yet, first round{0}, {1}",
+  "fr": "Personne n'a encore pris, premier tour{0}, {1}"
+ },
+ "لم يشترِ أحد بعد، اللفة الثانية{0}، {1}": {
+  "en": "Nobody has bought yet, second round{0}, {1}",
+  "fr": "Personne n'a encore pris, deuxième tour{0}, {1}"
+ },
+ "الرابعة": {
+  "en": "fourth",
+  "fr": "quatrième"
+ },
+ "الخامسة": {
+  "en": "fifth",
+  "fr": "cinquième"
+ },
+ "السادسة": {
+  "en": "sixth",
+  "fr": "sixième"
+ },
+ "السابعة": {
+  "en": "seventh",
+  "fr": "septième"
+ },
+ "الثامنة": {
+  "en": "eighth",
+  "fr": "huitième"
+ },
+ "الأكلة {0}": {
+  "en": "Trick: {0}",
+  "fr": "Pli : {0}"
+ },
+ "لفوق": {
+  "en": "up",
+  "fr": "vers le haut"
+ },
+ "لتحت": {
+  "en": "down",
+  "fr": "vers le bas"
+ },
+ "من البيضاء": {
+  "en": "From the cue ball",
+  "fr": "De la blanche"
+ },
+ "أخذ من {0}: {1}": {
+  "en": "Took from {0}: {1}",
+  "fr": "Pris à {0} : {1}"
+ },
+ "· أفضل ٢ من ٣ ({0})": {
+  "en": "· best of 3 ({0})",
+  "fr": "· au meilleur des 3 ({0})"
+ },
+ "{0}، عملة واحدة": {
+  "en": "{0}, one coin",
+  "fr": "{0}, une pièce"
+ },
+ "بطولاتك هذا الشهر بلا حد": {
+  "en": "Unlimited tournaments this month",
+  "fr": "Tournois illimités ce mois-ci"
+ },
+ "مواعيد الجولات على {0} {1} إذا سجّل أقل تنشال الجولات الأولى الزايدة.": {
+  "en": "Round times are for {0} {1}. If fewer sign up, the extra first rounds are removed.",
+  "fr": "Les horaires des tours sont prévus pour {0} {1}. S'il y a moins d'inscrits, les premiers tours en trop sont supprimés."
+ },
+ "{0}. انتقلت لغرفة الانتظار": {
+  "en": "{0}. You moved to the waiting room",
+  "fr": "{0}. Vous êtes passé dans la salle d'attente"
+ },
+ "مباراتك الأولى في «{0}» {1}. أنت في غرفة الانتظار": {
+  "en": "Your first match in «{0}» {1}. You are in the waiting room",
+  "fr": "Votre premier match dans « {0} » {1}. Vous êtes dans la salle d'attente"
+ },
+ "صديقك يحتاج يحدّث التطبيق": {
+  "en": "Your friend needs to update the app",
+  "fr": "Votre ami doit mettre à jour l'application"
+ },
+ "حدّث التطبيق عشان تقدر تدخل هالطاولة": {
+  "en": "Update the app to join this table",
+  "fr": "Mettez à jour l'application pour rejoindre cette table"
+ },
+ "فيه لاعب في الطاولة يحتاج يحدّث التطبيق عشان أول نزول 72": {
+  "en": "A player at the table needs to update the app for the 72 opening",
+  "fr": "Un joueur de la table doit mettre à jour l'application pour la première pose à 72"
+ },
+ "يحتاجون يحدّثون التطبيق: {0}": {
+  "en": "Need to update the app: {0}",
+  "fr": "Doivent mettre à jour l'application : {0}"
+ },
+ "عرض التعادل": {
+  "en": "Offer a draw",
+  "fr": "Proposer la nulle"
+ },
+ "قبول التعادل": {
+  "en": "Accept the draw",
+  "fr": "Accepter la nulle"
+ },
+ "رفض التعادل": {
+  "en": "Decline the draw",
+  "fr": "Refuser la nulle"
+ },
+ "{0} عرض التعادل على {1}": {
+  "en": "{0} offered {1} a draw",
+  "fr": "{0} propose la nulle à {1}"
+ },
+ "{0} رفض التعادل": {
+  "en": "{0} declined the draw",
+  "fr": "{0} a refusé la nulle"
+ },
+ "{0} قبل التعادل": {
+  "en": "{0} accepted the draw",
+  "fr": "{0} a accepté la nulle"
+ },
+ "{0} ما قبل التعادل": {
+  "en": "{0} did not accept the draw",
+  "fr": "{0} n'a pas accepté la nulle"
+ },
+ "تعادل باتفاق اللاعبين": {
+  "en": "Draw by agreement",
+  "fr": "Nulle par accord mutuel"
+ },
+ "عرضت التعادل في هذه النقلة": {
+  "en": "You already offered a draw on this move",
+  "fr": "Vous avez déjà proposé la nulle à ce coup"
+ },
+ "ما فيه عرض تعادل": {
+  "en": "There is no draw offer",
+  "fr": "Il n'y a pas de proposition de nulle"
+ },
+ "عرض التعادل: لازم {0} يحدّث التطبيق": {
+  "en": "Draw offer: {0} needs to update the app",
+  "fr": "Proposition de nulle : {0} doit mettre à jour l'application"
+ },
+ "شايب‏": {
+  "en": "Old Maid (Shayeb)",
+  "fr": "Pouilleux (Shayeb)"
  }
 }

@@ -255,7 +255,7 @@ struct CreateTableScreen: View {
                 CardsGameTile(name: "طرنيب", cards: CARD_FANS["tarneeb"]!) { picked = "tarneeb"; variant = "classic" }
                 CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
                 CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
-                CardsGameTile(name: "شايب", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
+                CardsGameTile(name: "شايب\u{200F}", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
                 // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
                 if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" } }
                 if features.stagingGames.contains("pool") { CardsGameTile(name: "بلياردو", cards: [("🎱", "")]) { picked = "pool"; variant = "classic" } }

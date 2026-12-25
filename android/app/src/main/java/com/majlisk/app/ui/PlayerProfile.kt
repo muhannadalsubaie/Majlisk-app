@@ -288,7 +288,7 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
             } else if (tab == 2) {
                 if (p.trophies.isEmpty()) Note("ما عنده كؤوس للحين")
                 p.trophies.forEach { t ->
-                    val date = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("ar")).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Riyadh") }.format(java.util.Date(t.at))
+                    val date = java.text.SimpleDateFormat("d MMMM yyyy", com.majlisk.app.i18n.I18n.dateLocale).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Riyadh") }.format(java.util.Date(t.at))
                     val title = when (t.t) {
                         "cup" -> "🏆🥇 بطل ${t.name}: الكأس والميدالية الذهبية"
                         "silver" -> "🥈 المركز الثاني في ${t.name}: الميدالية الفضية"
