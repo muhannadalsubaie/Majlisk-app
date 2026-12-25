@@ -182,35 +182,54 @@ private val LABEL_BACK = Color(0x99000000)
 @Composable
 private fun N99Count(b: CardsBoardInfo) {
     val t = b.total!!
-    Column(
-        Modifier.padding(16.dp).semantics(mergeDescendants = true) { contentDescription = tr(b.read) },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        val danger = t.value >= 90
+    val short = shortScreen()
+    val danger = t.value >= 90
+    val ring = @Composable { size: Dp, font: Int ->
         Box(
-            Modifier.size(150.dp).clearAndSetSemantics { }.shadow(10.dp, CircleShape)
+            Modifier.size(size).clearAndSetSemantics { }.shadow(10.dp, CircleShape)
                 .background(Brush.radialGradient(listOf(Color(0x33FFFFFF), Color(0x66000000))), CircleShape)
                 .border(3.dp, if (danger) Color(0xFFFF6B5B) else Palette.gold, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${t.value}", color = if (danger) Color(0xFFFF6B5B) else Color.White, fontSize = 58.sp, fontWeight = FontWeight.Black,
+                Text("${t.value}", color = if (danger) Color(0xFFFF6B5B) else Color.White, fontSize = font.sp, lineHeight = (font * 1.1f).sp, fontWeight = FontWeight.Black,
                     style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0xAA000000), Offset(0f, 6f), 8f)))
-                Text("المجموع", color = Palette.goldSoft, fontSize = 13.sp)
+                Text("المجموع", color = Palette.goldSoft, fontSize = if (short) 11.sp else 13.sp)
             }
         }
-        Text(if (t.dir == 1) "↻ مع عقارب الساعة" else "↺ عكس عقارب الساعة", color = Palette.goldSoft, fontSize = 12.sp,
+    }
+    val dirText = @Composable {
+        Text(if (t.dir == 1) "↻ مع عقارب الساعة" else "↺ عكس عقارب الساعة", color = Palette.goldSoft, fontSize = if (short) 11.sp else 12.sp, maxLines = 1,
             modifier = Modifier.clearAndSetSemantics { }.background(LABEL_BACK, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 1.dp))
-        Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CardBack(46.dp)
-                Text("${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp).background(LABEL_BACK, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                b.discard?.card?.let { CardsFace(it, 52, 74) } ?: Box(Modifier.size(52.dp, 74.dp).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(6.dp)))
-                Text("آخر ورقة", color = Palette.goldSoft, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp).background(LABEL_BACK, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
-            }
+    }
+    val stock = @Composable {
+        Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
+            CardBack(46.dp)
+            Text("${b.stock?.count ?: 0}", color = Palette.goldSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp).background(LABEL_BACK, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
         }
+    }
+    val last = @Composable {
+        Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
+            b.discard?.card?.let { CardsFace(it, 52, 74) } ?: Box(Modifier.size(52.dp, 74.dp).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(6.dp)))
+            Text("آخر ورقة", color = Palette.goldSoft, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp).background(LABEL_BACK, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
+        }
+    }
+    // الجوال القصير: كومة السحب وآخر ورقة على جنبي المجموع، فكلها تبان
+    if (short) {
+        Row(Modifier.semantics(mergeDescendants = true) { contentDescription = tr(b.read) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.width(66.dp), contentAlignment = Alignment.Center) { stock() }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { ring(92.dp, 38); dirText() }
+            Box(Modifier.width(66.dp), contentAlignment = Alignment.Center) { last() }
+        }
+        return
+    }
+    Column(
+        Modifier.padding(16.dp).semantics(mergeDescendants = true) { contentDescription = tr(b.read) },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ring(150.dp, 58)
+        dirText()
+        Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) { stock(); last() }
     }
 }
 
@@ -476,7 +495,7 @@ fun Die(value: Int, modifier: Modifier = Modifier, size: Dp = 50.dp, held: Boole
 @Composable
 fun LonoCenter(b: CardsBoardInfo, onStock: () -> Unit) {
     val l = b.lono
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (shortScreen()) 1.dp else 4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
             val can = b.stock?.can == true
             Box(
@@ -484,12 +503,12 @@ fun LonoCenter(b: CardsBoardInfo, onStock: () -> Unit) {
                     .semantics(mergeDescendants = true) { contentDescription = tr(b.stock?.text.orEmpty()) },
                 contentAlignment = Alignment.Center,
             ) {
-                LonoCard(LonoColor.Wild, "0", 54.dp, faceUp = false, highlighted = can)
+                LonoCard(LonoColor.Wild, "0", if (shortScreen()) 42.dp else 54.dp, faceUp = false, highlighted = can)
                 Text("${b.stock?.count ?: 0}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.BottomCenter).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp).clearAndSetSemantics { })
             }
             Box(Modifier.semantics(mergeDescendants = true) { contentDescription = tr(b.discard?.text.orEmpty()) }) {
-                b.discard?.card?.lono?.let { LonoFaceCard(it, 58.dp, modifier = Modifier.clearAndSetSemantics { }) }
+                b.discard?.card?.lono?.let { LonoFaceCard(it, if (shortScreen()) 45.dp else 58.dp, modifier = Modifier.clearAndSetSemantics { }) }
             }
         }
         if (l != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clearAndSetSemantics { }) {

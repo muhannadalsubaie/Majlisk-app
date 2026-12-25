@@ -360,12 +360,27 @@ fun DominoBoard(v: TableView, d: DominoView, conn: TableConnection, isOwner: Boo
         val right = if (d.players >= 3) others[0] else null
         val left = when (d.players) { 4 -> others[2]; 3 -> others[1]; else -> null }
         val bottom = mySeat ?: 0
+        val short = shortScreen()
         val seatChip: @Composable (Int, Modifier) -> Unit = { seat, m ->
             val partner = mySeat != null && d.players == 4 && seat == (me + 2) % 4
             val turn = d.turn == seat && d.phase == "playing"
             val n = if (seat == mySeat) "أنت" else names.getOrElse(seat) { "" }
             val count = d.handCounts.getOrElse(seat) { 0 }
-            Column(
+            // الجوال القصير: اللي فوق واللي تحت اسمهم جنب صورتهم، فيبقى مكان أكبر للحجار
+            if (short && (seat == top || seat == bottom)) Row(
+                m.height(36.dp).clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$n${if (partner) "، شريكك" else ""}، $count قطع${if (turn) "، عليه الدور" else ""}") },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    Modifier.size(36.dp).background(Color(0xFF173D2C), androidx.compose.foundation.shape.CircleShape)
+                        .border(if (turn) 3.dp else 2.dp, Palette.gold.copy(alpha = if (turn) 1f else 0.7f), androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { com.majlisk.app.ui.Avatar(v.seatUids.getOrNull(seat), n, 28.dp) }
+                Text("$n · $count", color = if (turn) Palette.gold else Palette.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.background(Color(0xCC0F2A1E), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
+                TurnClock(v, seat, turn)
+            }
+            else Column(
                 m.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$n${if (partner) "، شريكك" else ""}، $count قطع${if (turn) "، عليه الدور" else ""}") },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -394,7 +409,7 @@ fun DominoBoard(v: TableView, d: DominoView, conn: TableConnection, isOwner: Boo
                         .border(1.dp, Palette.gold.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
                 )
                 // القطع: داخل المفرش بعيد عن صور اللاعبين
-                DominoSnake(d.line, Modifier.fillMaxSize().padding(vertical = if (shortScreen()) 57.dp else 70.dp, horizontal = 44.dp))
+                DominoSnake(d.line, Modifier.fillMaxSize().padding(vertical = if (shortScreen()) 38.dp else 70.dp, horizontal = 44.dp))
                 if (d.line.isEmpty()) Text("الطاولة فارغة", color = Palette.textDim, modifier = Modifier.align(Alignment.Center))
                 top?.let { seatChip(it, Modifier.align(Alignment.TopCenter)) }
                 left?.let { seatChip(it, Modifier.align(Alignment.CenterStart).width(64.dp)) }

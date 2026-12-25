@@ -230,8 +230,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     val under = v.hasGame && v.game != null && com.majlisk.app.data.Look.buttonsUnder
     // الدردشة والميكروفون علامات فوق: مع «الأزرار تحت الأوراق»، وفي الجوال القصير (البلوت) عشان الطاولة تاخذ المساحة
     val chess = v.cards?.chess != null && v.hasGame
-    // (وألعاب الورق والدومينو في الجوال القصير: صف الدردشة تحت كان ياخذ من الطاولة وتنضغط)
-    val roomy = v.game != null || v.domino != null || (v.cards != null && v.cards.chess == null && v.cards.pool == null)
+    // (وألعاب الورق والدومينو والجاكارو في الجوال القصير: صف الدردشة تحت كان ياخذ من الطاولة وتنضغط)
+    val roomy = v.game != null || v.domino != null || v.jackaroo != null || (v.cards != null && v.cards.chess == null && v.cards.pool == null)
     val big = under || (v.hasGame && roomy && shortScreen())
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة

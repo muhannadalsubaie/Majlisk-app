@@ -292,7 +292,11 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
     ) {
         // الحالة: سطر واحد ثابت (الشطرنج: حالته فوق جنب «القائمة»، فالرقعة تاخذ سطرها)
         if (c.game != "chess") Text(c.status.ifEmpty { " " }, color = Palette.goldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics {
+                heading()
+                // شرط الفوز سطره مخفي في الجوال القصير، فيُقرأ مع الحالة
+                if (short && c.game == "konkan") contentDescription = tr(listOf(c.status, c.board?.sub.orEmpty()).filter { it.isNotEmpty() }.joinToString(". "))
+            })
         // الكنكان: مربعات اللاعبين فوق (بدل صور اللاعبين حول الطاولة)، وفيها النقاط
         val wide = c.game in WIDE_GAMES
         val konkanBoxes = c.game == "konkan" || wide
@@ -351,7 +355,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // المشاهد ما عنده أوراق ولا أزرار: ما نحجز لها مكان
         val watcher = myIdx < 0
         // رأس اللوحة: اسم العقد بلونه، ووش تتجنب، وعقود المملكة
-        board?.takeIf { it.title.isNotEmpty() || it.sub.isNotEmpty() || it.steps.isNotEmpty() }?.let { CardsBoardHeader(it) }
+        // (الكنكان في الجوال القصير: مكان سطر شرط الفوز للتنزيلات، ويُقرأ مع الحالة)
+        board?.takeIf { !(short && c.game == "konkan") && (it.title.isNotEmpty() || it.sub.isNotEmpty() || it.steps.isNotEmpty()) }?.let { CardsBoardHeader(it) }
         // الشايب: أوراق اللي تسحب منه مقلوبة فوق الطاولة. مكانها محجوز طول اللعب (تطلع وتختفي مع دورك)
         // فالطاولة ما تطلع وتنزل
         if (c.game == "shayeb" && !watcher && !c.over) {
@@ -488,6 +493,9 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
             Box(Modifier.fillMaxWidth()) {
                 Box(Modifier.alpha(0f).clearAndSetSemantics { }) { KonkanProgress(CardsProgress(0, 1, " ")) }
                 board?.progress?.let { KonkanProgress(it) }
+                // الجوال القصير: «محدد» على نفس السطر من الجهة الثانية (بدل سطر لحاله)
+                if (short && c.select && selected.isNotEmpty()) Text("محدد ${selected.size}", color = Palette.goldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.TopEnd).clearAndSetSemantics { })
             }
         } else board?.progress?.let { KonkanProgress(it) }
         // الأزرار: مكان محجوز دايماً
@@ -514,7 +522,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         if (c.game == "farkle") Spacer(Modifier.weight(1f))
         // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
         // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
-        if (!watcher && c.game in SELECT_GAMES) Text(if (c.select && selected.isNotEmpty()) "محدد ${selected.size}" else " ", color = Palette.goldSoft, fontSize = 12.sp,
+        if (!watcher && c.game in SELECT_GAMES && !(short && c.game == "konkan")) Text(if (c.select && selected.isNotEmpty()) "محدد ${selected.size}" else " ", color = Palette.goldSoft, fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }, textAlign = TextAlign.Center)
         val handActions = buildList {
             board?.draw?.let { d -> for (k in 1..d.count) add(com.majlisk.app.i18n.A11yAction("اسحب كرت $k") { press("draw:${k - 1}", false); true }) }
@@ -537,7 +545,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         // لو ما كفّى السطر تنزل الأوراق لسطر تحته. حجم الورقة ومكان اليد ثابتين طول اللعبة
         // (المكان يكبر بس لو احتاج، وما يصغر)، فالشاشة ما تطلع وتنزل
         var keptRows by remember(c.game) { mutableStateOf(1) }
-        var slotW by remember(c.game) { mutableStateOf(if (short && c.game in SHORT_HAND) 46.dp else HAND_SLOTS.first()) }
+        var slotW by remember(c.game) { mutableStateOf(if (short && c.game in SHORT_HAND) SHORT_HAND.getValue(c.game) else HAND_SLOTS.first()) }
         if (c.game != "farkle") androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val avail = maxWidth
             val sizes = handGroups.map { it.size }
@@ -605,7 +613,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
 private val LOCAL_SOUND_SKIP = setOf("lono", "n99", "scopa")
 
 /** ألعاب فوق طاولتها وتحتها أشياء كثيرة: أوراق اليد تبدأ أصغر في الجوال القصير */
-private val SHORT_HAND = setOf("konkan", "shayeb")
+private val SHORT_HAND = mapOf("konkan" to 42.dp, "shayeb" to 46.dp, "trix" to 42.dp)
 
 /** عرض خانة الورقة في اليد (من الأكبر للأصغر): أكبر حجم يخلي اليد في صفين (ولو ما صار ففي ٣) */
 private val HAND_SLOTS = listOf(54.dp, 52.dp, 50.dp, 48.dp, 46.dp, 44.dp, 42.dp, 40.dp, 38.dp, 36.dp, 34.dp, 31.dp)
