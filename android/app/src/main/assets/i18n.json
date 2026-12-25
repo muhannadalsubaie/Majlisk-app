@@ -13390,5 +13390,21 @@
  "وقت الأسود {0}": {
   "en": "Black's time {0}",
   "fr": "temps des Noirs {0}"
+ },
+ "{0} (الأبيض)": {
+  "en": "{0} (White)",
+  "fr": "{0} (Blancs)"
+ },
+ "{0} (الأسود)": {
+  "en": "{0} (Black)",
+  "fr": "{0} (Noirs)"
+ },
+ "وقتك {0}": {
+  "en": "your time {0}",
+  "fr": "votre temps {0}"
+ },
+ "الساعة واقفة": {
+  "en": "the clock is stopped",
+  "fr": "la pendule est arrêtée"
  }
 }
