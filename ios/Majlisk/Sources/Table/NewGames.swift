@@ -101,7 +101,7 @@ struct WideTable: View {
     /// 99: الطاولة مايلة ومربعها عند قارئ الشاشة يطلع أكبر من شكلها وينزل على الأوراق.
     /// فالرسم مخفي عنه، وفوقه عنصر واحد مستوي داخل حدود الطاولة بالضبط
     private func flat<T: View>(_ read: String, @ViewBuilder _ content: @escaping () -> T) -> some View {
-        Table3D(game: c.game) { content().accessibilityHidden(true) }
+        Table3D(game: c.game) { content().accessibilityElement(children: .ignore).accessibilityHidden(true) }
             .accessibilityHidden(true)
             .overlay { Color.clear.accessibilityElement(children: .ignore).accessibilityLabel(spokenText(read)).padding(.vertical, 8) }
     }
