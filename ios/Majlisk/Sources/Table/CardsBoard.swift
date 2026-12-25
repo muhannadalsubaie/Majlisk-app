@@ -408,7 +408,7 @@ struct CardsBoard: View {
             // لونو: السحب باللمس على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
             ForEach(shownButtons.filter { !(c.game == "lono" && $0.id == "draw") }, id: \.id) { b in
                 // لونو، تغيير اللون واسحب 4: الزر كله بلون الورقة اللي تختاره
-                if let k = ["color:R": LonoColor.red, "color:Y": .yellow, "color:G": .green, "color:B": .blue][b.id] {
+                if let k = (["color:R": LonoColor.red, "color:Y": .yellow, "color:G": .green, "color:B": .blue] as [String: LonoColor])[b.id] {
                     Button { press(b.id, b.needsSelection) } label: {
                         Text(trSpoken(b.label)).font(.system(size: fs(16), weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                             .frame(minWidth: 56, minHeight: 42).padding(.horizontal, 10)
