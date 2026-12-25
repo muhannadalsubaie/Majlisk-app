@@ -113,7 +113,7 @@ for demo in SCREENS:
     if not tbl:
         # أول مرة: كيف يكتب TalkBack منطوقه في السجل، وهل بقي مستوى السجل
         tbl = 1; say(sh(f'grep -o "pref_log_level[^/]*" {P}/*.xml')); pid = sh(f'pidof {TB}').split()
-        say('TB LOG:', *[l[:220] for l in adb('logcat', '-d').splitlines() if pid and f' {pid[0]} ' in l][-25:], sep='\n')
+        say('TB LOG:\n' + '\n'.join([l[:220] for l in adb('logcat', '-d').splitlines() if pid and f' {pid[0]} ' in l][-25:]))
     # اللمس: طرف الورقة الأيسر ثم الأيمن (مكان التراكب)
     for t, b in els:
         w = b[2] - b[0]; cy = (b[1] + b[3]) // 2
