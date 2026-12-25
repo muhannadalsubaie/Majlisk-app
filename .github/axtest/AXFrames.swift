@@ -8,9 +8,7 @@ final class AXFrames: XCTestCase {
         for screen in try String(contentsOfFile: path, encoding: .utf8).split(whereSeparator: \.isWhitespace) {
             let app = XCUIApplication()
             let order = "/tmp/axorder-\(ProcessInfo.processInfo.environment["SIMULATOR_UDID"] ?? "x")-\(screen).txt"
-            // «الشاشة@1»: نسخة مقارنة من لوحة الأزرار (BarContain)
-            let part = screen.split(separator: "@")
-            app.launchArguments = ["-axVar", part.count > 1 ? String(part[1]) : "", "-demo", String(part[0]), "-demoColor", "0", "-demoBg", "0", "-axOrder", order]
+            app.launchArguments = ["-demo", String(screen), "-demoColor", "0", "-demoBg", "0", "-axOrder", order]
             try? FileManager.default.removeItem(atPath: order)
             app.launch()
             Thread.sleep(forTimeInterval: 4)

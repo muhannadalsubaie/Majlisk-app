@@ -219,7 +219,7 @@ enum AXOrder {
         for s in UIApplication.shared.connectedScenes { for w in (s as? UIWindowScene)?.windows ?? [] where w.isKeyWindow { walk(w, 0) } }
         // لمسة VoiceOver: العنصر اللي يرجع لطرفي كل زر تحت (يسار ويمين) ووسطه، لازم يكون هو نفسه
         for s in UIApplication.shared.connectedScenes { for w in (s as? UIWindowScene)?.windows ?? [] where w.isKeyWindow {
-            for (f, l) in frames where f.minY > w.bounds.height * 0.5 && f.width > 0 {
+            for (f, l) in frames where f.width > 0 && f.minY >= 0 && f.maxY <= w.bounds.height && f.minX >= -1 && f.maxX <= w.bounds.width + 1 {
                 for (n, p) in [("L", CGPoint(x: f.minX + max(2, f.width / 8), y: f.midY)), ("C", CGPoint(x: f.midX, y: f.midY)), ("R", CGPoint(x: f.maxX - max(2, f.width / 8), y: f.midY))] {
                     let hit = axHit(w, p)
                     let g = hit?.accessibilityFrame ?? .zero

@@ -56,4 +56,4 @@ for s, seq in orders.items():
 for s, hs in hits.items():
     wrong = [h for h in hs if len(h) < 5 or h[1] != h[2] or h[3] != h[4]]
     print(f'## TOUCH {s}: {len(hs)} points, wrong {len(wrong)}')
-    for h in wrong[:12]: print('   WRONG', ' | '.join(h)[:200])
+    for h in wrong[:30]: print('   WRONG', ' | '.join(h)[:200])

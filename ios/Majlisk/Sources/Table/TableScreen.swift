@@ -1055,21 +1055,9 @@ struct ButtonsBar<Content: View>: View {
             .frame(height: Self.height)
             .background(BarPanel())
             .padding(.horizontal, wide ? -16 : 0)
-            .modifier(BarContain())
+            // لا تجمعها بـ accessibilityElement(children: .contain): الأزرار تختفي عن اللمس بـVoiceOver (السحب يوصلها بس)
     }
 }
-/// مجموعة وحدة لـVoiceOver. (التطوير: -axVar 1 بدونها، للمقارنة في فحص اللمس)
-struct BarContain: ViewModifier {
-    #if DEBUG
-    static let v = ProcessInfo.processInfo.arguments.firstIndex(of: "-axVar").map { ProcessInfo.processInfo.arguments[$0 + 1] } ?? ""
-    #else
-    static let v = ""
-    #endif
-    @ViewBuilder func body(content: Content) -> some View {
-        if Self.v.contains("1") { content } else { content.accessibilityElement(children: .contain) }
-    }
-}
-
 /// اختيارات تطلع في لوحة الأزرار تحت (بدل نافذة، وبدون «رجوع»): كلها في صف واحد، وتتمرر جنب لو كثرت.
 /// title لـVoiceOver، ومؤشره يروح لأول اختيار
 struct BarChoices: View {
