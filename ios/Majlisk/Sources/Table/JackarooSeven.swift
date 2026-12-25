@@ -34,7 +34,7 @@ struct SevenPlan {
     }
 }
 
-/// السبعة على الأرض (للكل): أزرار الأحجار فوق أوراقك على طول بمكان ثابت (عائمة، ما تحرك الشاشة).
+/// السبعة على الأرض (للكل): أزرار الأحجار في لوحة الأزرار تحت أوراقك بمكان ثابت.
 /// تضغط حجر فتطلع فوقه قائمة صغيرة من 1 إلى 7، تختار فتتسكر ويمشي عند الكل على طول، والأحجار تبقى قدامك:
 /// اللي تضغطه بعده يمشي الباقي (واللي مشى ما ينضغط). ولو ما فيه إلا حجر واحد يكمل، يمشي لحاله
 struct JackarooSeven: View {
@@ -84,10 +84,11 @@ struct JackarooSeven: View {
         let row = Array(Set(kept + can + [k.moved].compactMap { $0 })).sorted { ($0.owner, $0.index) < ($1.owner, $1.index) }
         let steps = a.map { numbers(plan, $0) } ?? []
         let keys = marbles(plan, row, can, a)
-        VStack(spacing: 4) {
-            if let a { strip("\(shown(a)): كم يمشي؟", steps) }
-            strip(k.moved == nil ? "اختر الحجر" : "اختر الحجر اللي يمشي \(k.left)", keys)
-        }
+        keyRow(keys)
+            // الأرقام قائمة صغيرة فوق اللوحة على طول (فوق أوراقك لين تختار)، وما تحرك شي
+            .overlay(alignment: .top) {
+                if let a { strip("\(shown(a)): كم يمشي؟", steps).fixedSize(horizontal: false, vertical: true).alignmentGuide(.top) { $0[.bottom] + 14 } }
+            }
         .disabled(sent)
         .environment(\.layoutDirection, I18n.direction)
         .accessibilityElement(children: .contain)
@@ -97,17 +98,21 @@ struct JackarooSeven: View {
         .task(id: "\(a?.index ?? -1)-\(k.moved == nil)") { try? await Task.sleep(nanoseconds: 250_000_000); focus = (a == nil ? keys : steps).first { !$0.off }?.id }
     }
 
+    private func keyRow(_ items: [SevenItem]) -> some View {
+        HStack(spacing: 4) { ForEach(items) { x in key(x).accessibilityFocused($focus, equals: x.id) } }.frame(maxWidth: 460).frame(height: 44)
+    }
+
     /// مستطيل نحيف: سطر صغير، وتحته الأزرار في صف واحد (يكفي 4 أحجار، أو 7 أرقام)
     private func strip(_ title: String, _ items: [SevenItem]) -> some View {
         VStack(spacing: 3) {
             Text(trSpoken(title)).font(.system(size: 12, weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity).frame(height: 15).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 4) { ForEach(items) { x in key(x).accessibilityFocused($focus, equals: x.id) } }.frame(height: 42)
+            keyRow(items)
         }
-        .padding(.horizontal, 6).padding(.vertical, 4).frame(maxWidth: 420)
+        .padding(.horizontal, 6).padding(.vertical, 5).frame(maxWidth: 472)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.043, green: 0.102, blue: 0.078).opacity(0.96)))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold, lineWidth: 1.5))
-        .padding(.horizontal, 6)
+        .padding(.horizontal, -6)
     }
 
     private func numbers(_ plan: SevenPlan, _ a: SevenMarble) -> [SevenItem] {

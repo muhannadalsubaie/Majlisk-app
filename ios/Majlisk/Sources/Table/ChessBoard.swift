@@ -72,6 +72,7 @@ struct ChessBoardView: View {
     }
     private func tap(_ sq: Int) {
         let p = ch.board[sq]
+        promo = []
         if let s = sel, targets.contains(sq) {
             let opts = ch.moves.filter { $0.from == s && $0.to == sq }
             if opts.count > 1 { promo = opts } else if let m = opts.first { send(m) }
@@ -154,12 +155,12 @@ struct ChessBoardView: View {
             Spacer(minLength: 0)
             // مكانه محجوز دائماً، فما يتحرك شي
             // الاستسلام في المنتصف بالضبط، وعرض التعادل (أو قبوله ورفضه) على جنبيه
-            ButtonsBar(wide: false) { HStack(spacing: 6) {
+            ButtonsBar(wide: false) { if !promo.isEmpty { promoBar } else { HStack(spacing: 6) {
                 HStack(spacing: 0) { drawButton("drawYes", primary: true) }.frame(maxWidth: .infinity)
                 if c.buttons.contains(where: { $0.id == "resign" }) { SmallButton("استسلام") { ask.resign = true } }
                 if c.over && isOwner { NewMatchButton(label: "مباراة جديدة", v: v, conn: conn, small: true) }
                 HStack(spacing: 0) { drawButton("draw"); drawButton("drawNo") }.frame(maxWidth: .infinity)
-            } }
+            } } }
         }
         .frame(width: area.size.width, height: area.size.height)
         }
@@ -169,18 +170,20 @@ struct ChessBoardView: View {
             anim = 0
             withAnimation(.easeInOut(duration: 0.42)) { anim = 1 }
         }
-        .sheet(isPresented: Binding(get: { !promo.isEmpty }, set: { if !$0 { promo = [] } })) {
-            Sheet(title: "الجندي يترقى إلى") {
-                ForEach(["Q", "R", "B", "N"], id: \.self) { t in
-                    if let m = promo.first(where: { $0.promo == t }) { MButton(PIECE[t] ?? "") { promo = []; send(m) } }
-                }
-            }
-        }
+        .onChange(of: c.myTurn) { t in if !t { promo = [] } }
         .alert(isPresented: $ask.resign) {
             Alert(title: Text(trSpoken("تبغى تستسلم؟")),
                   primaryButton: .destructive(Text(trSpoken("نعم، أستسلم"))) { conn.send(["type": "cards", "action": ["op": "button", "id": "resign"]]) },
                   secondaryButton: .cancel(Text(trSpoken("لا"))))
         }
+    }
+
+    /// الترقية: تختار القطعة من لوحة الأزرار تحت
+    private var promoBar: some View {
+        let items: [(String, () -> Void)] = ["Q", "R", "B", "N"].compactMap { t in
+            promo.first { $0.promo == t }.map { m in (PIECE[t] ?? "", { promo = []; send(m) }) }
+        }
+        return BarChoices("الجندي يترقى إلى", items)
     }
 
     /// زر من أزرار التعادل (يطلع بس لو الخادم أرسله)

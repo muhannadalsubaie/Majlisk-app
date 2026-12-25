@@ -365,9 +365,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
             }
         } else board?.draw?.let { d -> ShayebDrawRow(d) { i -> press("draw:$i", false) } }
-        // فاركل (ما فيه يد): الطاولة والأزرار في نص الشاشة
-        if (c.game == "farkle") Spacer(Modifier.weight(1f))
-        if (wide) WideTable(v, c, centerShown, { press(it, false) }, if (c.game != "farkle") Modifier.weight(10f) else Modifier)
+        if (wide) WideTable(v, c, centerShown, { press(it, false) }, Modifier.weight(10f))
         // الطاولة في نص المساحة الباقية: أوراقك والأزرار دايماً آخر الشاشة، ولو ضاقت الشاشة الطاولة هي اللي تصغر (مو أوراقك)
         else Box(if (hasRows) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Column(
             Modifier.fillMaxWidth()
@@ -483,7 +481,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                 }
             }
         }
-        val shownButtons = c.buttons.filter { !(board?.draw != null && it.id.startsWith("draw:")) }
+        // «رجوع» ما يطلع: الورقة اللي اخترتها خلاص، تختار من اللي تحت
+        val shownButtons = c.buttons.filter { it.id != "cancel" && !(board?.draw != null && it.id.startsWith("draw:")) }
         // لونو: السحب باللمس على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
         val visibleButtons = shownButtons.filter { !(c.game == "lono" && it.id == "draw") }
         // الكنكان: شريط الفتح (مجموع تنزيلك من الـ51)
@@ -497,7 +496,6 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                     modifier = Modifier.align(Alignment.TopEnd).clearAndSetSemantics { })
             }
         } else board?.progress?.let { KonkanProgress(it) }
-        if (c.game == "farkle") Spacer(Modifier.weight(1f))
         // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب
         // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
         if (!watcher && c.game in SELECT_GAMES && !(short && c.game == "konkan")) Text(if (c.select && selected.isNotEmpty()) "محدد ${selected.size}" else " ", color = Palette.goldSoft, fontSize = 12.sp,

@@ -66,10 +66,10 @@ object TableIcons {
 
 @Composable
 fun TableIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, base: androidx.compose.ui.graphics.Color = Palette.green700, border: Boolean = true) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(50)
     val c = androidx.compose.ui.graphics.Color
     Box(
-        Modifier.size(44.dp, 42.dp)
+        Modifier.size(44.dp)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(base, c.White, 0.22f), base, androidx.compose.ui.graphics.lerp(base, c.Black, 0.18f))), shape)
             .then(if (border) Modifier.border(1.dp, Palette.gold, shape) else Modifier),
         contentAlignment = Alignment.Center,
@@ -78,29 +78,17 @@ fun TableIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: andro
 
 /** زر الدردشة الكتابية (فوق الميكروفون): عليه عدد الرسائل غير المقروءة */
 @Composable
-fun ChatButton(conn: TableConnection, icon: Boolean = false, onOpen: () -> Unit) {
+fun ChatButton(conn: TableConnection, onOpen: () -> Unit) {
     val unread by conn.unread.collectAsState()
     val label = if (unread > 0) "الدردشة، $unread رسائل جديدة" else "الدردشة"
-    // علامة بس بدون كتابة (بلوت «أوراق كبيرة»: فوق في الزاوية)
-    if (icon) {
-        Box(Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(label); role = Role.Button; onClick { onOpen(); true } }.clickable(onClick = onOpen)) {
-            TableIcon(TableIcons.chat, Palette.goldSoft)
-            if (unread > 0) Text(if (unread > 9) "9+" else "$unread", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp).background(androidx.compose.ui.graphics.Color(0xFFC72929), RoundedCornerShape(50))
-                    .widthIn(min = 18.dp).padding(horizontal = 4.dp, vertical = 2.dp))
-        }
-        return
+    // علامة بس بدون كتابة (فوق في كل الطاولات)
+    Box(Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(label); role = Role.Button; onClick { onOpen(); true } }.clickable(onClick = onOpen)) {
+        TableIcon(TableIcons.chat, Palette.goldSoft)
+        if (unread > 0) Text(if (unread > 9) "9+" else "$unread", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp).background(androidx.compose.ui.graphics.Color(0xFFC72929), RoundedCornerShape(50))
+                .widthIn(min = 18.dp).padding(horizontal = 4.dp, vertical = 2.dp))
     }
-    Text(
-        if (unread > 0) "💬 الدردشة ($unread)" else "💬 الدردشة",
-        color = Palette.green900, fontSize = 13.sp,
-        modifier = Modifier.widthIn(max = 200.dp).heightIn(min = 40.dp)
-            .background(Palette.gold, RoundedCornerShape(20.dp))
-            .clickable(onClick = onOpen)
-            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(label); role = Role.Button; onClick { onOpen(); true } }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    )
 }
 
 /** آخر إشعار ظهر (على مستوى التطبيق، حتى ما يتكرر لو انبنت الشاشة من جديد) */
@@ -278,25 +266,11 @@ private fun chatPersonTap(m: com.majlisk.app.data.ChatMessage, before: () -> Uni
     }
 }
 
-/** طاولة بدون نت: زر باهت ومكتوب تحته «يحتاج إنترنت» (الضغط يقولها بس) */
+/** طاولة بدون نت: علامة باهتة (الضغط وقارئ الشاشة يقولون «يحتاج إنترنت») */
 @Composable
-fun NetPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+fun NetPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     val say = { com.majlisk.app.a11y.Announcer.announce(com.majlisk.app.ui.NEEDS_NET) }
-    if (icon != null) {
-        Box(Modifier.alpha(0.45f).clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$label، ${com.majlisk.app.ui.NEEDS_NET}"); role = Role.Button; onClick { say(); true } }.clickable(onClick = say)) {
-            TableIcon(icon, Palette.textDim, border = false)
-        }
-        return
-    }
-    androidx.compose.foundation.layout.Column(
-        Modifier.alpha(0.45f).heightIn(min = 40.dp)
-            .background(Palette.green700, RoundedCornerShape(20.dp))
-            .clickable(onClick = say)
-            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$label، ${com.majlisk.app.ui.NEEDS_NET}"); role = Role.Button; onClick { say(); true } }
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-    ) {
-        Text(label, color = Palette.text, fontSize = 13.sp, maxLines = 1)
-        Text(com.majlisk.app.ui.NEEDS_NET, color = Palette.textDim, fontSize = 10.sp, maxLines = 1)
+    Box(Modifier.alpha(0.45f).clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$label، ${com.majlisk.app.ui.NEEDS_NET}"); role = Role.Button; onClick { say(); true } }.clickable(onClick = say)) {
+        TableIcon(icon, Palette.textDim, border = false)
     }
 }

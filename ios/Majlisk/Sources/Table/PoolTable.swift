@@ -860,7 +860,7 @@ struct PoolBoard: View {
             }
             PoolTableRep(p: p, mySeat: v.mySeat, watching: !p.can && !c.over && c.seats.contains { $0.turn && $0.seat != v.mySeat }, ref: ref, conn: conn, send: send)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay { if !seen.buttons.isEmpty || seen.over { panel(seen) } }
+                .overlay(alignment: .bottom) { if !seen.buttons.isEmpty || seen.over { panel(seen) } }
             // التدريب: أزراره ثابتة تحت الطاولة
             if p.practice {
                 ButtonsBar {

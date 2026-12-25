@@ -83,7 +83,7 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
         if (!p.practice) Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             seen.seats.forEach { s -> PlayerBox(v, s, seen.over, Modifier.weight(1f)) }
         }
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
             AndroidView(
                 factory = { ctx -> PoolTableView(ctx) { send(it) }.also { t -> t.onCue = { m -> conn.sendCue(m) }; t.onMode = { aiming = it }; table = t } },
                 update = { it.update(p, v.mySeat, !p.can && !c.over && c.seats.any { s -> s.turn && s.seat != v.mySeat }) },

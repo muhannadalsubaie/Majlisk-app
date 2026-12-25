@@ -1531,10 +1531,6 @@
   "en": "Voice chat has reached its limit this month and comes back at the start of next month",
   "fr": "Le chat vocal a atteint sa limite ce mois-ci et revient au début du mois prochain"
  },
- "المحادثة الصوتية: اضغط مطولاً للانضمام": {
-  "en": "Voice chat: long-press to join",
-  "fr": "Chat vocal : appui long pour rejoindre"
- },
  "المحظورون": {
   "en": "Blocked",
   "fr": "Bloqués"
@@ -13786,5 +13782,17 @@
  "{0}، في الأمان {1}، مشى": {
   "en": "{0}, in safe {1}, already moved",
   "fr": "{0}, zone sûre {1}, déjà avancé"
+ },
+ "أنت خارج المحادثة الصوتية، اضغط مطولاً للانضمام": {
+  "en": "You are not in the voice chat, long-press to join",
+  "fr": "Vous êtes hors du chat vocal, appui long pour rejoindre"
+ },
+ "أنت في المحادثة الصوتية، الميكروفون مغلق": {
+  "en": "You are in the voice chat, microphone off",
+  "fr": "Vous êtes dans le chat vocal, micro coupé"
+ },
+ "أنت في المحادثة الصوتية، الميكروفون مفتوح": {
+  "en": "You are in the voice chat, microphone on",
+  "fr": "Vous êtes dans le chat vocal, micro ouvert"
  }
 }

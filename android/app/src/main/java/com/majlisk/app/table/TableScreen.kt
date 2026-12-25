@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -227,9 +228,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     val leave = { conn.send("leave"); exit() }
 
     // ترتيب واحد لكل الألعاب: الدردشة والميكروفون علامات ثابتة فوق، واسم الطاولة والمالك سطر صغير فوق النقاط،
-    // وتحت: أوراقك وبعدها لوحة الأزرار (وقت اللعب بس، وصفحة المقاعد ما تتغير)
+    // وتحت: أوراقك وبعدها لوحة الأزرار
     val chess = v.cards?.chess != null && v.hasGame
-    val big = v.hasGame
 
     // إيماءات اللعبة تشتغل في أي مكان في شاشة الطاولة
     Box(Modifier.fillMaxSize().tableGestureArea()) {
@@ -240,8 +240,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
                 // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
                 val headText = if (v.wait != null) "🏆 ${v.wait.name}" else if (v.tour != null) "🏆 ${v.tour.name} — ${v.tour.label} · 👁 ${v.tour.watchers}" else if (v.quick != null) "⚡ ${gameTitle(v.kind, null)} — اللعب السريع" else "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
-                var headSize by remember(headText, big) { mutableStateOf(if (big) 12f else 13f) }
-                var headReady by remember(headText, big) { mutableStateOf(false) }
+                var headSize by remember(headText) { mutableStateOf(12f) }
+                var headReady by remember(headText) { mutableStateOf(false) }
                 Text(
                     headText,
                     color = Palette.textDim,
@@ -284,28 +284,26 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                     chess -> {}
                     else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.BackButton({}, "السجل") }
                 }
-                if (big) {
-                    // الدردشة والميكروفون علامات بس، فوق في الزاوية
-                    // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
-                    if (chess) FitText(v.cards?.status.orEmpty().ifEmpty { " " }, 14f, Palette.goldSoft, Modifier.weight(1f).semantics { heading() }, bold = true)
-                    else Spacer(Modifier.weight(1f))
-                    if (conn.local) {
-                        NetPill("الدردشة", TableIcons.chat)
-                        NetPill("المحادثة الصوتية", TableIcons.mic)
-                    } else {
-                        if (v.tour?.chat != false && chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn, icon = true) { chatOpen = true; conn.chatOpen = true }
-                        if (v.tour == null || !v.tour.player || v.tour.voice) VoiceButton(v.id, uid, glass = true)
-                    }
-                } else headline(Modifier.weight(1f), TextAlign.End)
+                // الدردشة والميكروفون علامات بس، فوق في الزاوية
+                // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
+                if (chess) FitText(v.cards?.status.orEmpty().ifEmpty { " " }, 14f, Palette.goldSoft, Modifier.weight(1f).semantics { heading() }, bold = true)
+                else Spacer(Modifier.weight(1f))
+                if (conn.local) {
+                    NetPill("الدردشة", TableIcons.chat)
+                    NetPill("المحادثة الصوتية", TableIcons.mic)
+                } else {
+                    if (v.tour?.chat != false && chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn) { chatOpen = true; conn.chatOpen = true }
+                    if (v.tour == null || !v.tour.player || v.tour.voice) VoiceButton(v.id, uid)
+                }
             }
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
-            if (big) headline(Modifier.fillMaxWidth().layout { m, c -> val p = m.measure(c); val up = 8.dp.roundToPx(); layout(p.width, (p.height - up * 2).coerceAtLeast(0)) { p.place(0, -up) } }, TextAlign.Center)
+            headline(Modifier.fillMaxWidth().layout { m, c -> val p = m.measure(c); val up = 8.dp.roundToPx(); layout(p.width, (p.height - up * 2).coerceAtLeast(0)) { p.place(0, -up) } }, TextAlign.Center)
 
             // اللودو في منتصف الشاشة: مسافة فوقها مثل اللي تحتها
             // (الجاكارو تملأ المساحة كلها بنفسها)
             if (v.hasGame && v.ludo != null) Spacer(Modifier.weight(1f))
             when {
-                // صفحة المقاعد تتمرر داخل مكانها، فشريط الدردشة والميكروفون يبقى ظاهر تحت
+                // صفحة المقاعد تتمرر داخل مكانها، والدردشة والميكروفون ثابتين فوق
                 !v.hasGame -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (v.wait != null) WaitRoom(v, uid) else if (v.tour != null) TourLobby(v, uid, conn) else if (v.quick != null) QuickWait(v, v.quick, conn) { leave() } else SeatsLobby(v, uid, conn)
                 }
@@ -323,29 +321,9 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             v.domino?.let { DominoHand(v, it, conn) { dominoLogOpen = true } }
             // اللودو مع قارئ الشاشة: اختيار الرقم والحجر عائم آخر الشاشة (ما يحرك الطاولة)
             v.ludo?.let { LudoFloatingChoices(v, it, conn) }
-            // الدردشة الكتابية (تختفي إن أطفأتها من الإعدادات): فقاعة فقط (زر الدردشة ونافذتها، وآخر رسالة لحظات في الزاوية)
-            if (!big) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if (v.tour != null) {
-                    // طاولة البطولة: عدد المتفرجين، والكتابة والصوت للاعبين لو سمح المنظّم.
-                    // المتفرج: يقرا كتابة اللاعبين ويسمعهم، وله صوت مع المتفرجين بس (اللاعبين ما يسمعونه)
-                    Text("👁 ${v.tour.watchers}", color = Palette.textDim, fontSize = 14.sp, modifier = Modifier.semantics { contentDescription = com.majlisk.app.i18n.tr("المتفرجين ${v.tour.watchers}") })
-                    if (v.tour.chat && chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn) { chatOpen = true; conn.chatOpen = true }
-                    if (!v.tour.player || v.tour.voice) VoiceButton(v.id, uid)
-                } else if (conn.local) {
-                    // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
-                    NetPill("💬 الدردشة")
-                    NetPill("🎤 المحادثة الصوتية")
-                } else {
-                    if (chatMode != com.majlisk.app.data.ChatMode.OFF) ChatButton(conn) { chatOpen = true; conn.chatOpen = true }
-                    else Box(Modifier.alpha(0f).clearAndSetSemantics { }) { ChatButton(conn) {} }
-                    VoiceButton(v.id, uid)
-                }
-            }
         }
-        // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
-        // («الأزرار تحت الأوراق»: تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق)
-        if (!chatOpen) ChatToast(conn, if (big) Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 50.dp) else Modifier.align(Alignment.BottomStart))
+        // الفقاعة: آخر رسالة لحظات تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق
+        if (!chatOpen) ChatToast(conn, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 50.dp))
         // اللعب السريع خلص: العب مرة ثانية أو خروج
         if (v.quick?.phase == "over" && v.mySeat != null) QuickOver(v.quick, conn, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 12.dp)) { leave() }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
@@ -608,6 +586,26 @@ private fun Modifier.barPanel() = drawBehind {
 internal fun ButtonsBar(wide: Boolean = true, content: @Composable () -> Unit) {
     val short = shortScreen()
     Box(Modifier.fillMaxWidth().then(if (wide) Modifier.wide(16.dp) else Modifier).height(if (short) 51.dp else 58.dp).barPanel().padding(top = if (short) 7.dp else 12.dp, start = 12.dp, end = 12.dp), contentAlignment = Alignment.TopCenter) { content() }
+}
+
+/**
+ * اختيارات تطلع في لوحة الأزرار تحت (بدل نافذة، وبدون «رجوع»): كلها في صف واحد، وتتمرر جنب لو كثرت.
+ * title لقارئ الشاشة، ومؤشره يروح لأول اختيار
+ */
+@Composable
+internal fun BarChoices(title: String, items: List<Pair<String, () -> Unit>>) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(title, items.size) { if (Announcer.readerOn) { Announcer.announceNow(title); delay(150); runCatching { focus.requestFocus() } } }
+    val fit = items.size <= 4 && items.sumOf { it.first.length } <= 44
+    Row(
+        if (fit) Modifier.fillMaxWidth() else Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
+        items.forEachIndexed { i, (text, go) ->
+            com.majlisk.app.ui.RowButton(text, go, (if (fit) Modifier.weight(1f) else Modifier.padding(horizontal = 2.dp)).then(if (i == 0) Modifier.focusRequester(focus) else Modifier), primary = true)
+        }
+    }
 }
 
 /**

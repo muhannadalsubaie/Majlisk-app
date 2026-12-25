@@ -107,7 +107,7 @@ struct WideTable: View {
     }
     var body: some View {
         if c.game == "farkle", let d = c.board?.dice {
-            FarkleTray(d: d, mine: d.seat == v.mySeat, press: press)
+            FarkleTray(d: d, mine: d.seat == v.mySeat, press: press).frame(minHeight: 220, maxHeight: .infinity)
         } else if c.game == "scopa", let b = c.board {
             Table3D(game: c.game) { ScopaTable(v: v, c: c, b: b) }.frame(minHeight: 240, maxHeight: .infinity)
         } else if c.game == "n99", let b = c.board, b.total != nil {
@@ -404,14 +404,17 @@ private struct FarkleTray: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 18).fill(RadialGradient(colors: Look.feltColors("farkle"), center: .center, startRadius: 0, endRadius: 220))
                 RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.33), lineWidth: 2)
-                VStack(spacing: 10) {
+                // الطاولة تملأ المساحة، والنرد يكبر على قدها
+                GeometryReader { geo in
+                let die: CGFloat = min(92, max(44, min((geo.size.width - 60) / 3, (geo.size.height - 52) / 2)))
+                VStack(spacing: die * 0.3) {
                     ForEach(Array(stride(from: 0, to: faces.count, by: 3)), id: \.self) { r in
-                        HStack(spacing: 12) {
+                        HStack(spacing: die * 0.24) {
                             ForEach(r..<min(r + 3, faces.count), id: \.self) { i in
                                 let held = i < d.held.count && d.held[i]
                                 let scoring = i >= d.scoring.count || d.scoring[i]
                                 DieView(value: faces[i], held: held, dim: !waiting && !rolling && !scoring && !d.farkle,
-                                        tilt: rolling ? Double.random(in: -25...25) : Double((i * 37) % 13 - 6))
+                                        tilt: rolling ? Double.random(in: -25...25) : Double((i * 37) % 13 - 6), size: die)
                                     .onTapGesture { if d.can && !waiting { press("die:\(i)") } }
                                     .accessibilityElement(children: .ignore)
                                     .accessibilityLabel(spokenText(waiting ? "نرد" : (i < d.labels.count ? d.labels[i] : "")))
@@ -421,6 +424,8 @@ private struct FarkleTray: View {
                         }
                     }
                 }
+                .frame(width: geo.size.width, height: geo.size.height)
+                }
                 if d.farkle {
                     Text(trSpoken("فاركل!")).font(.system(size: 34, weight: .black)).foregroundColor(Color(red: 1, green: 0.35, blue: 0.29))
                         .padding(.horizontal, 14).background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.67))).accessibilityHidden(true)
@@ -429,7 +434,7 @@ private struct FarkleTray: View {
                         .frame(maxHeight: .infinity, alignment: .top).padding(.top, 4).accessibilityHidden(true)
                 }
             }
-            .frame(height: 170)
+            .frame(maxHeight: .infinity)
             HStack {
                 HStack(spacing: 3) { ForEach(Array(d.kept.enumerated()), id: \.offset) { _, k in DieView(value: k, size: 22) } }
                 Spacer()

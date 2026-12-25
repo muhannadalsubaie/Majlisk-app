@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -58,15 +59,15 @@ object MicFocus {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false, glass: Boolean = false) {
+fun VoiceButton(tableId: String, uid: String) {
     val raw by Voice.state.collectAsState()
     // أثناء إعادة الاتصال الصامتة يبقى الزر على حاله: في المحادثة والميكروفون مغلق
     val s = if (raw.reconnecting) raw.copy(joined = true, muted = true, busy = false) else raw
     val status = when {
         s.busy -> "جارٍ الاتصال بالمحادثة الصوتية"
-        !s.joined -> "المحادثة الصوتية: اضغط مطولاً للانضمام"
-        s.muted -> "الميكروفون مغلق"
-        else -> "الميكروفون مفتوح"
+        !s.joined -> "أنت خارج المحادثة الصوتية، اضغط مطولاً للانضمام"
+        s.muted -> "أنت في المحادثة الصوتية، الميكروفون مغلق"
+        else -> "أنت في المحادثة الصوتية، الميكروفون مفتوح"
     }
     val toggleMute = {
         if (!s.busy) {
@@ -76,10 +77,10 @@ fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false, glass: 
         }
     }
     val toggleJoin = { if (!s.busy) { if (s.joined) Voice.leave() else Voice.join(tableId, uid) } }
-    // نفس ألوان زر الميكروفون في التطبيق الحالي: ذهبي مفتوح، وأخضر بإطار ذهبي مغلق، وباهت خارج المحادثة
-    val bg = if (s.joined && !s.muted) Palette.gold else Palette.green700
-    val fg = when { !s.joined -> Palette.textDim; s.muted -> Palette.gold; else -> Palette.green900 }
-    val borderWidth = if (s.joined && s.muted) 2.dp else 1.dp
+    // اللون للمبصرين: أحمر خارج المحادثة، أصفر داخلها والميكروفون مقفل، أخضر مفتوح
+    val open = s.joined && !s.muted
+    val bg = when { !s.joined -> Color(0xFFC72929); s.muted -> Color(0xFFF2B705); else -> Color(0xFF2E9E4F) }
+    val fg = if (s.joined && s.muted) Color(0xFF2A1D00) else Color.White
     val fr = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.DisposableEffect(Unit) {
         MicFocus.requester = fr
@@ -108,29 +109,8 @@ fun VoiceButton(tableId: String, uid: String, iconOnly: Boolean = false, glass: 
             }
             .focusable()
             .combinedClickable(onClick = toggleMute, onLongClick = toggleJoin)
-    // بلوت «أوراق كبيرة»: علامة ميكروفون بنفس شكل أزرار أعلى الطاولة
-    if (glass) {
-        androidx.compose.foundation.layout.Box(act) {
-            com.majlisk.app.table.TableIcon(if (s.joined && s.muted) com.majlisk.app.table.TableIcons.micOff else com.majlisk.app.table.TableIcons.mic,
-                tint = if (s.joined && s.muted) Palette.goldSoft else fg, base = bg)
-        }
-        return
+    // علامة بس بدون كتابة (مكانها فوق ثابت في كل الطاولات)، والحالة لقارئ الشاشة
+    androidx.compose.foundation.layout.Box(act) {
+        com.majlisk.app.table.TableIcon(if (open) com.majlisk.app.table.TableIcons.mic else com.majlisk.app.table.TableIcons.micOff, tint = fg, base = bg)
     }
-    Text(
-        // علامة ميكروفون صغيرة بس (بدون كتابة)، والحالة لقارئ الشاشة
-        if (iconOnly) "🎤" else "🎤 $status",
-        color = fg,
-        // سطر واحد بخط أصغر (كان ياخذ سطرين)
-        fontSize = if (iconOnly) 18.sp else 11.sp,
-        lineHeight = if (iconOnly) 22.sp else 14.sp,
-        maxLines = 1,
-        softWrap = false,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        textAlign = if (iconOnly) androidx.compose.ui.text.style.TextAlign.Center else null,
-        modifier = (if (iconOnly) Modifier.size(44.dp).wrapContentHeight() else Modifier.widthIn(max = 260.dp).heightIn(min = 32.dp))
-            .background(bg, RoundedCornerShape(if (iconOnly) 22.dp else 20.dp))
-            .border(borderWidth, Palette.gold, RoundedCornerShape(20.dp))
-            .then(act)
-            .padding(horizontal = if (iconOnly) 0.dp else 10.dp, vertical = if (iconOnly) 0.dp else 8.dp),
-    )
 }

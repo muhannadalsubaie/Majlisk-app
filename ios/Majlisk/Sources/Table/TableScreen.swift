@@ -136,14 +136,14 @@ struct TableScreen: View {
         return "\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")"
     }
 
-    /// بلوت «الأزرار تحت الأوراق»: الدردشة والميكروفون علامات بس، فوق في الزاوية
+    /// الدردشة والميكروفون علامات بس، فوق في الزاوية بمكان ثابت في كل الطاولات
     @ViewBuilder private func topIcons(_ v: TableView) -> some View {
         if conn.local {
             NetPill(label: "الدردشة", icon: "ellipsis.bubble.fill")
             NetPill(label: "المحادثة الصوتية", icon: "mic.fill")
         } else {
-            if v.tour?.chat != false && chatSettings.mode != .off { ChatButton(conn: conn, icon: true) { conn.chatOpen = true; chatOpen = true } }
-            if v.tour == nil || v.tour?.player == false || v.tour?.voice == true { VoiceButton(tableId: v.id, uid: uid, glass: true) }
+            if v.tour?.chat != false && chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
+            if v.tour == nil || v.tour?.player == false || v.tour?.voice == true { VoiceButton(tableId: v.id, uid: uid) }
         }
     }
 
@@ -156,12 +156,11 @@ struct TableScreen: View {
 
     @ViewBuilder private func table(_ v: TableView) -> some View {
         // ترتيب واحد لكل الألعاب: الدردشة والميكروفون علامات ثابتة فوق، واسم الطاولة والمالك سطر صغير فوق النقاط،
-        // وتحت: أوراقك وبعدها لوحة الأزرار (وقت اللعب بس، وصفحة المقاعد ما تتغير)
-        let big = v.hasGame
+        // وتحت: أوراقك وبعدها لوحة الأزرار
         let chess = v.hasGame && v.cards?.chess != nil
         let bar = hasBar(v)
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: bar || v.game != nil ? 0 : v.hasGame ? 8 : 16, backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)", bottomPad: bar || v.game != nil ? 0 : v.hasGame ? 8 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
@@ -196,29 +195,20 @@ struct TableScreen: View {
                 if v.kind == "baloot" { SmallButton("السجل") { historyOpen = true } }
                 else if v.domino != nil { SmallButton("السجل") { dominoLogOpen = true } }
                 else if !chess { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
-                if big {
-                    if chess {
-                        // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
-                        let status = v.cards?.status ?? ""
-                        Text(trSpoken(status.isEmpty ? " " : status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
-                            .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-                    } else { Spacer(minLength: 0) }
-                    topIcons(v)
-                } else {
-                    // سطر واحد دايماً: لو طال (اسم المالك طويل) يصغر الخط على قده، فما ينزل سطر ثاني ويحرك الطاولة
-                    Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
-                        .font(.system(size: fsT(13))).lineLimit(1).minimumScaleFactor(0.4)
-                        .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
-                }
+                if chess {
+                    // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
+                    let status = v.cards?.status ?? ""
+                    Text(trSpoken(status.isEmpty ? " " : status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
+                        .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                } else { Spacer(minLength: 0) }
+                topIcons(v)
             }
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
-            if big {
-                Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
-                    .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4)
-                    .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-                    // سطر صغير بين الأزرار والنقاط: ياخذ ارتفاع ثابت (والخط يبان في المسافة اللي حوله)
-                    .fixedSize(horizontal: false, vertical: true).frame(height: 1)
-            }
+            Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
+                .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4)
+                .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                // سطر صغير بين الأزرار والنقاط: ياخذ ارتفاع ثابت (والخط يبان في المسافة اللي حوله)
+                .fixedSize(horizontal: false, vertical: true).frame(height: 1)
             if !v.hasGame {
                 // صفحة المقاعد تتمرر داخل مكانها (الطاولة ثابتة)، فما ينقص منها شي
                 ScrollView {
@@ -246,54 +236,22 @@ struct TableScreen: View {
             // الدومينو: قطعك وتحتها أزرارك
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
         }
-        // صفحة المقاعد: زر الميكروفون أسفل يسار الشاشة، ثابت دائماً،
-        // وبعد الأوراق مباشرة في ترتيب VoiceOver (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // وقت اللعب: الدردشة والميكروفون فوق، ولوحة الأزرار تكمل لآخر الشاشة
-            if big {
-                Color.clear.frame(height: 1).frame(maxWidth: .infinity)
-                    .background(bar ? BAR_BOTTOM : Color.clear, ignoresSafeAreaEdges: .bottom)
-                    // اللودو مع VoiceOver: اختيار الرقم والحجر عائم آخر الشاشة (ما يحرك الطاولة)
-                    .overlay(alignment: .top) {
-                        if let l = v.ludo {
-                            LudoFloatingChoices(v: v, l: l, conn: conn)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity)
-                                .alignmentGuide(.top) { $0[.bottom] }
-                        }
+            // لوحة الأزرار يكمل لونها لآخر الشاشة
+            Color.clear.frame(height: 1).frame(maxWidth: .infinity)
+                .background(bar ? BAR_BOTTOM : Color.clear, ignoresSafeAreaEdges: .bottom)
+                // اللودو مع VoiceOver: اختيار الرقم والحجر عائم آخر الشاشة (ما يحرك الطاولة)
+                .overlay(alignment: .top) {
+                    if let l = v.ludo {
+                        LudoFloatingChoices(v: v, l: l, conn: conn)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
+                            .alignmentGuide(.top) { $0[.bottom] }
                     }
-            } else {
-            // الدردشة الكتابية فقاعة فقط: زر الدردشة يفتح نافذتها (يختفي إن أطفأتها من الإعدادات)
-            HStack(spacing: 10) {
-                Spacer()
-                // مكان زر الدردشة محجوز حتى لو أطفأتها من الإعدادات (زر الميكروفون ما يتحرك)
-                if let t = v.tour {
-                    // طاولة البطولة: عدد المتفرجين، والكتابة والصوت للاعبين لو سمح المنظّم.
-                    // المتفرج: يقرا كتابة اللاعبين ويسمعهم، وله صوت مع المتفرجين بس (اللاعبين ما يسمعونه)
-                    Text("👁 \(t.watchers)").font(.system(size: 14)).foregroundColor(Palette.textDim).accessibilityLabel(spokenText("المتفرجين \(t.watchers)"))
-                    if t.chat && chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
-                    if !t.player || t.voice { VoiceButton(tableId: v.id, uid: uid) }
-                } else if conn.local {
-                    // بدون نت: الدردشة والصوت باهتين ومكتوب تحتهم «يحتاج إنترنت»
-                    NetPill(label: "💬 الدردشة")
-                    NetPill(label: "🎤 المحادثة الصوتية")
-                } else {
-                    if chatSettings.mode != .off { ChatButton(conn: conn) { conn.chatOpen = true; chatOpen = true } }
-                    else { ChatButton(conn: conn) {}.hidden().accessibilityHidden(true) }
-                    VoiceButton(tableId: v.id, uid: uid)
                 }
-            }
-            // قارئ الشاشة: الدردشة والميكروفون مجموعة وحدة بعد الأوراق دايماً
-            // (لو نزل طرف ورقة لمستواهم كان يدخل بينهم في الترتيب)
-            .accessibilityElement(children: .contain)
-            .padding(.horizontal, 16).padding(.bottom, 8)
-            }
         }
-        // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
-        // («الأزرار تحت الأوراق»: تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق)
-        .overlay(alignment: big ? .topTrailing : .bottomLeading) {
-            if !chatOpen { ChatToast(conn: conn).padding(.top, big ? 54 : 0) }
-        }
+        // الفقاعة: آخر رسالة لحظات تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق
+        .overlay(alignment: .topTrailing) { if !chatOpen { ChatToast(conn: conn).padding(.top, 54) } }
         // شاشة النقاط بين الجولتين
         .overlay { if let g = v.game { RoundResultLayer(v: v, g: g, demo: tableId.hasPrefix("demo:")) } }
         // القيد الحر: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة
@@ -1071,6 +1029,34 @@ struct ButtonsBar<Content: View>: View {
             .background(BarPanel())
             .padding(.horizontal, wide ? -16 : 0)
             .accessibilityElement(children: .contain)
+    }
+}
+
+/// اختيارات تطلع في لوحة الأزرار تحت (بدل نافذة، وبدون «رجوع»): كلها في صف واحد، وتتمرر جنب لو كثرت.
+/// title لـVoiceOver، ومؤشره يروح لأول اختيار
+struct BarChoices: View {
+    struct Item: Identifiable { let id: Int; let text: String; let go: () -> Void }
+    let title: String
+    let items: [Item]
+    @AccessibilityFocusState private var focus: Int?
+    init(_ title: String, _ items: [(String, () -> Void)]) {
+        self.title = title
+        self.items = items.enumerated().map { Item(id: $0.offset, text: $0.element.0, go: $0.element.1) }
+    }
+    var body: some View {
+        Group {
+            if items.count <= 4 && items.reduce(0, { $0 + $1.text.count }) <= 44 { row }
+            else { ScrollView(.horizontal, showsIndicators: false) { row.fixedSize(horizontal: true, vertical: false).padding(.horizontal, 2) } }
+        }
+        .background(Text(trSpoken(title)).font(.system(size: 1)).foregroundColor(.clear).accessibilityAddTraits(.isHeader))
+        .task(id: title) {
+            guard UIAccessibility.isVoiceOverRunning else { return }
+            Announcer.announceNow(title)
+            try? await Task.sleep(nanoseconds: 250_000_000); focus = 0
+        }
+    }
+    private var row: some View {
+        HStack(spacing: 8) { ForEach(items) { x in RowButton(x.text, primary: true, action: x.go).accessibilityFocused($focus, equals: x.id) } }
     }
 }
 

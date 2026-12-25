@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -85,7 +86,7 @@ private class SevenPlan(moves: List<JackarooMove>) {
 private class SevenItem(val text: String, val spoken: String, val place: String = "", /** ما ينضغط */ val off: Boolean = false, val on: Boolean = false, val go: () -> Unit = {})
 
 /**
- * السبعة على الأرض (للكل): أزرار الأحجار فوق أوراقك على طول بمكان ثابت (عائمة، ما تحرك الشاشة).
+ * السبعة على الأرض (للكل): أزرار الأحجار في لوحة الأزرار تحت أوراقك بمكان ثابت.
  * تضغط حجر فتطلع فوقه قائمة صغيرة من 1 إلى 7، تختار فتتسكر ويمشي عند الكل على طول، والأحجار تبقى قدامك:
  * اللي تضغطه بعده يمشي الباقي (واللي مشى ما ينضغط). ولو ما فيه إلا حجر واحد يكمل، يمشي لحاله
  */
@@ -133,20 +134,24 @@ fun JackarooSeven(j: JackarooView, k: SevenRest, /** للصور: قائمة أو
     // المؤشر لأول خيار مع كل خطوة
     LaunchedEffect(a, moved) { delay(150); runCatching { focus.requestFocus() } }
     val shape = RoundedCornerShape(12.dp)
-    val box = Modifier.padding(horizontal = 6.dp).widthIn(max = 420.dp).fillMaxWidth().background(Color(0xF50B1A14), shape).border(1.5.dp, Palette.gold, shape).padding(horizontal = 6.dp, vertical = 4.dp)
-    val strip = @Composable { title: String, items: List<SevenItem>, focused: Boolean ->
+    val row7 = @Composable { items: List<SevenItem>, focused: Boolean ->
         val focusAt = if (focused) items.indexOfFirst { !it.off } else -1
-        Column(box, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, color = Palette.goldSoft, fontSize = 12.sp, lineHeight = 15.sp,
-                fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
-            Row(Modifier.height(42.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                items.forEachIndexed { i, x -> SevenKey(x, Modifier.weight(1f).then(if (i == focusAt) Modifier.focusRequester(focus) else Modifier)) }
-            }
+        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().height(43.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            items.forEachIndexed { i, x -> SevenKey(x, Modifier.weight(1f).then(if (i == focusAt) Modifier.focusRequester(focus) else Modifier)) }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (a != null) strip("${shown(a)}: كم يمشي؟", numbers, true)
-        strip(if (moved != null) "اختر الحجر اللي يمشي ${k.left}" else "اختر الحجر", keys, a == null)
+    Box(contentAlignment = Alignment.TopCenter) {
+        row7(keys, a == null)
+        // الأرقام فوق اللوحة على طول (فوق أوراقك لين تختار)، وما تحرك شي
+        if (a != null) Column(
+            Modifier.layout { m, c -> val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)); layout(p.width, 0) { p.place(0, -p.height - 16.dp.roundToPx()) } }
+                .widthIn(max = 460.dp).fillMaxWidth().background(Color(0xF50B1A14), shape).border(1.5.dp, Palette.gold, shape).padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text("${shown(a)}: كم يمشي؟", color = Palette.goldSoft, fontSize = 12.sp, lineHeight = 15.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
+            row7(numbers, true)
+        }
     }
 }
 

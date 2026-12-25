@@ -337,8 +337,9 @@ struct CardsBoard: View {
             }
             .accessibilityFocused($slotFocus, equals: slot.id)
     }
+    /// («رجوع» ما يطلع: الورقة اللي اخترتها خلاص، تختار من اللي تحت)
     /// الأزرار الظاهرة: أوراق السحب في الشايب ترسم مقلوبة فوق بدل الأزرار
-    private var shownButtons: [CardsView.Button] { c.buttons.filter { !(c.board?.draw != nil && $0.id.hasPrefix("draw:")) } }
+    private var shownButtons: [CardsView.Button] { c.buttons.filter { $0.id != "cancel" && !(c.board?.draw != nil && $0.id.hasPrefix("draw:")) } }
     private func press(_ id: String, _ needs: Bool) {
         if needs && selected.isEmpty { Announcer.announceNow("حدد أوراق أول"); return }
         if id.hasPrefix("draw:") { drawAt = Date(); drawFromPile = id == "draw:pile" }
@@ -473,8 +474,6 @@ struct CardsBoard: View {
                     if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
                 }
             } else if let d = c.board?.draw { ShayebDrawRow(d: d) { i in press("draw:\(i)", false) }.id("draw-\(d.seat)-\(d.count)") }
-            // فاركل (ما فيه يد): الطاولة والأزرار في نص الشاشة
-            if c.game == "farkle" { Spacer(minLength: 0) }
             if wide {
                 WideTable(v: v, c: c, center: c.centerDone && doneHidden ? [] : c.center) { press($0, false) }
             } else {
@@ -526,7 +525,6 @@ struct CardsBoard: View {
                     if let pr = c.board?.progress { KonkanProgress(p: pr) }
                 }
             } else if let pr = c.board?.progress { KonkanProgress(p: pr) }
-            if c.game == "farkle" { Spacer(minLength: 0) }
             // سطر «محدد»: للألعاب اللي فيها تحديد أوراق بس (الكنكان والشايب)
             if !watcher && ["konkan", "shayeb", "n99"].contains(c.game) { Text(trSpoken(c.select && !selected.isEmpty ? "محدد \(selected.count)" : " ")).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).accessibilityHidden(true) }
             // أوراقك: كل ورقة مربوطة بمكانها في اليد (مثل البلوت) فالمؤشر ما يقفز بعد ما تلعب

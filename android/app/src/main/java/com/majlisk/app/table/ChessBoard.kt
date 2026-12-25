@@ -121,7 +121,9 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
         conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", m.id)))
         selected = null
     }
+    androidx.compose.runtime.LaunchedEffect(c.myTurn) { if (!c.myTurn) promoChoices = emptyList() }
     val tap = { sq: Int ->
+        promoChoices = emptyList()
         val p = ch.board[sq]
         val mineHere = ch.moves.any { it.from == sq }
         when {
@@ -292,18 +294,15 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                 com.majlisk.app.ui.SmallButton(b.label, { conn.send(com.majlisk.app.net.jsonOf("type" to "cards", "action" to JSONObject().put("op", "button").put("id", id))) }, primary = primary)
             }
         }
-        ButtonsBar(wide = false) { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        ButtonsBar(wide = false) { if (promoChoices.isNotEmpty()) BarChoices("الجندي يترقى إلى", listOf("Q", "R", "B", "N").mapNotNull { t ->
+            promoChoices.firstOrNull { it.promo == t }?.let { m -> PIECE[t].orEmpty() to { promoChoices = emptyList(); send(m) } }
+        }) else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { drawButton("drawYes", true) }
             if (c.buttons.any { it.id == "resign" }) com.majlisk.app.ui.SmallButton("استسلام", { ChessAsk.resign = true })
             if (c.over && isOwner) NewMatchButton("مباراة جديدة", v, conn)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { drawButton("draw", false); drawButton("drawNo", false) }
         } }
     }
-    }
-    if (promoChoices.isNotEmpty()) MajliskDialog("الجندي يترقى إلى", { promoChoices = emptyList() }) {
-        listOf("Q", "R", "B", "N").forEach { t ->
-            promoChoices.firstOrNull { it.promo == t }?.let { m -> SecondaryButton(PIECE[t].orEmpty(), { promoChoices = emptyList(); send(m) }, fill = true) }
-        }
     }
     if (ChessAsk.resign) MajliskDialog("تبغى تستسلم؟", { ChessAsk.resign = false }) {
         SecondaryButton("نعم، أستسلم", {

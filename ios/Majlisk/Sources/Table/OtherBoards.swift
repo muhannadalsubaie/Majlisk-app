@@ -441,6 +441,9 @@ struct DominoHand: View {
     @State private var playedPos: Int?
 
     private func act(_ a: JSON) { conn.send(["type": "domino", "action": a]) }
+    private func callLock(_ double: Bool) {
+        lockAsk = false; Sounds.shared.dominoLockKind(double); Sounds.shared.markLocal("lock"); act(["type": "lock", "double": double])
+    }
     /// لعبت (أو سحبت/جليت): إعلان لعبك واللي بعدك يقطع قراءة المؤشر على طول
     private func played(_ i: Int?) {
         guard UIAccessibility.isVoiceOverRunning else { return }
@@ -459,7 +462,7 @@ struct DominoHand: View {
                     Button {
                         if !d.myTurn { Announcer.announceNow("ليس دورك") }
                         else if !h.legal { Sounds.shared.illegal() } // نفس صوت البلوت للورقة اللي ما تنلعب، بدون كلام
-                        else if h.askSide { playedPos = slot.id; chooseSide = h }
+                        else if h.askSide { lockAsk = false; playedPos = slot.id; chooseSide = h }
                         else { played(slot.id); act(["type": "play", "tile": h.tile.json]) }
                     } label: {
                         DominoTileView(t: h.tile, vertical: true, unit: 24 * Look.tileScale, dim: d.myTurn && !h.legal)
@@ -475,8 +478,17 @@ struct DominoHand: View {
                 .accessibilityElement(children: .contain)
                 // تحت حجارك: مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
                 ButtonsBar {
+                    if let h = chooseSide, let e = d.ends {
+                        // على اليمين (يطابق \(e.right)) تصير الجهتين \(e.left)، وعلى اليسار تصير \(e.right)
+                        BarChoices("القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟", [
+                            ("الجهتين \(e.left)", { chooseSide = nil; played(nil); act(["type": "play", "tile": h.tile.json, "side": "right"]) }),
+                            ("الجهتين \(e.right)", { chooseSide = nil; played(nil); act(["type": "play", "tile": h.tile.json, "side": "left"]) }),
+                        ])
+                    } else if lockAsk {
+                        BarChoices("قفلة: عادي أو دبل؟", [("قفلة عادي", { callLock(false) }), ("قفلة دبل", { callLock(true) })])
+                    }
                     // فاز فريقك بالصكة: تختار من يبدأ (أنت أو شريكك)
-                    if !d.starterOptions.isEmpty {
+                    else if !d.starterOptions.isEmpty {
                         HStack(spacing: 8) {
                             ForEach(Array(d.starterOptions.enumerated()), id: \.offset) { _, o in
                                 RowButton(o.text, primary: true) { act(["type": "starter", "starter": o.seat]) }
@@ -487,7 +499,7 @@ struct DominoHand: View {
                             // زر «قفلة» ثابت طول اللعب: تعلنها في دورك قبل ما تلعب الحجر اللي يسدّ (عادي أو دبل)، وما تنلغي
                             RowButton(d.myLockCall == "double" ? "قفلة دبل معلنة" : d.myLockCall == "normal" ? "قفلة معلنة" : "قفلة") {
                                 if d.myLockCall != nil { Announcer.announceNow("أعلنت القفلة، العب حجرك") }
-                                else if d.canLock { Sounds.shared.dominoLock(); lockAsk = true }
+                                else if d.canLock { Sounds.shared.dominoLock(); chooseSide = nil; lockAsk = true }
                                 else if !d.myTurn { Announcer.announceNow("القفلة بس في دورك") }
                                 else { Announcer.announceNow(d.lockText.isEmpty ? "ما تقدر تعلن قفلة الحين" : d.lockText) }
                             }
@@ -512,21 +524,8 @@ struct DominoHand: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { slotFocus = n - 1 }
                 }
             }
-            .sheet(isPresented: $lockAsk) {
-                Sheet(title: "قفلة: عادي أو دبل؟", onBack: { lockAsk = false }) {
-                    MButton("قفلة عادي", .primary) { lockAsk = false; Sounds.shared.dominoLockKind(false); Sounds.shared.markLocal("lock"); act(["type": "lock", "double": false]) }
-                    MButton("قفلة دبل", .primary) { lockAsk = false; Sounds.shared.dominoLockKind(true); Sounds.shared.markLocal("lock"); act(["type": "lock", "double": true]) }
-                }
-            }
-            .sheet(item: $chooseSide) { h in
-                Sheet(title: "القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟", onBack: { chooseSide = nil }) {
-                    if let e = d.ends {
-                        // على اليمين (يطابق \(e.right)) تصير الجهتين \(e.left)، وعلى اليسار تصير \(e.right)
-                        MButton("الجهتين \(e.left)", .primary) { chooseSide = nil; played(nil); act(["type": "play", "tile": h.tile.json, "side": "right"]) }
-                        MButton("الجهتين \(e.right)", .primary) { chooseSide = nil; played(nil); act(["type": "play", "tile": h.tile.json, "side": "left"]) }
-                    }
-                }
-            }
+            // راح الدور: الاختيار المفتوح تحت ينقفل
+            .onChange(of: "\(d.myTurn)|\(d.phase)") { _ in chooseSide = nil; lockAsk = false }
         }
     }
 }
@@ -572,8 +571,6 @@ private struct JackarooSlot: Identifiable {
 
 /// ارتفاع بطاقة اللاعب حول لوحة الجاكارو (الصورة والاسم وعدد أحجار الأمان)
 private let JK_TAG: CGFloat = 82
-/// فراغ بسيط بين اللوحة وأوراقك (السبعة تطلع منه لفوق)
-private let JK_GAP: CGFloat = 6
 
 /// ورقة الجاكارو بصورتها الحقيقية (وجهها وإطارها من المظهر)
 private extension JackarooCard { var face: Card { Card(suit: suit, rank: rank) } }
@@ -609,10 +606,10 @@ struct JackarooBoard: View {
         init(_ size: CGSize, seated: Bool) {
             w = size.width
             let h = size.height, full = size.width - 6
-            burn = h < 520 ? 30 : 38
-            card = min(84, max(58, (h - full - JK_TAG - burn - JK_GAP - 18) / 1.45))
+            burn = h < 600 ? 26 : 36
+            card = min(84, max(58, (h - full - JK_TAG - burn - ButtonsBar<EmptyView>.height - 18) / 1.45))
             hand = seated ? card * 1.45 + 12 : 0
-            area = max(200, h - hand - (seated ? burn + JK_GAP : 26))
+            area = max(200, h - hand - (seated ? burn + ButtonsBar<EmptyView>.height : 26))
             // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
             tall = area - JK_TAG >= full * 0.97
             head = tall ? JK_TAG : 34
@@ -630,22 +627,11 @@ struct JackarooBoard: View {
                     .environment(\.layoutDirection, .leftToRight).zIndex(1)
                     .accessibilityElement(children: .contain)
                 if v.mySeat != nil {
-                    Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
-                        .frame(width: z.w, height: JK_GAP)
-                        .overlay(alignment: .bottom) {
-                            // السبعة على الأرض: أزرار الأحجار فوق أوراقك
-                            if let k = j.seven {
-                                JackarooSeven(j: j, k: k, open: v.id == "demo-seven") { m, done in
-                                    act(["type": "play", "card": JackarooCard(rank: "7", suit: j.pile.last?.suit ?? "").json, "move": m])
-                                    if done { focusHand() }
-                                }
-                                .fixedSize(horizontal: false, vertical: true).frame(width: z.w)
-                            }
-                        }
-                        .zIndex(2)
+                    burnLine(z).frame(width: z.w, height: z.burn)
                     hand(z).frame(width: z.w, height: z.hand, alignment: .top)
                         .accessibilityElement(children: .contain)
-                    burnLine(z).frame(width: z.w, height: z.burn)
+                    // تحت أوراقك: لوحة الأزرار (أحجار السبعة، أو اختيار الحركة) مكانها محجوز دايماً
+                    ButtonsBar(wide: false) { barContent }.zIndex(2)
                 }
             }
         }
@@ -678,11 +664,12 @@ struct JackarooBoard: View {
                 }
             }
         }
-        .sheet(item: $picked) { h in
+        // تغيرت اللعبة (راح الدور أو انلعبت): الاختيار المفتوح ينقفل
+        .onChange(of: "\(j.moveSig)|\(j.myTurn)") { _ in picked = nil }
+        // حركات كثيرة (تبديل الولد مع أي حجر): قائمة، وغيرها يطلع تحت في لوحة الأزرار
+        .sheet(item: Binding(get: { (picked?.moves.count ?? 0) > barMoves ? picked : nil }, set: { picked = $0 })) { h in
             Sheet(title: "\(short(h.label)): اختر الحركة", onBack: { picked = nil }) {
-                ForEach(h.moves) { m in
-                    MButton(m.text, .primary) { picked = nil; played(nil); act(["type": "play", "card": h.card.json, "move": m.move]) }
-                }
+                ForEach(h.moves) { m in MButton(m.text, .primary) { play(h, m) } }
             }
         }
     }
@@ -733,11 +720,34 @@ struct JackarooBoard: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.gold, lineWidth: 1.5))
     }
 
-    /// سطر محجوز دائماً تحت أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
+    /// أكثر عدد حركات تطلع في لوحة الأزرار
+    private let barMoves = 6
+    private func play(_ h: JackarooHandCard, _ m: JackarooMove) {
+        picked = nil; played(nil); act(["type": "play", "card": h.card.json, "move": m.move])
+    }
+
+    @ViewBuilder private var barContent: some View {
+        if let k = j.seven {
+            JackarooSeven(j: j, k: k, open: v.id == "demo-seven") { m, done in
+                act(["type": "play", "card": JackarooCard(rank: "7", suit: j.pile.last?.suit ?? "").json, "move": m])
+                if done { focusHand() }
+            }
+        } else if let h = picked, h.moves.count <= barMoves {
+            BarChoices("\(short(h.label)): اختر الحركة", h.moves.map { m in (m.text, { play(h, m) }) })
+        } else { Color.clear }
+    }
+
+    /// سطر محجوز دائماً فوق أوراقك: «احرق ورقة» نص يطلع لما تكون الورقة اللي تختارها بتنحرق
+    /// (أحد لعب عليك ١٠، أو ما عندك لعب) ويختفي بعدها. ومعه وش المطلوب للسبعة واختيار الحركة
     private func burnLine(_ z: Sizes) -> some View {
-        ZStack {
+        let ask: String? = j.seven.map { $0.moved != nil ? "اختر الحجر اللي يمشي \($0.left)" : "اختر الحجر" } ?? picked.map { "\(short($0.label)): اختر الحركة" }
+        return ZStack {
+            Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
+            if !j.burning, let ask {
+                Text(trSpoken(ask)).font(.system(size: 15, weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)
+            }
             if j.burning {
-                Text(trSpoken("🔥 احرق ورقة")).font(.system(size: z.burn > 32 ? 20 : 16, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                Text(trSpoken("🔥 احرق ورقة")).font(.system(size: z.burn > 32 ? 19 : 14, weight: .bold)).foregroundColor(.white).lineLimit(1)
                     .padding(.horizontal, 24).frame(height: z.burn - 4)
                     .background(LinearGradient(colors: [Color(red: 0.91, green: 0.26, blue: 0.18), Color(red: 0.66, green: 0.11, blue: 0.06)], startPoint: .top, endPoint: .bottom), in: Capsule())
                     .overlay(Capsule().strokeBorder(Color(red: 1, green: 0.85, blue: 0.42), lineWidth: 2))
@@ -764,6 +774,7 @@ struct JackarooBoard: View {
         let h = slot.h
         let on = h.usable || j.burning
         return Button {
+            picked = nil
             if !j.myTurn { Announcer.announceNow("ليس دورك") }
             else if j.seven != nil { Sounds.shared.illegal() } // السبعة على الأرض: كمّلها أول
             else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }

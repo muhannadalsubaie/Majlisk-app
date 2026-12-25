@@ -442,6 +442,8 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
     if (v.mySeat == null) return
     var chooseSide by remember { mutableStateOf<DominoHandTile?>(null) }
     var lockAsk by remember { mutableStateOf(false) }
+    // راح الدور: الاختيار المفتوح تحت ينقفل
+    LaunchedEffect(d.myTurn, d.phase) { if (!d.myTurn || d.phase != "playing") { chooseSide = null; lockAsk = false } }
     // الإيماءات مسجّلة من لوحة الدومينو، وتشتغل في أي مكان في الشاشة
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("قطعك", color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
@@ -476,7 +478,7 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
                                 when {
                                     !d.myTurn -> Announcer.announceNow("ليس دورك")
                                     !h.legal -> Sounds.illegal() // نفس صوت البلوت للورقة اللي ما تنلعب، بدون كلام
-                                    h.askSide -> { playedPos = i; chooseSide = h }
+                                    h.askSide -> { lockAsk = false; playedPos = i; chooseSide = h }
                                     else -> { played(i); act(conn, "domino", jsonOf("type" to "play", "tile" to h.tile.json())) }
                                 }
                             }
@@ -488,8 +490,18 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
         }
         // تحت حجارك: مكان محجوز دائماً للأزرار (من يبدأ، أو السحب والجلا): تطلع وتختفي والشاشة ما تتحرك
         ButtonsBar {
+            val pick = chooseSide
+            val e = d.ends
+            if (pick != null && e != null) {
+                // على اليمين (يطابق ${e.second}) تصير الجهتين ${e.first}، وعلى اليسار تصير ${e.second}
+                val side = { to: String -> chooseSide = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "play", "tile" to pick.tile.json(), "side" to to)) }
+                BarChoices("القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟", listOf("الجهتين ${e.first}" to { side("right") }, "الجهتين ${e.second}" to { side("left") }))
+            } else if (lockAsk) {
+                val lock = { double: Boolean -> lockAsk = false; Sounds.dominoLockKind(double); Sounds.markLocal("lock"); act(conn, "domino", jsonOf("type" to "lock", "double" to double)) }
+                BarChoices("قفلة: عادي أو دبل؟", listOf("قفلة عادي" to { lock(false) }, "قفلة دبل" to { lock(true) }))
+            }
             // فاز فريقك بالصكة: تختار من يبدأ (أنت أو شريكك)
-            if (d.starterOptions.isNotEmpty()) {
+            else if (d.starterOptions.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     d.starterOptions.forEach { (seat, text) ->
                         RowButton(text, { act(conn, "domino", jsonOf("type" to "starter", "starter" to seat)) }, modifier = Modifier.weight(1f), primary = true)
@@ -502,7 +514,7 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
                     RowButton(lockLabel, {
                         when {
                             d.myLockCall != null -> Announcer.announceNow("أعلنت القفلة، العب حجرك")
-                            d.canLock -> { Sounds.dominoLock(); lockAsk = true }
+                            d.canLock -> { Sounds.dominoLock(); chooseSide = null; lockAsk = true }
                             !d.myTurn -> Announcer.announceNow("القفلة بس في دورك")
                             else -> Announcer.announceNow(d.lockText.ifEmpty { "ما تقدر تعلن قفلة الحين" })
                         }
@@ -523,22 +535,6 @@ fun DominoHand(v: TableView, d: DominoView, conn: TableConnection, openLog: () -
         }
     }
 
-    if (lockAsk) {
-        MajliskDialog("قفلة: عادي أو دبل؟", { lockAsk = false }, onBack = { lockAsk = false }) {
-            PrimaryButton("قفلة عادي", { lockAsk = false; Sounds.dominoLockKind(false); Sounds.markLocal("lock"); act(conn, "domino", jsonOf("type" to "lock", "double" to false)) })
-            PrimaryButton("قفلة دبل", { lockAsk = false; Sounds.dominoLockKind(true); Sounds.markLocal("lock"); act(conn, "domino", jsonOf("type" to "lock", "double" to true)) })
-        }
-    }
-
-    val pick = chooseSide
-    val e = d.ends
-    if (pick != null && e != null) {
-        MajliskDialog("القطعة تصلح على الطرفين: وش تبي تصير الجهتين؟", { chooseSide = null }, onBack = { chooseSide = null }) {
-            // على اليمين (يطابق ${e.second}) تصير الجهتين ${e.first}، وعلى اليسار تصير ${e.second}
-            PrimaryButton("الجهتين ${e.first}", { chooseSide = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "play", "tile" to pick.tile.json(), "side" to "right")) })
-            PrimaryButton("الجهتين ${e.second}", { chooseSide = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "domino", jsonOf("type" to "play", "tile" to pick.tile.json(), "side" to "left")) })
-        }
-    }
 }
 
 /** سجل الدومينو: حركات كل جولة بالترتيب، تتنقل بين الجولات (يبدأ من الجولة الحالية) */
@@ -569,6 +565,11 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     val mySeat = v.mySeat
     val names = names(v)
     var picked by remember { mutableStateOf<JackarooHandCard?>(null) }
+    // تغيرت اللعبة (راح الدور أو انلعبت): الاختيار المفتوح ينقفل
+    LaunchedEffect(j.moveSig, j.myTurn) { picked = null }
+    val playMove = { h: JackarooHandCard, m: com.majlisk.app.model.JackarooMove ->
+        picked = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h.card.json(), "move" to m.move))
+    }
     var sevenPos by remember { mutableStateOf(0) }
     var sevenClosed by remember { mutableStateOf(0) }
     // أماكن الأحجار (من فوق لتحت): أحجارك أولاً ثم كل لاعب
@@ -603,10 +604,10 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
         val h = maxHeight.value
         val seated = mySeat != null
         val full = w - 6
-        val burnH = if (h < 520) 30f else 38f
-        val cw = ((h - full - JK_TAG - burnH - JK_GAP - 18) / 1.45f).coerceIn(58f, 84f)
+        val burnH = if (h < 600) 26f else 36f
+        val cw = ((h - full - JK_TAG - burnH - JK_BAR - 18) / 1.45f).coerceIn(58f, 84f)
         val handH = if (seated) cw * 1.45f + 12 else 0f
-        val area = h - handH - (if (seated) burnH + JK_GAP else 26f)
+        val area = h - handH - (if (seated) burnH + JK_BAR else 26f)
         // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
         val tall = area - JK_TAG >= full * 0.97f
         val headH = if (tall) JK_TAG else 34f
@@ -654,17 +655,18 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                 }
             }
             if (seated) {
-                Box(Modifier.fillMaxWidth().height(JK_GAP.dp).zIndex(2f), contentAlignment = Alignment.Center) {
+                // سطر محجوز دائماً فوق أوراقك: «احرق ورقة» نص يطلع لما تكون الورقة اللي تختارها بتنحرق
+                // (أحد لعب عليك ١٠، أو ما عندك لعب) ويختفي بعدها. ومعه وش المطلوب للسبعة واختيار الحركة
+                Box(Modifier.fillMaxWidth().height(burnH.dp), contentAlignment = Alignment.Center) {
                     Text("أوراقك${if (j.burning) "، اختر ورقة لحرقها" else ""}", color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
-                    // السبعة على الأرض: أزرار الأحجار فوق أوراقك
-                    j.seven?.let { k ->
-                        Box(Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
-                            JackarooSeven(j, k, open = com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven") { m, done ->
-                                act(conn, "jackaroo", jsonOf("type" to "play", "card" to JackarooCard("7", j.pile.lastOrNull()?.suit.orEmpty()).json(), "move" to m))
-                                if (done) sevenClosed++
-                            }
-                        }
-                    }
+                    if (j.burning) Box(
+                        Modifier.clearAndSetSemantics { }.height((burnH - 4).dp)
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE8432F), Color(0xFFA81C10))), RoundedCornerShape(50))
+                            .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 19.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    val ask = j.seven?.let { if (it.moved != null) "اختر الحجر اللي يمشي ${it.left}" else "اختر الحجر" } ?: picked?.let { "${it.label.substringBefore("،")}: اختر الحركة" }
+                    if (!j.burning && ask != null) Text(ask, color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
                 }
                 // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر.
                 // وكل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
@@ -696,6 +698,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                                     .graphicsLayer { rotationZ = t * 2.5f }
                                     .focusRequester(fr)
                                     .clickable(role = Role.Button) {
+                                        picked = null
                                         when {
                                             !j.myTurn -> Announcer.announceNow("ليس دورك")
                                             j.seven != null -> Sounds.illegal() // السبعة على الأرض: كمّلها أول
@@ -716,33 +719,35 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                         }
                     }
                 }
-                // سطر محجوز دائماً تحت أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
-                Box(Modifier.fillMaxWidth().height(burnH.dp), contentAlignment = Alignment.Center) {
-                    if (j.burning) Box(
-                        Modifier.clearAndSetSemantics { }.height((burnH - 4).dp)
-                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFE8432F), Color(0xFFA81C10))), RoundedCornerShape(50))
-                            .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 20.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                }
+                // تحت أوراقك: لوحة الأزرار (أحجار السبعة، أو اختيار الحركة) مكانها محجوز دايماً
+                Box(Modifier.zIndex(2f)) { ButtonsBar(wide = false) {
+                    val k = j.seven
+                    val h = picked?.takeIf { it.moves.size <= BAR_MOVES }
+                    if (k != null) JackarooSeven(j, k, open = com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven") { m, done ->
+                        act(conn, "jackaroo", jsonOf("type" to "play", "card" to JackarooCard("7", j.pile.lastOrNull()?.suit.orEmpty()).json(), "move" to m))
+                        if (done) sevenClosed++
+                    } else if (h != null) BarChoices("${h.label.substringBefore("،")}: اختر الحركة", h.moves.map { m -> m.text to { playMove(h, m) } })
+                } }
             }
         }
     }
 
-    picked?.let { h ->
+    // حركات كثيرة (تبديل الولد مع أي حجر): قائمة، وغيرها يطلع تحت في لوحة الأزرار
+    picked?.takeIf { it.moves.size > BAR_MOVES }?.let { h ->
         MajliskDialog("${h.label.substringBefore("،")}: اختر الحركة", { picked = null }, onBack = { picked = null }) {
-            h.moves.forEach { m ->
-                PrimaryButton(m.text, { picked = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h.card.json(), "move" to m.move)) })
-            }
+            h.moves.forEach { m -> PrimaryButton(m.text, { playMove(h, m) }) }
         }
     }
 }
 
+/** أكثر عدد حركات تطلع في لوحة الأزرار */
+private const val BAR_MOVES = 6
+
 /** ارتفاع بطاقة اللاعب حول لوحة الجاكارو (الصورة والاسم وعدد أحجار الأمان) */
 private const val JK_TAG = 82f
 
-/** فراغ بسيط بين اللوحة وأوراقك (السبعة تطلع منه لفوق) */
-private const val JK_GAP = 6f
+/** لوحة الأزرار تحت الأوراق (نفس ButtonsBar) */
+private const val JK_BAR = 58f
 
 /** تعريض العنصر برا هوامش الصفحة من الجهتين */
 internal fun Modifier.wide(pad: androidx.compose.ui.unit.Dp) = layout { m, c ->

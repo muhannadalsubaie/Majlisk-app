@@ -372,10 +372,6 @@ final class MicFocus: ObservableObject {
 struct VoiceButton: View {
     let tableId: String
     let uid: String
-    /// علامة ميكروفون صغيرة بس (بلا كتابة)، والحالة لقارئ الشاشة
-    var iconOnly = false
-    /// بلوت «أوراق كبيرة»: علامة ميكروفون بنفس شكل أزرار أعلى الطاولة
-    var glass = false
     @ObservedObject private var voice = Voice.shared
     @ObservedObject private var micFocus = MicFocus.shared
     @AccessibilityFocusState private var focused: Bool
@@ -384,34 +380,16 @@ struct VoiceButton: View {
         // أثناء إعادة الاتصال الصامتة يبقى الزر على حاله: في المحادثة والميكروفون مغلق
         let joined = voice.joined || voice.reconnecting
         let muted = voice.muted || voice.reconnecting
-        let status = voice.busy && !voice.reconnecting ? "جارٍ الاتصال بالمحادثة الصوتية" : !joined ? "المحادثة الصوتية: اضغط مطولاً للانضمام" : muted ? "الميكروفون مغلق" : "الميكروفون مفتوح"
-        // نفس ألوان زر الميكروفون في التطبيق الحالي: ذهبي مفتوح، وأخضر بإطار ذهبي مغلق، وباهت خارج المحادثة
-        let on = joined && !muted
-        Group {
-            if glass {
-                TableIcon.face(joined && muted ? "mic.slash.fill" : "mic.fill")
-                    .foregroundColor(!joined ? Palette.textDim : muted ? Palette.goldSoft : Palette.green900)
-                    .background(on ? Palette.gold : Palette.green700)
-                    .overlay(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.5), radius: 5, y: 4)
-            } else {
-        Text(iconOnly ? "🎤" : trSpoken("🎤 \(status)"))
-            // سطر واحد بخط أصغر (كان ياخذ سطرين): لو ما كفّى يصغر الخط شوي بدل ما ينزل سطر ثاني
-            .font(.system(size: iconOnly ? 18 : fsT(11), weight: .bold))
-            .lineLimit(1).minimumScaleFactor(0.75)
-            .padding(.horizontal, iconOnly ? 0 : 10).padding(.vertical, iconOnly ? 0 : 5)
-            .frame(width: iconOnly ? 44 : nil, height: iconOnly ? 44 : nil)
-            // على قد الكلام مثل الأندرويد (كان maxWidth يمدّه لين ٢٦٠ فيغطي الشاشة تحت)
-            .frame(minHeight: iconOnly ? 44 : 32)
-            .fixedSize()
-            .foregroundColor(!joined ? Palette.textDim : muted ? Palette.gold : Palette.green900)
-            .background(on ? Palette.gold : Palette.green700)
-            .clipShape(RoundedRectangle(cornerRadius: iconOnly ? 22 : 20))
-            .overlay(RoundedRectangle(cornerRadius: iconOnly ? 22 : 20).stroke(Palette.gold, lineWidth: joined && muted ? 2 : 1))
-            }
-        }
+        let status = voice.busy && !voice.reconnecting ? "جارٍ الاتصال بالمحادثة الصوتية" : !joined ? "أنت خارج المحادثة الصوتية، اضغط مطولاً للانضمام" : muted ? "أنت في المحادثة الصوتية، الميكروفون مغلق" : "أنت في المحادثة الصوتية، الميكروفون مفتوح"
+        // اللون للمبصرين: أحمر خارج المحادثة، أصفر داخلها والميكروفون مقفل، أخضر مفتوح
+        let base = !joined ? Color(red: 0.78, green: 0.16, blue: 0.16) : muted ? Color(red: 0.95, green: 0.72, blue: 0.02) : Color(red: 0.18, green: 0.62, blue: 0.31)
+        TableIcon.face(joined && !muted ? "mic.fill" : "mic.slash.fill")
+            .foregroundColor(joined && muted ? Color(red: 0.16, green: 0.11, blue: 0) : .white)
+            .background(base)
+            .overlay(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
+            .clipShape(Circle())
+            .overlay(Circle().stroke(Palette.gold, lineWidth: 1))
+            .shadow(color: .black.opacity(0.5), radius: 5, y: 4)
             .contentShape(Rectangle())
             .onTapGesture(perform: toggleMute)
             .onLongPressGesture(perform: toggleJoin)

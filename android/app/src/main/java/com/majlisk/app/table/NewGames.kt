@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -427,21 +428,23 @@ private fun FarkleTray(d: FarkleDice, v: TableView, press: (String) -> Unit, mod
         Text(if (mine) "نردك" else "نرد ${d.name}", color = Color(0xFFF3E2BF), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             modifier = Modifier.clearAndSetSemantics { }.background(LABEL_BACK, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp))
         Spacer(Modifier.height(4.dp))
-        Box(
-            Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(18.dp))
+        // الطاولة تملأ المساحة، والنرد يكبر على قدها
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))
                 .drawBehind { drawRect(Brush.radialGradient(Look.feltColors("farkle"), Offset(size.width / 2, size.height / 2), size.maxDimension * 0.7f)) }
                 .border(2.dp, Color(0x55000000), RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val die = minOf((maxWidth - 60.dp) / 3, (maxHeight - 52.dp) / 2).coerceIn(44.dp, 92.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(die * 0.3f), horizontalAlignment = Alignment.CenterHorizontally) {
                 faces.chunked(3).forEachIndexed { r, row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(die * 0.24f)) {
                         row.forEachIndexed { k, value ->
                             val i = r * 3 + k
                             val held = d.held.getOrNull(i) == true
                             val scoring = d.scoring.getOrNull(i) != false
                             val label = d.labels.getOrNull(i).orEmpty()
-                            Die(value, held = held, dim = !waiting && !rolling && !scoring && !d.farkle, tilt = if (rolling) Random.nextInt(-25, 25).toFloat() else ((i * 37) % 13 - 6).toFloat(),
+                            Die(value, size = die, held = held, dim = !waiting && !rolling && !scoring && !d.farkle, tilt = if (rolling) Random.nextInt(-25, 25).toFloat() else ((i * 37) % 13 - 6).toFloat(),
                                 modifier = Modifier
                                     .then(if (d.can && !waiting) Modifier.clickable(role = Role.Button) { press("die:$i") } else Modifier)
                                     .semantics { contentDescription = tr(if (waiting) "نرد" else label) })
