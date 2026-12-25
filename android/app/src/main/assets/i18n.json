@@ -13858,5 +13858,21 @@
  "بدون نت: اختر اللعبة وتبدأ على طول مع الروبوتات": {
   "en": "Offline: choose a game and start right away with bots",
   "fr": "Hors ligne : choisissez un jeu et commencez tout de suite avec des robots"
+ },
+ "{0} لم يحدث التطبيق، لا يمكنك الانتقال للعبة": {
+  "en": "{0} hasn't updated the app, you can't switch to this game",
+  "fr": "{0} n'a pas mis à jour l'application, vous ne pouvez pas passer à ce jeu"
+ },
+ "{0} لم يحدثوا التطبيق، لا يمكنك الانتقال للعبة": {
+  "en": "{0} haven't updated the app, you can't switch to this game",
+  "fr": "{0} n'ont pas mis à jour l'application, vous ne pouvez pas passer à ce jeu"
+ },
+ "{0} لم يحدث التطبيق، لا يمكنك اختيار أول نزول 72": {
+  "en": "{0} hasn't updated the app, you can't choose the 72 first meld",
+  "fr": "{0} n'a pas mis à jour l'application, vous ne pouvez pas choisir la première pose à 72"
+ },
+ "{0} لم يحدثوا التطبيق، لا يمكنك اختيار أول نزول 72": {
+  "en": "{0} haven't updated the app, you can't choose the 72 first meld",
+  "fr": "{0} n'ont pas mis à jour l'application, vous ne pouvez pas choisir la première pose à 72"
  }
 }

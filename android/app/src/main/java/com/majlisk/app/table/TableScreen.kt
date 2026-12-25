@@ -333,6 +333,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         if (v.quick?.phase == "over" && v.mySeat != null) QuickOver(v.quick, conn, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 12.dp)) { leave() }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         NoticeBanner(Modifier.align(Alignment.TopCenter).padding(top = 100.dp))
+        TipBanner(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 72.dp))
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)
         if (!connected) Note("انقطع الاتصال — جارٍ إعادة المحاولة…", Modifier.align(Alignment.TopCenter).padding(top = 60.dp)
             .background(Palette.green900.copy(alpha = 0.92f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
@@ -1415,6 +1416,25 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
     // راح وقته: النافذة تقفل
     LaunchedEffect(g.actions.canShowProject) { if (!g.actions.canShowProject) ProjectPick.open = false }
     if (ProjectPick.open && g.actions.canShowProject) ProjectPickDialog(v, g, act)
+}
+
+/** رسالة خفيفة أسفل الشاشة: ثانية ونص وتختفي، طافية فوق الطاولة فما تحرك شي (وقارئ الشاشة يقراها من الإعلان) */
+@Composable
+fun TipBanner(modifier: Modifier = Modifier) {
+    val n by com.majlisk.app.data.TableTip.state.collectAsState()
+    var shown by remember { mutableStateOf("") }
+    var on by remember { mutableStateOf(false) }
+    LaunchedEffect(n) {
+        val x = n ?: return@LaunchedEffect
+        // قديمة (الشاشة انبنت من جديد): ما ترجع
+        if (System.nanoTime() - x.second > 1_500_000_000L) return@LaunchedEffect
+        shown = com.majlisk.app.i18n.tr(x.first); on = true; kotlinx.coroutines.delay(1500); on = false
+    }
+    androidx.compose.animation.AnimatedVisibility(on, modifier, androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))) {
+        Text(shown, color = Color.White, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp).background(Color(0xE6202428), RoundedCornerShape(22.dp))
+                .border(1.dp, Palette.gold, RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 11.dp).clearAndSetSemantics { })
+    }
 }
 
 /** تنبيه لحظة فوق الطاولة (٤ ثواني)، وقارئ الشاشة يقرأه من نفسه */

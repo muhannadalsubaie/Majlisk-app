@@ -556,6 +556,7 @@ class TableConnection(val tableId: String) {
                 if (resent) resent = false else Announcer.announce(msg.optString("message"))
             }
             "notice" -> TableNotice.show(msg.optString("message"))
+            "tip" -> TableTip.show(msg.optString("message"))
             "kicked" -> {
                 stopped = true
                 val banned = msg.optBoolean("banned")
@@ -732,6 +733,20 @@ object Features {
         }
         Prefs.app.getSharedPreferences("majlisk", 0).edit().putString("stagingGamesCache", stagingGames.value.joinToString(",")).apply()
         return true
+    }
+}
+
+/**
+ * رسالة خفيفة أسفل الطاولة تطلع ثانية ونص وتختفي (مثل: فلان لم يحدث التطبيق). قارئ الشاشة يقراها على طول:
+ * ننتظر لحظة لين تقفل القائمة، عشان نقل المؤشر ما يقطعها
+ */
+object TableTip {
+    val state = MutableStateFlow<Pair<String, Long>?>(null)
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    fun show(text: String) {
+        if (text.isBlank()) return
+        state.value = text to System.nanoTime()
+        main.postDelayed({ Announcer.announceNow(text) }, 350)
     }
 }
 

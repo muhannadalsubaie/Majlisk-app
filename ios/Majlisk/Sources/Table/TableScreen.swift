@@ -264,6 +264,7 @@ struct TableScreen: View {
         }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }
+        .overlay(alignment: .bottom) { TipBanner().padding(.bottom, 64) }
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)
         .overlay(alignment: .top) {
             if !conn.connected {
@@ -1592,6 +1593,24 @@ private struct QaidButtons: View {
         .onChange(of: g.actions.canShowProject) { can in if !can { spread.open = false } }
         // نوافذها أزرارها عادية (مو عريضة)
         .environment(\.barButton, false)
+    }
+}
+
+/// رسالة خفيفة أسفل الشاشة: ثانية ونص وتختفي، طافية فوق الطاولة فما تحرك شي ولا تمنع اللمس
+struct TipBanner: View {
+    @ObservedObject var tip = TableTip.shared
+    var body: some View {
+        ZStack { if let t = tip.text {
+            Text(tr(t)).font(.system(size: fsT(15))).foregroundColor(.white).multilineTextAlignment(.center)
+                .padding(.horizontal, 18).padding(.vertical, 11)
+                .background(Capsule().fill(Color(red: 0.125, green: 0.14, blue: 0.157).opacity(0.92)))
+                .overlay(Capsule().stroke(Palette.gold, lineWidth: 1))
+                .padding(.horizontal, 24)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .transition(.opacity)
+        } }
+        .animation(.easeOut(duration: 0.15), value: tip.text)
     }
 }
 

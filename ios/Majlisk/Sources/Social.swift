@@ -1001,6 +1001,9 @@ final class TableConnection: ObservableObject {
         case "notice":
             let text = msg.str("message")
             DispatchQueue.main.async { TableNotice.shared.show(text) }
+        case "tip":
+            let text = msg.str("message")
+            DispatchQueue.main.async { TableTip.shared.show(text) }
         case "kicked":
             stopped = true
             let banned = msg.bool("banned")
@@ -1097,6 +1100,24 @@ func isBidLine(_ e: String) -> Bool {
 func inflateRaw(_ data: Data) -> String? {
     guard let out = try? (data as NSData).decompressed(using: .zlib) else { return nil }
     return String(data: out as Data, encoding: .utf8)
+}
+
+/// رسالة خفيفة أسفل الطاولة تطلع ثانية ونص وتختفي (مثل: فلان لم يحدث التطبيق). VoiceOver يقراها على طول:
+/// ننتظر لحظة لين تقفل القائمة، عشان نقل المؤشر ما يقطعها والقائمة ما تغطيها
+final class TableTip: ObservableObject {
+    static let shared = TableTip()
+    @Published var text: String?
+    private var token = 0
+    func show(_ t: String) {
+        guard !t.isEmpty else { return }
+        token += 1; let mine = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            guard self.token == mine else { return }
+            self.text = t
+            Announcer.announceNow(t)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if self.token == mine { self.text = nil } }
+        }
+    }
 }
 
 /// تنبيه يطلع على شاشة الطاولة لحظة (مثل حظر المطوّر: «أنت ممنوع من الدردشة الكتابية»)
