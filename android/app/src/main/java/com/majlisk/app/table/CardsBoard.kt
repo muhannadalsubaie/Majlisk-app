@@ -422,6 +422,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                             stack.cards.forEachIndexed { i, f ->
                                 CardsFace(f, 40, 58, modifier = Modifier.graphicsLayer {
                                     rotationZ = ((i * 37) % 30 - 15).toFloat()
+                                    // الجوال القصير طاولته أقصر: الكومة تصغر وتبقى داخلها
+                                    if (short) { scaleX = 0.8f; scaleY = 0.8f }
                                     translationX = (((i * 53) % 24) - 12).toFloat()
                                     translationY = (((i * 29) % 16) - 8).toFloat()
                                 })
