@@ -756,7 +756,7 @@ private fun BigBaloot(
         val gap = if (short) 2 else 6
         val scoresH = if (short) 38 else 44
         val statusH = if (short) 20 else 22
-        val partnerH = if (short) 58 else 92
+        val partnerH = if (short) 78 else 92
         val noteH = if (short) 18 else 20
         val barH = if (short) 58 else 72
         val card = minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)

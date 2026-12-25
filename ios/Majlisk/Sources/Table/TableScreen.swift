@@ -456,7 +456,7 @@ struct BalootBoard: View {
             // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
             let short = size.height < 660
             gap = short ? 2 : 6; scores = short ? 38 : 44; status = short ? 20 : 22
-            partner = short ? 58 : 92; note = short ? 18 : 20; bar = short ? 58 : 72
+            partner = short ? 78 : 92; note = short ? 18 : 20; bar = short ? 58 : 72
             card = min(w * 0.265, size.height * (short ? 0.2 : 0.224) / 1.45, 150)
             handW = min(w, card * 5.2)
             handH = seated ? card * 1.45 + (short ? 12 : 16) : 104
