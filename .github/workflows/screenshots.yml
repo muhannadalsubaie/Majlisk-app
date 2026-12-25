@@ -94,9 +94,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd shots && zip -qr ../table-android.zip android && cd ..
+          Z=table-android.zip; case "$TABLES" in hands*) Z=$(echo "$TABLES" | cut -d' ' -f1-3 | tr ' ' '-').zip;; esac
+          cd shots && zip -qr ../$Z android && cd ..
           gh release view ci-shots -R ${{ github.repository }} >/dev/null 2>&1 || gh release create ci-shots --prerelease -t "Screenshots (CI only)" -n "Table screenshots" -R ${{ github.repository }} || true
-          gh release upload ci-shots table-android.zip --clobber -R ${{ github.repository }}
+          gh release upload ci-shots "$Z" --clobber -R ${{ github.repository }}
 
   ios:
     if: inputs.only != 'android'

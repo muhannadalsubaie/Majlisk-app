@@ -43,6 +43,7 @@ for blk in info.split('add device')[1:]:
         dev = re.search(r'(/dev/input/event\d+)', blk).group(1)
         mx = int(re.search(r'ABS_MT_POSITION_X.*?max (\d+)', blk).group(1)); my = int(re.search(r'ABS_MT_POSITION_Y.*?max (\d+)', blk).group(1)); btn = 'BTN_TOUCH' in blk
 say(re.findall(r'name: .*', info)); say('device', dev, mx, my, btn)
+def shot(n): open(f'{OUT}/{n}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 PW, PH = 1080, 2400
 S = min(PW / W, PH / H); OX, OY = (PW - W * S) / 2, (PH - H * S) / 2
 ev = lambda t, c, v: struct.pack('<qqHHi', 0, 0, t, c, v)
