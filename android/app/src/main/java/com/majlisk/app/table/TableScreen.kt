@@ -1003,17 +1003,24 @@ private fun MyNotes(g: GameView, seat: Int, turn: Boolean) {
     }
 }
 
+/** على الجنب: «حكم ثاني هاص» أعرض من خانته، فينقسم سطرين (حكم ثاني، وتحته هاص) */
+private fun sideNotes(notes: List<TagNote>): List<TagNote> = notes.flatMap { n ->
+    val head = "حكم ثاني "
+    if (n.suit != null && n.text.startsWith(head)) listOf(TagNote("حكم ثاني"), TagNote(n.text.removePrefix(head), n.suit)) else listOf(n)
+}
+
 /** ملاحظات اللاعب: سطر محجوز دائماً. اللاعب على الجنب خانته ضيقة: الثانية تنزل تحت الأولى بدون ما تحرك شي */
 @Composable
 private fun NotesLine(notes: List<TagNote>, stacked: Boolean = false) {
     val items: @Composable () -> Unit = {
-        notes.forEach { n ->
+        val size = if (stacked) 11.sp else 12.sp
+        (if (stacked) sideNotes(notes) else notes).forEach { n ->
             if (n.pill) Row(
-                Modifier.height(18.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFF5D77A), Color(0xFFC9952E))), RoundedCornerShape(50)).padding(horizontal = 8.dp),
+                Modifier.height(18.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFF5D77A), Color(0xFFC9952E))), RoundedCornerShape(50)).padding(horizontal = if (stacked) 6.dp else 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(n.text, color = Color(0xFF2A1A00), fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
-                n.suit?.let { Text(com.majlisk.app.model.SUIT_SYMBOLS[it].orEmpty(), color = if (it == "H" || it == "D") Color(0xFFB80D0D) else Color(0xFF1A0F00), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
+                Text(n.text, color = Color(0xFF2A1A00), fontWeight = FontWeight.Bold, fontSize = size, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+                n.suit?.let { Text(com.majlisk.app.model.SUIT_SYMBOLS[it].orEmpty(), color = if (it == "H" || it == "D") Color(0xFFB80D0D) else Color(0xFF1A0F00), fontSize = size, lineHeight = 16.sp, maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
             } else Text(n.text, color = Palette.goldSoft, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
         }
     }

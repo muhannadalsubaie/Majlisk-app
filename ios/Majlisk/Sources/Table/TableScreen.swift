@@ -1167,6 +1167,15 @@ func tagNotes(_ g: GameView, _ seat: Int) -> [TagNote] {
     return out
 }
 
+/// على الجنب: «حكم ثاني هاص» أعرض من خانته، فينقسم سطرين (حكم ثاني، وتحته هاص)
+private func sideNotes(_ notes: [TagNote]) -> [TagNote] {
+    notes.flatMap { n -> [TagNote] in
+        let head = "حكم ثاني "
+        guard n.suit != nil, n.text.hasPrefix(head) else { return [n] }
+        return [TagNote(text: "حكم ثاني"), TagNote(text: String(n.text.dropFirst(head.count)), suit: n.suit)]
+    }
+}
+
 /// ملاحظات اللاعب: سطر محجوز دائماً. اللاعب على الجنب خانته ضيقة: الثانية تنزل تحت الأولى بدون ما تحرك شي
 private struct NotesLine: View {
     let notes: [TagNote]
@@ -1175,7 +1184,7 @@ private struct NotesLine: View {
         Group {
             if stacked {
                 Color.clear.overlay(alignment: .top) {
-                    VStack(spacing: 2) { ForEach(notes, id: \.text) { item($0) } }.fixedSize()
+                    VStack(spacing: 2) { ForEach(sideNotes(notes), id: \.text) { item($0) } }.fixedSize()
                 }
             } else {
                 HStack(spacing: 5) { ForEach(notes, id: \.text) { item($0) } }
@@ -1191,8 +1200,8 @@ private struct NotesLine: View {
                     Text(SUIT_SYMBOLS[s] ?? "").foregroundColor(s == "H" || s == "D" ? Color(red: 0.72, green: 0.05, blue: 0.05) : Color(red: 0.1, green: 0.06, blue: 0)).accessibilityHidden(true)
                 }
             }
-            .font(.system(size: fsT(12), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0))
-            .padding(.horizontal, 8).frame(height: 18)
+            .font(.system(size: fsT(stacked ? 11 : 12), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0))
+            .padding(.horizontal, stacked ? 6 : 8).frame(height: 18)
             .background(LinearGradient(colors: [Color(red: 0.961, green: 0.843, blue: 0.478), Color(red: 0.788, green: 0.584, blue: 0.18)], startPoint: .top, endPoint: .bottom), in: Capsule())
             .fixedSize()
         } else {
