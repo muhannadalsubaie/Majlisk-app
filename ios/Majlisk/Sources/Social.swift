@@ -394,17 +394,31 @@ final class Features: ObservableObject {
     @Published private(set) var stagingGames: [String] = (UserDefaults.standard.stringArray(forKey: "stagingGamesCache") ?? []).filter { STAGING_CARD_GAMES.contains($0) } {
         didSet { UserDefaults.standard.set(stagingGames, forKey: "stagingGamesCache") }
     }
+    /// رقم آخر طلب: طلب جديد يلغي إعادات المحاولة القديمة
+    private var turn = 0
+    /// إعادة المحاولة لو فشل الطلب (بالثواني)
+    private static let retryAfter: [UInt64] = [3, 10, 30, 60]
     func refresh() {
-        // بدون نت: نبقي آخر قائمة محفوظة
+        DispatchQueue.main.async { self.turn += 1; self.load(self.turn, 0) }
+    }
+    private func load(_ my: Int, _ tries: Int) {
+        // بدون نت: نبقي آخر قائمة محفوظة (ولما يرجع النت ينطلب من جديد)
         guard Net.shared.online else { return }
         Task {
             let o: JSON
             do { o = try await Api.get("/me/features") } catch {
                 // انشال حسابك من قائمة التجريبي وأنت فيه: نرجعك للأساسي
-                await MainActor.run { self.stagingGames = [] }
-                if (error as? ApiError)?.code == "staging" { await MainActor.run { self.staging = false; Server.use(staging: false) } }
+                if (error as? ApiError)?.code == "staging" {
+                    await MainActor.run { self.stagingGames = []; self.staging = false; Server.use(staging: false) }
+                    return
+                }
+                // خطأ عابر (نت ضعيف): الألعاب تبقى مثل ما هي، ونعيد المحاولة لحالنا
+                guard tries < Self.retryAfter.count else { return }
+                try? await Task.sleep(nanoseconds: Self.retryAfter[tries] * 1_000_000_000)
+                await MainActor.run { if self.turn == my { self.load(my, tries + 1) } }
                 return
             }
+            guard await MainActor.run(body: { self.turn == my }) else { return }
             let list = o.strs("betaGames").filter { BETA_GAMES.contains($0) }
             let allowed = o["staging"] != nil
             let stg = o.strs("stagingGames").filter { STAGING_CARD_GAMES.contains($0) }

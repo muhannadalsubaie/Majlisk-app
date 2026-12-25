@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -694,10 +695,25 @@ object Features {
     val stagingGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(
         // آخر قائمة وصلت (محفوظة): بدون نت تبقى الألعاب نفسها ظاهرة
         Prefs.app.getSharedPreferences("majlisk", 0).getString("stagingGamesCache", "").orEmpty().split(",").filter { it in STAGING_CARD_GAMES })
-    suspend fun refresh() {
-        // بدون نت: نبقي آخر قائمة محفوظة
-        if (!Net.online.value) return
+    /** إعادة المحاولة لو فشل الطلب (بالثواني) */
+    private val RETRY_AFTER = longArrayOf(3, 10, 30, 60)
+    private var job: kotlinx.coroutines.Job? = null
+    /** في نطاق التطبيق (مو الشاشة): الخروج من الشاشة وسط الطلب ما يلغيه. وطلب جديد يلغي إعادات المحاولة القديمة */
+    @Synchronized fun refresh() {
+        job?.cancel()
+        job = Session.scope.launch {
+            for (tries in 0..RETRY_AFTER.size) {
+                if (load() || tries == RETRY_AFTER.size) break
+                kotlinx.coroutines.delay(RETRY_AFTER[tries] * 1000)
+            }
+        }
+    }
+    /** false = خطأ عابر (نت ضعيف): الألعاب تبقى مثل ما هي ونعيد المحاولة */
+    private suspend fun load(): Boolean {
+        // بدون نت: نبقي آخر قائمة محفوظة (ولما يرجع النت ينطلب من جديد)
+        if (!Net.online.value) return true
         val r = runCatching { com.majlisk.app.net.Api.get("/me/features") }
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
         r.onSuccess { o ->
             val a = o.optJSONArray("betaGames")
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
@@ -705,14 +721,15 @@ object Features {
             val g = o.optJSONArray("stagingGames")
             stagingGames.value = if (g == null) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it in STAGING_CARD_GAMES }
         }
-        if (r.isFailure) stagingGames.value = emptyList()
         // انشال من القائمة (أو التجريبي رفضه): نرجعه للأساسي
         val denied = (r.exceptionOrNull() as? com.majlisk.app.net.ApiError)?.code == "staging"
-        if (denied) staging.value = false
+        if (r.isFailure && !denied) return false
+        if (denied) { staging.value = false; stagingGames.value = emptyList() }
         if (Prefs.staging && (denied || (r.isSuccess && !staging.value))) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { Server.use(false) }
         }
         Prefs.app.getSharedPreferences("majlisk", 0).edit().putString("stagingGamesCache", stagingGames.value.joinToString(",")).apply()
+        return true
     }
 }
 
