@@ -7,6 +7,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -243,7 +244,8 @@ private fun CardsGrid(v: TableView, g: GameView, pick: QaidPick, hands: List<Lis
         val hRows = if (most == 0) 0 else 4 / hCols
         val labels = ((if (tRows > 0) 1 else 0) + (if (hRows > 0) 1 else 0)) * 25
         val rows = maxOf(1, tRows + hRows)
-        val rowH = minOf(108f, (maxHeight.value - labels - 6 * rows) / rows)
+        // الجوال القصير: الأوراق ما تصغر عن حجم ينقرا وينضغط، والباقي يتمرر
+        val rowH = ((maxHeight.value - labels - 6 * rows) / rows).coerceIn(84f, 108f)
         val half = (maxWidth.value - 6) / 2
         val tW = maxOf(16f, minOf((half - 14 - 12) / 4, (rowH - 40) / 1.45f)).dp
         val hW = maxOf(16f, minOf(((if (hCols == 1) maxWidth.value else half) - 14 - maxOf(0, most - 1) * 4) / maxOf(1, most), (rowH - 30) / 1.45f)).dp
@@ -252,7 +254,7 @@ private fun CardsGrid(v: TableView, g: GameView, pick: QaidPick, hands: List<Lis
                 contentDescription = tr(said); role = Role.Button; selected = card == c; onClick { choose(c); true }
             })
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (tRows > 0) Column(Modifier.semantics { isTraversalGroup = true; traversalIndex = 1f }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth().height(19.dp), verticalAlignment = Alignment.CenterVertically) {
                     Section("الأكلات", Modifier.weight(1f))

@@ -197,7 +197,7 @@ private struct FreeQaidPicker: View {
                 }
             }
             .accessibilityElement(children: .contain).accessibilitySortPriority(4)
-            GeometryReader { geo in grid(geo.size) }
+            GeometryReader { geo in ScrollView(showsIndicators: false) { grid(geo.size) } }
                 .accessibilityElement(children: .contain).accessibilitySortPriority(3)
             MButton(label, .primary, enabled: kind != nil && card != nil && !sent) {
                 guard let kind, let card else { return }
@@ -231,7 +231,8 @@ private struct FreeQaidPicker: View {
         let hRows = most == 0 ? 0 : 4 / hCols
         let labels: CGFloat = CGFloat((tRows > 0 ? 1 : 0) + (hRows > 0 ? 1 : 0)) * 25
         let rows = CGFloat(max(1, tRows + hRows))
-        let rowH = min(108, (size.height - labels - 6 * rows) / rows)
+        // الجوال القصير: الأوراق ما تصغر عن حجم ينقرا وينضغط، والباقي يتمرر
+        let rowH = min(108, max(84, (size.height - labels - 6 * rows) / rows))
         let half = (size.width - 6) / 2
         let tW = max(16, min((half - 14 - 12) / 4, (rowH - 38) / 1.45))
         let hW = max(16, min(((hCols == 1 ? size.width : half) - 14 - CGFloat(max(0, most - 1)) * 4) / CGFloat(max(1, most)), (rowH - 28) / 1.45))
@@ -263,7 +264,8 @@ private struct FreeQaidPicker: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(width: size.width, height: size.height, alignment: .top)
+        .frame(width: size.width, alignment: .top)
+        .frame(minHeight: size.height, alignment: .top)
     }
 
     private func section(_ t: String) -> some View {
