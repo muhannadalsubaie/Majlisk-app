@@ -407,7 +407,16 @@ struct CardsBoard: View {
             // أوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار
             // لونو: السحب باللمس على كومة السحب (وللكفيف إجراء على الورقة)، فما يطلع زر
             ForEach(shownButtons.filter { !(c.game == "lono" && $0.id == "draw") }, id: \.id) { b in
-                SmallButton(b.label, primary: b.primary, compact: compact) { press(b.id, b.needsSelection) }
+                // لونو، تغيير اللون واسحب 4: الزر كله بلون الورقة اللي تختاره
+                if let k = ["color:R": LonoColor.red, "color:Y": .yellow, "color:G": .green, "color:B": .blue][b.id] {
+                    Button { press(b.id, b.needsSelection) } label: {
+                        Text(trSpoken(b.label)).font(.system(size: fs(16), weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(minWidth: 56, minHeight: 42).padding(.horizontal, 10)
+                    }
+                    .buttonStyle(RaisedStyle(base: Color(red: Double(k.rgb >> 16 & 255) / 255, green: Double(k.rgb >> 8 & 255) / 255, blue: Double(k.rgb & 255) / 255),
+                                             fg: k == .yellow ? Color(red: 0.1, green: 0.07, blue: 0) : .white, border: .white))
+                    .accessibilityLabel(spokenText(b.label))
+                } else { SmallButton(b.label, primary: b.primary, compact: compact) { press(b.id, b.needsSelection) } }
             }
             if c.over && isOwner { NewMatchButton(label: "لعبة جديدة", v: v, conn: conn, small: true) }
         }

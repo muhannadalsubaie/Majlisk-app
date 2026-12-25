@@ -457,7 +457,14 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         Box(Modifier.fillMaxWidth().height(reservedButtons), contentAlignment = Alignment.Center) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // أزرار صغيرة مثل أزرار الشراء في البلوت (وأوراق السحب في الشايب ترسم مقلوبة فوق، ما تطلع أزرار)
-                visibleButtons.forEach { b -> com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons) }
+                visibleButtons.forEach { b ->
+                    // لونو، تغيير اللون واسحب 4: الزر كله بلون الورقة اللي تختاره
+                    val lono = when (b.id) { "color:R" -> LonoColor.Red; "color:Y" -> LonoColor.Yellow; "color:G" -> LonoColor.Green; "color:B" -> LonoColor.Blue; else -> null }
+                    if (lono != null) com.majlisk.app.ui.RaisedButton(b.label, { press(b.id, b.needsSelection) }, Modifier.widthIn(min = 76.dp), base = Color(lono.argb),
+                        content = if (lono == LonoColor.Yellow) Color(0xFF1A1200) else Color.White, border = Color.White, minHeight = 44.dp,
+                        padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp), fontSize = 16.sp, maxLines = 1)
+                    else com.majlisk.app.ui.SmallButton(b.label, { press(b.id, b.needsSelection) }, primary = b.primary, compact = compactButtons)
+                }
                 if (c.over && isOwner) NewMatchButton("لعبة جديدة", v, conn)
             }
         }
