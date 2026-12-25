@@ -775,9 +775,7 @@ struct JackarooBoard: View {
                 let last = slot.id == (rtl ? 0 : n - 1)
                 handCard(slot, z.card).rotationEffect(.degrees(Double(t) * 2.5)).padding(.top, 2 + abs(t) * 2.5)
                     .environment(\.layoutDirection, .leftToRight)
-                    .modifier(HandStrip(label: slot.h.card.spoken(v.optComplex), width: last ? z.card : min(step, z.card), height: z.card * 1.45 + 6, priority: Double(n - slot.id), focus: $slotFocus, id: slot.id, tap: { tapCard(slot) }))
-                    // قائمة السبعة مفتوحة فوق الأوراق: القارئ ما يشوفها (على كل ورقة، لأن الإخفاء على الصف كله ما يمسك)
-                    .accessibilityHidden(sevenOpen)
+                    .modifier(HandStrip(label: slot.h.card.spoken(v.optComplex), width: last ? z.card : min(step, z.card), height: z.card * 1.45 + 6, priority: Double(n - slot.id), covered: sevenOpen, focus: $slotFocus, id: slot.id, tap: { tapCard(slot) }))
                     .environment(\.layoutDirection, .leftToRight)
                     .zIndex(Double(t))
             }

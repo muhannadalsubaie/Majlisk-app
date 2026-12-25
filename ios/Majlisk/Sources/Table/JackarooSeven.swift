@@ -94,9 +94,9 @@ struct JackarooSeven: View {
         .disabled(sent)
         .environment(\.layoutDirection, I18n.direction)
         .accessibilityElement(children: .contain)
-        .onAppear { if open && first == nil { first = can.first } }
+        .onAppear { if open && first == nil { first = can.first; listOpen(first != nil) } }
         .task(id: row) { kept = row }
-        .task(id: a != nil) { listOpen(a != nil) }
+        .onChange(of: a != nil) { listOpen($0) }
         .onDisappear { listOpen(false) }
         // المؤشر لأول خيار مع كل خطوة
         .task(id: "\(a?.index ?? -1)-\(k.moved == nil)") { try? await Task.sleep(nanoseconds: 250_000_000); focus = (a == nil ? keys : steps).first { !$0.off }?.id }

@@ -1440,12 +1440,14 @@ struct HandStrip: ViewModifier {
     let width: CGFloat, height: CGFloat
     let priority: Double
     var actions: [(String, () -> Void)] = []
+    /// فوقها قائمة مفتوحة: ما لها مستطيل قراءة أبداً
+    var covered = false
     let focus: AccessibilityFocusState<Int?>.Binding
     let id: Int
     let tap: () -> Void
     func body(content: Content) -> some View {
         content.accessibilityHidden(true).overlay(alignment: .topLeading) {
-            Color.clear.frame(width: width, height: height)
+            if !covered { Color.clear.frame(width: width, height: height)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: tap)
                 .accessibilityElement(children: .ignore)
@@ -1454,7 +1456,7 @@ struct HandStrip: ViewModifier {
                 .accessibilityAction { tap() }
                 .accessibilityActions { ForEach(Array(actions.enumerated()), id: \.offset) { _, a in Button(a.0) { a.1() } } }
                 .accessibilityFocused(focus, equals: id)
-                .accessibilitySortPriority(priority)
+                .accessibilitySortPriority(priority) }
         }
     }
 }

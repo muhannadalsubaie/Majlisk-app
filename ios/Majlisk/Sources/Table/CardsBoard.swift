@@ -674,6 +674,8 @@ private struct CardsTableArea: View {
     // لون الطاولة وحافتها: من «تخصيص الشكل» لكل لعبة (المشترك)
     private var felt: Color { Look.cardsFelt(c.game) }
     private var rim: Color { Look.cardsRim(c.game) }
+    /// التركس في الجوال القصير: اللي قدامك بحجم أصغر، عشان الأزرار تحت ما تنزل عن الشاشة
+    private var shortTrix: Bool { SHORT_SCREEN && c.game == "trix" }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -694,9 +696,9 @@ private struct CardsTableArea: View {
                     middle.padding(.horizontal, 30)
                 } else {
                 HStack(spacing: 0) {
-                    ForEach(topRow, id: \.seat) { s in CardsSeatTag(v: v, s: s).frame(maxWidth: .infinity) }
+                    ForEach(topRow, id: \.seat) { s in CardsSeatTag(v: v, s: s, small: shortTrix).frame(maxWidth: .infinity) }
                 }
-                .frame(minHeight: hasRows ? 0 : 92)
+                .frame(minHeight: hasRows ? 0 : shortTrix ? 70 : 92)
                 HStack(spacing: 6) {
                     ZStack { if let side1 { CardsSeatTag(v: v, s: side1) } }.frame(width: 76)
                     middle
