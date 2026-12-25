@@ -116,7 +116,8 @@ struct TableScreen: View {
             let uids = v.seats.indices.compactMap { i -> String? in (v.seats[i].map { !$0.isBot } ?? false) && !v.seatUid(i).isEmpty ? v.seatUid(i) : nil }
             await Players.shared.refreshTableMedals(uids, kind: v.kind, local: LocalTable.isLocal(tableId))
         }
-        .onDisappear { Players.shared.tableMedals = [:] }
+        .onDisappear { Players.shared.tableMedals = [:]; Players.shared.noInvite = false }
+        .task(id: conn.view?.quick != nil) { Players.shared.noInvite = conn.view?.quick != nil }
         // انتقلت ملكية الطاولة (مو أول ما تدخل)
         .onChange(of: conn.view?.ownerUid) { o in
             guard let o, !o.isEmpty else { return }
@@ -131,6 +132,7 @@ struct TableScreen: View {
     private func headline(_ v: TableView) -> String {
         if let w = v.wait { return "🏆 \(w.name)" }
         if let t = v.tour { return "🏆 \(t.name) — \(t.label) · 👁 \(t.watchers)" }
+        if v.quick != nil { return "⚡ \(gameTitle(v.kind, nil)) — اللعب السريع" }
         return "\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")"
     }
 
@@ -219,7 +221,7 @@ struct TableScreen: View {
                 // صفحة المقاعد تتمرر داخل مكانها (الطاولة ثابتة)، فما ينقص منها شي
                 ScrollView {
                     VStack(spacing: 12) {
-                        if v.wait != nil { WaitRoom(v: v, uid: uid) } else if v.tour != nil { TourLobby(v: v, uid: uid, conn: conn) } else { SeatsLobby(v: v, uid: uid, conn: conn) }
+                        if v.wait != nil { WaitRoom(v: v, uid: uid) } else if v.tour != nil { TourLobby(v: v, uid: uid, conn: conn) } else if let q = v.quick { QuickWait(v: v, q: q, uid: uid, conn: conn) { conn.send("leave"); exit() } } else { SeatsLobby(v: v, uid: uid, conn: conn) }
                     }
                 }
             } else if let d = v.domino {
@@ -294,6 +296,10 @@ struct TableScreen: View {
         // القيد الحر: شاشة المسجّل، و«فلان يسجّل» للباقين، وبطاقة النتيجة
         .overlay {
             if let g = v.game { FreeQaidLayer(v: v, g: g, demo: tableId.hasPrefix("demo:")) { conn.send(["type": "action", "action": $0]) } }
+        }
+        // اللعب السريع خلص: العب مرة ثانية أو خروج
+        .overlay(alignment: .bottom) {
+            if let q = v.quick, q.phase == "over", v.mySeat != nil { QuickOver(q: q, conn: conn) { conn.send("leave"); exit() }.padding(.bottom, 64) }
         }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         .overlay(alignment: .top) { NoticeBanner().padding(.top, 96) }

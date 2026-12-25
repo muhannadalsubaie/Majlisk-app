@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// اللعبة اللي اختارها من الواجهة الذهبية: شاشة إنشاء الطاولة تفتح عليها مباشرة
-enum PendingGame { static var game: String? }
+enum PendingGame { static var game: String?; /// اختيار اللعبة للعب السريع
+    static var quick = false }
 
 /// طاولة مجسمة صغيرة (حافة خشب، ولباد أخضر، وورقتين)
 private struct MiniTable: View {
@@ -145,6 +146,7 @@ struct GoldMenuScreen: View {
                     }
                     // أبطال الشهر الماضي (أول ٣ أيام من الشهر)
                     if net.online { HomeChampions() }
+                    if newFeatures.quick { QuickButton { PendingGame.quick = true; navigate(.createTable) }.padding(.bottom, 7) }
                     // الألعاب
                     HStack {
                         Text(trSpoken("الألعاب")).font(.system(size: fsT(17), weight: .heavy)).foregroundColor(Pro.cream).padding(.vertical, 8).accessibilityAddTraits(.isHeader)

@@ -196,6 +196,8 @@ data class TableView(
     val tour: TourInfo? = null,
     /** غرفة انتظار البطولة الفورية: رقم البطولة واسمها */
     val wait: WaitInfo? = null,
+    /** اللعب السريع */
+    val quick: QuickInfo? = null,
 ) {
     val hasGame: Boolean get() = game != null || otherGame
     val playing: Boolean get() = (game != null && game.phase != "matchOver") ||
@@ -214,6 +216,7 @@ data class TableView(
             seatUids = o.optJSONArray("seatUids").mapIndexed { a, i -> a.optString(i, "") },
             tour = o.optJSONObject("tour")?.let { TourInfo.parse(it) },
             wait = o.optJSONObject("wait")?.let { WaitInfo(it.optString("id"), it.optString("name"), if (it.has("left")) it.optLong("left") else null) },
+            quick = o.optJSONObject("quick")?.let { QuickInfo.parse(it) },
             spectators = o.optJSONArray("spectators").objects().map { Person(it.optString("uid"), it.optString("username")) },
             voice = parseVoice(o.optJSONArray("voice")),
             voiceBlocked = o.optJSONArray("voiceBlocked").mapIndexed { a, i -> a.optString(i) },
@@ -369,6 +372,16 @@ data class OptControl(val key: String, val label: String, val kind: String, val 
 /** طاولة مباراة البطولة (من الخادم) */
 /** left: البطولة خلصت، وباقي هالوقت (بالملي ثانية) وترجع للشاشة الرئيسية */
 data class WaitInfo(val id: String, val name: String, val left: Long? = null)
+
+/** اللعب السريع: wait ينتظر لاعبين، play يلعبون، over خلصت (العب مرة ثانية). endsAt: نهاية العداد بساعة الجوال */
+data class QuickInfo(val phase: String, val size: Int, val missing: Int, val humans: Int, val yes: List<String>, val mine: Boolean, val endsAt: Long?) {
+    companion object {
+        fun parse(o: JSONObject) = QuickInfo(
+            o.optString("phase"), o.optInt("size", 4), o.optInt("missing"), o.optInt("humans"),
+            o.optJSONArray("yes").mapIndexed { a, i -> a.optString(i) }, o.optBoolean("mine"),
+            if (o.has("left")) System.currentTimeMillis() + o.optLong("left") else null)
+    }
+}
 
 data class TourInfo(
     val id: String, val match: String, val name: String, val label: String, val sides: List<String>,

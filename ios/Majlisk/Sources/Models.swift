@@ -210,6 +210,8 @@ struct TableView {
     var tour: TourInfo?
     /// غرفة انتظار البطولة الفورية
     var wait: WaitInfo?
+    /// اللعب السريع
+    var quick: QuickInfo?
     /// كم لاعب يقدر يبدأ اللعبة
     let startCounts: [Int]
     /// مؤقت الدور: الثواني المختارة (٠ = بدون)، واللي عليه الوقت، ومتى يخلص وقته (بساعة الجوال)
@@ -274,6 +276,7 @@ struct TableView {
         otherGame = ["domino", "jackaroo", "ludo", "cards"].contains { o.obj($0) != nil }
         tour = o.obj("tour").map(TourInfo.init)
         wait = o.obj("wait").map { WaitInfo(id: $0.str("id"), name: $0.str("name"), left: ($0["left"] as? NSNumber)?.doubleValue) }
+        quick = o.obj("quick").map(QuickInfo.init)
         history = o.objs("history").map(TableView.parseRecord)
         let ui = o.obj("ui") ?? [:]
         domino = o.obj("domino").map { DominoView($0, ui, log: o.objs("dominoLog")) }
@@ -403,6 +406,18 @@ extension Array {
 /// غرفة انتظار البطولة: رقم البطولة واسمها
 /// left: البطولة خلصت، وباقي هالوقت (بالملي ثانية) وترجع للشاشة الرئيسية
 struct WaitInfo: Equatable { let id: String; let name: String; var left: Double? = nil }
+
+/// اللعب السريع: wait ينتظر لاعبين، play يلعبون، over خلصت (العب مرة ثانية)
+struct QuickInfo: Equatable {
+    let phase: String; let size, missing, humans: Int; let yes: [String]; let mine: Bool
+    /// نهاية العداد بساعة الجوال
+    let endsAt: Date?
+    init(_ o: JSON) {
+        phase = o.str("phase"); size = o.int("size", 4); missing = o.int("missing"); humans = o.int("humans")
+        yes = o.strs("yes"); mine = o.bool("mine")
+        endsAt = (o["left"] as? NSNumber).map { Date().addingTimeInterval($0.doubleValue / 1000) }
+    }
+}
 
 /// طاولة مباراة البطولة (من الخادم)
 struct TourInfo: Equatable {

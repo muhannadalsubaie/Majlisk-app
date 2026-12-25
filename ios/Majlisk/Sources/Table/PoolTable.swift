@@ -44,6 +44,8 @@ func poolWait(_ s: PoolShot, _ mySeat: Int?) -> Double { (s.seat == mySeat ? 0 :
 // ───── الرسم ─────
 
 /// مقاسات الطاولة بالمتر (نفس الخادم)
+/// مربعات قارئ الشاشة: 17 صف × 9 أعمدة (عمود «هاء» والصف 9 في النص بالضبط)
+private let CELLS = 153
 private let TW = 1.27, TH = 2.54, BR = 0.028575
 /// صورة الطاولة: مقاسها، وكم بكسل للمتر، ومكان ركن اللعب فيها
 private let IMG_W = 1200.0, IMG_H = 2288.0, IMG_S = 783.3239, IMG_X = 102.5893, IMG_Y = 132.134
@@ -449,7 +451,7 @@ final class PoolTableUIView: UIView {
         touch = .none; moved = false; power = 0; down = p
         if Announcer.readerOn {
             // ضغطة مطولة مع قارئ الشاشة: مكان الكورة داخل المربع
-            let w = DispatchWorkItem { [weak self] in guard let self, self.focusId >= 0, self.focusId < 128 else { return }; self.whereIs(self.focusId) }
+            let w = DispatchWorkItem { [weak self] in guard let self, self.focusId >= 0, self.focusId < CELLS else { return }; self.whereIs(self.focusId) }
             hold = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: w)
             return
         }
@@ -544,46 +546,46 @@ final class PoolTableUIView: UIView {
     private var target: PoolBall?
     private var tx = 0.0, ty = 0.0
     private var off = 0, pow = 5, spin = 0
-    private lazy var cells: [PoolCell] = (0..<128).map { PoolCell($0, self) }
+    private lazy var cells: [PoolCell] = (0..<CELLS).map { PoolCell($0, self) }
     private lazy var aims: [PoolCell] = [PoolTableUIView.AIM, PoolTableUIView.POWER, PoolTableUIView.SPIN, PoolTableUIView.CALL, PoolTableUIView.SHOOT, PoolTableUIView.BACK].map { PoolCell($0, self) }
     private var aimItems: [PoolCell] { aims.filter { $0.id != PoolTableUIView.CALL || ui?.call == true } }
     override var accessibilityElements: [Any]? { get { ui == nil ? [] : mode == .aim ? aimItems : cells } set {} }
     private func say(_ t: String) { Announcer.announceNow(t) }
     private func later(_ t: String) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Announcer.announceNow(t) } }
     private func focus(_ id: Int) {
-        guard let el = id < 128 ? cells[max(0, id)] : aims.first(where: { $0.id == id }) else { return }
+        guard let el = id < CELLS ? cells[max(0, id)] : aims.first(where: { $0.id == id }) else { return }
         UIAccessibility.post(notification: .layoutChanged, argument: el)
     }
 
-    private static let files = ["ألف", "باء", "جيم", "دال", "هاء", "واو", "زاي", "حاء"]
+    private static let files = ["ألف", "باء", "جيم", "دال", "هاء", "واو", "زاي", "حاء", "طاء"]
     private static let spins: [(String, Double, Double)] = [("النص", 0, 0), ("فوق", 0, 0.8), ("فوق يمين", 0.7, 0.7), ("يمين", 0.8, 0), ("تحت يمين", 0.7, -0.7), ("تحت", 0, -0.8), ("تحت يسار", -0.7, -0.7), ("يسار", -0.8, 0), ("فوق يسار", -0.7, 0.7)]
-    private func cellOf(_ x: Double, _ y: Double) -> Int { min(15, max(0, Int(y / (TH / 16)))) * 8 + min(7, max(0, 7 - Int(x / (TW / 8)))) }
-    private func cellX(_ id: Int) -> Double { (Double(7 - id % 8) + 0.5) * TW / 8 }
-    private func cellY(_ id: Int) -> Double { (Double(id / 8) + 0.5) * TH / 16 }
+    private func cellOf(_ x: Double, _ y: Double) -> Int { min(16, max(0, Int(y / (TH / 17)))) * 9 + min(8, max(0, 8 - Int(x / (TW / 9)))) }
+    private func cellX(_ id: Int) -> Double { (Double(8 - id % 9) + 0.5) * TW / 9 }
+    private func cellY(_ id: Int) -> Double { (Double(id / 9) + 0.5) * TH / 17 }
     private func ballsIn(_ id: Int) -> [PoolBall] { (ui?.balls ?? []).filter { cellOf($0.x, $0.y) == id } }
     private func pocketAt(_ id: Int) -> String? {
-        let r = id / 8, c = id % 8
-        guard c == 0 || c == 7 else { return nil }
-        return r == 0 || r == 15 ? "جيب الزاوية" : r == 7 || r == 8 ? "جيب النص" : nil
+        let r = id / 9, c = id % 9
+        guard c == 0 || c == 8 else { return nil }
+        return r == 0 || r == 16 ? "جيب الزاوية" : r == 8 ? "جيب النص" : nil
     }
     private func cellText(_ id: Int) -> String {
         let b = ballsIn(id), p = pocketAt(id)
-        var out = ["\(PoolTableUIView.files[id % 8]) \(id / 8 + 1)"]
+        var out = ["\(PoolTableUIView.files[id % 9]) \(id / 9 + 1)"]
         if b.isEmpty && p == nil { out.append("فاضي") }
         out += b.map { $0.name }
         if let p { out.append(p) }
         return out.joined(separator: "، ")
     }
-    fileprivate func label(_ id: Int) -> String { id < 128 ? cellText(id) : aimText(id) }
+    fileprivate func label(_ id: Int) -> String { id < CELLS ? cellText(id) : aimText(id) }
     /// المربع على الشاشة (الأطراف توصل لطرف الشاشة، فتلقاها بسهولة)
     fileprivate func rect(_ id: Int) -> CGRect {
-        if id >= 128 {
+        if id >= CELLS {
             let items = aimItems, i = items.firstIndex { $0.id == id } ?? 0, h = bounds.height / CGFloat(max(1, items.count))
             return CGRect(x: 0, y: CGFloat(i) * h, width: bounds.width, height: h)
         }
-        let c = Double(7 - id % 8), r = Double(id / 8)
-        let x0 = c == 0 ? 0 : px(c * TW / 8), x1 = c == 7 ? bounds.width : px((c + 1) * TW / 8)
-        let y0 = r == 0 ? 0 : py(r * TH / 16), y1 = r == 15 ? bounds.height : py((r + 1) * TH / 16)
+        let c = Double(8 - id % 9), r = Double(id / 9)
+        let x0 = c == 0 ? 0 : px(c * TW / 9), x1 = c == 8 ? bounds.width : px((c + 1) * TW / 9)
+        let y0 = r == 0 ? 0 : py(r * TH / 17), y1 = r == 16 ? bounds.height : py((r + 1) * TH / 17)
         return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
     }
 
@@ -593,14 +595,14 @@ final class PoolTableUIView: UIView {
     fileprivate func focusedOn(_ id: Int) {
         guard id != focusId else { return }
         focusId = id
-        guard id < 128 else { return }
-        Sounds.shared.poolTone(id / 8 + 1, pan: 1 - 2 * Double(id % 8) / 7)
-        let b = ballsIn(id), c = id % 8, r = id / 8
+        guard id < CELLS else { return }
+        Sounds.shared.poolTone(id / 9 + 1, pan: 1 - 2 * Double(id % 9) / 8)
+        let b = ballsIn(id), c = id % 9, r = id / 9
         if b.contains(where: { $0.n == 0 }) { buzz(hard, [0, 0.03, 0.06, 0.09]) }
         else if b.contains(where: { $0.mine }) { buzz(hard, [0]) }
         else if !b.isEmpty { buzz(hard, [0, 0.12]) }
         else if pocketAt(id) != nil { buzz(soft, [0, 0.09, 0.18]) }
-        else if c == 0 || c == 7 || r == 0 || r == 15 { buzz(soft, [0]) }
+        else if c == 0 || c == 8 || r == 0 || r == 16 { buzz(soft, [0]) }
     }
     private func whereIs(_ id: Int) {
         let b = ballsIn(id)
@@ -608,7 +610,7 @@ final class PoolTableUIView: UIView {
         say(b.map { "\($0.name) \($0.at). \($0.near)\($0.n != 0 && !$0.way.isEmpty ? ". \($0.way)" : "")" }.joined(separator: ". "))
     }
     private func away(_ dx: Double, _ dy: Double) -> String {
-        let h = Int((dx / (TW / 8)).rounded()), v = Int((dy / (TH / 16)).rounded())
+        let h = Int((dx / (TW / 9)).rounded()), v = Int((dy / (TH / 17)).rounded())
         func sq(_ n: Int) -> String { n == 1 ? "مربع" : n == 2 ? "مربعين" : n <= 10 ? "\(n) مربعات" : "\(n) مربع" }
         var out: [String] = []
         if v != 0 { out.append(sq(abs(v)) + (v < 0 ? " لفوق" : " لتحت")) }
@@ -686,7 +688,7 @@ final class PoolTableUIView: UIView {
     private func jump(_ down: Bool) {
         let ids = Array(Set((ui?.balls ?? []).map { cellOf($0.x, $0.y) })).sorted()
         guard let first = ids.first, let last = ids.last else { return }
-        if focusId < 0 || focusId >= 128 { focus(first); return }
+        if focusId < 0 || focusId >= CELLS { focus(first); return }
         focus(down ? ids.first { $0 > focusId } ?? first : ids.last { $0 < focusId } ?? last)
     }
     /// سحب بثلاث أصابع: وقت الاستكشاف ينقلك بين الكور، ووقت التصويب خطوة دقيقة وقوة.
@@ -700,21 +702,21 @@ final class PoolTableUIView: UIView {
     }
     private func placeHere(_ id: Int) {
         guard canShoot, ui?.hand != nil else { whyNot(); return }
-        let q = TW / 8 * 0.3
+        let q = TW / 9 * 0.3
         let tries: [(Double, Double)] = [(0, 0), (-q, 0), (q, 0), (0, -q), (0, q), (-q, -q), (q, q), (-q, q), (q, -q)]
         guard let t = tries.first(where: { free(cellX(id) + $0.0, cellY(id) + $0.1) }) else {
-            Sounds.shared.illegal(); say(ui?.hand == "kitchen" && id / 8 < 12 ? "حطها ورا الخط: الصفوف من 13 إلى 16" : "المكان مو فاضي"); return
+            Sounds.shared.illegal(); say(ui?.hand == "kitchen" && id / 9 < 13 ? "حطها ورا الخط: الصفوف من 14 إلى 17" : "المكان مو فاضي"); return
         }
         let at = (cellX(id) + t.0, cellY(id) + t.1)
         cueSpot = at; balls[0]?.x = at.0; balls[0]?.y = at.1
         send("p:\(Int((at.0 * 1000).rounded())):\(Int((at.1 * 1000).rounded()))")
-        Sounds.shared.pool("rail"); say("البيضاء صارت في \(PoolTableUIView.files[id % 8]) \(id / 8 + 1)"); wake()
+        Sounds.shared.pool("rail"); say("البيضاء صارت في \(PoolTableUIView.files[id % 9]) \(id / 9 + 1)"); wake()
     }
     /// إجراءات (اسحب لفوق أو لتحت ثم ضغطتين)
     fileprivate func actions(_ id: Int) -> [(String, () -> Void)] {
         guard let u = ui else { return [] }
         var out: [(String, () -> Void)] = []
-        if id < 128 {
+        if id < CELLS {
             if canShoot && u.hand != nil && ballsIn(id).isEmpty { out.append(("حط البيضاء هنا", { [weak self] in self?.placeHere(id) })) }
             out.append(("المكان بالضبط", { [weak self] in self?.whereIs(id) }))
         } else {
@@ -725,7 +727,7 @@ final class PoolTableUIView: UIView {
             out.append(("وش تغيّر", { [weak self] in self?.say(l.text) }))
             out.append(("أعد سماع آخر ضربة", { Sounds.shared.poolShot(l.sounds) }))
         }
-        if id < 128 && lastPick >= 0 { out.append(("ارجع لآخر كورة اخترتها", { [weak self] in guard let self else { return }; self.focus(self.lastPick) })) }
+        if id < CELLS && lastPick >= 0 { out.append(("ارجع لآخر كورة اخترتها", { [weak self] in guard let self else { return }; self.focus(self.lastPick) })) }
         if u.practice && canShoot {
             out.append(("رتّب الكور من جديد", { [weak self] in self?.mode = .grid; self?.send("rack") }))
             if u.undo { out.append(("ارجع قبل الضربة", { [weak self] in self?.mode = .grid; self?.send("undo") })) }
@@ -734,7 +736,7 @@ final class PoolTableUIView: UIView {
     }
     fileprivate func click(_ id: Int) {
         switch id {
-        case 0..<128: choose(id)
+        case 0..<CELLS: choose(id)
         case PoolTableUIView.SHOOT: fire()
         case PoolTableUIView.BACK: _ = back()
         default: say(aimText(id))

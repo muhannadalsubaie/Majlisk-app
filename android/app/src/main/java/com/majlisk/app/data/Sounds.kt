@@ -51,7 +51,7 @@ object Sounds {
         "ch-check", "ch-time", "ch-move", "ch-capture", "ch-mate", "ch-castle", "ch-promote", "new-win", "new-lose",
         // البلياردو (تسجيلات CC0 من freesound، ونغمات التصويب)
         "pl-cue", "pl-ball", "pl-rail", "pl-pocket", "pl-rack", "pl-center", "pl-off", "pl-wrong", "pl-tick",
-    ) + (1..16).map { "pl-row$it" } + (1..13).flatMap { listOf("steps-$it", "marbles-$it") }
+    ) + (1..17).map { "pl-row$it" } + (1..13).flatMap { listOf("steps-$it", "marbles-$it") }
     private val loaded = HashSet<Int>()
     private var openPending = false
 
@@ -224,7 +224,7 @@ object Sounds {
     }
     fun pool(name: String, pan: Float = 0f) = play("pl-$name", gain = 0.8f, vary = false, pan = pan)
     /** نغمة الصف (1 فوق أعلى نغمة، 16 تحت) من جهة العمود */
-    fun poolTone(row: Int, pan: Float) = play("pl-row${row.coerceIn(1, 16)}", gain = 0.7f, vary = false, pan = pan)
+    fun poolTone(row: Int, pan: Float) = play("pl-row${row.coerceIn(1, 17)}", gain = 0.7f, vary = false, pan = pan)
 
     /** أخذ الأكلة: الأوراق تنسحب لصاحبها */
     fun collect() = play("trick-collect", gain = 1f, vary = false)

@@ -44,6 +44,8 @@ final class Players: ObservableObject {
     @Published var tableMedals: [String: Int] = [:]
     /// الطاولة اللي أنت فيها (لزر «دعوة للطاولة»)
     var tableId: String?
+    /// اللعب السريع: ما فيه دعوات
+    var noInvite = false
 
     func show(_ uid: String?, _ username: String? = nil) {
         if let uid, uid.hasPrefix("bot-") { return }
@@ -168,7 +170,7 @@ struct PlayerProfileView: View {
 
     @ViewBuilder private func menu(_ p: PlayerInfo) -> some View {
         Menu {
-            if let tid = Players.shared.tableId, p.friend {
+            if let tid = Players.shared.tableId, p.friend, !Players.shared.noInvite {
                 Button(tr("دعوة للطاولة")) { act("انرسلت الدعوة لـ\(p.username)") { try await Social.inviteFriend(tableId: tid, uid: p.uid, seat: nil) } }
             }
             if p.friend { Button(tr("إلغاء الصداقة")) { confirmRemove = true } }

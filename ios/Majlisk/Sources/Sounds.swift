@@ -35,7 +35,7 @@ final class Sounds {
         "ch-check", "ch-time", "ch-move", "ch-capture", "ch-mate", "ch-castle", "ch-promote", "new-win", "new-lose",
         // البلياردو (تسجيلات CC0 من freesound، ونغمات التصويب)
         "pl-cue", "pl-ball", "pl-rail", "pl-pocket", "pl-rack", "pl-center", "pl-off", "pl-wrong", "pl-tick",
-    ] + (1...16).map { "pl-row\($0)" }
+    ] + (1...17).map { "pl-row\($0)" }
 
     func preload() {
         // يمتزج مع صوت VoiceOver والمحادثة دون أن يوقفهما
@@ -187,7 +187,7 @@ final class Sounds {
     }
     func pool(_ name: String, pan: Double = 0) { play("pl-\(name)", gain: 0.8, vary: false, pan: Float(pan)) }
     /// نغمة الصف (1 فوق أعلى نغمة، 16 تحت) من جهة العمود
-    func poolTone(_ row: Int, pan: Double) { play("pl-row\(min(16, max(1, row)))", gain: 0.7, vary: false, pan: Float(pan)) }
+    func poolTone(_ row: Int, pan: Double) { play("pl-row\(min(17, max(1, row)))", gain: 0.7, vary: false, pan: Float(pan)) }
 
     /// أخذ الأكلة: الأوراق تنسحب لصاحبها
     /// ألعاب الورق الجديدة: الخادم يرسل أسماء الأصوات بالترتيب («اسم» أو «اسم@ثواني» للتأخير)،

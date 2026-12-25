@@ -153,6 +153,7 @@ struct TableMenu: View {
             Sheet(title: "القائمة", onBack: onClose) {
                 // طاولة بدون نت: اللي يحتاج نت باهت ومكتوب تحته «يحتاج إنترنت»
                 if conn.local { Note("طاولة بدون نت: مع الروبوتات، ومجانية.") }
+                else if view.quick != nil { Note("⚡ اللعب السريع: طاولة عامة بدون مالك ولا دعوات") }
                 else if isOwner {
                     SwitchRow(label: "طاولة خاصة", isOn: view.isPrivate, onChange: { conn.send("setPrivate", ["isPrivate": $0]) })
                 } else { Note(view.isPrivate ? "طاولة خاصة: الدخول بالدعوة فقط" : "طاولة عامة") }
@@ -218,6 +219,7 @@ struct TableMenu: View {
         case .changeGame:
             // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
             Sheet(title: "تغيير اللعبة", onBack: { go(.main) }) {
+                if !conn.local && !Look.pro { Note("تغيير اللعبة بعملتين 🪙") }
                 // اسم اللعبة بس
                 // والألعاب الجديدة (شطرنج، لونو، 99، فاركل، سكوبا) لما يعرضها الخادم: النسخة الجديدة بس
                 ForEach((["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES + STAGING_CARD_GAMES.filter { Features.shared.stagingGames.contains($0) }).filter { $0 != view.kind }, id: \.self) { k in

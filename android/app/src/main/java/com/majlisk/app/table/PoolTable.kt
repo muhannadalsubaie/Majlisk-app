@@ -45,6 +45,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** مقاسات الطاولة بالمتر (نفس الخادم) */
+/** مربعات قارئ الشاشة: 17 صف × 9 أعمدة */
+private const val CELLS = 153
 private const val TW = 1.27f
 private const val TH = 2.54f
 private const val BR = 0.028575f
@@ -137,7 +139,7 @@ private class Ball(val n: Int, var x: Float, var y: Float) {
 /**
  * طاولة البلياردو. المبصر: يلمس الطاولة ويحرك إصبعه فتدور العصا، ويسحب العصا لورا ويتركها فتضرب،
  * ويضغط البيضاء فيختار نقطة الضرب. ما فيه خط تصويب ولا أزرار على الطاولة.
- * الكفيف: طبقة مخفية (8 أعمدة و16 صف) ما ترسم أبداً، يقراها قارئ الشاشة بس.
+ * الكفيف: طبقة مخفية (9 أعمدة و17 صف: عمود «هاء» والصف 9 في النص بالضبط) ما ترسم أبداً، يقراها قارئ الشاشة بس.
  */
 @SuppressLint("ViewConstructor")
 class PoolTableView(context: Context, private val send: (String) -> Unit) : View(context) {
@@ -558,22 +560,22 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     /** سجل الإيماءات في نسخة التطوير بس (فحصها مع قارئ الشاشة) */
     private fun dbg(t: String) { if (com.majlisk.app.BuildConfig.DEBUG) android.util.Log.d("pool", t) }
 
-    private fun cellOf(x: Float, y: Float) = (y / (TH / 16)).toInt().coerceIn(0, 15) * 8 + (7 - (x / (TW / 8)).toInt()).coerceIn(0, 7)
-    private fun cellX(id: Int) = (7 - id % 8 + 0.5f) * TW / 8
-    private fun cellY(id: Int) = (id / 8 + 0.5f) * TH / 16
+    private fun cellOf(x: Float, y: Float) = (y / (TH / 17)).toInt().coerceIn(0, 16) * 9 + (8 - (x / (TW / 9)).toInt()).coerceIn(0, 8)
+    private fun cellX(id: Int) = (8 - id % 9 + 0.5f) * TW / 9
+    private fun cellY(id: Int) = (id / 9 + 0.5f) * TH / 17
     private fun ballsIn(id: Int) = ui?.balls.orEmpty().filter { cellOf(it.x, it.y) == id }
     private fun pocketAt(id: Int): String? {
-        val row = id / 8; val edge = id % 8 == 0 || id % 8 == 7
-        return if (!edge) null else if (row == 0 || row == 15) "جيب الزاوية" else if (row == 7 || row == 8) "جيب النص" else null
+        val row = id / 9; val edge = id % 9 == 0 || id % 9 == 8
+        return if (!edge) null else if (row == 0 || row == 16) "جيب الزاوية" else if (row == 8) "جيب النص" else null
     }
     private fun cellText(id: Int): String {
         val b = ballsIn(id)
-        return listOfNotNull(POOL_FILES[id % 8] + " " + (id / 8 + 1), if (b.isEmpty() && pocketAt(id) == null) "فاضي" else null, b.joinToString("، ") { it.name }.ifEmpty { null }, pocketAt(id)).joinToString("، ")
+        return listOfNotNull(POOL_FILES[id % 9] + " " + (id / 9 + 1), if (b.isEmpty() && pocketAt(id) == null) "فاضي" else null, b.joinToString("، ") { it.name }.ifEmpty { null }, pocketAt(id)).joinToString("، ")
     }
     /** المربع على الشاشة (الأطراف توصل لطرف الشاشة، فتلقاها بسهولة) */
     private fun cellRect(id: Int): Rect {
-        val c = 7 - id % 8; val r = id / 8
-        return Rect(if (c == 0) 0 else px(c * TW / 8).toInt(), if (r == 0) 0 else py(r * TH / 16).toInt(), if (c == 7) width else px((c + 1) * TW / 8).toInt(), if (r == 15) height else py((r + 1) * TH / 16).toInt())
+        val c = 8 - id % 9; val r = id / 9
+        return Rect(if (c == 0) 0 else px(c * TW / 9).toInt(), if (r == 0) 0 else py(r * TH / 17).toInt(), if (c == 8) width else px((c + 1) * TW / 9).toInt(), if (r == 16) height else py((r + 1) * TH / 17).toInt())
     }
 
     private fun buzz(vararg t: Long) {
@@ -583,14 +585,14 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     /** لمست مربع: نغمة حسب الصف (تعلى لفوق) من جهة العمود، واهتزاز حسب وش فيه */
     private fun feel(id: Int) {
         dbg("focus ${cellText(id)}")
-        Sounds.poolTone(id / 8 + 1, 1 - 2 * (id % 8) / 7f)
+        Sounds.poolTone(id / 9 + 1, 1 - 2 * (id % 9) / 8f)
         val b = ballsIn(id)
         when {
             b.any { it.n == 0 } -> buzz(0, 90)
             b.any { it.mine } -> buzz(0, 30)
             b.isNotEmpty() -> buzz(0, 25, 70, 25)
             pocketAt(id) != null -> buzz(0, 20, 45, 20, 45, 20)
-            id % 8 == 0 || id % 8 == 7 || id / 8 == 0 || id / 8 == 15 -> buzz(0, 8)
+            id % 9 == 0 || id % 9 == 8 || id / 9 == 0 || id / 9 == 16 -> buzz(0, 8)
         }
     }
     private fun where(id: Int) {
@@ -600,7 +602,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         say(b.joinToString(". ") { "${it.name} ${it.at}. ${it.near}${if (it.n != 0 && it.way.isNotEmpty()) ". ${it.way}" else ""}" })
     }
     private fun awayText(dx: Float, dy: Float): String {
-        val h = (dx / (TW / 8)).roundToInt(); val v = (dy / (TH / 16)).roundToInt()
+        val h = (dx / (TW / 9)).roundToInt(); val v = (dy / (TH / 17)).roundToInt()
         fun sq(n: Int) = when { n == 1 -> "مربع"; n == 2 -> "مربعين"; n <= 10 -> "$n مربعات"; else -> "$n مربع" }
         return "من البيضاء: " + listOfNotNull(if (v != 0) sq(abs(v)) + if (v < 0) " لفوق" else " لتحت" else null, if (h != 0) sq(abs(h)) + if (h < 0) " يسار" else " يمين" else null).joinToString("، و").ifEmpty { "نفس المربع" }
     }
@@ -671,7 +673,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private fun jump(down: Boolean) {
         val ids = ui?.balls.orEmpty().map { cellOf(it.x, it.y) }.distinct().sorted()
         if (ids.isEmpty()) return
-        val at = focused.takeIf { it in 0..127 }
+        val at = focused.takeIf { it in 0 until CELLS }
         val next = if (at == null) ids.first() else if (down) ids.firstOrNull { it > at } ?: ids.first() else ids.lastOrNull { it < at } ?: ids.last()
         focus(next)
     }
@@ -685,25 +687,25 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     private fun focus(id: Int) { postDelayed({ help.getAccessibilityNodeProvider(this)?.performAction(id, AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null) }, 60) }
     private fun placeHere(id: Int) {
         if (!canShoot || ui?.hand == null) { whyNot(); return }
-        val x = cellX(id); val y = cellY(id); val q = TW / 8 * 0.3f
+        val x = cellX(id); val y = cellY(id); val q = TW / 9 * 0.3f
         val spot = listOf(0f to 0f, -q to 0f, q to 0f, 0f to -q, 0f to q, -q to -q, q to q, -q to q, q to -q).map { x + it.first to y + it.second }.firstOrNull { free(it.first, it.second) }
-        if (spot == null) { Sounds.illegal(); say(if (ui?.hand == "kitchen" && id / 8 < 12) "حطها ورا الخط: الصفوف من 13 إلى 16" else "المكان مو فاضي"); return }
+        if (spot == null) { Sounds.illegal(); say(if (ui?.hand == "kitchen" && id / 9 < 13) "حطها ورا الخط: الصفوف من 14 إلى 17" else "المكان مو فاضي"); return }
         cueSpot = spot; balls[0]?.let { it.x = spot.first; it.y = spot.second }
         send("p:${(spot.first * 1000).roundToInt()}:${(spot.second * 1000).roundToInt()}")
-        Sounds.pool("rail"); say("البيضاء صارت في ${POOL_FILES[id % 8]} ${id / 8 + 1}"); invalidate()
+        Sounds.pool("rail"); say("البيضاء صارت في ${POOL_FILES[id % 9]} ${id / 9 + 1}"); invalidate()
     }
 
     /** إجراءات (اسحب لفوق أو لتحت ثم ضغطتين) */
     private fun actions(id: Int): List<Pair<String, () -> Unit>> {
         val u = ui ?: return emptyList()
         val out = ArrayList<Pair<String, () -> Unit>>()
-        if (id < 128) {
+        if (id < CELLS) {
             if (canShoot && u.hand != null && ballsIn(id).isEmpty()) out += "حط البيضاء هنا" to { placeHere(id) }
             out += "المكان بالضبط" to { where(id) }
         } else { out += "اضرب" to { fire() }; out += "ارجع للطاولة" to { back() } }
         out += "وصف الطاولة كاملة" to { say(u.all) }
         u.last?.let { l -> out += "وش تغيّر" to { say(l.text) }; out += "أعد سماع آخر ضربة" to { Sounds.poolShot(l.sounds, 0) } }
-        if (id < 128 && lastPick >= 0) out += "ارجع لآخر كورة اخترتها" to { focus(lastPick) }
+        if (id < CELLS && lastPick >= 0) out += "ارجع لآخر كورة اخترتها" to { focus(lastPick) }
         if (u.practice && canShoot) {
             out += "رتّب الكور من جديد" to { setMode(Mode.Grid); send("rack") }
             if (u.undo) out += "ارجع قبل الضربة" to { setMode(Mode.Grid); send("undo") }
@@ -712,7 +714,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     }
 
     private var holdAt = 0L
-    private val hold = Runnable { if (focused in 0..127) where(focused) }
+    private val hold = Runnable { if (focused in 0 until CELLS) where(focused) }
     /** ضغطة مطولة مع قارئ الشاشة: مكان الكورة داخل المربع */
     private fun readerTouch(e: MotionEvent): Boolean {
         if (e.actionMasked != MotionEvent.ACTION_MOVE) dbg("touch ${e.actionMasked} fingers ${e.pointerCount}")
@@ -725,7 +727,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         }
         return true
     }
-    private fun click(id: Int) { when (id) { in 0..127 -> choose(id); SHOOT -> fire(); BACK -> back(); else -> say(aimText(id)) } }
+    private fun click(id: Int) { when (id) { in 0 until CELLS -> choose(id); SHOOT -> fire(); BACK -> back(); else -> say(aimText(id)) } }
 
     private fun aimItems() = listOfNotNull(AIM, POWER, SPIN, if (ui?.call == true) CALL else null, SHOOT, BACK)
     private fun aimText(id: Int) = when (id) {
@@ -745,10 +747,10 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             if (mode == Mode.Aim) { val it = aimItems(); return it[(y / (height / it.size.toFloat())).toInt().coerceIn(0, it.size - 1)] }
             return cellOf(mx(x).coerceIn(0f, TW - 0.001f), my(y).coerceIn(0f, TH - 0.001f))
         }
-        override fun getVisibleVirtualViews(ids: MutableList<Int>) { if (ui == null) return; if (mode == Mode.Aim) ids.addAll(aimItems()) else for (i in 0..127) ids.add(i) }
+        override fun getVisibleVirtualViews(ids: MutableList<Int>) { if (ui == null) return; if (mode == Mode.Aim) ids.addAll(aimItems()) else for (i in 0 until CELLS) ids.add(i) }
 
         override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
-            if (id < 128) {
+            if (id < CELLS) {
                 node.contentDescription = tr(cellText(id)); node.className = "android.view.View"
                 @Suppress("DEPRECATION") node.setBoundsInParent(cellRect(id))
                 node.addAction(AccessibilityActionCompat.ACTION_LONG_CLICK)
@@ -781,15 +783,15 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             if (step != 0) { when (id) { AIM -> aimStep(5 * step); POWER -> powStep(step); SPIN -> spinStep(step); CALL -> callStep(step); else -> return false }; return true }
             when (action) {
                 AccessibilityNodeInfoCompat.ACTION_CLICK -> click(id)
-                AccessibilityNodeInfoCompat.ACTION_LONG_CLICK -> if (id < 128) where(id)
+                AccessibilityNodeInfoCompat.ACTION_LONG_CLICK -> if (id < CELLS) where(id)
                 else -> { val a = actions(id).getOrNull(action - ACT) ?: return false; a.second() }
             }
             return true
         }
 
         override fun onPopulateEventForVirtualView(id: Int, event: AccessibilityEvent) {
-            event.contentDescription = tr(if (id < 128) cellText(id) else aimText(id))
-            if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED && id != focused) { focused = id; if (id < 128) feel(id) }
+            event.contentDescription = tr(if (id < CELLS) cellText(id) else aimText(id))
+            if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED && id != focused) { focused = id; if (id < CELLS) feel(id) }
         }
     }
 
@@ -807,6 +809,6 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             Triple("تحت", 0f, -0.8f), Triple("تحت يسار", -D, -D), Triple("يسار", -0.8f, 0f), Triple("فوق يسار", -D, D),
         )
         /** أسماء الأعمدة من اليمين لليسار */
-        val POOL_FILES = listOf("ألف", "باء", "جيم", "دال", "هاء", "واو", "زاي", "حاء")
+        val POOL_FILES = listOf("ألف", "باء", "جيم", "دال", "هاء", "واو", "زاي", "حاء", "طاء")
     }
 }

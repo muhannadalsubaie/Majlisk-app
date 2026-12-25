@@ -39,20 +39,6 @@ val BETA_GAMES = listOf("tarneeb", "trix", "konkan", "shayeb")
 fun priced(s: String, coins: Int) = if (Look.pro) s else "$s ($coins 🪙)"
 fun pricedSpoken(s: String) = if (Look.pro) s else "$s، عملة واحدة"
 
-/**
- * زر «عشوائي»: أنسب طاولة عامة (بدون قفل ولا طلب انضمام) من اللعبة اللي اختارها، فيها مكان للاعب.
- * - قيد اللعب أول: بشرط ما فيها مشاهدين (اللي يدخل يصير مشاهد والمالك يجلسه مكان الروبوت)، والمكان = روبوت أو كرسي فاضي
- * - بعدها اللي في الانتظار وفيها كرسي فاضي
- * - وفي كل وحدة منهم: الأقرب للاكتمال أول (أقل كراسي ناقصة)، والتعادل بترتيب القائمة
- */
-fun randomTable(rows: List<TableRow>, kind: String): TableRow? {
-    val open = rows.filter { !it.isPrivate && !it.isTour && !it.locked && it.kind == kind && it.seats > 0 }
-    val playing = open.filter { it.status == "playing" && it.members.isNotEmpty() && it.members.none { m -> m.second == "spectator" } }
-        .map { it to it.members.count { m -> m.second == "bot" } + (it.seats - it.players) }
-    val waiting = open.filter { it.status == "waiting" }.map { it to it.seats - it.players }
-    return (playing.filter { it.second > 0 }.sortedBy { it.second } + waiting.filter { it.second > 0 }.sortedBy { it.second }).firstOrNull()?.first
-}
-
 /** اسم اللعبة كما في الخادم (shared/games.ts → gameTitle) */
 fun gameTitle(kind: String, variant: String?): String {
     val base = GAME_NAMES[kind] ?: "بلوت"
@@ -85,10 +71,13 @@ data class TableRow(
     /** طاولة بطولة (للتفرج بس): «البطولة · الدور» و«فلان ضد فلان» */
     val tourTitle: String = "",
     val tourVs: String = "",
+    /** لعب سريع: تتفرج عليها بس من القائمة */
+    val quick: Boolean = false,
 ) {
     val isTour: Boolean get() = tourTitle.isNotEmpty()
+    val watchOnly: Boolean get() = isTour || quick
     /** اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان» */
-    val label: String get() = if (isTour) tourTitle else title.ifBlank { "طاولة $ownerName" }
+    val label: String get() = if (isTour) tourTitle else if (quick) "⚡ اللعب السريع" else title.ifBlank { "طاولة $ownerName" }
     /** قائمة الموجودين مقروءة: اللاعبين ثم المشاهدين */
     val membersText: String get() {
         if (members.isEmpty()) return "القائمة غير متوفرة الحين"
@@ -105,6 +94,7 @@ data class TableRow(
 
 object Tables {
     val ERRORS = mapOf(
+        "needs-update" to "حدّث التطبيق عشان تقدر تدخل",
         "not-enough-coins" to "رصيدك من العملات لا يكفي",
         "no-username" to "اختر اسم مستخدم أولاً",
         "table-full" to "الطاولة ممتلئة",
@@ -135,6 +125,9 @@ object Tables {
     suspend fun create(isPrivate: Boolean, kind: String, variant: String, password: String? = null, title: String? = null): String =
         Api.post("/tables", jsonOf("isPrivate" to isPrivate, "kind" to kind, "variant" to variant, "password" to password, "title" to title)).getString("id")
 
+    /** اللعب السريع: يدخلك طاولة تنتظر لاعبين، أو يفتح وحدة */
+    suspend fun quick(kind: String): String = Api.post("/tables/quick", jsonOf("kind" to kind)).getString("id")
+
     suspend fun join(id: String, password: String? = null) { Api.post("/tables/$id/join", jsonOf("password" to password)) }
     /** طلب انضمام لطاولة خاصة (يوصل للمالك تنبيه)، وحالته: pending / accepted / ignored */
     /** الحالة وكم دقيقة باقية (للمعلّق والمرفوض) */
@@ -160,6 +153,7 @@ object Tables {
         locked = g("locked") == true,
         title = (g("title") as? String).orEmpty(),
         seats = (g("seats") as? Number)?.toInt() ?: 0,
+        quick = g("quick") == true,
     ).let { r ->
         // طاولة بطولة: ما فيها طلب انضمام، الضغط عليها تفرج
         val t = runCatching { org.json.JSONObject(g("tour") as? String ?: return@let r) }.getOrNull() ?: return@let r
@@ -236,7 +230,7 @@ object Tables {
 /** من نص إعلان الخادم: الانضمام ورجوع الاتصال بنغمة الانضمام، والمغادرة وانقطاع الاتصال بنغمة المغادرة */
 private fun eventSound(events: List<String>) {
     when {
-        events.any { it.startsWith("انضم ") || it.startsWith("عاد اتصال") } -> Sounds.tableJoin()
+        events.any { it.startsWith("انضم ") || it.startsWith("دخل ") || it.startsWith("عاد اتصال") } -> Sounds.tableJoin()
         events.any { it.startsWith("غادر ") || it.startsWith("انقطع اتصال") || (it.startsWith("خرج ") && it.contains("من الطاولة")) } -> Sounds.tableLeave()
         events.any { it.endsWith("انضم للمحادثة الصوتية") } -> Sounds.voiceJoin()
         events.any { it.endsWith("غادر المحادثة الصوتية") } -> Sounds.voiceLeave()
@@ -692,6 +686,8 @@ object Announce {
 }
 
 object Features {
+    /** الخادم يعرف اللعب السريع (محفوظة آخر قيمة) */
+    val quick = kotlinx.coroutines.flow.MutableStateFlow(Prefs.app.getSharedPreferences("majlisk", 0).getBoolean("quickCache", true))
     val betaGames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
     /** هالحساب مسموح له بالخادم التجريبي (يطلع له زر التحويل في الإعدادات) */
     val staging = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -722,6 +718,8 @@ object Features {
             val a = o.optJSONArray("betaGames")
             betaGames.value = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in BETA_GAMES }
             staging.value = o.has("staging")
+            quick.value = o.optBoolean("quick")
+            Prefs.app.getSharedPreferences("majlisk", 0).edit().putBoolean("quickCache", quick.value).apply()
             val g = o.optJSONArray("stagingGames")
             stagingGames.value = if (g == null) emptyList() else (0 until g.length()).map { g.optString(it) }.filter { it in STAGING_CARD_GAMES }
         }

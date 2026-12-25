@@ -52,7 +52,6 @@ import com.majlisk.app.data.TableRow
 import com.majlisk.app.data.Tables
 import com.majlisk.app.data.gameTitle
 import com.majlisk.app.data.GAME_NAMES
-import com.majlisk.app.data.randomTable
 import kotlinx.coroutines.launch
 
 @Composable
@@ -86,6 +85,13 @@ private fun CoinsPill(profile: Profile?, onClick: () -> Unit) {
 }
 
 /** زر عريض بارز (إنشاء طاولة / انضمام) */
+/** زر «اللعب السريع» الذهبي في الرئيسية */
+@Composable
+fun QuickButton(onClick: () -> Unit) {
+    val on by com.majlisk.app.data.Features.quick.collectAsState()
+    if (on) Big3D("⚡ اللعب السريع", Raised.gold, Raised.goldEdge, Palette.green900, 20, needsNet = isOffline(), onClick = onClick)
+}
+
 @Composable
 private fun Big3D(text: String, face: androidx.compose.ui.graphics.Brush, edge: Color, fg: Color, size: Int, needsNet: Boolean = false, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
@@ -150,7 +156,8 @@ private fun ProBanner(onClick: () -> Unit) {
 @Composable
 private fun FeltLogo() {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val w = minOf(maxWidth, 340.dp)
+        // يصغر في الجوال القصير
+        val w = minOf(maxWidth, 340.dp, ((maxHeight - 40.dp) * 1.6f).coerceAtLeast(120.dp))
         val h = w * 0.5f
         Box(Modifier.size(w, h + 30.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
@@ -167,7 +174,7 @@ private fun FeltLogo() {
                 drawOval(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF36A070), Color(0xFF176043), Color(0xFF0F4430)), androidx.compose.ui.geometry.Offset(tw / 2, top + th * 0.45f), tw * 0.5f),
                     androidx.compose.ui.geometry.Offset(r, top + r * 0.55f), androidx.compose.ui.geometry.Size(tw - 2 * r, th - r * 1.1f))
             }
-            Box(Modifier.offset(y = (-18).dp)) { Logo(110) }
+            Box(Modifier.offset(y = (-18).dp * (w / 340.dp))) { Logo((110 * (w / 340.dp)).toInt()) }
         }
     }
 }
@@ -199,6 +206,7 @@ fun MainMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
         if (!off) HomeChampions()
         // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
         Box(Modifier.fillMaxWidth().weight(1f).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { FeltLogo() }
+        QuickButton { PendingGame.quick = true; navigate(Route.CreateTable) }
         Big3D("➕ إنشاء طاولة", Raised.gold, Raised.goldEdge, Palette.green900, 20) { navigate(Route.CreateTable) }
         Big3D("🎴 انضمام إلى طاولة", Raised.green, Raised.greenEdge, Palette.text, 18, needsNet = off) { navigate(Route.JoinTable) }
         Big3D("🏆 البطولات", Raised.green, Raised.greenEdge, Palette.text, 18, needsNet = off) { navigate(Route.Tours) }
@@ -239,29 +247,48 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
+    // اللعب السريع: تختار اللعبة وتدخل على طول
+    val quick = remember { PendingGame.quick.also { PendingGame.quick = false } }
+    val pick = { k: String ->
+        if (!quick) { picked = k; variant = "classic" }
+        else if (!busy) {
+            busy = true; error = ""
+            scope.launch {
+                runCatching { Tables.quick(k) }.onSuccess { openTable(it) }
+                    .onFailure { error = Tables.error(it, "تعذّر الدخول، حاول مرة أخرى"); Announcer.announce(error) }
+                busy = false
+            }
+        }
+    }
+
     // الرجوع من إعدادات اللعبة يرجعك لقائمة الألعاب أولاً، والرجوع منها للقائمة الرئيسية
     androidx.activity.compose.BackHandler(enabled = picked != null) { backFromSetup() }
     if (picked == null) {
         Screen {
-            TopBar("اختر اللعبة", onBack = { navigate(Route.Menu) })
-            Spacer(Modifier.height(28.dp))
-            GameTile("بلوت", com.majlisk.app.R.drawable.baloot_table) { picked = "baloot"; variant = "classic" }
-            GameTile("دومينو", com.majlisk.app.R.drawable.domino_table) { picked = "domino"; variant = "classic" }
-            GameTile("جاكارو", com.majlisk.app.R.drawable.jackaroo_table) { picked = "jackaroo"; variant = "classic" }
-            GameTile("لودو", com.majlisk.app.R.drawable.ludo_table) { picked = "ludo"; variant = "classic" }
+            TopBar(if (quick) "⚡ اللعب السريع" else "اختر اللعبة", onBack = { navigate(Route.Menu) })
+            if (quick) {
+                Text(com.majlisk.app.data.priced("اختر اللعبة وتدخل على طول", 1), color = Palette.textDim, fontSize = 14.sp,
+                    modifier = Modifier.describe(com.majlisk.app.data.pricedSpoken("اختر اللعبة وتدخل على طول")))
+                // مكانها محجوز: الخطأ ما يحرك الألعاب
+                Text(error.ifEmpty { if (busy) "جارٍ الدخول…" else " " }, color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+            } else Spacer(Modifier.height(28.dp))
+            GameTile("بلوت", com.majlisk.app.R.drawable.baloot_table) { pick("baloot") }
+            GameTile("دومينو", com.majlisk.app.R.drawable.domino_table) { pick("domino") }
+            GameTile("جاكارو", com.majlisk.app.R.drawable.jackaroo_table) { pick("jackaroo") }
+            GameTile("لودو", com.majlisk.app.R.drawable.ludo_table) { pick("ludo") }
             // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-            CardsGameTile("طرنيب", CARD_FANS.getValue("tarneeb")) { picked = "tarneeb"; variant = "classic" }
-            CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { picked = "trix"; variant = "classic" }
-            CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { picked = "konkan"; variant = "classic" }
-            CardsGameTile("شايب\u200F", CARD_FANS.getValue("shayeb")) { picked = "shayeb"; variant = "classic" }
+            CardsGameTile("طرنيب", CARD_FANS.getValue("tarneeb")) { pick("tarneeb") }
+            CardsGameTile("تريكس", CARD_FANS.getValue("trix")) { pick("trix") }
+            CardsGameTile("كنكان", CARD_FANS.getValue("konkan")) { pick("konkan") }
+            CardsGameTile("شايب\u200F", CARD_FANS.getValue("shayeb")) { pick("shayeb") }
             // ألعاب الخادم التجريبي (الجديدة): تطلع بس وأنت متصل فيه بحساب مسموح
             val stagingGames by com.majlisk.app.data.Features.stagingGames.collectAsState()
-            if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { picked = "chess"; variant = "classic" }
-            if ("pool" in stagingGames) CardsGameTile("بلياردو", listOf("🎱" to "")) { picked = "pool"; variant = "classic" }
-            if ("lono" in stagingGames) CardsGameTile("لونو", CARD_FANS.getValue("lono")) { picked = "lono"; variant = "classic" }
-            if ("n99" in stagingGames) CardsGameTile("99", CARD_FANS.getValue("n99")) { picked = "n99"; variant = "classic" }
-            if ("farkle" in stagingGames) CardsGameTile("فاركل", listOf("⚅" to "", "⚀" to "", "⚄" to "")) { picked = "farkle"; variant = "classic" }
-            if ("scopa" in stagingGames) CardsGameTile("سكوبا", CARD_FANS.getValue("scopa")) { picked = "scopa"; variant = "classic" }
+            if ("chess" in stagingGames) CardsGameTile("شطرنج", listOf("♜" to "", "♚" to "", "♞" to "")) { pick("chess") }
+            if ("pool" in stagingGames) CardsGameTile("بلياردو", listOf("🎱" to "")) { pick("pool") }
+            if ("lono" in stagingGames) CardsGameTile("لونو", CARD_FANS.getValue("lono")) { pick("lono") }
+            if ("n99" in stagingGames) CardsGameTile("99", CARD_FANS.getValue("n99")) { pick("n99") }
+            if ("farkle" in stagingGames) CardsGameTile("فاركل", listOf("⚅" to "", "⚀" to "", "⚄" to "")) { pick("farkle") }
+            if ("scopa" in stagingGames) CardsGameTile("سكوبا", CARD_FANS.getValue("scopa")) { pick("scopa") }
         }
         return
     }
@@ -320,10 +347,6 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     /** طاولة خاصة ضغطتها: نافذة فيها «طلب الانضمام»، وحالة الطلب مكتوبة تحت */
     var requesting by remember { mutableStateOf<TableRow?>(null) }
     var requestStatus by remember { mutableStateOf("") }
-    /** «عشوائي»: نافذة اختيار اللعبة، والنتيجة (ما لقينا طاولة) مكتوبة فيها للمبصر */
-    var picking by remember { mutableStateOf(false) }
-    var randomStatus by remember { mutableStateOf("") }
-    val beta by com.majlisk.app.data.Features.betaGames.collectAsState()
     val scope = rememberCoroutineScope()
     /** يرسل طلب الانضمام لمالك الطاولة الخاصة وينتظر رده (قبول = تدخل على طول)، والحالة تنكتب في النافذة */
     fun sendJoinRequest(r: TableRow) {
@@ -354,15 +377,6 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     }
     Screen {
         TopBar("الطاولات النشطة", onBack = { navigate(Route.Menu) }, tabRoot = true)
-        // عشوائي: تختار اللعبة ويدخلك أنسب طاولة عامة منها (randomTable)، ودايماً ظاهر
-        run {
-            val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-            Text("🎲 عشوائي", color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().raised3d(Raised.dark, Raised.darkEdge, shape, 5.dp).clip(shape)
-                    .clickable(enabled = busy.isEmpty(), role = androidx.compose.ui.semantics.Role.Button) { randomStatus = ""; picking = true }
-                    .describe("عشوائي، تختار اللعبة ويدخلك طاولة عامة فيها مكان")
-                    .padding(vertical = 12.dp))
-        }
         when {
             rows == null -> Text("جارٍ التحميل…", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             rows!!.isEmpty() -> Text("لا توجد طاولات الآن — أنشئ طاولة جديدة.", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -374,7 +388,7 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             val tag = if (r.locked) "مقفلة بكلمة مرور" else "خاصة"
             val spoken = if (r.isTour) "${r.label}، $game${if (r.tourVs.isNotEmpty()) "، ${r.tourVs}" else ""}، ${STATUS[r.status].orEmpty()}، اضغط للتفرج"
                 else if (closed) "${r.label}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
-                else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}${freeSeatsText(r)}"
+                else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}${if (r.quick) "، اضغط للتفرج" else freeSeatsText(r)}"
             TableRowCard(
                 r, game, closed, tag,
                 onOpen = {
@@ -400,31 +414,6 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
                 onLongClick = if (closed || r.isTour) null else ({ showing = r }),
             )
         } }
-    }
-    if (picking) {
-        MajliskDialog("اختر نوع اللعبة", { picking = false }, onBack = { picking = false }) {
-            LaunchedEffect(Unit) { com.majlisk.app.data.Features.refresh() }
-            // نتيجة البحث للمبصر (ما لقينا طاولة): فوق الأزرار، وقارئ الشاشة ينطقها بعد
-            if (randomStatus.isNotEmpty()) Text(randomStatus, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B), fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
-            (listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES.filter { it in beta }).forEach { k ->
-                SecondaryButton(GAME_NAMES[k] ?: k, {
-                    val t = rows?.let { randomTable(it, k) }
-                    if (t == null) {
-                        randomStatus = "لم يتم العثور على طاولة ${GAME_NAMES[k]} فيها مقعد متاح حالياً"
-                        Announcer.announce(randomStatus)
-                    } else {
-                        busy = t.id
-                        scope.launch {
-                            runCatching { Tables.join(t.id) }
-                                .onSuccess { picking = false; openTable(t.id) }
-                                .onFailure { randomStatus = Tables.error(it, "تعذّر الانضمام"); Announcer.announce(randomStatus) }
-                            busy = ""
-                        }
-                    }
-                }, enabled = busy.isEmpty(), fill = true)
-            }
-        }
     }
     requesting?.let { r ->
         MajliskDialog(r.label, { requesting = null }, onBack = { requesting = null }) {
@@ -504,7 +493,7 @@ private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed:
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
     val waiting = r.status != "playing"
     val action = when {
-        r.isTour -> "تفرج"
+        r.watchOnly -> "تفرج"
         r.locked -> "دخول"
         r.isPrivate -> "طلب"
         waiting -> "انضمام"
@@ -543,7 +532,7 @@ private fun TableRowCard(r: com.majlisk.app.data.TableRow, game: String, closed:
                 }
             }
         }
-        val primary = !closed && waiting && !r.isTour
+        val primary = !closed && waiting && !r.watchOnly
         Text(action, color = if (primary) Palette.green900 else Palette.goldSoft, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
             modifier = Modifier.clearAndSetSemantics { }
                 .then(when {

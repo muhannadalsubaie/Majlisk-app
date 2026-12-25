@@ -158,6 +158,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
             val off = conn.local
             val net = { label: String -> if (off) "$label\n${com.majlisk.app.ui.NEEDS_NET}" else label }
             if (off) Note("طاولة بدون نت: مع الروبوتات، ومجانية.")
+            else if (v.quick != null) Note("⚡ اللعب السريع: طاولة عامة بدون مالك ولا دعوات")
             else if (isOwner) {
                 SwitchRow("طاولة خاصة", v.isPrivate, { conn.send("setPrivate", "isPrivate" to it) })
             } else Note(if (v.isPrivate) "طاولة خاصة: الدخول بالدعوة فقط" else "طاولة عامة")
@@ -200,6 +201,7 @@ fun TableMenu(v: TableView, uid: String, conn: TableConnection, onLeave: () -> U
         }
         // المالك يغيّر لعبة الطاولة: تنتهي اللعبة الحالية، ويبقى الكل في أماكنهم للعبة الجديدة
         Page.ChangeGame -> MajliskDialog("تغيير اللعبة", { go(Page.Main) }, onBack = { go(Page.Main) }) {
+            if (!conn.local && !com.majlisk.app.data.Look.pro) Note("تغيير اللعبة بعملتين 🪙")
             // اسم اللعبة بس (الألعاب الثمان كلها)
             // والألعاب الجديدة (شطرنج، لونو، 99، فاركل، سكوبا) لما يعرضها الخادم: النسخة الجديدة بس
             val newGames by com.majlisk.app.data.Features.stagingGames.collectAsState()

@@ -5,6 +5,7 @@ package com.majlisk.app.table
 // لقارئ الشاشة: كل قطعة/ورقة/خيار زر بنص واضح، والضغط على اللوحة يقرأها كاملة، وحركات الجميع يعلنها الخادم.
 // سحب بإصبعين: من اليمين لليسار = اللوحة كاملة، من اليسار لليمين = (الطرفان والنقاط) أو (أحجارك).
 
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -552,6 +553,10 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     val mySeat = v.mySeat
     val names = names(v)
     var picked by remember { mutableStateOf<JackarooHandCard?>(null) }
+    // رقم 7 مع قارئ الشاشة: أزرار فوق الأوراق بدل القائمة
+    var seven by remember { mutableStateOf<com.majlisk.app.model.JackarooCard?>(null) }
+    var sevenPos by remember { mutableStateOf(0) }
+    var sevenClosed by remember { mutableStateOf(0) }
     // أماكن الأحجار (من فوق لتحت): أحجارك أولاً ثم كل لاعب
     var posOpen by remember { mutableStateOf(false) }
     if (posOpen) {
@@ -636,7 +641,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
             }
             if (seated) {
                 // سطر محجوز دائماً فوق أوراقك: «احرق ورقة» بخط واضح لما تكون مضطر تحرق (أحد لعب عليك ١٠، أو ما عندك لعب)
-                Box(Modifier.fillMaxWidth().height(burnH.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(burnH.dp).zIndex(2f), contentAlignment = Alignment.Center) {
                     Text("أوراقك${if (j.burning) "، اختر ورقة لحرقها" else ""}", color = Color.Transparent, modifier = Modifier.size(1.dp).semantics { heading() })
                     if (j.burning) Box(
                         Modifier.clearAndSetSemantics { }.height((burnH - 4).dp)
@@ -644,6 +649,14 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                             .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 20.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    val h7 = if (j.myTurn) j.hand.firstOrNull { it.card == seven } else null
+                    if (h7 != null) Box(Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
+                        JackarooSeven(j, h7, play = { m ->
+                            seven = null; sevenClosed++
+                            Announcer.interruptNextEvents()
+                            act(conn, "jackaroo", jsonOf("type" to "play", "card" to h7.card.json(), "move" to m))
+                        }, close = { seven = null; sevenClosed++ })
+                    }
                 }
                 // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر.
                 // وكل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
@@ -655,6 +668,8 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                     playedPos = null
                     if (p >= handSize && handSize > 0 && Announcer.readerOn) { delay(50); runCatching { slotFocus[handSize - 1]?.requestFocus() } }
                 }
+                // قفلت أزرار السبعة: المؤشر يرجع لأوراقك
+                LaunchedEffect(sevenClosed) { if (sevenClosed > 0) { delay(350); runCatching { slotFocus[minOf(sevenPos, slotFocus.size - 1)]?.requestFocus() } } }
                 val played: (Int) -> Unit = { i -> if (Announcer.readerOn) { Announcer.interruptNextEvents(); playedPos = i } }
                 val step = if (handSize > 1) minOf(cw + 5, (w - 20 - cw) / (handSize - 1)) else 0f
                 Box(Modifier.fillMaxWidth().height(handH.dp), contentAlignment = Alignment.TopCenter) {
@@ -678,6 +693,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                                             j.burning -> { played(i); act(conn, "jackaroo", jsonOf("type" to "burn", "card" to h2.card.json())) }
                                             h2.moves.isEmpty() -> Sounds.illegal() // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
                                             h2.moves.size == 1 -> { played(i); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h2.card.json(), "move" to h2.moves[0].move)) }
+                                            h2.card.rank == "7" && Announcer.readerOn -> { sevenPos = i; seven = h2.card }
                                             else -> { playedPos = i; picked = h2 }
                                         }
                                     }

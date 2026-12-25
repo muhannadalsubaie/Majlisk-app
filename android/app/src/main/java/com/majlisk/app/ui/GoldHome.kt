@@ -61,7 +61,11 @@ import com.majlisk.app.data.Ads
 import com.majlisk.app.data.Profile
 
 /** اللعبة اللي اختارها من الواجهة الذهبية: شاشة إنشاء الطاولة تفتح عليها مباشرة */
-object PendingGame { var game: String? = null }
+object PendingGame {
+    var game: String? = null
+    /** اختيار اللعبة للعب السريع */
+    var quick = false
+}
 
 /** طاولة مجسمة صغيرة (حافة خشب، ولباد أخضر، وورقتين) */
 @Composable
@@ -174,6 +178,7 @@ fun GoldMenuScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (Str
             }
             // أبطال الشهر الماضي (أول ٣ أيام من الشهر)
             if (!isOffline()) HomeChampions()
+            QuickButton { PendingGame.quick = true; navigate(Route.CreateTable) }
             // الألعاب
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // «انضمام إلى طاولة» انشال: تبويب «الطاولات» تحت يكفي

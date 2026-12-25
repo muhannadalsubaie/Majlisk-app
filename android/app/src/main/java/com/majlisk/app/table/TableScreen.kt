@@ -217,6 +217,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         }
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.majlisk.app.ui.TableMedals.map.clear() } }
+    androidx.compose.runtime.DisposableEffect(v.quick != null) { com.majlisk.app.ui.Players.noInvite = v.quick != null; onDispose { com.majlisk.app.ui.Players.noInvite = false } }
     // انتقلت ملكية الطاولة (مو أول ما تدخل)
     val ownerNow = v.ownerUid
     var lastOwner by remember { mutableStateOf<String?>(null) }
@@ -239,7 +240,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             val headline: @Composable (Modifier, TextAlign) -> Unit = { m, align ->
                 // اسم اللعبة الأساسي بس (بدون فرق/كمبلكس)، واسم الطاولة بين قوسين لو المالك سمّاها، والمالك:
                 // «تريكس (سهرة الخميس) — المالك فلان». يتحدث أول ما يتغير المالك أو الاسم
-                val headText = if (v.wait != null) "🏆 ${v.wait.name}" else if (v.tour != null) "🏆 ${v.tour.name} — ${v.tour.label} · 👁 ${v.tour.watchers}" else "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
+                val headText = if (v.wait != null) "🏆 ${v.wait.name}" else if (v.tour != null) "🏆 ${v.tour.name} — ${v.tour.label} · 👁 ${v.tour.watchers}" else if (v.quick != null) "⚡ ${gameTitle(v.kind, null)} — اللعب السريع" else "${gameTitle(v.kind, null)}${if (v.title.isNotEmpty()) " (${v.title})" else ""}${if (v.ownerName.isNotEmpty()) " — المالك ${v.ownerName}" else ""}"
                 var headSize by remember(headText, big) { mutableStateOf(if (big) 12f else 13f) }
                 var headReady by remember(headText, big) { mutableStateOf(false) }
                 Text(
@@ -310,7 +311,7 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             when {
                 // صفحة المقاعد تتمرر داخل مكانها، فشريط الدردشة والميكروفون يبقى ظاهر تحت
                 !v.hasGame -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (v.wait != null) WaitRoom(v, uid) else if (v.tour != null) TourLobby(v, uid, conn) else SeatsLobby(v, uid, conn)
+                    if (v.wait != null) WaitRoom(v, uid) else if (v.tour != null) TourLobby(v, uid, conn) else if (v.quick != null) QuickWait(v, v.quick, conn) { leave() } else SeatsLobby(v, uid, conn)
                 }
                 // الدومينو: الطاولة تملأ المساحة الباقية بالضبط (صفحة وحدة بدون تمرير)
                 v.domino != null -> DominoBoard(v, v.domino, conn, v.ownerUid == uid, Modifier.weight(1f)) { dominoLogOpen = true }
@@ -351,6 +352,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
         // («الأزرار تحت الأوراق»: تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق)
         if (!chatOpen) ChatToast(conn, if (big) Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 50.dp) else Modifier.align(Alignment.BottomStart))
+        // اللعب السريع خلص: العب مرة ثانية أو خروج
+        if (v.quick?.phase == "over" && v.mySeat != null) QuickOver(v.quick, conn, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 70.dp)) { leave() }
         // تنبيه لحظة (مثل حظر المطوّر من الدردشة أو الصوت أو القيد)
         NoticeBanner(Modifier.align(Alignment.TopCenter).padding(top = 100.dp))
         // انقطع الاتصال: تنبيه طافي فوق الشاشة (كان سطر داخل الصفحة يدف الطاولة والأوراق لتحت)

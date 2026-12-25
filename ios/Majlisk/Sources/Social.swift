@@ -383,6 +383,8 @@ final class Features: ObservableObject {
     /// وضع العرض (صور المتجر): كل الألعاب ظاهرة
     func demoGames() { stagingGames = STAGING_CARD_GAMES }
     @Published private(set) var betaGames: [String] = []
+    /// الخادم يعرف اللعب السريع (محفوظة آخر قيمة)
+    @Published private(set) var quick = UserDefaults.standard.object(forKey: "quickCache") as? Bool ?? true { didSet { UserDefaults.standard.set(quick, forKey: "quickCache") } }
     /// مسموح لك بالخادم التجريبي السري؟ (يطلع زر التحويل في الإعدادات)
     @Published private(set) var staging = false
     /// ألعاب الخادم التجريبي (الجديدة): السيرفر يرسلها بس لما يكون التطبيق متصل فيه
@@ -420,6 +422,7 @@ final class Features: ObservableObject {
             let stg = o.strs("stagingGames").filter { STAGING_CARD_GAMES.contains($0) }
             await MainActor.run {
                 self.betaGames = list
+                self.quick = o.bool("quick")
                 // الألعاب الجديدة: الخادم يرسلها للنسخة الجديدة بس (التجريبي، أو العام لما يتعرف على النسخة)
                 self.stagingGames = stg
                 self.staging = allowed
@@ -447,19 +450,6 @@ func gameTitle(_ kind: String, _ variant: String?) -> String {
 func priced(_ s: String, _ coins: Int) -> String { Look.pro ? s : "\(s) (\(coins) 🪙)" }
 func pricedSpoken(_ s: String) -> String { Look.pro ? s : "\(s)، عملة واحدة" }
 
-/// زر «عشوائي»: أنسب طاولة عامة (بدون قفل ولا طلب انضمام) من اللعبة اللي اختارها، فيها مكان للاعب.
-/// - قيد اللعب أول: بشرط ما فيها مشاهدين (اللي يدخل يصير مشاهد والمالك يجلسه مكان الروبوت)، والمكان = روبوت أو كرسي فاضي
-/// - بعدها اللي في الانتظار وفيها كرسي فاضي
-/// - وفي كل وحدة منهم: الأقرب للاكتمال أول (أقل كراسي ناقصة)، والتعادل بترتيب القائمة
-func randomTable(_ rows: [TableRow], kind: String) -> TableRow? {
-    let open = rows.filter { !$0.isPrivate && !$0.isTour && !$0.locked && $0.kind == kind && $0.seats > 0 }
-    let playing = open.filter { $0.status == "playing" && !$0.members.isEmpty && !$0.members.contains { $0.role == "spectator" } }
-        .map { ($0, $0.members.filter { $0.role == "bot" }.count + ($0.seats - $0.players)) }
-    let waiting = open.filter { $0.status == "waiting" }.map { ($0, $0.seats - $0.players) }
-    let order = { (a: [(TableRow, Int)]) in a.enumerated().filter { $0.element.1 > 0 }.sorted { ($0.element.1, $0.offset) < ($1.element.1, $1.offset) }.map { $0.element.0 } }
-    return (order(playing) + order(waiting)).first
-}
-
 struct TableRow: Identifiable {
     let id, ownerName: String; let isPrivate: Bool; let players, people: Int; let status, kind, variant: String
     /// الموجودين: (الاسم، player|bot|spectator)
@@ -476,8 +466,11 @@ struct TableRow: Identifiable {
     var tourTitle = ""
     var tourVs = ""
     var isTour: Bool { !tourTitle.isEmpty }
+    /// لعب سريع: تتفرج عليها بس من القائمة
+    var quick = false
+    var watchOnly: Bool { isTour || quick }
     /// اللي يظهر للناس: اسم الطاولة لو له اسم، وإلا «طاولة فلان»
-    var label: String { isTour ? tourTitle : tableName.isEmpty ? "طاولة \(ownerName)" : tableName }
+    var label: String { isTour ? tourTitle : quick ? "⚡ اللعب السريع" : tableName.isEmpty ? "طاولة \(ownerName)" : tableName }
 
     /// قائمة الموجودين مقروءة: اللاعبين ثم المشاهدين
     var membersText: String {
@@ -495,6 +488,7 @@ struct TableRow: Identifiable {
 
 enum Tables {
     static let errors = [
+        "needs-update": "حدّث التطبيق عشان تقدر تدخل",
         "not-enough-coins": "رصيدك من العملات لا يكفي",
         "no-username": "اختر اسم مستخدم أولاً",
         "table-full": "الطاولة ممتلئة",
@@ -527,6 +521,8 @@ enum Tables {
         if let title { b["title"] = title }
         return try await Api.post("/tables", b).str("id")
     }
+    /// اللعب السريع: يدخلك طاولة تنتظر لاعبين، أو يفتح وحدة
+    static func quick(_ kind: String) async throws -> String { try await Api.post("/tables/quick", ["kind": kind]).str("id") }
     static func join(_ id: String, password: String? = nil) async throws {
         if let password { try await Api.post("/tables/\(id)/join", ["password": password]) } else { try await Api.post("/tables/\(id)/join") }
     }
@@ -558,7 +554,8 @@ enum Tables {
             tableName: x["title"] as? String ?? "",
             seats: (x["seats"] as? NSNumber)?.intValue ?? 0,
             tourTitle: tour == nil ? "" : "🏆 \(tourName)\(tourLabel.isEmpty ? "" : " · \(tourLabel)")",
-            tourVs: sides.count == 2 ? "\(sides[0]) ضد \(sides[1])" : ""
+            tourVs: sides.count == 2 ? "\(sides[0]) ضد \(sides[1])" : "",
+            quick: x["quick"] as? Bool == true
         )
     }
 
@@ -940,7 +937,7 @@ final class TableConnection: ObservableObject {
             let voices = msg.strs("voices")
             if !voices.isEmpty { Sounds.shared.voices(voices) }
             // الانضمام ورجوع الاتصال بنغمة الانضمام، والمغادرة وانقطاع الاتصال بنغمة المغادرة
-            if events.contains(where: { $0.hasPrefix("انضم ") || $0.hasPrefix("عاد اتصال") }) { Sounds.shared.tableJoin() }
+            if events.contains(where: { $0.hasPrefix("انضم ") || $0.hasPrefix("دخل ") || $0.hasPrefix("عاد اتصال") }) { Sounds.shared.tableJoin() }
             else if events.contains(where: { $0.hasPrefix("غادر ") || $0.hasPrefix("انقطع اتصال") || ($0.hasPrefix("خرج ") && $0.contains("من الطاولة")) }) { Sounds.shared.tableLeave() }
             else if events.contains(where: { $0.hasSuffix("انضم للمحادثة الصوتية") }) { Sounds.shared.voiceJoin() }
             else if events.contains(where: { $0.hasSuffix("غادر المحادثة الصوتية") }) { Sounds.shared.voiceLeave() }

@@ -590,6 +590,8 @@ struct JackarooBoard: View {
     let conn: TableConnection
     let isOwner: Bool
     @State private var picked: JackarooHandCard?
+    /// رقم 7 مع قارئ الشاشة: أزرار فوق الأوراق بدل القائمة
+    @State private var seven: JackarooCard?
     /// كل ورقة عنصر مربوط بمكانها (مثل البلوت): تلعب ورقة فيبقى المؤشر مكانه وما يقفز
     @AccessibilityFocusState private var slotFocus: Int?
     @State private var playedPos: Int?
@@ -597,6 +599,11 @@ struct JackarooBoard: View {
         guard UIAccessibility.isVoiceOverRunning else { return }
         Announcer.interruptNextEvents()
         if let i { playedPos = i }
+    }
+    /// قفلت أزرار السبعة: المؤشر يرجع لأوراقك
+    private func focusHand() {
+        let p = playedPos ?? 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { let n = (conn.view?.jackaroo ?? j).hand.count; if n > 0 { slotFocus = min(p, n - 1) } }
     }
     /// أماكن الأحجار: تفتح بسحبة من فوق لتحت
     @State private var posOpen = false
@@ -632,6 +639,13 @@ struct JackarooBoard: View {
                     .accessibilityElement(children: .contain)
                 if v.mySeat != nil {
                     burnLine(z).frame(width: z.w, height: z.burn)
+                        .overlay(alignment: .bottom) {
+                            if j.myTurn, let c = seven, let h = j.hand.first(where: { $0.card == c }) {
+                                JackarooSeven(j: j, h: h) { m in seven = nil; played(playedPos); act(["type": "play", "card": h.card.json, "move": m]); focusHand() } close: { seven = nil; focusHand() }
+                                    .fixedSize(horizontal: false, vertical: true).frame(width: z.w)
+                            }
+                        }
+                        .zIndex(2)
                     hand(z).frame(width: z.w, height: z.hand, alignment: .top)
                         .accessibilityElement(children: .contain)
                 }
@@ -755,6 +769,7 @@ struct JackarooBoard: View {
             else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
             else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
             else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
+            else if h.card.rank == "7" && Announcer.readerOn { playedPos = slot.id; seven = h.card }
             else { playedPos = slot.id; picked = h }
         } label: {
             TableCard(card: h.card.face, width: w, height: w * 1.45, corner: 7)

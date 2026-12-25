@@ -31,6 +31,13 @@ private struct CoinsPill: View {
 }
 
 /// زر عريض بارز (إنشاء طاولة / انضمام)
+/// زر «اللعب السريع» الذهبي في الرئيسية
+struct QuickButton: View {
+    @ObservedObject private var net = Net.shared
+    let action: () -> Void
+    var body: some View { Big3D(text: "⚡ اللعب السريع", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20, action: action).needsNet(!net.online, "اللعب السريع") }
+}
+
 private struct Big3D: View {
     let text: String
     let face: LinearGradient
@@ -107,7 +114,7 @@ private struct ProBanner: View {
 private struct FeltLogo: View {
     var body: some View {
         GeometryReader { g in
-            let w = min(g.size.width, 340)
+            let w = min(g.size.width, 340, max(120, (g.size.height - 40) * 1.6))
             let h = w * 0.5
             let rim: CGFloat = 14
             ZStack {
@@ -123,11 +130,11 @@ private struct FeltLogo: View {
                         .frame(width: w - 2 * rim, height: h - rim * 1.1)
                 }
                 .offset(y: 10)
-                Logo(size: 110).offset(y: -12)
+                Logo(size: 110 * w / 340).offset(y: -12)
             }
             .frame(width: g.size.width, height: g.size.height)
         }
-        .frame(minHeight: 200)
+        .frame(minHeight: 96)
     }
 }
 
@@ -136,6 +143,7 @@ struct MainMenuScreen: View {
     var openTable: (String) -> Void = { _ in }
     let navigate: (Route) -> Void
     @State private var getCoins = false
+    @ObservedObject private var features = Features.shared
     @ObservedObject private var net = Net.shared
     @ObservedObject private var hub = Hub.shared
     var body: some View {
@@ -155,6 +163,7 @@ struct MainMenuScreen: View {
             if net.online { HomeChampions() }
             // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
             FeltLogo().frame(maxHeight: .infinity).accessibilityHidden(true)
+            if features.quick { QuickButton { PendingGame.quick = true; navigate(.createTable) } }
             Big3D(text: "➕ إنشاء طاولة", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20) { navigate(.createTable) }
             Big3D(text: "🎴 انضمام إلى طاولة", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.joinTable) }.needsNet(!net.online, "انضمام إلى طاولة")
             Big3D(text: "🏆 البطولات", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.tours) }.needsNet(!net.online, "البطولات")
@@ -190,6 +199,18 @@ struct CreateTableScreen: View {
     // جاي من الواجهة الذهبية (المشترك): الرجوع يرجعه لها، مو لقائمة «اختر اللعبة»
     @State private var fromHome = PendingGame.game != nil
     @State private var picked: String? = { defer { PendingGame.game = nil }; return PendingGame.game }()
+    /// اللعب السريع: تختار اللعبة وتدخل على طول
+    @State private var quick: Bool = { defer { PendingGame.quick = false }; return PendingGame.quick }()
+    private func pick(_ k: String) {
+        guard quick else { picked = k; variant = "classic"; return }
+        guard !busy else { return }
+        busy = true; error = ""
+        Task { @MainActor in
+            do { openTable(try await Tables.quick(k)) }
+            catch { self.error = Tables.error(error, "تعذّر الدخول، حاول مرة أخرى"); Announcer.announce(self.error) }
+            busy = false
+        }
+    }
     private func backFromSetup() { if fromHome { navigate(.menu) } else { picked = nil } }
     @State private var variant = "classic"
     @State private var isPrivate = false
@@ -245,24 +266,29 @@ struct CreateTableScreen: View {
             .accessibilityAction(.escape) { backFromSetup() }
         } else {
             Screen {
-                TopBar("اختر اللعبة", onBack: { navigate(.menu) })
-                Spacer().frame(height: 28)
-                GameTile(name: "بلوت", image: "baloot_table") { picked = "baloot"; variant = "classic" }
-                GameTile(name: "دومينو", image: "domino_table") { picked = "domino"; variant = "classic" }
-                GameTile(name: "جاكارو", image: "jackaroo_table") { picked = "jackaroo"; variant = "classic" }
-                GameTile(name: "لودو", image: "ludo_table") { picked = "ludo"; variant = "classic" }
+                TopBar(quick ? "⚡ اللعب السريع" : "اختر اللعبة", onBack: { navigate(.menu) })
+                if quick {
+                    Note(priced("اختر اللعبة وتدخل على طول", 1)).accessibilityLabel(spokenText(pricedSpoken("اختر اللعبة وتدخل على طول")))
+                    // مكانها محجوز: الخطأ ما يحرك الألعاب
+                    Text(error.isEmpty ? AttributedString(busy ? tr("جارٍ الدخول…") : " ") : trSpoken(error)).font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft)
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+                } else { Spacer().frame(height: 28) }
+                GameTile(name: "بلوت", image: "baloot_table") { pick("baloot") }
+                GameTile(name: "دومينو", image: "domino_table") { pick("domino") }
+                GameTile(name: "جاكارو", image: "jackaroo_table") { pick("jackaroo") }
+                GameTile(name: "لودو", image: "ludo_table") { pick("ludo") }
                 // ألعاب الورق: نفس بطاقات الألعاب، وبدل الصورة مروحة أوراق
-                CardsGameTile(name: "طرنيب", cards: CARD_FANS["tarneeb"]!) { picked = "tarneeb"; variant = "classic" }
-                CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { picked = "trix"; variant = "classic" }
-                CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { picked = "konkan"; variant = "classic" }
-                CardsGameTile(name: "شايب\u{200F}", cards: CARD_FANS["shayeb"]!) { picked = "shayeb"; variant = "classic" }
+                CardsGameTile(name: "طرنيب", cards: CARD_FANS["tarneeb"]!) { pick("tarneeb") }
+                CardsGameTile(name: "تريكس", cards: CARD_FANS["trix"]!) { pick("trix") }
+                CardsGameTile(name: "كنكان", cards: CARD_FANS["konkan"]!) { pick("konkan") }
+                CardsGameTile(name: "شايب\u{200F}", cards: CARD_FANS["shayeb"]!) { pick("shayeb") }
                 // ألعاب الخادم التجريبي (الجديدة): بس وأنت متصل فيه بحساب مسموح
-                if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { picked = "chess"; variant = "classic" } }
-                if features.stagingGames.contains("pool") { CardsGameTile(name: "بلياردو", cards: [("🎱", "")]) { picked = "pool"; variant = "classic" } }
-                if features.stagingGames.contains("lono") { CardsGameTile(name: "لونو", cards: CARD_FANS["lono"]!) { picked = "lono"; variant = "classic" } }
-                if features.stagingGames.contains("n99") { CardsGameTile(name: "99", cards: CARD_FANS["n99"]!) { picked = "n99"; variant = "classic" } }
-                if features.stagingGames.contains("farkle") { CardsGameTile(name: "فاركل", cards: [("⚅", ""), ("⚀", ""), ("⚄", "")]) { picked = "farkle"; variant = "classic" } }
-                if features.stagingGames.contains("scopa") { CardsGameTile(name: "سكوبا", cards: CARD_FANS["scopa"]!) { picked = "scopa"; variant = "classic" } }
+                if features.stagingGames.contains("chess") { CardsGameTile(name: "شطرنج", cards: [("♜", ""), ("♚", ""), ("♞", "")]) { pick("chess") } }
+                if features.stagingGames.contains("pool") { CardsGameTile(name: "بلياردو", cards: [("🎱", "")]) { pick("pool") } }
+                if features.stagingGames.contains("lono") { CardsGameTile(name: "لونو", cards: CARD_FANS["lono"]!) { pick("lono") } }
+                if features.stagingGames.contains("n99") { CardsGameTile(name: "99", cards: CARD_FANS["n99"]!) { pick("n99") } }
+                if features.stagingGames.contains("farkle") { CardsGameTile(name: "فاركل", cards: [("⚅", ""), ("⚀", ""), ("⚄", "")]) { pick("farkle") } }
+                if features.stagingGames.contains("scopa") { CardsGameTile(name: "سكوبا", cards: CARD_FANS["scopa"]!) { pick("scopa") } }
             }
             .onAppear { features.refresh() }
             // ومن قائمة الألعاب للقائمة الرئيسية
@@ -290,10 +316,6 @@ struct JoinTableScreen: View {
     /// طاولة خاصة ضغطتها: نافذة فيها «طلب الانضمام»، وحالة الطلب مكتوبة تحت
     @State private var requesting: TableRow?
     @State private var requestStatus = ""
-    /// «عشوائي»: نافذة اختيار اللعبة، والنتيجة (ما لقينا طاولة) مكتوبة فيها للمبصر
-    @State private var picking = false
-    @State private var randomStatus = ""
-    @ObservedObject private var features = Features.shared
 
     /// يرسل طلب الانضمام لمالك الطاولة الخاصة وينتظر رده (قبول = تدخل على طول)، والحالة تنكتب في النافذة
     private func sendJoinRequest(_ r: TableRow) {
@@ -310,15 +332,6 @@ struct JoinTableScreen: View {
     var body: some View {
         Screen {
             TopBar("الطاولات النشطة", onBack: { navigate(.menu) }, tabRoot: true)
-            // عشوائي: تختار اللعبة ويدخلك أنسب طاولة عامة منها (randomTable)، ودايماً ظاهر
-            Button { randomStatus = ""; picking = true } label: {
-                Text(trSpoken("🎲 عشوائي")).font(.system(size: fsT(15), weight: .heavy)).foregroundColor(Palette.goldSoft)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .raised3d(Raised.dark, Raised.darkEdge, radius: 16, depth: 5)
-            }
-            .buttonStyle(.plain)
-            .disabled(!busy.isEmpty)
-            .accessibilityLabel(spokenText("عشوائي، تختار اللعبة ويدخلك طاولة عامة فيها مكان"))
             if rows == nil { BodyText("جارٍ التحميل…") }
             else if rows!.isEmpty { BodyText("لا توجد طاولات الآن — أنشئ طاولة جديدة.") }
             ForEach(rows ?? []) { r in
@@ -329,7 +342,7 @@ struct JoinTableScreen: View {
                 let tag = r.locked ? "مقفلة بكلمة مرور" : "خاصة"
                 let spoken = r.isTour ? "\(r.label)، \(game)\(r.tourVs.isEmpty ? "" : "، \(r.tourVs)")، \(STATUS[r.status] ?? "")، اضغط للتفرج"
                     : closed ? "\(r.label)، \(game)، \(tag)، \(STATUS[r.status] ?? "")\(priv ? "، اضغط لطلب الانضمام" : "")"
-                    : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")\(freeSeatsText(r))"
+                    : "\(r.label)، \(game)، عدد الموجودين \(r.people)، \(STATUS[r.status] ?? "")\(r.quick ? "، اضغط للتفرج" : freeSeatsText(r))"
 TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled: busy != r.id || priv) {
                     if longPressed == r.id { longPressed = nil; return }
                     if r.locked { pass = ""; passError = ""; asking = r; return }
@@ -348,32 +361,6 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
             }
         }
         .onChange(of: showing?.id) { id in if id == nil { longPressed = nil } }
-        .sheet(isPresented: $picking) {
-            Sheet(title: "اختر نوع اللعبة", onBack: { picking = false }) {
-                // نتيجة البحث للمبصر (ما لقينا طاولة): فوق الأزرار، وقارئ الشاشة ينطقها بعد
-                if !randomStatus.isEmpty {
-                    Text(trSpoken(randomStatus)).font(.system(size: fsT(15), weight: .bold))
-                        .foregroundColor(Color(red: 1, green: 0.42, blue: 0.42))
-                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
-                }
-                ForEach(["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES.filter { features.betaGames.contains($0) }, id: \.self) { k in
-                    MButton(GAME_NAMES[k] ?? k, .secondary, enabled: busy.isEmpty) {
-                        guard let t = rows.flatMap({ randomTable($0, kind: k) }) else {
-                            randomStatus = "لم يتم العثور على طاولة \(GAME_NAMES[k] ?? k) فيها مقعد متاح حالياً"
-                            Announcer.announce(randomStatus)
-                            return
-                        }
-                        busy = t.id
-                        Task { @MainActor in
-                            do { try await Tables.join(t.id); picking = false; openTable(t.id) }
-                            catch { randomStatus = Tables.error(error, "تعذّر الانضمام"); Announcer.announce(randomStatus) }
-                            busy = ""
-                        }
-                    }
-                }
-            }
-            .onAppear { features.refresh() }
-        }
         .sheet(item: $requesting) { r in
             Sheet(title: r.label, onBack: { requesting = nil }) {
                 BodyText("\(gameTitle(r.kind, r.variant))، طاولة خاصة. ترسل طلب انضمام لمالكها، ولو وافق تدخل على طول.")
@@ -490,8 +477,8 @@ struct TableRowCard: View {
     let action: () -> Void
     var body: some View {
         let waiting = r.status != "playing"
-        let label = r.isTour ? "تفرج" : r.locked ? "دخول" : r.isPrivate ? "طلب" : waiting ? "انضمام" : "دخول"
-        let primary = !closed && waiting && !r.isTour
+        let label = r.watchOnly ? "تفرج" : r.locked ? "دخول" : r.isPrivate ? "طلب" : waiting ? "انضمام" : "دخول"
+        let primary = !closed && waiting && !r.watchOnly
         let chip = waiting ? Color(red: 0.525, green: 0.89, blue: 0.604) : Color(red: 0.949, green: 0.714, blue: 0.353)
         Button(action: action) {
             HStack(spacing: 12) {

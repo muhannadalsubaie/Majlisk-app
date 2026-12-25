@@ -97,6 +97,8 @@ object Players {
     val notice = MutableStateFlow<String?>(null)
     /** الطاولة اللي أنت فيها (لزر «دعوة للطاولة») */
     var tableId: String? = null
+    /** اللعب السريع: ما فيه دعوات */
+    var noInvite = false
     fun show(uid: String?, username: String? = null) { if (!uid.isNullOrEmpty() && uid.startsWith("bot-")) return; open.value = uid to username }
 
     suspend fun load(uid: String?, username: String?): PlayerInfo {
@@ -237,7 +239,7 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
                             .semantics { contentDescription = tr("المزيد من الخيارات") }, textAlign = TextAlign.Center)
                     DropdownMenu(menu, { menu = false }) {
                         val tid = Players.tableId
-                        if (tid != null && p.friend) DropdownMenuItem({ Text("دعوة للطاولة") }, {
+                        if (tid != null && p.friend && !Players.noInvite) DropdownMenuItem({ Text("دعوة للطاولة") }, {
                             menu = false; act({ Social.inviteFriend(tid, p.uid) }, "انرسلت الدعوة لـ${p.username}")
                         })
                         when {
