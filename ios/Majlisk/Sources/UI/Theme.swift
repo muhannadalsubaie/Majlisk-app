@@ -137,7 +137,8 @@ struct Screen<Content: View>: View {
     var fitKey = ""
     /// الجوال القصير (وآيفون الصغير): لو المحتوى أطول من الشاشة نصغّره كله على قدها، بدل ما تنزل أوراقك تحت الميكروفون
     @State private var fits: [String: CGFloat] = [:]
-    private var fit: CGFloat { fits[fitKey] ?? 1 }
+    /// كل طول شاشة له قياسه: لو صغرت لحظة (الكيبورد) ورجعت، يرجع المقاس الأصلي على طول
+    private func sizeKey(_ h: CGFloat) -> String { "\(fitKey)|\(Int(h))" }
     /// خلفية الطاولة المختارة من «المظهر» بدل خلفية التطبيق
     var backdrop: [Color]? = nil
     @ViewBuilder let content: () -> Content
@@ -145,9 +146,10 @@ struct Screen<Content: View>: View {
     @ObservedObject private var theme = UiTheme.shared
     /// يصغر بس (ما يرجع يكبر وأنت تلعب فتتحرك الشاشة). ١٦ نقطة: الهامش اللي تحت المحتوى
     private func shrink(_ content: CGFloat, _ screen: CGFloat) {
+        let key = sizeKey(screen), fit = fits[key] ?? 1
         guard screen > 300, content * fit > screen + 16 else { return }
         let s = max(0.75, (screen + 14) / content)
-        if s < fit { fits[fitKey] = s }
+        if s < fit { fits[key] = s }
     }
     var body: some View {
         ZStack {
@@ -160,12 +162,13 @@ struct Screen<Content: View>: View {
                     if lockScroll {
                         // الطاولة: مقاس ثابت على قد الشاشة بالضبط، ما تنسحب لا فوق ولا تحت
                         let h = geo.size.height
+                        let fit = fits[sizeKey(h)] ?? 1
                         VStack(alignment: .leading, spacing: 14) { content() }.padding(16)
                             .background(GeometryReader { g in
                                 Color.clear
                                     .onAppear { shrink(g.size.height, h) }
                                     .onChange(of: g.size.height) { shrink($0, h) }
-                                    .id(fitKey)
+                                    .id(sizeKey(h))
                             })
                             .frame(width: geo.size.width / fit, height: h / fit, alignment: .top)
                             .scaleEffect(fit, anchor: .top)
@@ -180,6 +183,8 @@ struct Screen<Content: View>: View {
                         .modifier(BounceOnlyWhenScrolls())
                     }
                 }
+                // الكيبورد (كتابة البلاغ مثلاً) يطلع فوق الطاولة، وما يصغّرها
+                .ignoresSafeArea(lockScroll ? .keyboard : [], edges: .bottom)
             } else if scroll {
                 ScrollView { VStack(alignment: .leading, spacing: 14) { content() }.padding(16) }
             } else {

@@ -568,11 +568,14 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
         // سوا (اختياري): كل أوراقك مضمونة تاكل، تنحسب الأكلات الباقية لفريقك وتنتهي الصكة
         // القيد والقطع: تسجيلة، وإعلان مشروع، وسوا (بعد الشراء، مكان أزرار الصن والحكم)
         // (نهاية المباراة: زر التسجيلة يبقى عشر ثواني بعد آخر أكلة)
-        if ((v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && g.actions.qaidTargets.isNotEmpty())) && (g.actions.qaidTargets.isNotEmpty() || g.actions.declareKinds.isNotEmpty() || g.actions.canSawa || g.actions.canShowProject)) {
+        // «أوراق كبيرة»: وقت اللعب ثلاث خانات ثابتة (المشروع يمين، تسجيلة في النص، سوا يسار) بحجم واحد، كل زر في مكانه دايماً
+        if (big && (g.phase == "playing" || g.phase == "matchOver")) {
+            QaidButtons(v, g, act, w(3f), big)
+        } else if ((v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && g.actions.qaidTargets.isNotEmpty())) && (g.actions.qaidTargets.isNotEmpty() || g.actions.declareKinds.isNotEmpty() || g.actions.canSawa || g.actions.canShowProject)) {
             QaidButtons(v, g, act, w(2f), big)
         } else if (g.actions.canSawa) PrimaryButton("سوا", { act(jsonOf("type" to "sawa")) }, modifier = w(1f))
         // إعلان المشاريع يدوي (خيار الباقة الاحترافية): أعلن مشروعك قبل ما تلعب ورقتك، وإلا يروح عليك
-        if (g.actions.canProject && v.manualProjects) PrimaryButton("أعلن مشروعك", { act(jsonOf("type" to "declareProject")) }, modifier = w(1.5f))
+        if (g.actions.canProject && v.manualProjects && !(big && g.phase == "playing")) PrimaryButton("أعلن مشروعك", { act(jsonOf("type" to "declareProject")) }, modifier = w(1.5f))
         // «ورق»: أوراقك الخمس الأولى كلها ٧ و٨ و٩ بس — يعاد التوزيع. بعد الشراء يجيك دورك: بس أو ورق
         if (g.actions.waraqDecision) {
             Row(w(2f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1477,12 +1480,16 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
     }
     // أزرار صغيرة (عشان الطاولة ما تطول وتتحرك فوق وتحت)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-        if (g.actions.qaidTargets.isNotEmpty()) btn("تسجيلة", { target = null; qaidOpen = true })
+        // الخانة الفاضية تبقى مكانها («أوراق كبيرة» بس)
+        val empty = @Composable { if (big) Spacer(Modifier.weight(1f)) }
+        // الترتيب ثابت: المشروع يمين (إعلانه، وبعده فرشه في نفس المكان)، وتسجيلة في النص، وسوا يسار
         if (g.actions.declareKinds.isNotEmpty()) btn("إعلان مشروع", { projectOpen = true })
-        // فرش المشروع: زر صغير فوق مكان «إعلان مشروع» (يفتح اختيار الأوراق تحت)
         // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله. ما تضغطه = تلعب عادي ويروح المشروع
-        if (g.actions.canShowProject) btn("فرش المشروع", { act(jsonOf("type" to "showProject")) })
-        if (g.actions.canSawa) btn("سوا", { act(jsonOf("type" to "sawa")) })
+        else if (g.actions.canShowProject) btn("فرش المشروع", { act(jsonOf("type" to "showProject")) })
+        else if (big && g.actions.canProject && v.manualProjects) btn("إعلان مشروع", { act(jsonOf("type" to "declareProject")) })
+        else empty()
+        if (g.actions.qaidTargets.isNotEmpty()) btn("تسجيلة", { target = null; qaidOpen = true }) else empty()
+        if (g.actions.canSawa) btn("سوا", { act(jsonOf("type" to "sawa")) }) else empty()
     }
     if (qaidOpen) {
         val t = target

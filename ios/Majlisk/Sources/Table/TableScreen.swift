@@ -701,13 +701,16 @@ struct BalootBoard: View {
         // سوا (اختياري): كل أوراقك مضمونة تاكل، تنحسب الأكلات الباقية لفريقك وتنتهي الصكة
         // القيد والقطع: تسجيلة، وإعلان مشروع، وسوا (بعد الشراء، مكان أزرار الصن والحكم)
         // (نهاية المباراة: زر التسجيلة يبقى عشر ثواني بعد آخر أكلة)
-        if (v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && !g.actions.qaidTargets.isEmpty)) && (!g.actions.qaidTargets.isEmpty || !g.actions.declareKinds.isEmpty || g.actions.canSawa || g.actions.canShowProject) {
+        // «أوراق كبيرة»: وقت اللعب ثلاث خانات ثابتة (المشروع يمين، تسجيلة في النص، سوا يسار) بحجم واحد، كل زر في مكانه دايماً
+        if big && (g.phase == "playing" || g.phase == "matchOver") {
+            QaidButtons(v: v, g: g, act: act, onSawa: sawaFocus, slots: true)
+        } else if (v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && !g.actions.qaidTargets.isEmpty)) && (!g.actions.qaidTargets.isEmpty || !g.actions.declareKinds.isEmpty || g.actions.canSawa || g.actions.canShowProject) {
             QaidButtons(v: v, g: g, act: act, onSawa: sawaFocus)
         } else if g.actions.canSawa {
             SmallButton("سوا", primary: true) { sawaFocus(); act(["type": "sawa"]) }
         }
         // إعلان المشاريع يدوي (خيار الباقة الاحترافية): أعلن مشروعك قبل ما تلعب ورقتك، وإلا يروح عليك
-        if g.actions.canProject && v.manualProjects {
+        if g.actions.canProject && v.manualProjects && !(big && g.phase == "playing") {
             SmallButton("أعلن مشروعك", primary: true) { act(["type": "declareProject"]) }
         }
         // «ورق»: أوراقك الخمس الأولى كلها ٧ و٨ و٩ بس — يعاد التوزيع. بعد الشراء يجيك دورك: بس أو ورق
@@ -1581,20 +1584,27 @@ private struct QaidButtons: View {
     let act: (JSON) -> Void
     /// ضغطت «سوا»: الزر بيختفي، فننقل مؤشر VoiceOver لعنوان «أوراقك» قبل ما توصل قراءة الأوراق
     var onSawa: () -> Void = {}
+    /// ثلاث خانات ثابتة: الزر اللي مو متاح مكانه يبقى فاضي
+    var slots = false
     @State private var qaidOpen = false
     @State private var target: Int?
     @State private var projectOpen = false
     @ObservedObject private var hub = ProjectSpot.shared
     @Environment(\.barButton) private var bar
+    @ViewBuilder private var empty: some View {
+        if slots { Color.clear.frame(maxWidth: .infinity, maxHeight: 48).accessibilityHidden(true) }
+    }
     var body: some View {
         // أزرار صغيرة (عشان الطاولة ما تطول وتتحرك فوق وتحت)
         HStack(spacing: 8) {
-            if !g.actions.qaidTargets.isEmpty { SmallButton("تسجيلة", primary: true) { target = nil; qaidOpen = true } }
+            // الترتيب ثابت: المشروع يمين (إعلانه، وبعده فرشه في نفس المكان)، وتسجيلة في النص، وسوا يسار
             if !g.actions.declareKinds.isEmpty { SmallButton("إعلان مشروع", primary: true) { projectOpen = true } }
-            // فرش المشروع: زر صغير فوق مكان «إعلان مشروع» (يفتح اختيار الأوراق تحت)
             // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله. ما تضغطه = تلعب عادي ويروح المشروع
-            if g.actions.canShowProject { SmallButton("فرش المشروع", primary: true) { act(["type": "showProject"]) } }
-            if g.actions.canSawa { SmallButton("سوا", primary: true) { onSawa(); act(["type": "sawa"]) } }
+            else if g.actions.canShowProject { SmallButton("فرش المشروع", primary: true) { act(["type": "showProject"]) } }
+            else if slots && g.actions.canProject && v.manualProjects { SmallButton("إعلان مشروع", primary: true) { act(["type": "declareProject"]) } }
+            else { empty }
+            if !g.actions.qaidTargets.isEmpty { SmallButton("تسجيلة", primary: true) { target = nil; qaidOpen = true } } else { empty }
+            if g.actions.canSawa { SmallButton("سوا", primary: true) { onSawa(); act(["type": "sawa"]) } } else { empty }
         }
         .environment(\.barButton, bar)
         .frame(maxWidth: .infinity)
