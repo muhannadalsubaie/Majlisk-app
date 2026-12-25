@@ -226,8 +226,8 @@ fun LookScreen(start: String = "ui", onBack: () -> Unit) {
                 }
             }
             "baloot" -> {
-                Section("ترتيب الشاشة") {
-                    Look.BALOOT_LAYOUTS.forEachIndexed { i, n -> Choice(n, Look.balootLayout == i, { pick { Look.balootLayout = i } }) { LayoutSwatch(big = i == 1) } }
+                Section("ترتيب الطاولة") {
+                    Look.BALOOT_LAYOUTS.forEachIndexed { i, n -> Choice(n, Look.balootLayout == i, { pick { Look.balootLayout = i } }) { LayoutSwatch(under = i == 1) } }
                 }
                 Section("شكل الطاولة") {
                     Look.SHAPES.forEachIndexed { i, n -> Choice(n, Look.balootShape == i, { pick { Look.balootShape = i } }) {
@@ -380,17 +380,17 @@ private fun CardLooks(game: String) {
 
 /** صورة مصغرة لترتيب شاشة البلوت: الطاولة، وأوراقك، والأزرار */
 @Composable
-private fun LayoutSwatch(big: Boolean) {
+private fun LayoutSwatch(under: Boolean) {
     val bar: @Composable () -> Unit = { Box(Modifier.size(30.dp, 4.dp).background(Palette.gold, CircleShape)) }
     Column(Modifier.size(46.dp, 44.dp).background(Color(0x59000000), RoundedCornerShape(7.dp)),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
         Box(Modifier.size(26.dp, 13.dp).background(Color(0xFF1B7557), RoundedCornerShape(50)))
-        if (!big) bar()
+        if (!under) bar()
         Row(horizontalArrangement = Arrangement.spacedBy((-3).dp)) {
             repeat(4) {
                 Box(Modifier.size(12.dp, 17.dp).background(Color.White, RoundedCornerShape(1.5.dp)).border(0.5.dp, Color(0x59000000), RoundedCornerShape(1.5.dp)))
             }
         }
-        if (big) bar()
+        if (under) bar()
     }
 }

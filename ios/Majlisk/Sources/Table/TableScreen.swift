@@ -135,7 +135,7 @@ struct TableScreen: View {
         return "\(gameTitle(v.kind, nil))\(v.tableName.isEmpty ? "" : " (\(v.tableName))")\(v.ownerName.isEmpty ? "" : " — المالك \(v.ownerName)")"
     }
 
-    /// بلوت «أوراق كبيرة»: الدردشة والميكروفون علامات بس، فوق في الزاوية
+    /// بلوت «الأزرار تحت الأوراق»: الدردشة والميكروفون علامات بس، فوق في الزاوية
     @ViewBuilder private func topIcons(_ v: TableView) -> some View {
         if conn.local {
             NetPill(label: "الدردشة", icon: "ellipsis.bubble.fill")
@@ -147,10 +147,10 @@ struct TableScreen: View {
     }
 
     @ViewBuilder private func table(_ v: TableView) -> some View {
-        // البلوت بترتيب «أوراق كبيرة» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
-        let big = v.hasGame && v.game != nil && Look.bigCards
+        // البلوت بترتيب «الأزرار تحت الأوراق» (من المظهر): وقت اللعب بس، وصفحة المقاعد ما تتغير
+        let big = v.hasGame && v.game != nil && Look.buttonsUnder
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
-        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: big ? 0 : 16, backdrop: Look.bgColors(v.kind)) {
+        Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)|\(big)", bottomPad: big ? 0 : v.hasGame && v.game != nil ? 6 : 16, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 SmallButton("القائمة") { menuSheet = .main }
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
@@ -195,7 +195,7 @@ struct TableScreen: View {
                         .frame(maxWidth: .infinity, alignment: .trailing).accessibilityAddTraits(.isHeader)
                 }
             }
-            // «أوراق كبيرة»: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
+            // «الأزرار تحت الأوراق»: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
             if big {
                 Text(trSpoken(headline(v))).foregroundColor(Palette.textDim)
                     .font(.system(size: fsT(12))).lineLimit(1).minimumScaleFactor(0.4)
@@ -225,17 +225,16 @@ struct TableScreen: View {
                 if let p = c.pool { PoolBoard(v: v, c: c, p: p, conn: conn, isOwner: v.ownerUid == uid) }
                 else { CardsBoard(v: v, c: c, conn: conn, isOwner: v.ownerUid == uid) }
             } else if let g = v.game {
-                if big { BalootBoard(v: v, g: g, uid: uid, conn: conn, big: true).padding(.horizontal, -16) }
-                else { BalootBoard(v: v, g: g, uid: uid, conn: conn) }
+                BalootBoard(v: v, g: g, uid: uid, conn: conn, under: big).padding(.horizontal, -16)
             }
-            if v.hasGame && v.cards == nil && v.kind != "bowling" && !big { Spacer(minLength: 0) }
+            if v.hasGame && v.cards == nil && v.kind != "bowling" && v.game == nil { Spacer(minLength: 0) }
             // الدومينو: قطعك تحت فوق الميكروفون
             if let d = v.domino { DominoHand(v: v, d: d, conn: conn) }
         }
         // زر الميكروفون أسفل يسار الشاشة، ثابت دائماً حتى لو طالت الطاولة،
         // وبعد الأوراق مباشرة في ترتيب VoiceOver (الرجوع منه يعود للأوراق، لا لبداية الصفحة)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // «أوراق كبيرة»: الدردشة والميكروفون فوق، وتحت لوحة الأزرار تكمل لآخر الشاشة
+            // «الأزرار تحت الأوراق»: الدردشة والميكروفون فوق، وتحت لوحة الأزرار تكمل لآخر الشاشة
             if big {
                 Color.clear.frame(height: 1).frame(maxWidth: .infinity)
                     .background(v.mySeat == nil ? Color.clear : BALOOT_BAR_BOTTOM, ignoresSafeAreaEdges: .bottom)
@@ -275,7 +274,7 @@ struct TableScreen: View {
             }
         }
         // الفقاعة: آخر رسالة لحظات في الزاوية تحت، بعيداً عن الطاولة والأوراق
-        // («أوراق كبيرة»: تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق)
+        // («الأزرار تحت الأوراق»: تحت علامة الدردشة فوق، عشان ما تغطي الأزرار ولا الأوراق)
         .overlay(alignment: big ? .topTrailing : .bottomLeading) {
             if !chatOpen { ChatToast(conn: conn).padding(.top, big ? 54 : 0) }
         }
@@ -390,8 +389,8 @@ struct BalootBoard: View {
     let g: GameView
     let uid: String
     @ObservedObject var conn: TableConnection
-    /// ترتيب «أوراق كبيرة» (من المظهر)
-    var big = false
+    /// ترتيب الطاولة (من المظهر): الأزرار تحت الأوراق، وإلا فوقها
+    var under = false
     /// آخر أكلة انتهت مهلة عرضها (بعدها تختفي أوراقها). الحساب فوري في نفس الإطار، فما تختفي الأوراق وترجع
     @State private var releasedTrick: Int?
     /// مؤشر VoiceOver: حين يختفي العنصر اللي ضغطته (ورقة لعبتها، أو أزرار المزايدة) ينتقل لأقرب عنصر
@@ -455,12 +454,12 @@ struct BalootBoard: View {
         let w: CGFloat, card: CGFloat, handW: CGFloat, handH: CGFloat, tableW: CGFloat, tableH: CGFloat, trick: CGFloat
         let gap: CGFloat, scores: CGFloat, partner: CGFloat, note: CGFloat, bar: CGFloat
         var cardH: CGFloat { card * 1.45 }
-        init(_ size: CGSize, seated: Bool) {
+        init(_ size: CGSize, seated: Bool, under: Bool) {
             w = size.width
             // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
             let short = size.height < 660
             gap = short ? 2 : 6; scores = short ? 38 : 44
-            partner = short ? 96 : 110; note = short ? 18 : 20; bar = short ? 58 : 72
+            partner = short ? 96 : 110; note = short ? 18 : 20; bar = under ? (short ? 58 : 72) : 52
             card = min(w * 0.265, size.height * (short ? 0.2 : 0.224) / 1.45, 150)
             handW = min(w, card * 5.2)
             handH = seated ? card * 1.45 + (short ? 12 : 16) : 104
@@ -473,8 +472,7 @@ struct BalootBoard: View {
 
     var body: some View {
         Group {
-            if big { GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil)) } }
-            else { classic }
+            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil, under: under)) }
         }
         .onAppear { Gestures.shared.set("baloot") { read($0) }; prevGame = g; lastTurn = turnKey(g); releasedTrick = g.trickNo }
         .alert(tr("إعلان مشروع بلوت؟"), isPresented: Binding(get: { balootAsk != nil }, set: { if !$0 { balootAsk = nil } }), presenting: balootAsk) { c in
@@ -517,7 +515,7 @@ struct BalootBoard: View {
                   sideWidth: sideWidth, projectAbove: above, side: rel, avatar: 44)
     }
 
-    /// «أوراق كبيرة»: النقاط سطر واحد، والطاولة أكبر واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها
+    /// النقاط سطر واحد، والطاولة كبيرة واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها أو فوقها (من المظهر)
     private func bigBody(_ z: BigSizes) -> some View {
         VStack(spacing: z.gap) {
             let us = g.scores[safe: myTeam] ?? 0
@@ -557,19 +555,26 @@ struct BalootBoard: View {
             Spacer(minLength: 0)
 
             if let mine = mySeat {
+                if !under { bar(z) }
                 handTitle(turnKey(g) != nil ? "دورك" : nil, mine, size: 14).frame(height: z.note)
                 bigHand(card: z.card, handW: z.handW, handH: z.handH)
-                HStack(spacing: 8) { actionButtons }
-                    .environment(\.barButton, true)
-                    .padding(.horizontal, 12)
-                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                    .frame(height: z.bar)
-                    .background(UnevenTop(radius: 22).fill(LinearGradient(colors: [Palette.green800, BALOOT_BAR_BOTTOM], startPoint: .top, endPoint: .bottom))
+                if under {
+                    bar(z).background(UnevenTop(radius: 22).fill(LinearGradient(colors: [Palette.green800, BALOOT_BAR_BOTTOM], startPoint: .top, endPoint: .bottom))
                         .overlay(UnevenTop(radius: 22).stroke(Palette.gold.opacity(0.5), lineWidth: 1)).accessibilityHidden(true))
+                }
             } else {
                 tag(0, wide: true, above: true).frame(height: z.handH)
             }
         }
+    }
+
+    /// صف الأزرار: مكانه وطوله محجوز دائماً، فالطاولة وأوراقك ما تتحرك
+    private func bar(_ z: BigSizes) -> some View {
+        HStack(spacing: 8) { actionButtons }
+            .environment(\.barButton, true)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: 560).frame(maxWidth: .infinity)
+            .frame(height: z.bar)
     }
 
     /// الطاولة الكبيرة: من فوق (بلا ميلان) عشان الأوراق تبان واضحة
@@ -687,8 +692,8 @@ struct BalootBoard: View {
                     let title = b.type == "pass" && g.bidRound == 2 ? "ولا" : b.label
                     let primary = b.type != "pass"
                     Button { toHand(); act(["type": "bid", "bid": b.raw]) } label: {
-                        Text(trSpoken(title)).font(.system(size: fs(big ? 17 : 14), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-                            .frame(maxWidth: .infinity, minHeight: big ? 48 : 42).padding(.horizontal, 4)
+                        Text(trSpoken(title)).font(.system(size: fs(17), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                            .frame(maxWidth: .infinity, minHeight: 48).padding(.horizontal, 4)
                     }
                     .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))
                     .accessibilityLabel(spokenText(title))
@@ -711,16 +716,14 @@ struct BalootBoard: View {
         // سوا (اختياري): كل أوراقك مضمونة تاكل، تنحسب الأكلات الباقية لفريقك وتنتهي الصكة
         // القيد والقطع: تسجيلة، وإعلان مشروع، وسوا (بعد الشراء، مكان أزرار الصن والحكم)
         // (نهاية المباراة: زر التسجيلة يبقى عشر ثواني بعد آخر أكلة)
-        // «أوراق كبيرة»: وقت اللعب ثلاث خانات ثابتة (المشروع يمين، تسجيلة في النص، سوا يسار) بحجم واحد، كل زر في مكانه دايماً
-        if big && (g.phase == "playing" || g.phase == "matchOver") {
-            QaidButtons(v: v, g: g, act: act, onSawa: sawaFocus, slots: true)
-        } else if (v.qaid || v.manualProjects) && (g.phase == "playing" || (g.phase == "matchOver" && !g.actions.qaidTargets.isEmpty)) && (!g.actions.qaidTargets.isEmpty || !g.actions.declareKinds.isEmpty || g.actions.canSawa || g.actions.canShowProject) {
+        // وقت اللعب ثلاث خانات ثابتة (المشروع يمين، تسجيلة في النص، سوا يسار) بحجم واحد، كل زر في مكانه دايماً
+        if g.phase == "playing" || g.phase == "matchOver" {
             QaidButtons(v: v, g: g, act: act, onSawa: sawaFocus)
         } else if g.actions.canSawa {
             SmallButton("سوا", primary: true) { sawaFocus(); act(["type": "sawa"]) }
         }
         // إعلان المشاريع يدوي (خيار الباقة الاحترافية): أعلن مشروعك قبل ما تلعب ورقتك، وإلا يروح عليك
-        if g.actions.canProject && v.manualProjects && !(big && g.phase == "playing") {
+        if g.actions.canProject && v.manualProjects && g.phase != "playing" {
             SmallButton("أعلن مشروعك", primary: true) { act(["type": "declareProject"]) }
         }
         // «ورق»: أوراقك الخمس الأولى كلها ٧ و٨ و٩ بس — يعاد التوزيع. بعد الشراء يجيك دورك: بس أو ورق
@@ -736,94 +739,6 @@ struct BalootBoard: View {
             HStack(spacing: 8) {
                 SmallButton("مقفل", primary: true) { toHand(); act(["type": "doubleLock", "locked": true]) }
                 SmallButton("مفتوح", primary: true) { toHand(); act(["type": "doubleLock", "locked": false]) }
-            }
-        }
-    }
-
-    private var classic: some View {
-        VStack(spacing: 10) {
-            // النقاط: جملة واحدة كاملة لـ VoiceOver
-            let us = g.scores[safe: myTeam] ?? 0
-            let them = g.scores[safe: 1 - myTeam] ?? 0
-            HStack(spacing: 10) {
-                ScoreBox(label: usLabel, value: us, mine: mySeat != nil, plus: roundPlus(g, myTeam))
-                Text(trSpoken("152")).font(.system(size: fsT(13))).foregroundColor(Palette.textDim)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .overlay(Capsule().stroke(Palette.green700, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                ScoreBox(label: themLabel, value: them, mine: false, plus: roundPlus(g, 1 - myTeam))
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText("النقاط: \(usLabel) \(us)، \(themLabel) \(them). الفوز عند 152"))
-
-            // اللاعبون حول الطاولة: الشريك في الأعلى، والخصمان يميناً ويساراً، ووسط الطاولة دائرة
-            // كل شي ياخذ مكانه الحقيقي ويترتب تحت بعض (الاسم، ثم الطاولة، ثم الأزرار، ثم أوراقك): ما يطلع شي فوق شي
-            let boardW = min(logicalScreen.width - 32, 520)
-            let unit = boardW / 4.5
-            Group {
-                VStack(spacing: 6) {
-                    // الشريك بعرض الشاشة: اسمه في النص، ومشروعه على جنبه في مكان فاضي (ما يحرك الاسم)
-                    PlayerTag(v: v, g: g, seat: (me + 2) % 4, faces: shownFaces((me + 2) % 4), kind: g.sawaHands == nil ? text.kinds((me + 2) % 4) : nil, notes: tagNotes(g, (me + 2) % 4), partner: mySeat != nil, wide: true, conn: conn, me: uid).frame(maxWidth: .infinity).zIndex(3)
-                    HStack(spacing: 6) {
-                        // مشاريع اللاعبين على الجنب: تحت اسمه ومايلة لجهة الطاولة (ما تطلع برا الشاشة ولا تطوّلها)
-                        PlayerTag(v: v, g: g, seat: (me + 1) % 4, faces: shownFaces((me + 1) % 4), kind: g.sawaHands == nil ? text.kinds((me + 1) % 4) : nil, notes: tagNotes(g, (me + 1) % 4), conn: conn, me: uid,
-                                  sideWidth: unit * 0.7, side: 1).frame(width: unit * 0.7).zIndex(2)
-                        // الطاولة مائلة: شكلها ~٧٨٪ من مربعها، وطرفها القريب يكبر فتنزل لتحت. نرفعها شوي ونحجز لها ٨٠٪:
-                        // كل الطاولة داخل مكانها بالضبط، فما تغطي الأزرار تحتها ولا اسم الشريك فوقها
-                        trickArea.frame(width: min(unit * 3.1, 360), height: min(unit * 3.1, 360))
-                            .offset(y: -min(unit * 3.1, 360) * 0.056)
-                            .frame(height: min(unit * 3.1, 360) * 0.80)
-                            // بعد «سوا»: أوراق اللي تحت واللي فوق قدامه على حافة الطاولة من جهته (فوق الطاولة: ما تحرك شي)
-                            .overlay(alignment: .bottom) {
-                                if let sh = g.sawaHands, me < sh.count, !sh[me].isEmpty {
-                                    let f = sh[me]
-                                    let title = mySeat != nil ? "أوراقك" : "أوراق \(v.seat(me)?.username ?? "")"
-                                    ProjectFaces(sorted: f, maxWidth: 150, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
-                                        .fixedSize().offset(y: 28).accessibilityHidden(true)
-                                }
-                            }
-                            .overlay(alignment: .top) {
-                                let p = (me + 2) % 4
-                                if let sh = g.sawaHands, p < sh.count, !sh[p].isEmpty {
-                                    let f = sh[p]
-                                    let title = "أوراق \(v.seat(p)?.username ?? "")"
-                                    ProjectFaces(sorted: f, maxWidth: 150, onTap: { ProjectSpot.shared.spot = Spot(title: title, cards: f) })
-                                        .fixedSize().offset(y: -28).accessibilityHidden(true)
-                                }
-                            }
-                        PlayerTag(v: v, g: g, seat: (me + 3) % 4, faces: shownFaces((me + 3) % 4), kind: g.sawaHands == nil ? text.kinds((me + 3) % 4) : nil, notes: tagNotes(g, (me + 3) % 4), conn: conn, me: uid,
-                                  sideWidth: unit * 0.7, side: 3).frame(width: unit * 0.7).zIndex(2)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .padding(.bottom, 6)
-            .background(RadialGradient(colors: [Palette.green700.opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: 220))
-            // كشف المشروع: أوراقه كبيرة وسط الطاولة
-            .overlay(ProjectSpotlight(g: g, text: text, faces: (0..<4).map { text.faces($0) }))
-            // نهاية المباراة: النتيجة وزر المباراة الجديدة في نافذة فوق الطاولة (ما تغيّر طول الشاشة ولا تحرك شي)
-            .overlay { matchOverPanel }
-            .zIndex(1)
-
-            // أزرار الشراء فوق الأوراق مباشرة، بمسافة بسيطة جداً
-            VStack(spacing: 4) {
-                // خانة ثابتة لكل الأزرار (الشراء، الدبل، التسجيلة، المشاريع، ورق، نتيجة المباراة):
-                // مكانها محجوز دائماً، تطلع فيها الأزرار وتختفي والشاشة ما تتحرك
-                // كل الأزرار في صف واحد (مثلاً الشراء و«ورق» جنب بعض): صفين كانوا يطلعون برا الخانة وينزلون تحت الطاولة.
-                // (نتيجة المباراة وزر المباراة الجديدة: نافذة فوق الطاولة، مثل الدومينو، فالخانة ما تكبر)
-                HStack(spacing: 6) { actionButtons }
-                // ارتفاع ثابت دايماً: الأزرار تطلع وتختفي والطاولة وأوراقك ما تتحرك
-                .frame(maxWidth: .infinity, minHeight: BALOOT_ACTIONS_SLOT, maxHeight: BALOOT_ACTIONS_SLOT)
-                // يد اللاعب
-                if let mine = mySeat {
-                    handTitle(nil, mine, size: 13)
-                    // أوراقك كبيرة في الترتيبين: صف واحد من طرف الشاشة لطرفها
-                    let card = min(logicalScreen.width * 0.265, 108)
-                    bigHand(card: card, handW: min(logicalScreen.width, card * 5.2), handH: card * 1.45 + 16)
-                } else {
-                    // المشاهد: اللاعب الرابع تحت (الأربعة متقابلين حول الطاولة)
-                    PlayerTag(v: v, g: g, seat: 0, faces: shownFaces(0), kind: g.sawaHands == nil ? text.kinds(0) : nil, notes: tagNotes(g, 0), wide: true, conn: conn, me: uid, projectAbove: true)
-                }
             }
         }
     }
@@ -897,50 +812,6 @@ struct BalootBoard: View {
             }
         }
     }
-
-    /// وسط الطاولة: الوصول له يقرأ كل الأوراق ومن لعبها، والنقر مرتين يعيد قراءتها.
-    /// وفي دوّار VoiceOver (الإجراءات): القراءات الثلاث
-    private var trickArea: some View {
-        ZStack {
-            // طاولة ثلاثية الأبعاد: إطار ومفرش (المشترك يختار الشكل والألوان)
-            let shape = Look.tableShape(Look.shape)
-            shape.fill(RadialGradient(colors: Look.rim, center: .center, startRadius: 0, endRadius: 160))
-                .shadow(color: .black.opacity(0.6), radius: 12, y: 8)
-            shape.fill(RadialGradient(colors: Look.felt, center: .center, startRadius: 0, endRadius: 150))
-                .padding(10)
-            shape.stroke(Palette.gold.opacity(0.33), lineWidth: 1).padding(10)
-            if (g.phase == "bidding" || g.phase == "doubling" || g.phase == "waraq"), let q = g.qaba {
-                VStack(spacing: 4) {
-                    Text(trSpoken("ورقة الأرض")).font(.system(size: fsT(14))).foregroundColor(Palette.textDim)
-                    TableCard(card: q)
-                }
-                .offset(y: -4)
-            }
-            // الأوراق تتكدّس فوق بعض، كل ورقة مزاحة ومائلة قليلاً باتجاه من رماها، وحجمها على قد الطاولة
-            let k = min(84, max(60, min((min(logicalScreen.width - 32, 520)) / 4.5 * 3.1, 360) * 0.275)) / 58
-            ForEach(shownTrick, id: \.seat) { p in
-                let rel = (p.seat - me + 4) % 4
-                let place: (CGFloat, CGFloat, Double) = rel == 0 ? (0, 38 * k, 3) : rel == 1 ? (36 * k, 0, 9) : rel == 2 ? (0, -38 * k, -4) : (-36 * k, 0, -9)
-                TableCard(card: p.card, width: 58 * k, height: 84 * k)
-                    .rotationEffect(.degrees(place.2))
-                    .offset(x: place.0, y: place.1)
-                    .transition(.asymmetric(insertion: .offset(x: place.0 * 1.5, y: place.1 * 1.5).combined(with: .opacity).combined(with: .scale(scale: 0.85)), removal: .opacity))
-            }
-        }
-        .environment(\.layoutDirection, .leftToRight)
-        // مع VoiceOver: الورقة تظهر على طول بدون حركة (المؤشر ما ينتظر الحركة)
-        .animation(Announcer.readerOn ? nil : .easeOut(duration: 0.35), value: shownTrick.count)
-        // مائلة كأنك جالس عليها
-        .rotation3DEffect(.degrees(40), axis: (x: 1, y: 0, z: 0), perspective: 0.65)
-        .contentShape(Circle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("وسط الطاولة: \(text.trick())"))
-        .accessibilityAddTraits(.isButton)
-        .onTapGesture { _ = read(.left) }
-        // النقر مرتين يعيد قراءة أوراق الطاولة؛ باقي القراءات بالإيماءات (الإجراءات للشراء والمايك والقائمة بس)
-        .accessibilityAction { _ = read(.left) }
-    }
-
 
 }
 
@@ -1162,9 +1033,7 @@ private struct NotesLine: View {
     }
 }
 
-/// ارتفاع خانة أزرار البلوت الثابتة: سطر أزرار (سطرين كانت تدف أوراقك تحت أزرار المايك والدردشة)
-let BALOOT_ACTIONS_SLOT: CGFloat = 52
-/// أسفل لوحة أزرار «أوراق كبيرة» (تكمل لآخر الشاشة بنفس اللون)
+/// أسفل لوحة أزرار «الأزرار تحت الأوراق» (تكمل لآخر الشاشة بنفس اللون)
 private var BALOOT_BAR_BOTTOM: Color { Palette.green900 }
 
 /// مستطيل زواياه اللي فوق بس مستديرة
@@ -1589,7 +1458,7 @@ private struct StepAdjust: ViewModifier {
 }
 
 private let PROJECT_KIND_NAMES = ["sira": "سرا", "fifty": "خمسين", "hundred": "مية", "fourHundred": "أربعمية"]
-private let QAID_OPTIONS: [(String, String)] = [
+let QAID_OPTIONS: [(String, String)] = [
     ("noRaise", "ما طلع بالحكم"), ("noTrump", "ما دق بالحكم"), ("revoke", "قاطع"),
     ("lockedLead", "تربيع بحكم مقفل"), ("badSawa", "سوا غلط"),
 ]
@@ -1601,18 +1470,17 @@ private struct QaidButtons: View {
     let act: (JSON) -> Void
     /// ضغطت «سوا»: الزر بيختفي، فننقل مؤشر VoiceOver لعنوان «أوراقك» قبل ما توصل قراءة الأوراق
     var onSawa: () -> Void = {}
-    /// ثلاث خانات ثابتة: الزر اللي مو متاح مكانه يبقى فاضي
-    var slots = false
     @State private var qaidOpen = false
     @State private var target: Int?
     @State private var projectOpen = false
     @ObservedObject private var hub = ProjectSpot.shared
     @Environment(\.barButton) private var bar
-    /// القيد الحر: اسم اللاعب يفتح شاشة الأوراق على طول. لو يمكن فيه «تربيع بحكم مقفل» أو «سوا غلط» (ما يحتاجون ورقة) يختار قبل
-    private var special: [String] { (g.doubling.locked ? ["lockedLead"] : []) + (g.sawaHands != nil ? ["badSawa"] : []) }
+    /// اسم اللاعب يوقف اللعب عند الكل ويفتح شاشة الاختيار على طول (FreeQaidLayer). القيد الحر لو يمكن فيه «تربيع بحكم مقفل» أو «سوا غلط» (ما يحتاجون ورقة) يختار قبل
+    private var special: [String] { !v.freeQaid ? [] : (g.doubling.locked ? ["lockedLead"] : []) + (g.sawaHands != nil ? ["badSawa"] : []) }
     private func openFree(_ s: Int) { qaidOpen = false; act(["type": "qaidOpen", "target": s]) }
     @ViewBuilder private var empty: some View {
-        if slots { Color.clear.frame(maxWidth: .infinity, maxHeight: 48).accessibilityHidden(true) }
+        // الزر اللي مو متاح مكانه يبقى فاضي
+        Color.clear.frame(maxWidth: .infinity, maxHeight: 48).accessibilityHidden(true)
     }
     var body: some View {
         // أزرار صغيرة (عشان الطاولة ما تطول وتتحرك فوق وتحت)
@@ -1621,7 +1489,7 @@ private struct QaidButtons: View {
             if !g.actions.declareKinds.isEmpty { SmallButton("إعلان مشروع", primary: true) { projectOpen = true } }
             // فرش المشروع (اللفة الثانية): ضغطة وحدة وينفرش لحاله. ما تضغطه = تلعب عادي ويروح المشروع
             else if g.actions.canShowProject { SmallButton("فرش المشروع", primary: true) { act(["type": "showProject"]) } }
-            else if slots && g.actions.canProject && v.manualProjects { SmallButton("إعلان مشروع", primary: true) { act(["type": "declareProject"]) } }
+            else if g.actions.canProject && v.manualProjects { SmallButton("إعلان مشروع", primary: true) { act(["type": "declareProject"]) } }
             else { empty }
             if !g.actions.qaidTargets.isEmpty { SmallButton("تسجيلة", primary: true) { target = nil; qaidOpen = true } } else { empty }
             if g.actions.canSawa { SmallButton("سوا", primary: true) { onSawa(); act(["type": "sawa"]) } } else { empty }
@@ -1632,8 +1500,8 @@ private struct QaidButtons: View {
             if let t = target {
                 Sheet(title: "تسجيلة على \(v.seat(t)?.username ?? "")", onBack: { target = nil }) {
                     FlowLayout(spacing: 8) {
-                        if v.freeQaid { SmallButton("تحديد النوع والورقة", primary: true) { openFree(t) } }
-                        ForEach(QAID_OPTIONS.filter { ($0.0 != "badSawa" || v.sawaOn) && (!v.freeQaid || special.contains($0.0)) }, id: \.0) { kind, name in
+                        SmallButton("تحديد النوع والورقة", primary: true) { openFree(t) }
+                        ForEach(QAID_OPTIONS.filter { ($0.0 != "badSawa" || v.sawaOn) && special.contains($0.0) }, id: \.0) { kind, name in
                             SmallButton(name, primary: true) { qaidOpen = false; act(["type": "qaid", "target": t, "kind": kind]) }
                         }
                     }
@@ -1642,7 +1510,7 @@ private struct QaidButtons: View {
                 Sheet(title: "تسجيلة على مين؟", onBack: { qaidOpen = false }) {
                     FlowLayout(spacing: 8) {
                         ForEach(g.actions.qaidTargets, id: \.self) { s in
-                            SmallButton(v.seat(s)?.username ?? "لاعب", primary: true) { if v.freeQaid && special.isEmpty { openFree(s) } else { target = s } }
+                            SmallButton(v.seat(s)?.username ?? "لاعب", primary: true) { if special.isEmpty { openFree(s) } else { target = s } }
                         }
                     }
                 }

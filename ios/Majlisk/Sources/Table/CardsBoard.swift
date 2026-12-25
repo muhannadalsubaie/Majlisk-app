@@ -422,7 +422,7 @@ struct CardsBoard: View {
             let wide = WIDE_GAMES.contains(c.game)
             if c.game == "konkan" { KonkanPlayers(v: v, c: c) } else if wide { NewGamePlayers(v: v, c: c) }
             // النقاط
-            if c.game != "konkan" && !wide { HStack(spacing: 6) {
+            if c.game != "konkan" && !wide && c.game != "chess" { HStack(spacing: 6) {
                 ForEach(Array(c.scores.enumerated()), id: \.offset) { _, s in
                     VStack(spacing: 0) {
                         Text(trSpoken(s.0)).font(.system(size: fsT(11))).foregroundColor(Palette.textDim).lineLimit(1)

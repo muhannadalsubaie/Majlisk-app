@@ -96,6 +96,7 @@ fun FreeQaidLayer(v: TableView, g: GameView, demo: Boolean, act: (org.json.JSONO
     }
     val p = g.qaidPick
     if (p != null && p.hands != null && p.seat == v.mySeat) FreeQaidPicker(v, g, p, p.hands, act)
+    else if (p != null && p.seat == v.mySeat) QaidKindPicker(v, p, act)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // الباقين: اللعب متوقف، ويقدرون يستخدمون الدردشة والقائمة
         if (p != null && p.seat != v.mySeat) Panel(Modifier.semantics(mergeDescendants = true) {}) {
@@ -114,6 +115,27 @@ fun FreeQaidLayer(v: TableView, g: GameView, demo: Boolean, act: (org.json.JSONO
                     Text("${v.nameOf(x.by)} سجّل على ${v.nameOf(x.target)}: ${x.kind}", color = Palette.text, fontSize = 16.sp, textAlign = TextAlign.Center)
                     x.card?.let { QaidCardFace(it, 96.dp, true) }
                 }
+            }
+        }
+    }
+}
+
+/** القيد العادي: اللعب واقف عند الكل، والمسجّل يختار نوع الغلط قبل ما يخلص وقته */
+@Composable
+private fun QaidKindPicker(v: TableView, p: QaidPick, act: (org.json.JSONObject) -> Unit) {
+    var sent by remember { mutableStateOf(false) }
+    // ما وصلت (انقطع الاتصال): يقدر يضغط مرة ثانية
+    LaunchedEffect(sent) { if (sent) { delay(3000); sent = false } }
+    // نافذة فوق كل شي: الطاولة وراها ما تنضغط ولا يوصلها قارئ الشاشة، والرجوع ما يقفلها (الوقت يمشي)
+    androidx.compose.ui.window.Dialog({}, androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        Panel(Modifier) {
+            QaidClock(p.deadline)
+            Text("تسجيلة على ${v.nameOf(p.target)}", color = Palette.goldSoft, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+            Text("اختر نوع الغلط", color = Palette.text, fontSize = 14.sp)
+            QAID_OPTIONS.filter { it.first != "badSawa" || v.sawaOn }.forEach { (kind, name) ->
+                com.majlisk.app.ui.PrimaryButton(name, {
+                    if (!sent) { sent = true; act(jsonOf("type" to "qaid", "target" to p.target, "kind" to kind)) }
+                }, modifier = Modifier.fillMaxWidth())
             }
         }
     }

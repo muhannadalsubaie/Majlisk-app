@@ -268,7 +268,7 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
         val konkanBoxes = c.game == "konkan" || wide
         if (c.game == "konkan") KonkanPlayers(v, c) else if (wide) NewGamePlayers(v, c)
         // النقاط
-        if (!konkanBoxes) Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!konkanBoxes && c.game != "chess") Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             c.scores.forEach { (name, value) ->
                 Column(
                     Modifier.weight(1f).background(Color(0xFF173D2C), RoundedCornerShape(10.dp)).padding(vertical = 3.dp)

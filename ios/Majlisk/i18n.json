@@ -13191,17 +13191,9 @@
   "en": "White",
   "fr": "Blanc"
  },
- "أوراق كبيرة": {
-  "en": "Large cards",
-  "fr": "Grandes cartes"
- },
  "العادي": {
   "en": "Standard",
   "fr": "Standard"
- },
- "ترتيب الشاشة": {
-  "en": "Screen layout",
-  "fr": "Disposition de l'écran"
  },
  "تحرك أي حجر على اللوحة 5 للأمام، إلا حجر غيرك اللي لسا على قاعدته": {
   "en": "Move any marble on the board 5 forward, except someone else's still on its base",
@@ -13359,8 +13351,20 @@
   "en": "Card points",
   "fr": "Points des plis"
  },
- "طاولة كبيرة": {
-  "en": "Large table",
-  "fr": "Grande table"
+ "ترتيب الطاولة": {
+  "en": "Table arrangement",
+  "fr": "Disposition de la table"
+ },
+ "الأزرار فوق الأوراق": {
+  "en": "Buttons above cards",
+  "fr": "Boutons au-dessus des cartes"
+ },
+ "الأزرار تحت الأوراق": {
+  "en": "Buttons below cards",
+  "fr": "Boutons sous les cartes"
+ },
+ "اختر نوع الغلط": {
+  "en": "Choose the type of foul",
+  "fr": "Choisissez le type de faute"
  }
 }

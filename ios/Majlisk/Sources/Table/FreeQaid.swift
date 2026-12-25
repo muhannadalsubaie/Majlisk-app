@@ -21,6 +21,7 @@ struct FreeQaidLayer: View {
         ZStack {
             if let p = g.qaidPick {
                 if let hands = p.hands, p.seat == v.mySeat { FreeQaidPicker(v: v, g: g, pick: p, hands: hands, act: act) }
+                else if p.seat == v.mySeat { QaidKindPicker(v: v, pick: p, act: act) }
                 else { waiting(p) }
             } else if let r = g.qaidShown, showing || demo { result(r).transition(.scale(scale: 0.85).combined(with: .opacity)) }
         }
@@ -65,6 +66,41 @@ struct FreeQaidLayer: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// القيد العادي: اللعب واقف عند الكل، والمسجّل يختار نوع الغلط قبل ما يخلص وقته
+private struct QaidKindPicker: View {
+    let v: TableView
+    let pick: QaidPick
+    let act: (JSON) -> Void
+    @State private var sent = false
+    var body: some View {
+        ZStack {
+            // الطاولة وراها ما تنضغط
+            Color.black.opacity(0.45).ignoresSafeArea().accessibilityHidden(true)
+            VStack(spacing: 10) {
+                QaidClock(deadline: pick.deadline)
+                Text(trSpoken("تسجيلة على \(v.seat(pick.target)?.username ?? "لاعب")")).font(.system(size: 20, weight: .heavy)).foregroundColor(Palette.goldSoft).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                Text(trSpoken("اختر نوع الغلط")).font(.system(size: 14)).foregroundColor(Palette.text)
+                ForEach(QAID_OPTIONS.filter { $0.0 != "badSawa" || v.sawaOn }, id: \.0) { kind, name in
+                    MButton(name, .primary, enabled: !sent) {
+                        sent = true
+                        act(["type": "qaid", "target": pick.target, "kind": kind])
+                        // ما وصلت (انقطع الاتصال): يقدر يضغط مرة ثانية
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { sent = false }
+                    }
+                }
+            }
+            .padding(.vertical, 18).padding(.horizontal, 18)
+            .frame(maxWidth: 330)
+            .background(RoundedRectangle(cornerRadius: 24).fill(Color(red: 0.06, green: 0.086, blue: 0.114)))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Palette.gold, lineWidth: 1))
+            .padding(.horizontal, 28)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { UIAccessibility.post(notification: .screenChanged, argument: nil) } }
     }
 }
 

@@ -126,9 +126,9 @@ struct LookScreen: View {
                     }
                 }
             case "baloot":
-                LookRow(title: "ترتيب الشاشة") {
+                LookRow(title: "ترتيب الطاولة") {
                     ForEach(Look.balootLayouts.indices, id: \.self) { i in
-                        Choice(name: Look.balootLayouts[i], selected: look.balootLayout == i, pick: { look.balootLayout = i }) { LayoutSwatch(big: i == 1) }
+                        Choice(name: Look.balootLayouts[i], selected: look.balootLayout == i, pick: { look.balootLayout = i }) { LayoutSwatch(under: i == 1) }
                     }
                 }
                 LookRow(title: "شكل الطاولة") {
@@ -455,11 +455,11 @@ struct LookScreen: View {
 
 /// صورة مصغرة لترتيب شاشة البلوت: الطاولة، وأوراقك، والأزرار
 private struct LayoutSwatch: View {
-    let big: Bool
+    let under: Bool
     var body: some View {
         VStack(spacing: 2) {
             Ellipse().fill(Color(red: 0.11, green: 0.46, blue: 0.34)).frame(width: 26, height: 13)
-            if !big { bar }
+            if !under { bar }
             HStack(spacing: -3) {
                 ForEach(0..<4, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 1.5).fill(.white)
@@ -467,7 +467,7 @@ private struct LayoutSwatch: View {
                         .frame(width: 12, height: 17)
                 }
             }
-            if big { bar }
+            if under { bar }
         }
         .frame(width: 46, height: 44)
         .background(RoundedRectangle(cornerRadius: 7).fill(Color.black.opacity(0.35)))
