@@ -751,10 +751,18 @@ private fun BigBaloot(
         layout(c.maxWidth, c.maxHeight) { p.place(-x, 0) }
     }.twoFingerSwipes { reads[it]?.invoke() }) {
         val w = maxWidth.value; val h = maxHeight.value
-        val card = minOf(w * 0.265f, h * 0.224f / 1.45f, 150f)
+        // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
+        val short = h < 660
+        val gap = if (short) 2 else 6
+        val scoresH = if (short) 38 else 44
+        val statusH = if (short) 20 else 22
+        val partnerH = if (short) 58 else 92
+        val noteH = if (short) 18 else 20
+        val barH = if (short) 58 else 72
+        val card = minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)
         val handW = minOf(w, card * 5.2f)
-        val handH = if (seated) card * 1.45f + 16 else 104f
-        val rest = maxOf(150f, h - 44 - 22 - 92 - 20 - handH - (if (seated) 72 else 0) - 24)
+        val handH = if (seated) card * 1.45f + (if (short) 12 else 16) else 104f
+        val rest = maxOf(110f, h - scoresH - statusH - partnerH - noteH - handH - (if (seated) barH else 0) - gap * 7)
         val tableW = minOf(w - 68, rest * 1.75f, 640f)
         val tableH = minOf(rest, tableW * 0.86f)
         val trick = (tableH * 0.29f).coerceIn(52f, 84f)
@@ -763,9 +771,9 @@ private fun BigBaloot(
             PlayerTag(v, g, s, faces = g.sawaHands?.getOrNull(s) ?: text.faces(s), kind = if (g.sawaHands == null) text.kinds(s) else null, note = seatNote(g, s),
                 partner = partner, modifier = m, wide = wide, conn = conn, me = uid, projectAbove = above, side = r, avatar = 44.dp)
         }
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap.dp)) {
             Row(
-                Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp)
+                Modifier.fillMaxWidth().height(scoresH.dp).padding(horizontal = 16.dp)
                     .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("النقاط: ${us.first} ${us.second}، ${them.first} ${them.second}. الفوز عند 152") },
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -773,11 +781,11 @@ private fun BigBaloot(
                 Text("152", color = Palette.textDim, fontSize = 12.sp)
                 ScoreBox(them.first, them.second, mine = false, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true)
             }
-            Box(Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(statusH.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Text(text.statusLine() ?: " ", color = Palette.goldSoft, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, maxLines = 1)
             }
             Spacer(Modifier.weight(1f))
-            Box(Modifier.fillMaxWidth().height((92 + tableH).dp).zIndex(1f), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxWidth().height((partnerH + tableH).dp).zIndex(1f), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.align(Alignment.BottomCenter).size(tableW.dp, tableH.dp), contentAlignment = Alignment.Center) {
                     BigTable(g, shownTrick, me, text, reads, tableW, trick)
                     // بعد «سوا»: أوراق اللي تحت واللي فوق قدامه على حافة الطاولة من جهته
@@ -814,7 +822,7 @@ private fun BigBaloot(
                 return@Column
             }
             // سطر ملاحظتك (اشتريت، دبلت…) أو «دورك»: محجوز دائماً فأوراقك ما تتحرك
-            Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(noteH.dp), contentAlignment = Alignment.Center) {
                 val mine = seatNote(g, mySeat)?.let { "أنت: $it" }
                 Text(mine ?: if (turnKey(g) != null) "دورك" else " ", color = Palette.goldSoft, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1,
                     modifier = if (mine == null) Modifier.clearAndSetSemantics { } else Modifier)
@@ -852,7 +860,7 @@ private fun BigBaloot(
             }
             // لوحة الأزرار: مكانها محجوز دائماً، وتكمل بنفس اللون لآخر الشاشة (تحت شريط الجهاز)
             Row(
-                Modifier.fillMaxWidth().height(72.dp).drawBehind {
+                Modifier.fillMaxWidth().height(barH.dp).drawBehind {
                     val r = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx())
                     val tall = size.copy(height = size.height + 200.dp.toPx())
                     drawRoundRect(Brush.verticalGradient(listOf(Palette.green800, Palette.green900), endY = size.height), size = tall, cornerRadius = r)

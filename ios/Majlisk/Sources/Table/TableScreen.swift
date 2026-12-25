@@ -449,16 +449,20 @@ struct BalootBoard: View {
     /// المقاسات كلها من المساحة الموجودة، فأي جوال (قصير أو طويل) تطلع فيه الشاشة كاملة بدون تمرير
     private struct BigSizes {
         let w: CGFloat, card: CGFloat, handW: CGFloat, handH: CGFloat, tableW: CGFloat, tableH: CGFloat, trick: CGFloat
-        static let scores: CGFloat = 44, status: CGFloat = 22, partner: CGFloat = 92, note: CGFloat = 20, bar: CGFloat = 72
+        let gap: CGFloat, scores: CGFloat, status: CGFloat, partner: CGFloat, note: CGFloat, bar: CGFloat
         var cardH: CGFloat { card * 1.45 }
         init(_ size: CGSize, seated: Bool) {
             w = size.width
-            card = min(w * 0.265, size.height * 0.224 / 1.45, 150)
+            // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
+            let short = size.height < 660
+            gap = short ? 2 : 6; scores = short ? 38 : 44; status = short ? 20 : 22
+            partner = short ? 58 : 92; note = short ? 18 : 20; bar = short ? 58 : 72
+            card = min(w * 0.265, size.height * (short ? 0.2 : 0.224) / 1.45, 150)
             handW = min(w, card * 5.2)
-            handH = seated ? card * 1.45 + 16 : 104
-            let rest = size.height - Self.scores - Self.status - Self.partner - Self.note - handH - (seated ? Self.bar : 0) - 24
-            tableW = min(w - 68, max(150, rest) * 1.75, 640)
-            tableH = min(max(150, rest), tableW * 0.86)
+            handH = seated ? card * 1.45 + (short ? 12 : 16) : 104
+            let rest = max(110, size.height - scores - status - partner - note - handH - (seated ? bar : 0) - gap * 7)
+            tableW = min(w - 68, rest * 1.75, 640)
+            tableH = min(rest, tableW * 0.86)
             trick = min(84, max(52, tableH * 0.29))
         }
     }
@@ -505,7 +509,7 @@ struct BalootBoard: View {
 
     /// «أوراق كبيرة»: النقاط سطر واحد، والطاولة أكبر واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها
     private func bigBody(_ z: BigSizes) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: z.gap) {
             let us = g.scores[safe: myTeam] ?? 0
             let them = g.scores[safe: 1 - myTeam] ?? 0
             HStack(spacing: 8) {
@@ -513,17 +517,17 @@ struct BalootBoard: View {
                 Text(trSpoken("152")).font(.system(size: fsT(12))).foregroundColor(Palette.textDim)
                 ScoreBox(label: themLabel, value: them, mine: false, slim: true)
             }
-            .frame(height: BigSizes.scores).padding(.horizontal, 16)
+            .frame(height: z.scores).padding(.horizontal, 16)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText("النقاط: \(usLabel) \(us)، \(themLabel) \(them). الفوز عند 152"))
 
             Text(text.statusLine().map { trSpoken($0) } ?? AttributedString(" ")).font(.system(size: fsT(15), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity).frame(height: BigSizes.status).padding(.horizontal, 12)
+                .frame(maxWidth: .infinity).frame(height: z.status).padding(.horizontal, 12)
 
             Spacer(minLength: 0)
             VStack(spacing: 0) {
                 // سطر ملاحظته ينزل على حافة الطاولة، فما ياخذ من مساحتها
-                tag(2, partner: mySeat != nil, wide: true).frame(height: BigSizes.partner, alignment: .top).zIndex(3)
+                tag(2, partner: mySeat != nil, wide: true).frame(height: z.partner, alignment: .top).zIndex(3)
                 ZStack {
                     bigTable(z)
                     // مركز صورة اللاعب على حافة الطاولة (وما يطلع برا الشاشة)
@@ -547,13 +551,13 @@ struct BalootBoard: View {
 
             if let mine = mySeat {
                 let note = seatNote(g, mine).map { "أنت: \($0)" } ?? (turnKey(g) != nil ? "دورك" : nil)
-                handTitle(note, mine, size: 14).frame(height: BigSizes.note)
+                handTitle(note, mine, size: 14).frame(height: z.note)
                 bigHand(z)
                 HStack(spacing: 8) { actionButtons }
                     .environment(\.barButton, true)
                     .padding(.horizontal, 12)
                     .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                    .frame(height: BigSizes.bar)
+                    .frame(height: z.bar)
                     .background(UnevenTop(radius: 22).fill(LinearGradient(colors: [Palette.green800, BALOOT_BAR_BOTTOM], startPoint: .top, endPoint: .bottom))
                         .overlay(UnevenTop(radius: 22).stroke(Palette.gold.opacity(0.5), lineWidth: 1)).accessibilityHidden(true))
             } else {
