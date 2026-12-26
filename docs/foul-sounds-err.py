@@ -19,3 +19,15 @@ d = .28; t = T(d); p = 620 - 260 * (t / d); save('خطأ-3', np.sign(np.sin(2 * 
 d = .38; t = T(d); save('خطأ-4', np.sin(2 * np.pi * 523 * t + 4 * np.exp(-t * 7) * np.sin(2 * np.pi * 740 * t)) * np.exp(-t * 7) * env(t, d))  # رنة معدنية رقمية
 d = .20; t = T(d); save('خطأ-5', (sqr(880, t) + .7 * sqr(932, t)) * env(t, d, r=.03))        # قصير وأحدّ واحد
 d = .34; t = T(d); save('خطأ-6', saw(233, t) * (1 + .5 * np.sin(2 * np.pi * 70 * t)) * env(t, d))  # أغلظ، مثل جهاز يرفض البطاقة
+
+# على وصف رسالة وصلته: «نبضتان حادتان هابطتان، واضح أنه فاول». ph = نبضة تنزل من f0 إلى f1
+def ph(f0, f1, d, kind='sqr', r=.025):
+    t = T(d); c = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (t / d)) / SR; n = range(1, 16, 2) if kind == 'sqr' else range(1, 13)
+    return sum(np.sin(k * c) / k for k in n if f0 * k < 10000) * env(t, d, .003, r)
+def two(a, b, gap): return np.concatenate([a, np.zeros(int(SR * gap)), b])
+save('هابط-1', two(ph(880, 740, .10), ph(660, 494, .16), .035))                 # الثانية أوطى وأطول
+save('هابط-2', two(ph(1175, 880, .08), ph(880, 587, .12), .03))                 # أحدّ وأقصر
+save('هابط-3', two(ph(622, 523, .12, 'saw'), ph(466, 330, .20, 'saw'), .035))   # أغلظ
+save('هابط-4', two(ph(988, 784, .09), ph(988, 622, .15), .04))                  # نفس البداية مرتين
+save('هابط-5', ph(988, 494, .22))                                               # نبضة وحدة
+save('هابط-6', ph(740, 311, .26, 'saw'))                                        # نبضة وحدة أغلظ
