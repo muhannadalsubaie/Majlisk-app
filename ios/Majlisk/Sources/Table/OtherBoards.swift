@@ -608,7 +608,7 @@ struct JackarooBoard: View {
 
     /// كل المقاسات من مساحة الشاشة بس (مو من حالة اللعب)، فما يتحرك شي وقت اللعب
     private struct Sizes {
-        let w: CGFloat, burn: CGFloat, card: CGFloat, hand: CGFloat, area: CGFloat, tall: Bool, head: CGFloat, side: CGFloat, top: CGFloat, left: CGFloat
+        let w: CGFloat, burn: CGFloat, card: CGFloat, hand: CGFloat, area: CGFloat, head: CGFloat, boardW: CGFloat, boardH: CGFloat, top: CGFloat, left: CGFloat
         init(_ size: CGSize, seated: Bool) {
             w = size.width
             let h = size.height, full = size.width - 6
@@ -616,12 +616,12 @@ struct JackarooBoard: View {
             card = min(84, max(58, (h - full - JK_TAG - burn - ButtonsBar<EmptyView>.height - 18) / 1.45))
             hand = seated ? card * 1.45 + 12 : 0
             area = max(200, h - hand - (seated ? burn + ButtonsBar<EmptyView>.height : 26))
-            // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
-            tall = area - JK_TAG >= full * 0.97
-            head = tall ? JK_TAG : 34
-            side = max(160, min(full, area - head))
-            top = head + max(0, (area - head - side) / 2)
-            left = (size.width - side) / 2
+            // اللي مقابلك في سطر واحد فوق اللوحة، وباقي الطول كله للوحة: عرض الشاشة كامل، وتطول لو فيه مكان
+            head = 34
+            boardH = max(160, min(size.width * 1.18, area - head))
+            boardW = min(size.width, boardH)
+            top = head + max(0, (area - head - boardH) / 2)
+            left = (size.width - boardW) / 2
         }
     }
 
@@ -682,21 +682,21 @@ struct JackarooBoard: View {
 
     /// اللوحة واللاعبين حولها. الجهات على الشاشة: ٠ أنت تحت، ١ يسار، ٢ فوق (شريكك)، ٣ يمين
     @ViewBuilder private func boardArea(_ z: Sizes) -> some View {
-        let edge: CGFloat = min(z.left + z.side - 36, z.w - 38)
+        let edge: CGFloat = min(z.left + z.boardW - 36, z.w - 38)
         ZStack(alignment: .topLeading) {
             Color.clear
             // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
             ZStack {
                 Canvas { ctx, size in drawJackaroo(ctx, size, j, v.mySeat ?? 0) }
-                center(z.side * 0.112)
+                center(z.boardW * 0.12)
             }
-            .frame(width: z.side, height: z.side).offset(x: z.left, y: z.top).accessibilityHidden(true)
-            tag(2, x: z.w / 2, y: z.top - z.head, compact: !z.tall)
+            .frame(width: z.boardW, height: z.boardH).offset(x: z.left, y: z.top).accessibilityHidden(true)
+            tag(2, x: z.w / 2, y: z.top - z.head, compact: true)
             tag(1, x: max(z.left + 36, 38), y: z.top - 30)
             tag(3, x: edge, y: z.top - 30)
-            tag(0, x: edge, y: min(z.top + z.side - JK_TAG + 20, z.area - JK_TAG))
+            tag(0, x: edge, y: min(z.top + z.boardH - JK_TAG + 20, z.area - JK_TAG))
             // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
-            if j.phase == "over" { wonCard.frame(width: z.w, height: z.side).offset(y: z.top) }
+            if j.phase == "over" { wonCard.frame(width: z.w, height: z.boardH).offset(y: z.top) }
         }
     }
 
@@ -923,14 +923,14 @@ private let JK_HOLES: [(CGFloat, CGFloat)] = [
 private func jkNum(_ i: Int) -> (CGFloat, CGFloat) {
     switch i {
     case 0: return (0, 0.86)
-    case 1...6: return (-0.8, 0)
-    case 7...10: return (0.54, -0.54)
-    case 11...16: return (0, 0.78)
-    default: return (-0.8, 0)
+    case 1...6: return (-0.92, 0)
+    case 7...10: return (0.62, -0.58)
+    case 11...16: return (0, 0.86)
+    default: return (-0.86, 0)
     }
 }
 private let JK_LANE: [(CGFloat, CGFloat)] = [(-1, 9.9), (-1, 6.3), (-0.45, 5.65), (0.45, 5.65), (1, 6.3), (1, 9.9)]
-private let JK_YARD: [(CGFloat, CGFloat)] = [(-4.6, 7.5), (-3.8, 8.3), (-4.6, 9.1), (-5.4, 8.3)]
+private let JK_YARD: [(CGFloat, CGFloat)] = [(-5.35, 7.15), (-4.4, 8), (-5.35, 8.85), (-6.3, 8)]
 
 /// تدوير ربع لفة مع عقارب الساعة على الشاشة، k مرات
 private func jkRot(_ x: CGFloat, _ y: CGFloat, _ k: Int) -> (CGFloat, CGFloat) {
@@ -942,9 +942,10 @@ private func jkRot(_ x: CGFloat, _ y: CGFloat, _ k: Int) -> (CGFloat, CGFloat) {
 private func drawJackaroo(_ ctx: GraphicsContext, _ size: CGSize, _ j: JackarooView, _ bottom: Int) {
     // لوحة غير الحجم المعتاد (١٩ خانة لكل لاعب): الرسم الدائري القديم
     guard j.segment == JK_HOLES.count else { drawJackarooRound(ctx, size, j, bottom); return }
-    let u = min(size.width, size.height) / 25.4
+    // اللوحة أطول من عرضها لو الشاشة تسمح: المسافات بالطول أوسع، والخانات والأحجار دوائر دايماً
+    let u = size.width / 24.7, uy = size.height / 24.7
     let mid = CGPoint(x: size.width / 2, y: size.height / 2)
-    func at(_ p: (CGFloat, CGFloat), _ k: Int = 0) -> CGPoint { let (x, y) = jkRot(p.0, p.1, k); return CGPoint(x: mid.x + x * u, y: mid.y + y * u) }
+    func at(_ p: (CGFloat, CGFloat), _ k: Int = 0) -> CGPoint { let (x, y) = jkRot(p.0, p.1, k); return CGPoint(x: mid.x + x * u, y: mid.y + y * uy) }
     func rk(_ seat: Int) -> Int { (seat - bottom + 4) % 4 }
     func dot(_ p: CGPoint, _ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)) }
     // ألوان اللوحة (من المظهر): وجهها، وإطارها، وعمق الخانات، والخطوط والأرقام
@@ -953,18 +954,18 @@ private func drawJackaroo(_ ctx: GraphicsContext, _ size: CGSize, _ j: JackarooV
     func diag(_ a: Color, _ b: Color) -> GraphicsContext.Shading { .linearGradient(Gradient(colors: [a, b]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)) }
     func octagon(_ r: CGFloat) -> Path {
         var path = Path()
-        let rr = r * u / CGFloat(cos(Double.pi / 8))
+        let rr = r / CGFloat(cos(Double.pi / 8))
         for i in 0..<8 {
             let a = (22.5 + 45 * Double(i)) * Double.pi / 180
-            let q = CGPoint(x: mid.x + rr * CGFloat(cos(a)), y: mid.y + rr * CGFloat(sin(a)))
+            let q = CGPoint(x: mid.x + rr * u * CGFloat(cos(a)), y: mid.y + rr * uy * CGFloat(sin(a)))
             if i == 0 { path.move(to: q) } else { path.addLine(to: q) }
         }
         path.closeSubpath()
         return path
     }
-    ctx.fill(octagon(12.65), with: diag(c[2], c[3]))
-    ctx.stroke(octagon(12.2), with: .color(.black.opacity(0.33)), lineWidth: u * 0.08)
-    let face = octagon(11.75)
+    ctx.fill(octagon(12.35), with: diag(c[2], c[3]))
+    ctx.stroke(octagon(12.18), with: .color(.black.opacity(0.33)), lineWidth: u * 0.08)
+    let face = octagon(12.02)
     ctx.fill(face, with: diag(c[0], c[1]))
     // عروق الخشب
     var grain = ctx
@@ -980,14 +981,14 @@ private func drawJackaroo(_ ctx: GraphicsContext, _ size: CGSize, _ j: JackarooV
     ctx.stroke(face, with: .color(.black.opacity(0.53)), lineWidth: u * 0.12)
     // خانة محفورة: ظل غامق من فوق، وقاعها أفتح تحت، وحافة تلمع من تحت
     func drawHole(_ p: CGPoint) {
-        let r = 0.4 * u
+        let r = 0.45 * u
         ctx.fill(dot(CGPoint(x: p.x, y: p.y + u * 0.07), r * 1.08), with: .color(.white.opacity(0.38)))
         ctx.fill(dot(p, r), with: .linearGradient(Gradient(colors: [c[4], c[5]]), startPoint: CGPoint(x: p.x, y: p.y - r), endPoint: CGPoint(x: p.x, y: p.y + r)))
         ctx.fill(dot(p, r), with: .radialGradient(Gradient(stops: [.init(color: .clear, location: 0), .init(color: .clear, location: 0.62), .init(color: .black.opacity(0.7), location: 1)]),
                                                   center: CGPoint(x: p.x, y: p.y + r * 0.22), startRadius: 0, endRadius: r * 1.22))
     }
     func marble(_ color: Color, _ p: CGPoint) {
-        let r = 0.48 * u, q = CGPoint(x: p.x, y: p.y - u * 0.06)
+        let r = 0.56 * u, q = CGPoint(x: p.x, y: p.y - u * 0.06)
         ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y + r * 0.25, width: r * 2, height: r * 1.05)), with: .color(.black.opacity(0.47)))
         ctx.fill(dot(q, r), with: .radialGradient(Gradient(stops: [.init(color: .white, location: 0), .init(color: color, location: 0.3), .init(color: .black, location: 1)]),
                                                   center: CGPoint(x: q.x - r * 0.3, y: q.y - r * 0.4), startRadius: 0, endRadius: r * 1.75))
@@ -999,12 +1000,12 @@ private func drawJackaroo(_ ctx: GraphicsContext, _ size: CGSize, _ j: JackarooV
         for (i, h) in JK_HOLES.enumerated() {
             let p = at(h, k)
             if i == 0 && active {
-                ctx.stroke(dot(p, 0.56 * u), with: .color(.black.opacity(0.6)), lineWidth: u * 0.3)
-                ctx.stroke(dot(p, 0.56 * u), with: .color(JK_COLORS[seat]), lineWidth: u * 0.18)
+                ctx.stroke(dot(p, 0.62 * u), with: .color(.black.opacity(0.6)), lineWidth: u * 0.3)
+                ctx.stroke(dot(p, 0.62 * u), with: .color(JK_COLORS[seat]), lineWidth: u * 0.18)
             }
             drawHole(p)
             let d = jkNum(i)
-            ctx.draw(Text(trSpoken("\(seat * j.segment + i)")).font(.system(size: u * 0.6, weight: .bold)).foregroundColor(line), at: at((h.0 + d.0, h.1 + d.1), k))
+            ctx.draw(Text(trSpoken("\(seat * j.segment + i)")).font(.system(size: u * (i == 0 || i > 16 ? 0.6 : 0.7), weight: .bold)).foregroundColor(line), at: at((h.0 + d.0, h.1 + d.1), k))
         }
         if !active { continue }
         var lane = Path()

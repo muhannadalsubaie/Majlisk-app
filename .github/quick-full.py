@@ -38,6 +38,9 @@ for g in os.environ['TABLES'].split()[1:] or ['lono']:
         again = next((x for x in ns if 'العب مرة ثانية' in x[0]), None)
         if again:
             games += 1; say(f'{g}: نهاية لعبة {games} بعد {taps} ضغطة:', ' | '.join(t for t, _, _ in ns if t)[:400]); shot(f'{g}-over{games}'); tap(again[2]); time.sleep(4); continue
+        # زر اللون: الاسم داخل الزر، فنضغط الاسم نفسه
+        col = [x for x in ns if x[0] in ('أحمر', 'أصفر', 'أخضر', 'أزرق')]
+        if col: tap(random.choice(col)[2]); taps += 1; time.sleep(1); continue
         can = [x for x in ns if x[1] and x[0] and not NO.search(x[0]) and x[2][1] > H * .3]
         if not can: quiet += 1; time.sleep(1); continue
         go = [x for x in can if re.search(r'لونو!|اكشف|اعترض|ابدأ الآن', x[0])] or can

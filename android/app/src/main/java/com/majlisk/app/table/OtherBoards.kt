@@ -612,19 +612,19 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
         val cw = ((h - full - JK_TAG - burnH - JK_BAR - 18) / 1.45f).coerceIn(58f, 84f)
         val handH = if (seated) cw * 1.45f + 12 else 0f
         val area = h - handH - (if (seated) burnH + JK_BAR else 26f)
-        // فوق اللوحة مكان لاسم اللي مقابلك: صورته فوق اسمه، ولو الشاشة قصيرة جنب اسمه
-        val tall = area - JK_TAG >= full * 0.97f
-        val headH = if (tall) JK_TAG else 34f
-        val side = minOf(full, area - headH).coerceAtLeast(160f)
-        val top = headH + ((area - headH - side) / 2).coerceAtLeast(0f)
-        val left = (w - side) / 2
+        // اللي مقابلك في سطر واحد فوق اللوحة، وباقي الطول كله للوحة: عرض الشاشة كامل، وتطول لو فيه مكان
+        val headH = 34f
+        val boardH = minOf(w * 1.18f, area - headH).coerceAtLeast(160f)
+        val boardW = minOf(w, boardH)
+        val top = headH + ((area - headH - boardH) / 2).coerceAtLeast(0f)
+        val left = (w - boardW) / 2
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(area.dp).zIndex(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.TopLeft) {
                 // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
-                Box(Modifier.absoluteOffset(left.dp, top.dp).size(side.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+                Box(Modifier.absoluteOffset(left.dp, top.dp).size(boardW.dp, boardH.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) { drawJackaroo(j, mySeat ?: 0) }
                     // أوراق اللفة الحالية في وسط الطاولة (تنمسح مع كل لفة جديدة)
-                    val pw = side * 0.112f
+                    val pw = boardW * 0.12f
                     val n = j.centerCards.size
                     j.centerCards.forEachIndexed { i, c ->
                         val t = i - (n - 1) / 2f
@@ -637,12 +637,12 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                         JkTag(v, j, o, if (o == mySeat) "أنت" else names.getOrElse(o) { "" }, compact)
                     }
                 }
-                tag(2, w / 2, top - headH, !tall)
+                tag(2, w / 2, top - headH, true)
                 tag(1, maxOf(left + 36, 38f), top - 30, false)
-                tag(3, minOf(left + side - 36, w - 38), top - 30, false)
-                tag(0, minOf(left + side - 36, w - 38), minOf(top + side - JK_TAG + 20, area - JK_TAG), false)
+                tag(3, minOf(left + boardW - 36, w - 38), top - 30, false)
+                tag(0, minOf(left + boardW - 36, w - 38), minOf(top + boardH - JK_TAG + 20, area - JK_TAG), false)
                 // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
-                if (j.phase == "over") Box(Modifier.absoluteOffset(0.dp, top.dp).size(w.dp, side.dp), contentAlignment = Alignment.Center) {
+                if (j.phase == "over") Box(Modifier.absoluteOffset(0.dp, top.dp).size(w.dp, boardH.dp), contentAlignment = Alignment.Center) {
                     val win = j.winnerTeam ?: 0
                     val wonText = if (!j.teams) (if (j.winner == mySeat && mySeat != null) "🎉 فزت!" else "فاز ${names.getOrElse(j.winner ?: 0) { "" }}")
                         else if (mySeat == null) "فاز فريق ${names[win]} و${names[win + 2]}" else if (win == myTeam) "🎉 فاز فريقك!" else "فاز الفريق الآخر"
@@ -874,13 +874,13 @@ private val JK_HOLES = listOf(
 /** مكان رقم الخانة بالنسبة لها */
 private fun jkNum(i: Int): Pair<Float, Float> = when (i) {
     0 -> 0f to 0.86f
-    in 1..6 -> -0.8f to 0f
-    in 7..10 -> 0.54f to -0.54f
-    in 11..16 -> 0f to 0.78f
-    else -> -0.8f to 0f
+    in 1..6 -> -0.92f to 0f
+    in 7..10 -> 0.62f to -0.58f
+    in 11..16 -> 0f to 0.86f
+    else -> -0.86f to 0f
 }
 private val JK_LANE = listOf(-1f to 9.9f, -1f to 6.3f, -0.45f to 5.65f, 0.45f to 5.65f, 1f to 6.3f, 1f to 9.9f)
-private val JK_YARD_SPOTS = listOf(0f to -0.8f, 0.8f to 0f, 0f to 0.8f, -0.8f to 0f)
+private val JK_YARD_SPOTS = listOf(0f to -0.85f, 0.95f to 0f, 0f to 0.85f, -0.95f to 0f)
 
 /** تدوير ربع لفة مع عقارب الساعة على الشاشة، k مرات */
 private fun jkRot(x: Float, y: Float, k: Int): Pair<Float, Float> {
@@ -892,25 +892,26 @@ private fun jkRot(x: Float, y: Float, k: Int): Pair<Float, Float> {
 private fun DrawScope.drawJackaroo(j: JackarooView, bottom: Int) {
     // لوحة غير الحجم المعتاد (١٩ خانة لكل لاعب): الرسم الدائري القديم
     if (j.segment != JK_HOLES.size) return drawJackarooRound(j, bottom)
-    val u = size.minDimension / 25.4f
-    fun at(p: Pair<Float, Float>, k: Int = 0): Offset { val (x, y) = jkRot(p.first, p.second, k); return Offset(center.x + x * u, center.y + y * u) }
+    // اللوحة أطول من عرضها لو الشاشة تسمح: المسافات بالطول أوسع، والخانات والأحجار دوائر دايماً
+    val u = size.width / 24.7f; val uy = size.height / 24.7f
+    fun at(p: Pair<Float, Float>, k: Int = 0): Offset { val (x, y) = jkRot(p.first, p.second, k); return Offset(center.x + x * u, center.y + y * uy) }
     val rk = { seat: Int -> (seat - bottom + 4) % 4 }
-    fun yard(i: Int) = (-4.6f + JK_YARD_SPOTS[i % 4].first) to (8.3f + JK_YARD_SPOTS[i % 4].second)
+    fun yard(i: Int) = (-5.35f + JK_YARD_SPOTS[i % 4].first) to (8f + JK_YARD_SPOTS[i % 4].second)
     // ألوان اللوحة (من المظهر): وجهها، وإطارها، وعمق الخانات، والخطوط والأرقام
     val c = com.majlisk.app.data.Look.jk
     val line = c[6]
     val diag = { a: Color, b: Color -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b), Offset.Zero, Offset(size.width, size.height)) }
     fun octagon(r: Float) = Path().apply {
         for (i in 0 until 8) {
-            val a = Math.toRadians(22.5 + 45.0 * i); val rr = r * u / cos(Math.toRadians(22.5)).toFloat()
-            val q = Offset(center.x + rr * cos(a).toFloat(), center.y + rr * sin(a).toFloat())
+            val a = Math.toRadians(22.5 + 45.0 * i); val rr = r / cos(Math.toRadians(22.5)).toFloat()
+            val q = Offset(center.x + rr * u * cos(a).toFloat(), center.y + rr * uy * sin(a).toFloat())
             if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y)
         }
         close()
     }
-    drawPath(octagon(12.65f), diag(c[2], c[3]))
-    drawPath(octagon(12.2f), Color(0x55000000), style = Stroke(u * 0.08f))
-    val face = octagon(11.75f)
+    drawPath(octagon(12.35f), diag(c[2], c[3]))
+    drawPath(octagon(12.18f), Color(0x55000000), style = Stroke(u * 0.08f))
+    val face = octagon(12.02f)
     drawPath(face, diag(c[0], c[1]))
     // عروق الخشب
     clipPath(face) {
@@ -922,18 +923,18 @@ private fun DrawScope.drawJackaroo(j: JackarooView, bottom: Int) {
     }
     drawPath(face, Color(0x88000000), style = Stroke(u * 0.12f))
     // خانة محفورة: ظل غامق من فوق، وقاعها أفتح تحت، وحافة تلمع من تحت
-    fun drawHole(p: Offset, r: Float = 0.4f) {
+    fun drawHole(p: Offset, r: Float = 0.45f) {
         drawCircle(Color.White.copy(alpha = 0.38f), r * u * 1.08f, p + Offset(0f, u * 0.07f))
         drawCircle(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c[4], c[5]), p.y - r * u, p.y + r * u), r * u, p)
         drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color(0xB3000000), center = p + Offset(0f, r * u * 0.22f), radius = r * u * 1.22f), r * u, p)
     }
     fun marble(color: Color, p: Offset) {
-        val r = 0.48f * u; val q = p - Offset(0f, u * 0.06f)
+        val r = 0.56f * u; val q = p - Offset(0f, u * 0.06f)
         drawOval(Color(0x77000000), Offset(p.x - r, p.y + r * 0.25f), Size(r * 2, r * 1.05f))
         drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color.White, 0.3f to color, 1f to Color.Black, center = Offset(q.x - r * 0.3f, q.y - r * 0.4f), radius = r * 1.75f), r, q)
     }
     val num = android.graphics.Paint().apply {
-        isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = u * 0.6f
+        isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = u * 0.7f
         typeface = android.graphics.Typeface.DEFAULT_BOLD; color = android.graphics.Color.argb(255, (line.red * 255).toInt(), (line.green * 255).toInt(), (line.blue * 255).toInt())
     }
     // جهة كل لاعب: الخانات وأرقامها (رقم ثابت للجميع، نفس الرقم في الإعلانات)، والبيت ومنطقة الأمان
@@ -944,13 +945,15 @@ private fun DrawScope.drawJackaroo(j: JackarooView, bottom: Int) {
         JK_HOLES.forEachIndexed { i, h ->
             val p = at(h, k)
             if (i == 0 && active) {
-                drawCircle(Color(0x99000000), 0.56f * u, p, style = Stroke(u * 0.3f))
-                drawCircle(color, 0.56f * u, p, style = Stroke(u * 0.18f))
+                drawCircle(Color(0x99000000), 0.62f * u, p, style = Stroke(u * 0.3f))
+                drawCircle(color, 0.62f * u, p, style = Stroke(u * 0.18f))
             }
             drawHole(p)
             val (dx, dy) = jkNum(i)
             val t = at((h.first + dx) to (h.second + dy), k)
-            drawContext.canvas.nativeCanvas.drawText("${seat * j.segment + i}", t.x, t.y + u * 0.21f, num)
+            // رقم خانة البداية واللي قبلها بين الخانة والإطار: أصغر شوي عشان ما يطلع برا
+            num.textSize = u * (if (i == 0 || i > 16) 0.6f else 0.7f)
+            drawContext.canvas.nativeCanvas.drawText("${seat * j.segment + i}", t.x, t.y + num.textSize * 0.35f, num)
         }
         if (!active) continue
         val lane = Path().apply { JK_LANE.forEachIndexed { i, q -> val p = at(q, k); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
