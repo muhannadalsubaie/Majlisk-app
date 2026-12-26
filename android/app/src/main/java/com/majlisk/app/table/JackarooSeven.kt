@@ -168,7 +168,8 @@ private fun SevenKey(x: SevenItem, modifier: Modifier) {
         modifier.fillMaxHeight().background(if (x.on) Palette.green700 else Palette.gold, shape).border(1.dp, if (x.on) Palette.gold else Palette.goldSoft, shape)
             .alpha(if (x.off) 0.4f else 1f)
             .clickable(enabled = !x.off, role = Role.Button, onClick = x.go)
-            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(x.spoken); role = Role.Button; if (x.off) disabled() else onClick { x.go(); true } },
+            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(x.spoken); role = Role.Button; if (x.off) disabled() else onClick { x.go(); true } }
+            .padding(horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         KeyText(x.text, ink, if (x.place.isEmpty()) 18f else 13f, 18.sp, FontWeight.Bold)
