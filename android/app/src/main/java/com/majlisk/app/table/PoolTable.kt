@@ -585,7 +585,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
         val u = ui ?: return
         if (!canShoot) { say(if (moving) "الكور لسه تتحرك" else "ليس دورك"); return }
         if (u.call && call == null) { power = 0f; Announcer.announceNow("حدد جيب السوداء أول"); Sounds.illegal(); invalidate(); return }
-        sentAt = SystemClock.uptimeMillis()
+        sentAt = SystemClock.uptimeMillis(); dbg("shoot power ${p.roundToInt()} angle ${angle.roundToInt()}")
         send("s:${(angle * 1000).roundToInt().mod(360000)}:${p.roundToInt().coerceIn(1, 100)}:${(sx * 100).roundToInt()}:${(sy * 100).roundToInt()}:${call ?: "-"}")
         invalidate()
     }

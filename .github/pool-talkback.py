@@ -152,3 +152,7 @@ step('aim: two finger double tap', lambda: tap2(400, 1300, 2), 3)
 step('system back', lambda: sh('input keyevent 4'))
 step('double tap and hold', lambda: run([{0: (540, 1300)}, {0: None}, {0: (540, 1300)}] + [{0: (540, 1300)}] * 22 + [{0: None}], 0.05), 3)
 shot('3-end')
+# الضربة كاملة: اختر الكورة، امش التصويب ثم القوة ثم نقطة الضرب ثم «اضرب» (204)، وضغطتين
+step('shoot: choose the ball', lambda: tap2(540, 1300), 3)
+for name in ('power', 'strike point', 'shoot button'): step(f'shoot: next to {name}', lambda: swipe(420, 0))
+shot('4-shoot'); step('shoot: double tap on the button', lambda: tap2(540, 1300), 3)
