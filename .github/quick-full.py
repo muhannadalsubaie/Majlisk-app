@@ -41,7 +41,9 @@ for g in os.environ['TABLES'].split()[1:] or ['lono']:
         # زر اللون: الاسم داخل الزر، فنضغط الاسم نفسه
         col = [x for x in ns if x[0] in ('أحمر', 'أصفر', 'أخضر', 'أزرق')]
         if col: tap(random.choice(col)[2]); taps += 1; time.sleep(1); continue
-        can = [x for x in ns if x[1] and x[0] and not NO.search(x[0]) and x[2][1] > H * .3]
+        # ما عنده ورقة تنلعب: يسحب (اسم الكومة داخل الزر)، وأزرار «لونو!» و«اكشف» مثلها
+        inner = [x for x in ns if re.search(r'اضغط تسحب|^لونو!|^اكشف|^اعترض', x[0])]
+        can = [x for x in ns if (x[1] or x in inner) and x[0] and not NO.search(x[0]) and x[2][1] > H * .3]
         if not can: quiet += 1; time.sleep(1); continue
         go = [x for x in can if re.search(r'لونو!|اكشف|اعترض|ابدأ الآن', x[0])] or can
         for x in random.sample(go, min(4, len(go))): tap(x[2]); taps += 1
