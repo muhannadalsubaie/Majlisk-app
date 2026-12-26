@@ -571,7 +571,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
     // (demo-keys للصور: أول ورقة مختارة)
     var picked by remember { mutableStateOf(if (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-keys") j.hand.first() else null as JackarooHandCard?) }
     // تغيرت اللعبة (راح الدور أو انلعبت): الاختيار المفتوح ينقفل
-    LaunchedEffect(j.moveSig, j.myTurn) { picked = null }
+    LaunchedEffect(j.moveSig, j.myTurn) { if (!(com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-keys")) picked = null }
     val playMove = { h: JackarooHandCard, m: com.majlisk.app.model.JackarooMove ->
         picked = null; if (Announcer.readerOn) Announcer.interruptNextEvents(); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h.card.json(), "move" to m.move))
     }
