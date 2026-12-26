@@ -188,7 +188,7 @@ internal fun JackarooMove.brief(): Pair<String, String> {
     // ترجّع حجر من أحجارك للبيت: علامة تنبيه
     val warn = if (eatsOwn) "⚠️ " else ""
     val arrow = if (com.majlisk.app.i18n.I18n.rtl) "←" else "→"
-    val path = Regex("^(حجر.*?) من (.+?) إلى (.+?)(،.*)?$").find(text)
+    val path = Regex("^(حجر.*) من (الأمان [0-9]+|البيت|[0-9]+) إلى (الأمان [0-9]+|البيت|[0-9]+)(،.*)?$").find(text)
     val short = { p: String -> p.replace("الأمان", if (com.majlisk.app.i18n.I18n.rtl) "أمان" else "★") }
     return when (move.optString("kind")) {
         "discardNext" -> "ورقة" to "${move.optInt("index") + 1}"
