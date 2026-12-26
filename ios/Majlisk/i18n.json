@@ -14042,5 +14042,25 @@
  "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته قبل ما يخلص الوقت. لو اختار غلط تنحسب عليه": {
   "en": "The caller sees the tricks and the remaining cards, and picks the foul type and the card that proves it before time runs out. A wrong pick counts against them",
   "fr": "Celui qui signale voit les plis et les cartes restantes, puis choisit la faute et la carte qui la prouve avant la fin du temps. Une erreur compte contre lui"
+ },
+ "نزّل": {
+  "en": "Bring out",
+  "fr": "Sortir"
+ },
+ "ورقة": {
+  "en": "Card",
+  "fr": "Carte"
+ },
+ "يحرق": {
+  "en": "Burns",
+  "fr": "Brûle"
+ },
+ "احرق ورقة من أوراق {0}": {
+  "en": "Burn one of {0}'s cards",
+  "fr": "Brûlez une carte de {0}"
+ },
+ "⚠️ حجرك": {
+  "en": "⚠️ Your marble",
+  "fr": "⚠️ Votre bille"
  }
 }

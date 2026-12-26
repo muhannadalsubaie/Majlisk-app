@@ -651,6 +651,8 @@ struct JackarooBoard: View {
             }
         }
         .onAppear {
+            // للصور: أول ورقة مختارة
+            if v.id == "demo-keys" { picked = j.hand.first }
             Gestures.shared.set("jackaroo") { read($0) }
         }
         .onDisappear { Gestures.shared.clear("jackaroo") }
@@ -740,14 +742,14 @@ struct JackarooBoard: View {
                 if done { focusHand() }
             }
         } else if let h = picked, h.moves.count <= barMoves {
-            BarChoices("\(h.card.spoken(v.optComplex)): اختر الحركة", h.moves.map { m in (m.text, { play(h, m) }) })
+            JackarooMoves(title: h.ask(v.optComplex), moves: h.moves) { play(h, $0) }
         } else { Color.clear }
     }
 
     /// سطر محجوز دائماً فوق أوراقك: «احرق ورقة» نص يطلع لما تكون الورقة اللي تختارها بتنحرق
     /// (أحد لعب عليك ١٠، أو ما عندك لعب) ويختفي بعدها. ومعه وش المطلوب للسبعة واختيار الحركة
     private func burnLine(_ z: Sizes) -> some View {
-        let ask: String? = j.seven.map { $0.moved != nil ? "اختر الحجر اللي يمشي \($0.left)" : "اختر الحجر" } ?? picked.map { "\($0.card.spoken(v.optComplex)): اختر الحركة" }
+        let ask: String? = j.seven.map { $0.moved != nil ? "اختر الحجر اللي يمشي \($0.left)" : "اختر الحجر" } ?? picked?.ask(v.optComplex)
         return ZStack {
             Text(trSpoken("أوراقك\(j.burning ? "، اختر ورقة لحرقها" : "")")).font(.system(size: fsT(1))).foregroundColor(.clear).accessibilityAddTraits(.isHeader)
             if !j.burning, let ask {

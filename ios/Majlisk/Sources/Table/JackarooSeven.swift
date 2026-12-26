@@ -162,6 +162,71 @@ struct JackarooSeven: View {
     }
 }
 
+/// كلام الزر المختصر (سطرين) من حركة الخادم. الجملة الكاملة تبقى لـVoiceOver
+extension JackarooMove {
+    var brief: (String, String) {
+        func hit(_ p: String) -> [String]? {
+            guard let r = try? NSRegularExpression(pattern: p), let m = r.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+            return (0..<m.numberOfRanges).map { i in Range(m.range(at: i), in: text).map { String(text[$0]) } ?? "" }
+        }
+        let rtl = I18n.shared.rtl
+        func short(_ p: String) -> String { p.replacingOccurrences(of: "الأمان", with: rtl ? "أمان" : "★") }
+        switch move.str("kind") {
+        case "discardNext": return ("ورقة", "\(move.int("index") + 1)")
+        case "skipNext": return ("يحرق", text.components(separatedBy: " يحرق ورقة")[0])
+        case "out":
+            let who = hit("^إنزال (حجر.*?) إلى")?[1] ?? "حجرك"
+            return ("نزّل", who == "حجرك" ? "حجر" : who)
+        case "swap":
+            if let m = hit("^تبديل حجرك اللي في (.+?) مع حجر (.+) اللي في (.+?)$") { return ("مع \(m[2])", "\(short(m[1])) ⇄ \(short(m[3]))") }
+        default:
+            // ترجّع حجر من أحجارك للبيت: علامة تنبيه
+            if let m = hit("^(حجر.*?) من (.+?) إلى (.+?)(،.*)?$") { return ((eatsOwn ? "⚠️ " : "") + m[1], "\(short(m[2])) \(rtl ? "←" : "→") \(short(m[3]))") }
+        }
+        return (text, "")
+    }
+}
+
+extension JackarooHandCard {
+    /// السطر فوق أوراقك: وش تختار (البنت السوداء: ورقة من أوراق اللي بعدك)
+    func ask(_ complex: Bool) -> String {
+        if let f = moves.first, moves.allSatisfy({ $0.move.str("kind") == "discardNext" }) { return "احرق ورقة من أوراق \(f.text.components(separatedBy: " من أوراق ").last ?? "")" }
+        return "\(card.spoken(complex)): اختر الحركة"
+    }
+}
+
+/// اختيار الحركة في لوحة الأزرار: كل الأزرار قدامك بدون سحب، تتقاسم العرض
+struct JackarooMoves: View {
+    let title: String
+    let moves: [JackarooMove]
+    let play: (JackarooMove) -> Void
+    @AccessibilityFocusState private var focus: Int?
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(Array(moves.enumerated()), id: \.offset) { i, m in
+                let b = m.brief
+                Button { play(m) } label: {
+                    VStack(spacing: 0) {
+                        Text(trSpoken(b.0)).font(.system(size: 13, weight: .bold))
+                        if !b.1.isEmpty { Text(trSpoken(b.1)).font(.system(size: 16, weight: .heavy)) }
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.green900, border: nil, radius: 9))
+                .accessibilityLabel(spokenText(m.text))
+                .accessibilityFocused($focus, equals: i)
+            }
+        }
+        .frame(maxWidth: 460).frame(height: 44)
+        .environment(\.layoutDirection, I18n.direction)
+        .task(id: title) {
+            guard UIAccessibility.isVoiceOverRunning else { return }
+            Announcer.announceNow(title)
+            try? await Task.sleep(nanoseconds: 250_000_000); focus = 0
+        }
+    }
+}
+
 /// زر: السطر الأول (حجر 1، أو الرقم)، وتحته رقم خانته. off = ما ينضغط، on = الحجر المختار
 private struct SevenItem: Identifiable {
     let id: String

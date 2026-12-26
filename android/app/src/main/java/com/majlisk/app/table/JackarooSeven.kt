@@ -86,7 +86,7 @@ private class SevenPlan(moves: List<JackarooMove>) {
 private fun own(m: JackarooMove?) = if (m?.eatsOwn == true) "، ويرجع حجر من أحجارك للبيت" else ""
 
 /** زر: السطر الأول (حجر 1، أو الرقم)، وتحته رقم خانته */
-private class SevenItem(val text: String, val spoken: String, val place: String = "", /** ما ينضغط */ val off: Boolean = false, val on: Boolean = false, val go: () -> Unit = {})
+private class SevenItem(val text: String, val spoken: String, val place: String = "", /** ما ينضغط */ val off: Boolean = false, val on: Boolean = false, val big: Boolean = false, val go: () -> Unit = {})
 
 /**
  * السبعة على الأرض (للكل): أزرار الأحجار في لوحة الأزرار تحت أوراقك بمكان ثابت.
@@ -171,7 +171,43 @@ private fun SevenKey(x: SevenItem, modifier: Modifier) {
             .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(x.spoken); role = Role.Button; if (x.off) disabled() else onClick { x.go(); true } },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(x.text, color = ink, fontSize = if (x.place.isEmpty()) 18.sp else 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-        if (x.place.isNotEmpty()) Text(x.place, color = ink, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+        KeyText(x.text, ink, if (x.place.isEmpty()) 18f else 13f, 18.sp, FontWeight.Bold)
+        if (x.place.isNotEmpty()) KeyText(x.place, ink, if (x.big) 16f else 13f, if (x.big) 19.sp else 16.sp, FontWeight.ExtraBold)
+    }
+}
+
+/** سطر داخل الزر: يصغر لين يكفي عرضه */
+@Composable
+private fun KeyText(text: String, ink: Color, size: Float, line: androidx.compose.ui.unit.TextUnit, weight: FontWeight) {
+    var s by remember(text, size) { mutableStateOf(size) }
+    Text(text, color = ink, fontSize = s.sp, lineHeight = line, fontWeight = weight, maxLines = 1, softWrap = false, onTextLayout = { if (it.didOverflowWidth && s > 8f) s -= 0.5f })
+}
+
+/** كلام الزر المختصر (سطرين) من حركة الخادم. الجملة الكاملة تبقى لقارئ الشاشة */
+internal fun JackarooMove.brief(): Pair<String, String> {
+    // ترجّع حجر من أحجارك للبيت: علامة تنبيه
+    val warn = if (eatsOwn) "⚠️ " else ""
+    val arrow = if (com.majlisk.app.i18n.I18n.rtl) "←" else "→"
+    val path = Regex("^(حجر.*?) من (.+?) إلى (.+?)(،.*)?$").find(text)
+    val short = { p: String -> p.replace("الأمان", if (com.majlisk.app.i18n.I18n.rtl) "أمان" else "★") }
+    return when (move.optString("kind")) {
+        "discardNext" -> "ورقة" to "${move.optInt("index") + 1}"
+        "skipNext" -> "يحرق" to text.substringBefore(" يحرق ورقة")
+        "out" -> Regex("^إنزال (حجر.*?) إلى").find(text)?.groupValues?.get(1).let { "نزّل" to if (it == null || it == "حجرك") "حجر" else it }
+        "swap" -> Regex("^تبديل حجرك اللي في (.+?) مع حجر (.+) اللي في (.+?)$").find(text)?.groupValues?.let { "مع ${it[2]}" to "${short(it[1])} ⇄ ${short(it[3])}" } ?: (text to "")
+        else -> path?.groupValues?.let { "$warn${it[1]}" to "${short(it[2])} $arrow ${short(it[3])}" } ?: (text to "")
+    }
+}
+
+/** اختيار الحركة في لوحة الأزرار: كل الأزرار قدامك بدون سحب، تتقاسم العرض */
+@Composable
+internal fun JackarooMoves(title: String, moves: List<JackarooMove>, play: (JackarooMove) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(title, moves.size) { if (com.majlisk.app.a11y.Announcer.readerOn) { com.majlisk.app.a11y.Announcer.announceNow(title); delay(150); runCatching { focus.requestFocus() } } }
+    Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().height(43.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        moves.forEachIndexed { i, m ->
+            val b = m.brief()
+            SevenKey(SevenItem(b.first, m.text, b.second, big = true) { play(m) }, Modifier.weight(1f).then(if (i == 0) Modifier.focusRequester(focus) else Modifier))
+        }
     }
 }

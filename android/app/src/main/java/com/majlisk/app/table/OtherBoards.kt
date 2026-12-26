@@ -568,7 +568,8 @@ private val JK_COLOR_NAMES = listOf("الذهبي", "الأحمر", "الأزر�
 fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner: Boolean, modifier: Modifier = Modifier) {
     val mySeat = v.mySeat
     val names = names(v)
-    var picked by remember { mutableStateOf<JackarooHandCard?>(null) }
+    // (demo-keys للصور: أول ورقة مختارة)
+    var picked by remember { mutableStateOf(if (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-keys") j.hand.first() else null as JackarooHandCard?) }
     // تغيرت اللعبة (راح الدور أو انلعبت): الاختيار المفتوح ينقفل
     LaunchedEffect(j.moveSig, j.myTurn) { picked = null }
     val playMove = { h: JackarooHandCard, m: com.majlisk.app.model.JackarooMove ->
@@ -671,7 +672,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                             .border(2.dp, Color(0xFFFFD86B), RoundedCornerShape(50)).padding(horizontal = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text("🔥 احرق ورقة", color = Color.White, fontSize = if (burnH > 32) 19.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                    val ask = j.seven?.let { if (it.moved != null) "اختر الحجر اللي يمشي ${it.left}" else "اختر الحجر" } ?: picked?.let { "${it.card.spoken(v.optComplex)}: اختر الحركة" }
+                    val ask = j.seven?.let { if (it.moved != null) "اختر الحجر اللي يمشي ${it.left}" else "اختر الحجر" } ?: picked?.ask(v.optComplex)
                     if (!j.burning && ask != null) Text(ask, color = Palette.goldSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
                 }
                 // مكان الأوراق محجوز (حتى لما تخلص أوراقك آخر اللفة) فاللوحة فوقها ما تكبر وتصغر.
@@ -737,7 +738,7 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                     if (k != null) JackarooSeven(j, k, open = com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-seven", listOpen = { sevenOpen = it }) { m, done ->
                         act(conn, "jackaroo", jsonOf("type" to "play", "card" to JackarooCard("7", j.pile.lastOrNull()?.suit.orEmpty()).json(), "move" to m))
                         if (done) sevenClosed++
-                    } else if (h != null) BarChoices("${h.card.spoken(v.optComplex)}: اختر الحركة", h.moves.map { m -> m.text to { playMove(h, m) } })
+                    } else if (h != null) JackarooMoves(h.ask(v.optComplex), h.moves) { m -> playMove(h, m) }
                 } }
             }
         }
@@ -750,6 +751,11 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
         }
     }
 }
+
+/** السطر فوق أوراقك: وش تختار (البنت السوداء: ورقة من أوراق اللي بعدك) */
+private fun JackarooHandCard.ask(complex: Boolean): String =
+    if (moves.isNotEmpty() && moves.all { it.move.optString("kind") == "discardNext" }) "احرق ورقة من أوراق ${moves[0].text.substringAfter(" من أوراق ")}"
+    else "${card.spoken(complex)}: اختر الحركة"
 
 /** أكثر عدد حركات تطلع في لوحة الأزرار */
 private const val BAR_MOVES = 6
