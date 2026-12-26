@@ -106,7 +106,7 @@ struct GameActions {
 }
 
 /// القيد الحر: لاعب يسجّل على لاعب. الأكلات والأوراق الباقية تجي للمسجّل بس
-struct QaidPick { let seat: Int; let target: Int; let deadline: Date; let tricks: [[PlayedCard]]?; let hands: [[Card]]? }
+struct QaidPick { let seat: Int; let target: Int; let deadline: Date; let tricks: [[PlayedCard]]?; let hands: [[Card]]?; var total: Double = 15 }
 /// القيد الحر: نتيجة التسجيلة قدام الكل
 struct QaidShown { let correct: Bool; let by: Int; let target: Int; let kind: String; let card: Card? }
 
@@ -241,6 +241,8 @@ struct TableView {
     var qaid = false
     var freeQaid = false
     var pickProject = false
+    /// القيد الحر: مؤقت التسجيل بالثواني
+    var qaidSecs = 15
     /// زر سوا مسموح في هالمباراة
     var sawaOn = true
     /// كل اللاعبين مشتركين: المالك يقدر يغير المؤقت أثناء اللعب
@@ -303,6 +305,7 @@ struct TableView {
         qaid = o.bool("qaid")
         freeQaid = o.bool("freeQaid")
         pickProject = o.bool("pickProject")
+        qaidSecs = o.int("qaidSecs", 15)
         sawaOn = (o["sawaOn"] as? Bool) ?? true
         allPro = o.bool("allPro")
         pinned = o.bool("pinned")
@@ -377,7 +380,7 @@ struct TableView {
     private static func parsePick(_ p: JSON) -> QaidPick {
         let tricks = (p["tricks"] as? [[JSON]])?.map { t in t.compactMap { c in Card(c.obj("card")).map { PlayedCard(seat: c.int("seat"), card: $0) } } }
         let hands = (p["hands"] as? [[JSON]])?.map { h in h.compactMap { Card($0) } }
-        return QaidPick(seat: p.int("seat"), target: p.int("target"), deadline: Date().addingTimeInterval(Double(p.int("remainingMs")) / 1000), tricks: tricks, hands: hands)
+        return QaidPick(seat: p.int("seat"), target: p.int("target"), deadline: Date().addingTimeInterval(Double(p.int("remainingMs")) / 1000), tricks: tricks, hands: hands, total: Double(p.int("totalMs", 15000)) / 1000)
     }
 
     private static func parseRecord(_ r: JSON) -> HandRecord {

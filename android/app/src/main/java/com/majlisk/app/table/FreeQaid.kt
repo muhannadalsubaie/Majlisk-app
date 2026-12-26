@@ -74,7 +74,6 @@ import com.majlisk.app.ui.RaisedButton
 import kotlinx.coroutines.delay
 
 /** القيد الحر: مدة التسجيلة (نفس الخادم)، وكم تبقى بطاقة النتيجة */
-private const val FREE_QAID_MS = 15_000L
 private const val QAID_CARD_SHOW_MS = 1500L
 private val QaidGold = Color(0xFFFFD968)
 private val TRICK_NAMES = listOf("الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة")
@@ -102,7 +101,7 @@ fun FreeQaidLayer(v: TableView, g: GameView, demo: Boolean, act: (org.json.JSONO
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // الباقين: اللعب متوقف، ويقدرون يستخدمون الدردشة والقائمة
         if (p != null && p.seat != v.mySeat) Panel(Modifier.semantics(mergeDescendants = true) {}) {
-            QaidClock(p.deadline)
+            QaidClock(p.deadline, p.totalMs)
             Text("${v.nameOf(p.seat)} يسجّل على ${v.nameOf(p.target)}", color = Palette.goldSoft, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
             Text("اللعب متوقف لين يختار", color = Palette.text, fontSize = 15.sp)
         }
@@ -131,7 +130,7 @@ private fun QaidKindPicker(v: TableView, p: QaidPick, act: (org.json.JSONObject)
     // نافذة فوق كل شي: الطاولة وراها ما تنضغط ولا يوصلها قارئ الشاشة، والرجوع ما يقفلها (الوقت يمشي)
     androidx.compose.ui.window.Dialog({}, androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
         Panel(Modifier) {
-            QaidClock(p.deadline)
+            QaidClock(p.deadline, p.totalMs)
             Text("تسجيلة على ${v.nameOf(p.target)}", color = Palette.goldSoft, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
             Text("اختر نوع الغلط", color = Palette.text, fontSize = 14.sp)
             QAID_OPTIONS.filter { it.first != "badSawa" || v.sawaOn }.forEach { (kind, name) ->
@@ -155,10 +154,10 @@ private fun Panel(modifier: Modifier, content: @Composable ColumnScope.() -> Uni
 
 /** العدّاد: ثواني المسجّل */
 @Composable
-private fun QaidClock(deadline: Long) {
+private fun QaidClock(deadline: Long, total: Long) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(deadline) { while (true) { now = System.currentTimeMillis(); delay(200) } }
-    val left = (deadline - now).coerceIn(0, FREE_QAID_MS)
+    val left = (deadline - now).coerceIn(0, total)
     val secs = ((left + 999) / 1000).toInt()
     val gold = Palette.gold
     Box(Modifier.size(46.dp).clearAndSetSemantics { contentDescription = tr("باقي $secs ثانية") }, contentAlignment = Alignment.Center) {
@@ -166,7 +165,7 @@ private fun QaidClock(deadline: Long) {
             val s = 4.5.dp.toPx()
             val at = Offset(s / 2, s / 2); val sz = Size(size.width - s, size.height - s)
             drawArc(Color(0x26FFFFFF), 0f, 360f, false, at, sz, style = Stroke(s))
-            drawArc(gold, -90f, 360f * left / FREE_QAID_MS, false, at, sz, style = Stroke(s, cap = StrokeCap.Round))
+            drawArc(gold, -90f, 360f * left / total, false, at, sz, style = Stroke(s, cap = StrokeCap.Round))
         }
         Text("$secs", color = Palette.goldSoft, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
     }
@@ -203,7 +202,7 @@ private fun FreeQaidPicker(v: TableView, g: GameView, pick: QaidPick, hands: Lis
                     Text("تسجيلة على ${v.nameOf(pick.target)}", color = Palette.goldSoft, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                     Text(hint, color = Palette.textDim, fontSize = if (hint.length > 44) 11.sp else 13.sp, lineHeight = 16.sp, minLines = if (v.pickProject) 2 else 1, maxLines = if (v.pickProject) 2 else 1, overflow = TextOverflow.Ellipsis)
                 }
-                QaidClock(pick.deadline)
+                QaidClock(pick.deadline, pick.totalMs)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 kinds.forEach { (k, label) ->

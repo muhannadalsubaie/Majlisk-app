@@ -443,6 +443,7 @@ struct StartMatchSheet: View {
     @State private var qaid: Bool
     @State private var freeQaid: Bool
     @State private var pickProject: Bool
+    @State private var qaidSecs: Int
     @State private var sawa = true
     @State private var autoLast = true
     /// التريكس فرق: كشف أوراق ٢ في عقد التركس (يبقى اختيار المباراة اللي قبلها)
@@ -463,6 +464,7 @@ struct StartMatchSheet: View {
         _qaid = State(initialValue: v.qaid)
         _freeQaid = State(initialValue: v.freeQaid)
         _pickProject = State(initialValue: v.pickProject)
+        _qaidSecs = State(initialValue: v.qaidSecs)
         _twos = State(initialValue: v.optTwos)
         _chessMins = State(initialValue: v.chessMins)
         _tog = State(initialValue: Dictionary(v.optControls.filter { $0.kind == "toggle" }.map { ($0.key, $0.value == 1) }, uniquingKeysWith: { a, _ in a }))
@@ -526,7 +528,22 @@ struct StartMatchSheet: View {
                 if pro {
                     SwitchRow(label: "إعلان المشاريع يدوي", isOn: manual, onChange: { manual = $0; if !$0 { pickProject = false } })
                     SwitchRow(label: "القيد والقطع", isOn: qaid, onChange: { qaid = $0 })
-                    if qaid { SwitchRow(label: "قيد حر، تحديد الأوراق يدوي", isOn: freeQaid, onChange: { freeQaid = $0 }, description: "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته خلال 15 ثانية. لو اختار غلط تنحسب عليه") }
+                    if qaid { SwitchRow(label: "قيد حر، تحديد الأوراق يدوي", isOn: freeQaid, onChange: { freeQaid = $0 }, description: "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته قبل ما يخلص الوقت. لو اختار غلط تنحسب عليه") }
+                    // مؤقت التسجيل: من ١٠ ثواني إلى دقيقة
+                    if qaid && freeQaid {
+                        Menu {
+                            ForEach(Array(stride(from: 10, through: 60, by: 5)), id: \.self) { s in
+                                Button(s == qaidSecs ? "✓ \(turnLimitLabel(s))" : turnLimitLabel(s)) { qaidSecs = s }
+                            }
+                        } label: {
+                            Text(trSpoken("مؤقت التسجيل: \(turnLimitLabel(qaidSecs)) ▾"))
+                                .font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.text)
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                                .background(Palette.green900).clipShape(RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.gold.opacity(0.6), lineWidth: 1))
+                        }
+                        .accessibilityLabel(spokenText("مؤقت التسجيل، \(turnLimitLabel(qaidSecs))"))
+                    }
                     if qaid && freeQaid { SwitchRow(label: "تحديد المشروع يدوي", isOn: pickProject, onChange: { pickProject = $0; if $0 { manual = true } }, description: "اللاعب يحدد أوراق مشروعه بنفسه وقت الفرش، والناقص أو الغلط ينمسك بتسجيلة «مشروع غلط». يشغّل معه إعلان المشاريع يدوي") }
                     SwitchRow(label: "زر سوا", isOn: sawa, onChange: { sawa = $0 })
                     SwitchRow(label: "السحب التلقائي للورقة الأخيرة", isOn: autoLast, onChange: { autoLast = $0 })
@@ -539,7 +556,7 @@ struct StartMatchSheet: View {
                 close()
                 for oc in toggles { let on = tog[oc.key] == true; if on != (oc.value == 1) { conn.send("setOptions", ["key": oc.key, "value": on ? 1 : 0]) } }
                 for oc in startNums { let n = nums[oc.key] ?? oc.value; if n != oc.value { conn.send("setOptions", ["key": oc.key, "value": n]) } }
-                conn.send("start", ["turnLimit": v.kind == "chess" ? 0 : turnLimit, "chessClock": v.kind == "chess" ? chessMins : 0, "manualProjects": pro && manual, "qaid": pro && qaid, "freeQaid": pro && qaid && freeQaid, "pickProject": pro && qaid && freeQaid && pickProject, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
+                conn.send("start", ["turnLimit": v.kind == "chess" ? 0 : turnLimit, "chessClock": v.kind == "chess" ? chessMins : 0, "manualProjects": pro && manual, "qaid": pro && qaid, "freeQaid": pro && qaid && freeQaid, "pickProject": pro && qaid && freeQaid && pickProject, "qaidSecs": qaidSecs, "sawa": !pro || sawa, "autoLast": !pro || autoLast, "twos": twos])
             }
         }
     }

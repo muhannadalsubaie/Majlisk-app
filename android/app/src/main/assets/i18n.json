@@ -14022,5 +14022,25 @@
  "انتهى اللعب السريع، غادر كل اللاعبين": {
   "en": "Quick play ended, all players left",
   "fr": "La partie rapide est terminée, tous les joueurs sont partis"
+ },
+ "مؤقت التسجيل: {0} ▾": {
+  "en": "Qaid timer: {0} ▾",
+  "fr": "Minuterie du Qaid : {0} ▾"
+ },
+ "مؤقت التسجيل، {0}": {
+  "en": "Qaid timer, {0}",
+  "fr": "Minuterie du Qaid, {0}"
+ },
+ "مؤقت التسجيل، {0}، قائمة": {
+  "en": "Qaid timer, {0}, menu",
+  "fr": "Minuterie du Qaid, {0}, menu"
+ },
+ "مؤقت التسجيل {0} ثانية": {
+  "en": "Qaid timer: {0} seconds",
+  "fr": "Minuterie du Qaid : {0} secondes"
+ },
+ "المسجّل يشوف الأكلات والأوراق الباقية، ويحدد نوع الغلط والورقة اللي تثبته قبل ما يخلص الوقت. لو اختار غلط تنحسب عليه": {
+  "en": "The caller sees the tricks and the remaining cards, and picks the foul type and the card that proves it before time runs out. A wrong pick counts against them",
+  "fr": "Celui qui signale voit les plis et les cartes restantes, puis choisit la faute et la carte qui la prouve avant la fin du temps. Une erreur compte contre lui"
  }
 }

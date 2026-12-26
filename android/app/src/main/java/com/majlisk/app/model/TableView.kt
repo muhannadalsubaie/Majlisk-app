@@ -56,7 +56,7 @@ data class GameActions(
 )
 
 /** القيد الحر: لاعب يسجّل على لاعب. الأكلات والأوراق الباقية تجي للمسجّل بس */
-data class QaidPick(val seat: Int, val target: Int, val deadline: Long, val tricks: List<List<PlayedCard>>?, val hands: List<List<Card>>?)
+data class QaidPick(val seat: Int, val target: Int, val deadline: Long, val tricks: List<List<PlayedCard>>?, val hands: List<List<Card>>?, val totalMs: Long = 15_000L)
 /** القيد الحر: نتيجة التسجيلة قدام الكل */
 data class QaidShown(val correct: Boolean, val by: Int, val target: Int, val kind: String, val card: Card?)
 
@@ -183,6 +183,8 @@ data class TableView(
     val qaid: Boolean = false,
     val freeQaid: Boolean = false,
     val pickProject: Boolean = false,
+    /** القيد الحر: مؤقت التسجيل بالثواني */
+    val qaidSecs: Int = 15,
     /** زر سوا مسموح في هالمباراة */
     val sawaOn: Boolean = true,
     /** كل اللاعبين مشتركين: المالك يقدر يغير المؤقت أثناء اللعب */
@@ -252,6 +254,7 @@ data class TableView(
             qaid = o.optBoolean("qaid"),
             freeQaid = o.optBoolean("freeQaid"),
             pickProject = o.optBoolean("pickProject"),
+            qaidSecs = o.optInt("qaidSecs", 15),
             sawaOn = o.optBoolean("sawaOn", true),
             allPro = o.optBoolean("allPro"),
             pinned = o.optBoolean("pinned"),
@@ -295,7 +298,7 @@ data class TableView(
                 qaidPick = g.optJSONObject("qaidPick")?.let { p ->
                     QaidPick(p.optInt("seat"), p.optInt("target"), System.currentTimeMillis() + p.optLong("remainingMs"),
                         p.optJSONArray("tricks")?.let { a -> (0 until a.length()).map { played(a.optJSONArray(it)) } },
-                        p.optJSONArray("hands")?.let { a -> (0 until a.length()).map { i -> a.optJSONArray(i).objects().mapNotNull { Card.from(it) } } })
+                        p.optJSONArray("hands")?.let { a -> (0 until a.length()).map { i -> a.optJSONArray(i).objects().mapNotNull { Card.from(it) } } }, p.optLong("totalMs", 15_000L))
                 },
                 roundResult = g.optJSONObject("roundResult")?.let { r ->
                     RoundResult(r.optJSONArray("points").ints(),
