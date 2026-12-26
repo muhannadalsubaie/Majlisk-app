@@ -19,17 +19,25 @@ def nodes():
     for n in root.iter('node'):
         t = (n.get('content-desc') or n.get('text') or '').strip(); b = list(map(int, re.findall(r'\d+', n.get('bounds', ''))))
         if len(b) == 4 and b[2] > b[0] and b[3] > b[1]: r.append((t, n.get('clickable') == 'true', b))
-    return r
+    # زر بلا اسم والاسم داخله («مرّر»، «لونو!»، كومة السحب): الاسم يصير للزر نفسه
+    def named(t, c, b):
+        if t or not c: return t
+        return next((u for u, _, d in r if u and d[0] >= b[0] and d[1] >= b[1] and d[2] <= b[2] and d[3] <= b[3]), '')
+    return [(named(*x), x[1], x[2]) for x in r]
 def tap(b): sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
 NO = re.compile(r'خروج|رجوع|إغلاق|غادر|دعوة|مايك|ميكروفون|محادثة|دردش|إعداد|قائمة|كيفية|صوت|إيماء|بطاقات|تغيير|سجل')
 bad = 0
 for g in os.environ['TABLES'].split()[1:] or ['lono']:
     sh(f'am force-stop {PKG}'); adb('logcat', '-b', 'all', '-c')
     sh(f'am start -W -n {PKG}/.MainActivity --es demo quick-{g}'); time.sleep(6)
-    pid = sh(f'pidof {PKG}').strip(); end = time.time() + 540; games = taps = 0; seen = []; quiet = 0
+    pid = sh(f'pidof {PKG}').strip(); end = time.time() + 540; games = taps = 0; seen = []; quiet = 0; score = None; rounds = 0
     while time.time() < end and games < 3:
         ns = nodes(); now = sh(f'pidof {PKG}').strip()
         if now != pid: break
+        sc = tuple(t for t, _, _ in ns if re.fullmatch(r'[^0-9،]+ \d+', t) and '🂠' not in t)[:4]
+        if len(sc) == 4 and sc != score:
+            if score: rounds += 1; say(f'{g}: نهاية جولة {rounds}:', ' | '.join(sc)); shot(f'{g}-round{rounds}')
+            score = sc
         for t, _, _ in ns:
             if t and t not in seen: seen.append(t)
         # المحاكي فيه نت، فيسأله «رجع الإنترنت، تبي تطلع؟»: لا، ونكمل
@@ -41,17 +49,15 @@ for g in os.environ['TABLES'].split()[1:] or ['lono']:
         # زر اللون: الاسم داخل الزر، فنضغط الاسم نفسه
         col = [x for x in ns if x[0] in ('أحمر', 'أصفر', 'أخضر', 'أزرق')]
         if col: tap(random.choice(col)[2]); taps += 1; time.sleep(1); continue
-        # ما عنده ورقة تنلعب: يسحب (اسم الكومة داخل الزر)، وأزرار «لونو!» و«اكشف» مثلها
-        inner = [x for x in ns if re.search(r'اضغط تسحب|^لونو!|^اكشف|^اعترض', x[0])]
-        can = [x for x in ns if (x[1] or x in inner) and x[0] and not NO.search(x[0]) and x[2][1] > H * .3]
+        can = [x for x in ns if x[1] and x[0] and not NO.search(x[0]) and x[2][1] > H * .3]
         if not can: quiet += 1; time.sleep(1); continue
         go = [x for x in can if re.search(r'لونو!|اكشف|اعترض|ابدأ الآن', x[0])] or can
         for x in random.sample(go, min(4, len(go))): tap(x[2]); taps += 1
     log = adb('logcat', '-d', '-b', 'crash,main,system'); now = sh(f'pidof {PKG}').strip()
     boom = now != pid or not pid or re.search(r'FATAL EXCEPTION|Fatal signal|ANR in com.majlisk|ForegroundServiceDidNot', log)
     bad += bool(boom); shot(f'{g}-full')
-    say(f'== {g} full: {"CRASH" if boom else "ok"} games {games} taps {taps} quiet {quiet} pid {pid} -> {now}')
-    if not games: say('   last:', ' | '.join(f'{t}{b}' for t, c, b in ns if t or c)[:1500]); say('   seen:', ' | '.join(seen)[:1500]); bad += 1
+    say(f'== {g} full: {"CRASH" if boom else "ok"} games {games} rounds {rounds} taps {taps} quiet {quiet} pid {pid} -> {now}')
+    if not games and not rounds: say('   last:', ' | '.join(f'{t}{b}' for t, c, b in ns if t or c)[:1500]); say('   seen:', ' | '.join(seen)[:1500]); bad += 1
     if boom:
         for l in [l for l in log.splitlines() if 'AndroidRuntime' in l or 'DEBUG   :' in l or 'ANR in' in l][:50]: say('   ', l[:260])
 say('TOTAL BAD', bad)
