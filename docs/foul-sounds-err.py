@@ -1,0 +1,21 @@
+"""أصوات فاول البلياردو: خطأ إلكتروني، حاد شوي، ضربة وحدة. مصنوعة عندنا (بدون رخصة). python3 docs/foul-sounds-err.py <مجلد>"""
+import subprocess, sys, os
+import numpy as np
+SR = 44100; out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+def T(d): return np.arange(int(SR * d)) / SR
+def saw(f, t, n=14): return sum(np.sin(2 * np.pi * f * k * t) / k for k in range(1, n + 1) if f * k < 9000)
+def sqr(f, t, n=15): return sum(np.sin(2 * np.pi * f * k * t) / k for k in range(1, n + 1, 2) if f * k < 9000)
+def env(t, d, a=.004, r=.05): return np.minimum(1, t / a) * np.clip((d - t) / r, 0, 1)
+def save(name, x):
+    x = np.concatenate([x, np.zeros(int(SR * .08))]); x = x / np.abs(x).max()
+    x *= 10 ** (-17 / 20) / np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)); x = np.tanh(x * 1.1) / 1.1
+    x *= min(1, .89 / np.abs(x).max())
+    p = f'{out}/{name}'; raw = (x * 32767).astype('<i2').tobytes()
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '192k', p + '.mp3'], input=raw, check=True)
+    X = np.abs(np.fft.rfft(x)); f = np.fft.rfftfreq(len(x), 1 / SR); print(name, f'{len(x)/SR:.2f}s peak {abs(x).max():.2f} centre {int((X*f).sum()/X.sum())}Hz')
+d = .32; t = T(d); save('خطأ-1', sqr(440, t) * env(t, d))                                  # صفارة رقمية ثابتة
+d = .30; t = T(d); save('خطأ-2', (saw(330, t) + saw(349, t)) * env(t, d))                    # نغمتين متنافرتين مع بعض: طنين رفض
+d = .28; t = T(d); p = 620 - 260 * (t / d); save('خطأ-3', np.sign(np.sin(2 * np.pi * np.cumsum(p) / SR)) * .6 * env(t, d) + np.sin(2 * np.pi * np.cumsum(p) / SR) * .6 * env(t, d))  # ينزل نزلة سريعة
+d = .38; t = T(d); save('خطأ-4', np.sin(2 * np.pi * 523 * t + 4 * np.exp(-t * 7) * np.sin(2 * np.pi * 740 * t)) * np.exp(-t * 7) * env(t, d))  # رنة معدنية رقمية
+d = .20; t = T(d); save('خطأ-5', (sqr(880, t) + .7 * sqr(932, t)) * env(t, d, r=.03))        # قصير وأحدّ واحد
+d = .34; t = T(d); save('خطأ-6', saw(233, t) * (1 + .5 * np.sin(2 * np.pi * 70 * t)) * env(t, d))  # أغلظ، مثل جهاز يرفض البطاقة
