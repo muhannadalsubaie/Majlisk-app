@@ -34,7 +34,7 @@ final class Sounds {
         "sc-deal", "sc-scopa", "sc-play", "sc-capture", "sc-settebello", "sc-score",
         "ch-check", "ch-time", "ch-move", "ch-capture", "ch-mate", "ch-castle", "ch-promote", "new-win", "new-lose",
         // البلياردو (تسجيلات CC0 من freesound، ونغمات التصويب)
-        "pl-cue", "pl-ball", "pl-rail", "pl-pocket", "pl-rack", "pl-center", "pl-off", "pl-wrong", "pl-tick",
+        "pl-cue", "pl-ball", "pl-rail", "pl-pocket", "pl-rack", "pl-center", "pl-off", "pl-wrong", "pl-foul", "pl-tick",
     ] + (1...17).map { "pl-row\($0)" }
 
     func preload() {

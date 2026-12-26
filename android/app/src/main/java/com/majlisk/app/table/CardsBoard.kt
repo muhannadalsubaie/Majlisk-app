@@ -770,9 +770,13 @@ class CardsGameSounds {
             val pool = c.pool
             if (pool != null) {
                 val shot = pool.last?.takeIf { started && pool.no > poolNo }
-                val wait = shot?.let { poolWait(it, v.mySeat) } ?: 0L
+                val stop = shot?.let { poolWait(it, v.mySeat) } ?: 0L
+                // الفاول: صوت خطأ أول ما توقف الكور، وبعده الوصف والدور
+                val foul = shot != null && "فاول" in shot.text
+                val wait = stop + if (foul) 350 else 0
                 if (shot != null) {
                     Sounds.poolShot(shot.sounds, if (shot.seat == v.mySeat) 0L else POOL_LEAD_MS)
+                    if (foul) Sounds.after(stop) { Sounds.pool("foul") }
                     Sounds.after(wait) { Announcer.announceEvent(shot.text) }
                 }
                 if (started && fx != null && fx.n != heard) Sounds.after(wait) { Sounds.cardsFx(fx.keys, fx.win?.let { w -> v.mySeat?.takeIf { it >= 0 }?.let { it in w } }, c.game) }

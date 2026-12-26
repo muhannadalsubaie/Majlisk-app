@@ -802,10 +802,14 @@ final class CardsGameSounds {
         // البلياردو: أصوات الضربة مع حركتها، ووصفها والدور والفوز بعد ما توقف الكور
         if let p = c.pool {
             let shot = started && p.no > poolNo ? p.last : nil
-            let wait = shot.map { poolWait($0, v.mySeat) } ?? 0
+            let stop = shot.map { poolWait($0, v.mySeat) } ?? 0
+            // الفاول: صوت خطأ أول ما توقف الكور، وبعده الوصف والدور
+            let foul = shot?.text.contains("فاول") == true
+            let wait = stop + (foul ? 0.35 : 0)
             let after = { (t: Double, f: @escaping () -> Void) in Sounds.shared.after(t, f) }
             if let shot {
                 Sounds.shared.poolShot(shot.sounds, delay: shot.seat == v.mySeat ? 0 : POOL_LEAD)
+                if foul { after(stop) { Sounds.shared.pool("foul") } }
                 after(wait) { Announcer.announceEvent(shot.text) }
             }
             if started, let n = c.fxN, n != heard {
