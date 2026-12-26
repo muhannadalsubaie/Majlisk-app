@@ -95,6 +95,13 @@ object Sounds {
         if (at <= 0) run.run() else main.postDelayed(run, (at * 1000).toLong())
     }
 
+    /** صوت من الطاولة بعد لحظة (سحب الأكلة، نهاية الجولة…) */
+    fun after(ms: Long, f: () -> Unit) { main.postDelayed({ f() }, ms) }
+    fun after(ms: Long, r: Runnable) { main.postDelayed(r, ms) }
+    fun cancel(r: Runnable) = main.removeCallbacks(r)
+    /** طلع من الطاولة: الأصوات المؤجلة منها ما تطلع له وهو برا */
+    fun leftTable() = main.removeCallbacksAndMessages(null)
+
     /** مستوى المؤثرات من الإعدادات: الملفات مرفوعة ٣ ديسيبل، فـ70% = المستوى الأصلي و100% = أعلى منه بـ30% */
     private fun level(group: SoundGroup) = Prefs.soundVolume(group) / 100f
 

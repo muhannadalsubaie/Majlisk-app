@@ -98,7 +98,7 @@ struct TableScreen: View {
         // لا نمسح آخر طاولة هنا: إغلاق التطبيق من مبدّل التطبيقات (والمحادثة الصوتية شغالة بالخلفية)
         // يهدم الشاشات فيستدعي onDisappear. نمسحها فقط عند الخروج من الطاولة بنفسك
         // الشاشة تبقى شغالة بعد ما تطلع من الطاولة (طول ما التطبيق مفتوح)
-        .onDisappear { conn.stop(); Voice.shared.dispose(); Gestures.shared.handler = nil; Mutes.shared.setExempt([]) }
+        .onDisappear { conn.stop(); Voice.shared.dispose(); Sounds.shared.leftTable(); Gestures.shared.handler = nil; Mutes.shared.setExempt([]) }
         // البطولات: لاعبين المباراة ما يكتمون بعض (لو كاتم واحد منهم من قبل، يسمعه في المباراة)
         .onChange(of: conn.view?.tour?.seats ?? []) { _ in
             let t = conn.view?.tour
@@ -834,7 +834,7 @@ final class GameSoundTracker {
             // اكتملت الأكلة: صوت سحبها قبل أن تذهب لصاحبها
             if g.trickNo == p.trickNo + 1, g.lastTrick != nil, g.trick.isEmpty {
                 // نفس لحظة انسحاب الأوراق (تختفي بعد TRICK_HOLD بالضبط)
-                DispatchQueue.main.asyncAfter(deadline: .now() + TRICK_HOLD) { Sounds.shared.collect() }
+                Sounds.shared.after(TRICK_HOLD) { Sounds.shared.collect() }
             }
         }
         // نغمة الدور (فورية، قبل إعلان "دورك")
@@ -901,15 +901,15 @@ final class GameSoundTracker {
                 let mine = r.points[safe: team] ?? 0, theirs = r.points[safe: 1 - team] ?? 0
                 result = mine > theirs ? "win" : mine < theirs ? "lose" : "neutral"
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + TRICK_HOLD + 0.2) { s.handEnd(result, kaboot: r.kaboot != nil) }
+            s.after(TRICK_HOLD + 0.2) { s.handEnd(result, kaboot: r.kaboot != nil) }
             if g.outcomeStatus == "won", let team {
                 let won = g.outcomeWinner == team
-                DispatchQueue.main.asyncAfter(deadline: .now() + TRICK_HOLD + 1.6) { s.matchEnd(won: won) }
+                s.after(TRICK_HOLD + 1.6) { s.matchEnd(won: won) }
             }
         } else if g.outcomeStatus == "won" && prev.outcomeStatus != "won", let me = mySeat {
             // القيد والقطع: النتيجة طلعت بعد مهلة التسجيلة
             let won = g.outcomeWinner == teamOf(me)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { s.matchEnd(won: won) }
+            s.after(0.3) { s.matchEnd(won: won) }
         }
         // المزايدة والدبل: أصوات منطوقة يرسلها الخادم مع الإعلان (Sounds.voices)
     }

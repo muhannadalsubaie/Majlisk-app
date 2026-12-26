@@ -76,8 +76,17 @@ final class Sounds {
             self.playing.removeAll { !$0.isPlaying }
             self.playing.append(p)
         }
-        if at <= 0 { DispatchQueue.main.async(execute: run) } else { DispatchQueue.main.asyncAfter(deadline: .now() + at, execute: run) }
+        if at <= 0 { DispatchQueue.main.async(execute: run) } else { after(at, run) }
     }
+
+    /// رقم الطاولة اللي أنت فيها: يتغير لما تطلع
+    private var tableNo = 0
+    /// صوت من الطاولة بعد لحظة (سحب الأكلة، نهاية الجولة…)، وما يطلع لو طلعت منها قبله
+    func after(_ s: Double, _ f: @escaping () -> Void) {
+        let n = tableNo
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { [weak self] in if self?.tableNo == n { f() } }
+    }
+    func leftTable() { tableNo += 1 }
 
     /// تجربة المستوى بعد تحريك الشريط في الإعدادات
     func preview() { play("card1", gain: 1, vary: false) }

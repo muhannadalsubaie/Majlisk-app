@@ -709,7 +709,8 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                                             j.seven != null -> Sounds.illegal() // السبعة على الأرض: كمّلها أول
                                             j.burning -> { played(i); act(conn, "jackaroo", jsonOf("type" to "burn", "card" to h2.card.json())) }
                                             h2.moves.isEmpty() -> Sounds.illegal() // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-                                            h2.moves.size == 1 -> { played(i); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h2.card.json(), "move" to h2.moves[0].move)) }
+                                            // (حركة وحدة وتاكل حجرك: تطلع لك تحت أول، ما تنلعب على طول)
+                                            h2.moves.size == 1 && !h2.moves[0].eatsOwn -> { played(i); act(conn, "jackaroo", jsonOf("type" to "play", "card" to h2.card.json(), "move" to h2.moves[0].move)) }
                                             // السبعة تنزل على الأرض عند الكل (بلا تراجع)، وبعدها تختار الأحجار
                                             h2.card.rank == "7" -> { sevenPos = i; act(conn, "jackaroo", jsonOf("type" to "play", "card" to h2.card.json(), "move" to jsonOf("kind" to "open"))) }
                                             else -> { playedPos = i; picked = h2 }
@@ -1674,7 +1675,7 @@ class OtherGameSounds {
                     !(l.phase == "over" && l.finishedOrder.lastOrNull() == me)
                 else -> null
             }
-            if (won != null) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Sounds.matchEnd(won) }, 1400)
+            if (won != null) Sounds.after(1400) { Sounds.matchEnd(won) }
         }
         phase = d?.phase ?: j?.phase ?: l?.phase
         deal = j?.dealNo

@@ -528,6 +528,8 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     private func configureAudio(listening: Bool?) {
         let s = AVAudioSession.sharedInstance()
         micAudio = listening == false
+        // الآيفون يوقف الاهتزاز وقت تسجيل المايك (اهتزاز كور البلياردو): نطلب منه يسمح فيه
+        try? s.setAllowHapticsAndSystemSoundsDuringRecording(true)
         if listening == nil {
             try? s.setCategory(.playback, options: [.mixWithOthers])
             return

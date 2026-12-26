@@ -116,7 +116,7 @@ internal const val TRICK_HOLD_MS = 1500L
 fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     // أصوات اللعب تُشغَّل من الاتصال نفسه، فتستمر والتطبيق في الخلفية ما دمت في الطاولة
     val conn = remember(tableId) { TableConnection(tableId).also { c -> val s = GameSoundTracker(); val o = OtherGameSounds(); val k = CardsGameSounds(); c.onState = { v -> s.update(v); o.update(v); k.update(v) }; c.myUid = uid; c.start() } }
-    DisposableEffect(conn) { onDispose { conn.stop(); Voice.dispose() } }
+    DisposableEffect(conn) { onDispose { conn.stop(); Voice.dispose(); Sounds.leftTable() } }
     // الشاشة لا تنطفئ ما دمت في الطاولة (انطفاؤها يقطع الاتصال والمحادثة الصوتية)
     val window = (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.window
     HowToViewer()
@@ -1292,7 +1292,7 @@ class GameSoundTracker {
         if (p != null) {
             gameSounds(p, g, v.mySeat)
             // اكتملت الأكلة: صوت سحبها قبل أن تذهب لصاحبها
-            if (g.trickNo == p.trickNo + 1 && g.lastTrick != null && g.trick.isEmpty()) main.postDelayed({ Sounds.collect() }, TRICK_HOLD_MS) // نفس لحظة انسحاب الأوراق
+            if (g.trickNo == p.trickNo + 1 && g.lastTrick != null && g.trick.isEmpty()) Sounds.after(TRICK_HOLD_MS) { Sounds.collect() } // نفس لحظة انسحاب الأوراق
             // «سوا»: انتهى كشف الأوراق، تتجمع وتنحسب الصكة
             if (p.sawaHands != null && g.sawaHands == null) Sounds.collect()
         }
@@ -1358,13 +1358,12 @@ private fun gameSounds(prev: GameView, g: GameView, mySeat: Int?) {
             val mine = r.points.getOrElse(team) { 0 }; val theirs = r.points.getOrElse(1 - team) { 0 }
             if (mine > theirs) "win" else if (mine < theirs) "lose" else "neutral"
         }
-        val h = android.os.Handler(android.os.Looper.getMainLooper())
-        h.postDelayed({ Sounds.handEnd(result, r.kaboot != null) }, TRICK_HOLD_MS + 200)
-        if (g.outcomeStatus == "won" && team != null) h.postDelayed({ Sounds.matchEnd(g.outcomeWinner == team) }, TRICK_HOLD_MS + 1600)
+        Sounds.after(TRICK_HOLD_MS + 200) { Sounds.handEnd(result, r.kaboot != null) }
+        if (g.outcomeStatus == "won" && team != null) Sounds.after(TRICK_HOLD_MS + 1600) { Sounds.matchEnd(g.outcomeWinner == team) }
     } else if (g.outcomeStatus == "won" && prev.outcomeStatus != "won" && mySeat != null) {
         // القيد والقطع: النتيجة طلعت بعد مهلة التسجيلة
         val team = teamOf(mySeat)
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Sounds.matchEnd(g.outcomeWinner == team) }, 300)
+        Sounds.after(300) { Sounds.matchEnd(g.outcomeWinner == team) }
     }
     // المزايدة والدبل: أصوات منطوقة يرسلها الخادم مع الإعلان (Sounds.voices)
 }
@@ -1449,10 +1448,10 @@ fun TipBanner(modifier: Modifier = Modifier) {
     }
 }
 
-/** تنبيه لحظة فوق الطاولة (٤ ثواني)، وقارئ الشاشة يقرأه من نفسه */
+/** تنبيه لحظة فوق الطاولة (٤ ثواني)، وقارئ الشاشة يقرأه من نفسه. home = فوق الرئيسية بعد ما انقفلت الطاولة */
 @Composable
-fun NoticeBanner(modifier: Modifier = Modifier) {
-    val n by com.majlisk.app.data.TableNotice.state.collectAsState()
+fun NoticeBanner(modifier: Modifier = Modifier, home: Boolean = false) {
+    val n by (if (home) com.majlisk.app.data.TableNotice.homeState else com.majlisk.app.data.TableNotice.state).collectAsState()
     var shown by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(n) { val x = n ?: return@LaunchedEffect; shown = x.first; kotlinx.coroutines.delay(4000); shown = null }
     shown?.let {

@@ -14002,5 +14002,25 @@
  "ما فيه خروج مفاجئ مسجل.": {
   "en": "No sudden exit recorded.",
   "fr": "Aucune fermeture soudaine enregistrée."
+ },
+ "ويرجع حجرك اللي في {0} للبيت": {
+  "en": "and your marble on {0} goes back home",
+  "fr": "et votre bille en {0} retourne à la maison"
+ },
+ "ويرجع حجر {0} اللي في {1} للبيت": {
+  "en": "and {0}'s marble on {1} goes back home",
+  "fr": "et la bille de {0} en {1} retourne à la maison"
+ },
+ "ويرجع حجر من أحجارك للبيت": {
+  "en": "and one of your marbles goes back home",
+  "fr": "et une de vos billes retourne à la maison"
+ },
+ "انتهى اللعب السريع": {
+  "en": "Quick play ended",
+  "fr": "La partie rapide est terminée"
+ },
+ "انتهى اللعب السريع، غادر كل اللاعبين": {
+  "en": "Quick play ended, all players left",
+  "fr": "La partie rapide est terminée, tous les joueurs sont partis"
  }
 }

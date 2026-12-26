@@ -789,7 +789,8 @@ struct JackarooBoard: View {
         else if j.seven != nil { Sounds.shared.illegal() } // السبعة على الأرض: كمّلها أول
         else if j.burning { played(slot.id); act(["type": "burn", "card": h.card.json]) }
         else if h.moves.isEmpty { Sounds.shared.illegal() } // صوت «ما تنلعب» بس، بدون كلام (مثل البلوت)
-        else if h.moves.count == 1 { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
+        // (حركة وحدة وتاكل حجرك: تطلع لك تحت أول، ما تنلعب على طول)
+        else if h.moves.count == 1, !h.moves[0].eatsOwn { played(slot.id); act(["type": "play", "card": h.card.json, "move": h.moves[0].move]) }
         // السبعة تنزل على الأرض عند الكل (بلا تراجع)، وبعدها تختار الأحجار
         else if h.card.rank == "7" { playedPos = slot.id; act(["type": "play", "card": h.card.json, "move": ["kind": "open"] as JSON]) }
         else { playedPos = slot.id; picked = h }
@@ -1703,7 +1704,7 @@ final class OtherGameSounds {
             else if let l, !l.teams, let done = ludoDone, l.finishedOrder.count > done, l.finishedOrder.dropFirst(done).contains(me) {
                 won = !(l.phase == "over" && l.finishedOrder.last == me)
             }
-            if let won { DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { s.matchEnd(won: won) } }
+            if let won { s.after(1.4) { s.matchEnd(won: won) } }
         }
         phase = d?.phase ?? j?.phase ?? l?.phase
         deal = j?.dealNo

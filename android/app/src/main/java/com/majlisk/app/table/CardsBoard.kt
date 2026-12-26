@@ -773,11 +773,11 @@ class CardsGameSounds {
                 val wait = shot?.let { poolWait(it, v.mySeat) } ?: 0L
                 if (shot != null) {
                     Sounds.poolShot(shot.sounds, if (shot.seat == v.mySeat) 0L else POOL_LEAD_MS)
-                    main.postDelayed({ Announcer.announceEvent(shot.text) }, wait)
+                    Sounds.after(wait) { Announcer.announceEvent(shot.text) }
                 }
-                if (started && fx != null && fx.n != heard) main.postDelayed({ Sounds.cardsFx(fx.keys, fx.win?.let { w -> v.mySeat?.takeIf { it >= 0 }?.let { it in w } }, c.game) }, wait)
+                if (started && fx != null && fx.n != heard) Sounds.after(wait) { Sounds.cardsFx(fx.keys, fx.win?.let { w -> v.mySeat?.takeIf { it >= 0 }?.let { it in w } }, c.game) }
                 val turn = if (c.myTurn && !pool.practice) "${pool.no}|${c.prompt}" else null
-                if (turn != null && turn != lastTurn) main.postDelayed({ Sounds.turn(Announcer.readerOn); if (Announcer.readerOn) Announcer.announceGame(c.prompt) }, wait + 350)
+                if (turn != null && turn != lastTurn) Sounds.after(wait + 350) { Sounds.turn(Announcer.readerOn); if (Announcer.readerOn) Announcer.announceGame(c.prompt) }
                 lastTurn = turn; heard = fx?.n; poolNo = pool.no; started = true
                 return@post
             }
@@ -795,13 +795,13 @@ class CardsGameSounds {
                 Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) null else mine in w }, c.game)
             }
             // الشطرنج: باقي ١٠ ثواني على دورك = صوت «الوقت قرب يخلص»
-            timeWarn?.let { main.removeCallbacks(it) }; timeWarn = null
+            timeWarn?.let { Sounds.cancel(it) }; timeWarn = null
             // (ساعة الشطرنج: ساعتك تمشي)
             val myColor = c.chess?.color
             val chessEnd = if (myColor != null && v.chessSide == myColor) v.chessLeft.getOrNull(myColor)?.let { v.chessAt + it } else null
             if (c.game == "chess" && c.myTurn) chessEnd?.let { dl ->
                 val at = dl - 10_000 - System.currentTimeMillis()
-                if (at > 0) { val r = Runnable { Sounds.cardsFx(listOf("ch-time"), null) }; timeWarn = r; main.postDelayed(r, at) }
+                if (at > 0) { val r = Runnable { Sounds.cardsFx(listOf("ch-time"), null) }; timeWarn = r; Sounds.after(at, r) }
             }
             // جاك الدور: نغمة الدور، وقارئ الشاشة يقول وش المطلوب
             val turn = if (c.myTurn) c.prompt else null

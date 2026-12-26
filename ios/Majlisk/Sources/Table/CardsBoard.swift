@@ -803,7 +803,7 @@ final class CardsGameSounds {
         if let p = c.pool {
             let shot = started && p.no > poolNo ? p.last : nil
             let wait = shot.map { poolWait($0, v.mySeat) } ?? 0
-            let after = { (t: Double, f: @escaping () -> Void) in DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
+            let after = { (t: Double, f: @escaping () -> Void) in Sounds.shared.after(t, f) }
             if let shot {
                 Sounds.shared.poolShot(shot.sounds, delay: shot.seat == v.mySeat ? 0 : POOL_LEAD)
                 after(wait) { Announcer.announceEvent(shot.text) }
@@ -850,7 +850,7 @@ final class CardsGameSounds {
         // (ساعة الشطرنج: ساعتك تمشي)
         if c.game == "chess", c.myTurn, let me = c.chess?.color, v.chessSide == me, v.chessLeft.count == 2 {
             let at = v.chessAt.addingTimeInterval(v.chessLeft[me]).timeIntervalSinceNow - 10
-            if at > 0 { let w = DispatchWorkItem { Sounds.shared.cardsFx(["ch-time"], won: nil) }; timeWarn = w; DispatchQueue.main.asyncAfter(deadline: .now() + at, execute: w) }
+            if at > 0 { let w = DispatchWorkItem { Sounds.shared.cardsFx(["ch-time"], won: nil) }; timeWarn = w; Sounds.shared.after(at) { if !w.isCancelled { w.perform() } } }
         }
     }
 }

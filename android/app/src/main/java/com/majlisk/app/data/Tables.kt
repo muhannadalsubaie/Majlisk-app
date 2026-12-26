@@ -233,7 +233,7 @@ object Tables {
 /** من نص إعلان الخادم: الانضمام ورجوع الاتصال بنغمة الانضمام، والمغادرة وانقطاع الاتصال بنغمة المغادرة */
 private fun eventSound(events: List<String>) {
     when {
-        events.any { it.startsWith("انضم ") || it.startsWith("دخل ") || it.startsWith("عاد اتصال") } -> Sounds.tableJoin()
+        events.any { it.startsWith("انضم ") || (it.startsWith("دخل ") && !it.endsWith("منطقة الأمان")) || it.startsWith("عاد اتصال") } -> Sounds.tableJoin()
         events.any { it.startsWith("غادر ") || it.startsWith("انقطع اتصال") || (it.startsWith("خرج ") && it.contains("من الطاولة")) } -> Sounds.tableLeave()
         events.any { it.endsWith("انضم للمحادثة الصوتية") } -> Sounds.voiceJoin()
         events.any { it.endsWith("غادر المحادثة الصوتية") } -> Sounds.voiceLeave()
@@ -569,6 +569,7 @@ class TableConnection(val tableId: String) {
             "closed" -> {
                 stopped = true
                 closedHome = msg.optBoolean("home")
+                TableNotice.home(msg.optString("say"))
                 // طاولة مباراة بطولة: يرجع لغرفة الانتظار لو البطولة لسا شغالة، وإلا للرئيسية
                 if (closedHome && _view.value?.tour != null) scope.launch { closeNow() }
                 else {
@@ -760,5 +761,12 @@ object TableNotice {
         if (text.isBlank()) return
         state.value = text to System.nanoTime()
         Announcer.announce(text)
+    }
+
+    /** انقفلت الطاولة ورجع للرئيسية: يعرف ليش (بعد لحظة، عشان ما يقطعها قارئ الشاشة وهو يقرأ الشاشة الجديدة) */
+    val homeState = MutableStateFlow<Pair<String, Long>?>(null)
+    fun home(text: String) {
+        if (text.isBlank()) return
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ homeState.value = text to System.nanoTime(); Announcer.announce(text) }, 900)
     }
 }

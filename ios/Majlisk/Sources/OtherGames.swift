@@ -99,7 +99,11 @@ struct JackarooCard: Equatable {
     var symbol: String { ["S": "♠", "H": "♥", "D": "♦"][suit] ?? "♣" }
 }
 
-struct JackarooMove: Identifiable { let id: Int; let move: JSON; let text: String }
+struct JackarooMove: Identifiable {
+    let id: Int; let move: JSON; let text: String
+    /// ترجّع حجر من أحجارك للبيت (نص الخادم يقولها في آخره)
+    var eatsOwn: Bool { text.hasSuffix("للبيت") }
+}
 struct JackarooHandCard: Identifiable { let id: Int; let card: JackarooCard; let label: String; let usable: Bool; let moves: [JackarooMove] }
 
 /// حجر في حركة السبعة: صاحبه ورقمه

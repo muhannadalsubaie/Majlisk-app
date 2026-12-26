@@ -64,6 +64,7 @@ object I18n {
     private val templates = ArrayList<Tpl>()
     private val cache = HashMap<String, String>()
     private val arabic = Regex("[\u0600-\u06FF]")
+    private val UNIT = Regex("\\{0\\} ?[ء-نهىي]( .*|\\{1\\})?")
     private val letters = Regex("[\u0621-\u064A]")
 
     fun init() {
@@ -81,9 +82,11 @@ object I18n {
                 if (!letters.containsMatchIn(literal)) continue
                 // مكانين ورا بعض بمسافة ({0} {1}): الثاني كلمة وحدة (رقم أو نقاط)
                 val parts = k.split(Regex("\\{\\d\\}"))
+                // حرف واحد بعد الرقم («5د» و«9 م»): لازم قبله رقم، وإلا يطابق أي اسم فيه الحرف («محمد» كان يصير «محمm»)
+                val unit = UNIT.matches(k)
                 val pattern = buildString {
                     append(Regex.escape(parts[0]))
-                    for (j in 1 until parts.size) { append(if (j > 1 && parts[j - 1] == " ") "(\\S+)" else "(.*?)"); append(Regex.escape(parts[j])) }
+                    for (j in 1 until parts.size) { append(if (j > 1 && parts[j - 1] == " ") "(\\S+)" else if (unit && j == 1) "(.*[0-9٠-٩])" else "(.*?)"); append(Regex.escape(parts[j])) }
                 }
                 templates += Tpl(Regex(pattern, RegexOption.DOT_MATCHES_ALL), out, literal.length)
             }

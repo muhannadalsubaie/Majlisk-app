@@ -119,13 +119,16 @@ struct JackarooSeven: View {
         .padding(.horizontal, -6)
     }
 
+    /// الحركة تاكل حجر من أحجارك: يعرف قبل ما يضغط
+    private func own(_ m: JackarooMove) -> String { m.eatsOwn ? "، ويرجع حجر من أحجارك للبيت" : "" }
+
     private func numbers(_ plan: SevenPlan, _ a: SevenMarble) -> [SevenItem] {
         let can = plan.steps(a)
         return (1...7).map { s in
             let o = plan.others(a, s)
             guard can.contains(s), let m = plan.find(a, s, o.first) else { return SevenItem(id: "n\(s)", text: "\(s)", spoken: "\(s)", off: true) }
             let rest = s == 7 ? "" : o.count == 1 ? "، والباقي \(7 - s) لـ\(name(o[0]))" : "، والباقي \(7 - s) لحجر ثاني تختاره"
-            return SevenItem(id: "n\(s)", text: "\(s)", spoken: "حرك \(s)، يوصل \(plan.landing(m, a))" + rest) {
+            return SevenItem(id: "n\(s)", text: "\(s)", spoken: "حرك \(s)، يوصل \(plan.landing(m, a))" + rest + own(m)) {
                 // (نادر: ما ينفع إلا الثاني يمشي قبله، فتنرسل كاملة بترتيبها)
                 if s == 7 || !plan.aFirst(m, a) { send(m.move, true) }
                 else { send(["kind": "forward", "marble": a.json, "steps": s], o.count == 1) }
@@ -141,7 +144,7 @@ struct JackarooSeven: View {
             if k.moved == nil { return SevenItem(id: id, text: name(b), spoken: spoken(b), place: place(b), on: b == a) { first = b } }
             let m = plan.find(b, k.left, nil)
             let to = m.map { plan.landing($0, b) } ?? ""
-            return SevenItem(id: id, text: name(b), spoken: "\(spoken(b))، يمشي \(k.left) ويوصل \(to)", place: place(b)) { if let m { send(m.move, true) } }
+            return SevenItem(id: id, text: name(b), spoken: "\(spoken(b))، يمشي \(k.left) ويوصل \(to)\(m.map(own) ?? "")", place: place(b)) { if let m { send(m.move, true) } }
         }
     }
 

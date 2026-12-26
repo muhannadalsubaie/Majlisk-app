@@ -63,13 +63,15 @@ final class I18n: ObservableObject {
             // القالب: الأجزاء الثابتة لازم فيها حرف عربي (وإلا يطابق أي شي)
             let literal = k.replacingOccurrences(of: "\\{\\d\\}", with: "", options: .regularExpression)
             guard literal.range(of: "[\u{0621}-\u{064A}]", options: .regularExpression) != nil else { continue }
+            // حرف واحد بعد الرقم («5د» و«9 م»): لازم قبله رقم، وإلا يطابق أي اسم فيه الحرف («محمد» كان يصير «محمm»)
+            let unit = k.range(of: "^\\{0\\} ?[ء-نهىي]( .*|\\{1\\})?$", options: .regularExpression) != nil
             var pattern = "^"
             var rest = Substring(k)
             var first = true
             while let r = rest.range(of: "\\{\\d\\}", options: .regularExpression) {
                 let lit = String(rest[..<r.lowerBound])
                 // مكانين ورا بعض بمسافة ({0} {1}): الثاني كلمة وحدة (رقم أو نقاط)
-                pattern += NSRegularExpression.escapedPattern(for: lit) + (!first && lit == " " ? "(\\S+)" : "(.*?)")
+                pattern += NSRegularExpression.escapedPattern(for: lit) + (!first && lit == " " ? "(\\S+)" : first && unit ? "(.*[0-9٠-٩])" : "(.*?)")
                 first = false
                 rest = rest[r.upperBound...]
             }

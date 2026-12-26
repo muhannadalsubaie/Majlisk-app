@@ -945,7 +945,7 @@ final class TableConnection: ObservableObject {
             let voices = msg.strs("voices")
             if !voices.isEmpty { Sounds.shared.voices(voices) }
             // الانضمام ورجوع الاتصال بنغمة الانضمام، والمغادرة وانقطاع الاتصال بنغمة المغادرة
-            if events.contains(where: { $0.hasPrefix("انضم ") || $0.hasPrefix("دخل ") || $0.hasPrefix("عاد اتصال") }) { Sounds.shared.tableJoin() }
+            if events.contains(where: { $0.hasPrefix("انضم ") || ($0.hasPrefix("دخل ") && !$0.hasSuffix("منطقة الأمان")) || $0.hasPrefix("عاد اتصال") }) { Sounds.shared.tableJoin() }
             else if events.contains(where: { $0.hasPrefix("غادر ") || $0.hasPrefix("انقطع اتصال") || ($0.hasPrefix("خرج ") && $0.contains("من الطاولة")) }) { Sounds.shared.tableLeave() }
             else if events.contains(where: { $0.hasSuffix("انضم للمحادثة الصوتية") }) { Sounds.shared.voiceJoin() }
             else if events.contains(where: { $0.hasSuffix("غادر المحادثة الصوتية") }) { Sounds.shared.voiceLeave() }
@@ -1025,6 +1025,9 @@ final class TableConnection: ObservableObject {
                 if home && self.view?.tour != nil { await self.closeNow() } else { self.closed = true }
             }
             if !home { Announcer.announce("أُغلقت الطاولة") }
+            // رجع للرئيسية: يعرف ليش (بعد لحظة، عشان ما يقطعها قارئ الشاشة وهو يقرأ الشاشة الجديدة)
+            let say = msg.str("say")
+            if !say.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { TableNotice.shared.show(say) } }
         default: break
         }
     }

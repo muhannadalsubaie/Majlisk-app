@@ -9,7 +9,10 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.majlisk.app.data.Sounds
@@ -70,7 +73,7 @@ class MainActivity : ComponentActivity() {
                     screenWidthDp = (cfg.screenWidthDp / zoom).toInt(); screenHeightDp = (cfg.screenHeightDp / zoom).toInt()
                 },
             ) {
-                MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { if (demo != null) com.majlisk.app.ui.DemoRoot(demo) else androidx.compose.foundation.layout.Box { AppRoot(); com.majlisk.app.ui.StagingBadge() } } }
+                MajliskTheme { com.majlisk.app.ui.FontCap(1.6f) { if (demo != null) com.majlisk.app.ui.DemoRoot(demo) else androidx.compose.foundation.layout.Box { AppRoot(); com.majlisk.app.ui.StagingBadge(); com.majlisk.app.table.NoticeBanner(androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopCenter).safeDrawingPadding().padding(top = 96.dp), home = true) } } }
             }
         }
     }

@@ -65,6 +65,8 @@ struct AppRoot: View {
             .overlay(alignment: .top) { StagingBadge() }
             // إعلان الرقم القياسي فوق أي شاشة
             .overlay(alignment: .top) { RecordNotice() }
+            // انقفلت الطاولة ورجع للرئيسية: ليش (في الطاولة لها مكانها)
+            .overlay(alignment: .top) { if route != .table { NoticeBanner().padding(.top, 96).allowsHitTesting(false) } }
             // الملف الشخصي للاعب ولوحة المتصدرين: فوق أي شاشة
             .fullScreenCover(item: $players.open) { t in PlayerProfileView(target: t) { players.open = nil } }
             .background(Color.clear.fullScreenCover(isPresented: $players.board) { LeaderboardView { players.board = false } })

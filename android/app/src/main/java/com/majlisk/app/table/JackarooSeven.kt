@@ -82,6 +82,9 @@ private class SevenPlan(moves: List<JackarooMove>) {
     }
 }
 
+/** الحركة تاكل حجر من أحجارك: يعرف قبل ما يضغط */
+private fun own(m: JackarooMove?) = if (m?.eatsOwn == true) "، ويرجع حجر من أحجارك للبيت" else ""
+
 /** زر: السطر الأول (حجر 1، أو الرقم)، وتحته رقم خانته */
 private class SevenItem(val text: String, val spoken: String, val place: String = "", /** ما ينضغط */ val off: Boolean = false, val on: Boolean = false, val go: () -> Unit = {})
 
@@ -118,7 +121,7 @@ fun JackarooSeven(j: JackarooView, k: SevenRest, /** للصور: قائمة أو
         if (s !in can || m == null) SevenItem("$s", "$s", off = true)
         else {
             val tail = if (s == 7) "" else if (o.size == 1) "، والباقي ${7 - s} لـ${name(o[0])}" else "، والباقي ${7 - s} لحجر ثاني تختاره"
-            SevenItem("$s", "حرك $s، يوصل ${plan.landing(m, a)}$tail") {
+            SevenItem("$s", "حرك $s، يوصل ${plan.landing(m, a)}$tail${own(m)}") {
                 // (نادر: ما ينفع إلا الثاني يمشي قبله، فتنرسل كاملة بترتيبها)
                 if (s == 7 || !plan.aFirst(m, a)) send(m.move, true)
                 else send(JSONObject().put("kind", "forward").put("marble", JSONObject().put("owner", a.owner).put("index", a.index)).put("steps", s), o.size == 1)
@@ -130,7 +133,7 @@ fun JackarooSeven(j: JackarooView, k: SevenRest, /** للصور: قائمة أو
             b == moved -> SevenItem(name(b), "${spoken(b)}، مشى", place(b), off = true)
             b !in plan.marbles -> SevenItem(name(b), spoken(b), place(b), off = true)
             moved == null -> SevenItem(name(b), spoken(b), place(b), on = b == a) { first = b }
-            else -> { val m = plan.find(b, k.left, null); SevenItem(name(b), "${spoken(b)}، يمشي ${k.left} ويوصل ${plan.landing(m, b)}", place(b)) { if (m != null) send(m.move, true) } }
+            else -> { val m = plan.find(b, k.left, null); SevenItem(name(b), "${spoken(b)}، يمشي ${k.left} ويوصل ${plan.landing(m, b)}${own(m)}", place(b)) { if (m != null) send(m.move, true) } }
         }
     }
     // المؤشر لأول خيار مع كل خطوة

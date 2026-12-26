@@ -117,7 +117,10 @@ data class JackarooCard(val rank: String, val suit: String) {
     val symbol get() = when (suit) { "S" -> "♠"; "H" -> "♥"; "D" -> "♦"; else -> "♣" }
 }
 
-data class JackarooMove(val move: JSONObject, val text: String)
+data class JackarooMove(val move: JSONObject, val text: String) {
+    /** ترجّع حجر من أحجارك للبيت (نص الخادم يقولها في آخره) */
+    val eatsOwn get() = text.endsWith("للبيت")
+}
 data class JackarooHandCard(val card: JackarooCard, val label: String, val usable: Boolean, val moves: List<JackarooMove>)
 
 /**
