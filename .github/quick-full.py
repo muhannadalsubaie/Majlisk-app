@@ -32,6 +32,9 @@ for g in os.environ['TABLES'].split()[1:] or ['lono']:
         if now != pid: break
         for t, _, _ in ns:
             if t and t not in seen: seen.append(t)
+        # المحاكي فيه نت، فيسأله «رجع الإنترنت، تبي تطلع؟»: لا، ونكمل
+        no = next((x for x in ns if x[0] == 'لا'), None)
+        if no: tap(no[2]); time.sleep(1); continue
         again = next((x for x in ns if 'العب مرة ثانية' in x[0]), None)
         if again:
             games += 1; say(f'{g}: نهاية لعبة {games} بعد {taps} ضغطة:', ' | '.join(t for t, _, _ in ns if t)[:400]); shot(f'{g}-over{games}'); tap(again[2]); time.sleep(4); continue
@@ -43,7 +46,7 @@ for g in os.environ['TABLES'].split()[1:] or ['lono']:
     boom = now != pid or not pid or re.search(r'FATAL EXCEPTION|Fatal signal|ANR in com.majlisk|ForegroundServiceDidNot', log)
     bad += bool(boom); shot(f'{g}-full')
     say(f'== {g} full: {"CRASH" if boom else "ok"} games {games} taps {taps} quiet {quiet} pid {pid} -> {now}')
-    if not games: say('   seen:', ' | '.join(seen)[:1500]); bad += 1
+    if not games: say('   last:', ' | '.join(f'{t}{b}' for t, c, b in ns if t or c)[:1500]); say('   seen:', ' | '.join(seen)[:1500]); bad += 1
     if boom:
         for l in [l for l in log.splitlines() if 'AndroidRuntime' in l or 'DEBUG   :' in l or 'ANR in' in l][:50]: say('   ', l[:260])
 say('TOTAL BAD', bad)
