@@ -803,13 +803,16 @@ final class CardsGameSounds {
         if let p = c.pool {
             let shot = started && p.no > poolNo ? p.last : nil
             let stop = shot.map { poolWait($0, v.mySeat) } ?? 0
-            // الفاول: صوت خطأ أول ما توقف الكور، وبعده الوصف والدور
-            let foul = shot?.text.contains("فاول") == true
-            let wait = stop + (foul ? 0.35 : 0)
+            // الفاول: صوت خطأ لحظة ما يتأكد (سقوط البيضاء أو لمس كورة غلط)، وغيره أول ما توقف الكور. والوصف والدور بعده
+            let foul: Double? = shot.flatMap { s in
+                guard s.text.contains("فاول") else { return nil }
+                return s.foulAt.map { $0 + (s.seat == v.mySeat ? 0 : POOL_LEAD) } ?? stop
+            }
+            let wait = Swift.max(stop, foul.map { $0 + 0.35 } ?? 0)
             let after = { (t: Double, f: @escaping () -> Void) in Sounds.shared.after(t, f) }
             if let shot {
                 Sounds.shared.poolShot(shot.sounds, delay: shot.seat == v.mySeat ? 0 : POOL_LEAD)
-                if foul { after(stop) { Sounds.shared.pool("foul") } }
+                if let foul { after(foul) { Sounds.shared.pool("foul") } }
                 after(wait) { Announcer.announceEvent(shot.text) }
             }
             if started, let n = c.fxN, n != heard {

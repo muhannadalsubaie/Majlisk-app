@@ -11,6 +11,8 @@ struct PoolShot {
     let seat: Int, angle: Double, power: Double, dur: Double
     let before: [(n: Int, x: Double, y: Double)], path: [(n: Int, pts: [Double])], potted: Set<Int>
     let text: String, sounds: [PoolSound]
+    /// متى تأكد الفاول (ثواني من الضربة)، وبدونه لما توقف الكور
+    var foulAt: Double? = nil
 }
 struct PoolView {
     let balls: [PoolBall]
@@ -31,7 +33,8 @@ struct PoolView {
                      before: l.objs("before").map { (n: $0.int("n"), x: d($0, "x"), y: d($0, "y")) },
                      path: l.objs("path").map { o in (n: o.int("n"), pts: o.arr("pts").map { ($0 as? NSNumber)?.doubleValue ?? 0 }) }.filter { $0.pts.count >= 3 },
                      potted: Set(l.objs("potted").map { $0.int("n") }), text: l.str("text"),
-                     sounds: l.objs("sounds").map { PoolSound(t: d($0, "t"), kind: $0.str("k"), x: d($0, "x"), v: d($0, "v")) })
+                     sounds: l.objs("sounds").map { PoolSound(t: d($0, "t"), kind: $0.str("k"), x: d($0, "x"), v: d($0, "v")) },
+                     foulAt: (l["foulAt"] as? NSNumber)?.doubleValue)
         }
     }
 }

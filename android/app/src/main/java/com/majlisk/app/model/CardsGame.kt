@@ -227,6 +227,8 @@ data class PoolView(
         val seat: Int, val angle: Float, val power: Float, val dur: Float,
         val before: List<Triple<Int, Float, Float>>, val path: List<Pair<Int, FloatArray>>, val potted: List<Pair<Int, Int>>,
         val text: String, val sounds: List<PoolSound>,
+        /** متى تأكد الفاول (ثواني من الضربة)، وبدونه لما توقف الكور */
+        val foulAt: Float? = null,
     )
     companion object {
         private fun JSONArray?.objs(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
@@ -244,7 +246,8 @@ data class PoolView(
                     l.optJSONArray("before").objs().map { Triple(it.optInt("n"), it.f("x"), it.f("y")) },
                     l.optJSONArray("path").objs().map { o -> val a = o.optJSONArray("pts"); o.optInt("n") to FloatArray(a?.length() ?: 0) { a!!.optDouble(it).toFloat() } }.filter { it.second.size >= 3 },
                     l.optJSONArray("potted").objs().map { it.optInt("n") to it.optInt("p") }, l.optString("text"),
-                    l.optJSONArray("sounds").objs().map { PoolSound(it.f("t"), it.optString("k"), it.f("x"), it.f("v")) })
+                    l.optJSONArray("sounds").objs().map { PoolSound(it.f("t"), it.optString("k"), it.f("x"), it.f("v")) },
+                    if (l.has("foulAt")) l.f("foulAt") else null)
             },
         )
     }
