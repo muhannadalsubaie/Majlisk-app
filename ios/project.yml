@@ -72,7 +72,7 @@ targets:
       path: Majlisk/Info.plist
       properties:
         CFBundleDisplayName: مجلسك
-        CFBundleShortVersionString: "2.0.10"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: ar
         CFBundleLocalizations: [ar, en, fr]
