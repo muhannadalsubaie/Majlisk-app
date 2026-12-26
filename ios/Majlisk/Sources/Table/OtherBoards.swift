@@ -926,7 +926,8 @@ private func jkNum(_ i: Int) -> (CGFloat, CGFloat) {
     case 0: return (0, 0.86)
     case 1...6: return (-0.92, 0)
     case 7...10: return (0.62, -0.58)
-    case 11...16: return (0, 0.86)
+    case 11: return (-0.15, 0.86) // بعيد شوي عن الخانة اللي قبلها
+    case 12...16: return (0, 0.86)
     default: return (-0.86, 0)
     }
 }
@@ -1006,7 +1007,7 @@ private func drawJackaroo(_ ctx: GraphicsContext, _ size: CGSize, _ j: JackarooV
             }
             drawHole(p)
             let d = jkNum(i)
-            ctx.draw(Text(trSpoken("\(seat * j.segment + i)")).font(.system(size: u * (i == 0 || i > 16 ? 0.6 : 0.7), weight: .bold)).foregroundColor(line), at: at((h.0 + d.0, h.1 + d.1), k))
+            ctx.draw(Text(trSpoken("\(seat * j.segment + i)")).font(.system(size: u * (i == 0 || i > 16 ? 0.58 : 0.64), weight: .bold)).foregroundColor(line), at: at((h.0 + d.0, h.1 + d.1), k))
         }
         if !active { continue }
         var lane = Path()

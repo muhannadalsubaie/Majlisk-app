@@ -878,7 +878,8 @@ private fun jkNum(i: Int): Pair<Float, Float> = when (i) {
     0 -> 0f to 0.86f
     in 1..6 -> -0.92f to 0f
     in 7..10 -> 0.62f to -0.58f
-    in 11..16 -> 0f to 0.86f
+    11 -> -0.15f to 0.86f // بعيد شوي عن الخانة اللي قبلها
+    in 12..16 -> 0f to 0.86f
     else -> -0.86f to 0f
 }
 private val JK_LANE = listOf(-1f to 9.9f, -1f to 6.3f, -0.45f to 5.65f, 0.45f to 5.65f, 1f to 6.3f, 1f to 9.9f)
