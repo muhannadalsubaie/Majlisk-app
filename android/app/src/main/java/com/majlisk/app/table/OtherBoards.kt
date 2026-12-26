@@ -638,9 +638,11 @@ fun JackarooBoard(v: TableView, j: JackarooView, conn: TableConnection, isOwner:
                     }
                 }
                 tag(2, w / 2, top - headH, true)
-                tag(1, maxOf(left + 36, 38f), top - 30, false)
-                tag(3, minOf(left + boardW - 36, w - 38), top - 30, false)
-                tag(0, minOf(left + boardW - 36, w - 38), minOf(top + boardH - JK_TAG + 20, area - JK_TAG), false)
+                // لو اللوحة أضيق من الشاشة (جوال قصير) اللاعبين يطلعون برا عنها وما يغطونها
+                val edge = maxOf(38f, left - 20)
+                tag(1, edge, top - 30, false)
+                tag(3, w - edge, top - 30, false)
+                tag(0, w - edge, minOf(top + boardH - JK_TAG + 20, area - JK_TAG), false)
                 // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
                 if (j.phase == "over") Box(Modifier.absoluteOffset(0.dp, top.dp).size(w.dp, boardH.dp), contentAlignment = Alignment.Center) {
                     val win = j.winnerTeam ?: 0

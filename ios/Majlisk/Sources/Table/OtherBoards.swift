@@ -682,7 +682,8 @@ struct JackarooBoard: View {
 
     /// اللوحة واللاعبين حولها. الجهات على الشاشة: ٠ أنت تحت، ١ يسار، ٢ فوق (شريكك)، ٣ يمين
     @ViewBuilder private func boardArea(_ z: Sizes) -> some View {
-        let edge: CGFloat = min(z.left + z.boardW - 36, z.w - 38)
+        // لو اللوحة أضيق من الشاشة (جوال قصير) اللاعبين يطلعون برا عنها وما يغطونها
+        let side: CGFloat = max(38, z.left - 20), edge: CGFloat = z.w - side
         ZStack(alignment: .topLeading) {
             Color.clear
             // اللوحة: للعين فقط، لمسها ما يقرأ شي (أماكن الأحجار بالإيماءات)
@@ -692,7 +693,7 @@ struct JackarooBoard: View {
             }
             .frame(width: z.boardW, height: z.boardH).offset(x: z.left, y: z.top).accessibilityHidden(true)
             tag(2, x: z.w / 2, y: z.top - z.head, compact: true)
-            tag(1, x: max(z.left + 36, 38), y: z.top - 30)
+            tag(1, x: side, y: z.top - 30)
             tag(3, x: edge, y: z.top - 30)
             tag(0, x: edge, y: min(z.top + z.boardH - JK_TAG + 20, z.area - JK_TAG))
             // نافذة الفوز فوق اللوحة (ما تغيّر طول الشاشة)
