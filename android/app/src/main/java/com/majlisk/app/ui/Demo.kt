@@ -98,6 +98,8 @@ fun DemoRoot(screen: String) {
         "join" -> JoinTableScreen({}, {})
         "notes" -> { GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }; Notes.open.value = true; NotesOverlay() }
         "leaders" -> { GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }; LeaderboardDialog {} }
-        else -> com.majlisk.app.table.TableScreen("demo:${screen.removeSuffix("-big")}", "u1") {}
+        // quick-اللعبة: لعب سريع حقيقي مع الروبوتات (المحرك داخل الجوال)
+        else -> if (screen.startsWith("quick-")) com.majlisk.app.table.TableScreen(com.majlisk.app.data.LocalTable.quickId(screen.removePrefix("quick-")), "u1") {}
+        else com.majlisk.app.table.TableScreen("demo:${screen.removeSuffix("-big")}", "u1") {}
     }
 }

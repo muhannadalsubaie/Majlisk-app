@@ -13990,5 +13990,17 @@
  "وصلت حد البطولات هذا الأسبوع": {
   "en": "You've reached this week's tournament limit",
   "fr": "Vous avez atteint la limite de tournois de la semaine"
+ },
+ "انقطعت المحادثة الصوتية، جاري إرجاعك لها": {
+  "en": "Voice chat dropped, bringing you back",
+  "fr": "Le chat vocal a été coupé, on vous y ramène"
+ },
+ "نسخ سبب الخروج المفاجئ": {
+  "en": "Copy the cause of the sudden exit",
+  "fr": "Copier la cause de la fermeture soudaine"
+ },
+ "ما فيه خروج مفاجئ مسجل.": {
+  "en": "No sudden exit recorded.",
+  "fr": "Aucune fermeture soudaine enregistrée."
  }
 }

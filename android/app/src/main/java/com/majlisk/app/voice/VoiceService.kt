@@ -20,15 +20,21 @@ import com.majlisk.app.MainActivity
  * الخدمة تشتغل ما دام فيه أحد منهم، وتتوقف لما يخلصون كلهم.
  */
 object KeepAlive {
-    private var table = false
+    /** الطاولات المفتوحة: لو انتقل من طاولة لطاولة، قفل القديمة ما يوقف خدمة الجديدة */
+    private val tables = HashSet<Any>()
+    private val table get() = tables.isNotEmpty()
     private var voice = false
     private var mic = false
 
-    fun table(on: Boolean) { table = on; update() }
+    fun table(on: Boolean, key: Any) { if (on) tables.add(key) else tables.remove(key); update() }
     fun voice(on: Boolean, withMic: Boolean) { voice = on; mic = on && withMic; update() }
 
     /** آخر حالة طلبناها من الخدمة: ما نعيد طلبها لو ما تغيّر شي (الطلب من الخلفية ممكن ينرفض) */
     private var last: Triple<Boolean, Boolean, Boolean>? = null
+
+    /** طلبنا تشغيلها ولسا ما اشتغلت: لو وقفناها الحين يقفل النظام التطبيق كله، فننتظرها تشتغل وتوقف نفسها */
+    private var starting = false
+    internal fun started(): Boolean { starting = false; return table || voice }
 
     /** الخدمة وقفت (النظام أو رفض التشغيل): المرة الجاية نطلبها من جديد */
     internal fun stopped() { last = null }
@@ -39,7 +45,8 @@ object KeepAlive {
         last = want
         val ctx = com.majlisk.app.MajliskApp.instance
         val i = Intent(ctx, VoiceService::class.java).putExtra("mic", mic).putExtra("voice", voice)
-        runCatching { if (table || voice) ContextCompat.startForegroundService(ctx, i) else ctx.stopService(i) }
+        if (table || voice) runCatching { ContextCompat.startForegroundService(ctx, i) }.onSuccess { starting = true }
+        else if (!starting) runCatching { ctx.stopService(i) }
     }
 }
 
@@ -66,8 +73,14 @@ class VoiceService : Service() {
             // النظام رفض التغيير (مثلاً المحادثة الصوتية انتهت والتطبيق في الخلفية): لو الخدمة شغّالة من قبل
             // تبقى على حالها (الطاولة تبقى متصلة وأصواتها شغّالة). كانت توقف الخدمة كلها فيتجمّد التطبيق
             // وتنقطع أصوات اللعب لين ترجع له
+            // أول تشغيل ورفض نوع الميكروفون: نشغلها بدونه (لازم تصير أمامية وإلا قفل النظام التطبيق)
+            if (!foreground) foreground = runCatching {
+                if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(ID, n)
+            }.isSuccess
             if (!foreground) stopSelf()
         }
+        // طلع من الطاولة قبل ما تلحق الخدمة تشتغل
+        if (!KeepAlive.started()) stopSelf()
         return START_NOT_STICKY
     }
 

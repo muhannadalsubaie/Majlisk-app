@@ -90,6 +90,8 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
         DispatchQueue.main.async { self.rejoin() }
     }
     private var autoRetries = 0
+    /// قلنا له إن المحادثة انقطعت: نقول له لما ترجع
+    private var lostSaid = false
     private var missingTask: Task<Void, Never>?
     /// كل عمليات التفاوض متسلسلة (WebRTC لا يقبل عرضين في نفس اللحظة)
     private let queue = SerialQueue()
@@ -161,16 +163,21 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
                 DispatchQueue.main.async { self.reconnecting = false }
                 autoRetries = 0
                 if mode != .rejoin { Announcer.announce("أنت في المحادثة الصوتية، والميكروفون مغلق") }
+                else if lostSaid { Announcer.announce("رجعت للمحادثة الصوتية، والميكروفون مغلق") }
+                lostSaid = false
             } catch {
                 cleanup()
                 let code = (error as? ApiError)?.code
                 // الانضمام التلقائي يفشل بصمت، ويعيد المحاولة بعد قليل إن كان الخطأ عابراً
-                let retry = mode != .manual && code != "voice-not-configured" && code != "voice-limit" && autoRetries < 3
+                // كان في المحادثة وانقطع (النت طوّل): نظل نحاول لين يرجع أو يطلع بنفسه. كان يطلع بعد ٣ محاولات بدون ما يدري
+                let back = mode == .rejoin && wanted
+                let retry = mode != .manual && code != "voice-not-configured" && code != "voice-limit" && (autoRetries < 3 || back)
                 if !retry { DispatchQueue.main.async { self.reconnecting = false } }
                 if retry {
                     autoRetries += 1
-                    let wait = UInt64(5_000_000_000 * autoRetries)
-                    Task { try? await Task.sleep(nanoseconds: wait); if !self.isJoined && self.tableId == id { self.join(id, uid: uid, mode: mode) } }
+                    let wait = UInt64(5_000_000_000 * min(autoRetries, 4))
+                    if back && autoRetries == 2 && !lostSaid { lostSaid = true; Announcer.announce("انقطعت المحادثة الصوتية، جاري إرجاعك لها") }
+                    Task { try? await Task.sleep(nanoseconds: wait); if !self.isJoined && self.tableId == id && (mode != .rejoin || self.wanted) { self.join(id, uid: uid, mode: mode) } }
                 }
                 if mode == .manual {
                     Announcer.announce(code == "voice-not-configured" ? "المحادثة الصوتية غير مفعّلة بعد"
@@ -191,7 +198,8 @@ final class Voice: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     func leave(quiet: Bool = false) {
         wanted = false
         interrupted = false
-        if isJoined { leaving = true }
+        lostSaid = false
+        if isJoined { leaving = true } else { DispatchQueue.main.async { self.reconnecting = false } }
         queue.run { [self] in
             defer { leaving = false }
             if !isJoined { return }

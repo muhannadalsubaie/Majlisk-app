@@ -8,6 +8,7 @@ class MajliskApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.majlisk.app.data.CrashLog.install(this)
         Prefs.init(this)
         Sounds.init(this)
         com.majlisk.app.data.Mutes.onChange = { com.majlisk.app.voice.Voice.refreshMutes() }

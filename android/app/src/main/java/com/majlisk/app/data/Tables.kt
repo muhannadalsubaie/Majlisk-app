@@ -330,7 +330,7 @@ class TableConnection(val tableId: String) {
         }
         if (local) { startLocal(); return }
         // نبقي التطبيق شغال والطاولة مفتوحة حتى لو طلعت منه: بدونها يجمّده Android فتتأخر الأصوات وتعلق
-        com.majlisk.app.voice.KeepAlive.table(true)
+        com.majlisk.app.voice.KeepAlive.table(true, this)
         loop = scope.launch {
             var retry = 0
             while (!stopped) {
@@ -425,7 +425,7 @@ class TableConnection(val tableId: String) {
 
     private fun startLocal() {
         // التطبيق في الخلفية: اللعب يكمل (نفس الطاولة العادية)
-        com.majlisk.app.voice.KeepAlive.table(true)
+        com.majlisk.app.voice.KeepAlive.table(true, this)
         val (kind, variant) = LocalTable.parse(tableId)
         val p = Session.profile.value
         val user = JSONObject().put("uid", myUid).put("username", p?.username.orEmpty()).put("pro", p?.isPro == true)
@@ -652,7 +652,7 @@ class TableConnection(val tableId: String) {
     fun stop() {
         stopped = true
         if (Tours.here === this) Tours.here = null
-        com.majlisk.app.voice.KeepAlive.table(false)
+        com.majlisk.app.voice.KeepAlive.table(false, this)
         if (local) { localTimer.removeCallbacks(localTick); LocalEngine.close() }
         runCatching { connectivity.unregisterNetworkCallback(netCallback) }
         ws?.close(1000, null)

@@ -101,6 +101,13 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean, startOpen: String? = n
         if (!embedded && (stgAllowed || stgOn)) FoldSection("🧪", "الخادم التجريبي", open == "staging", { toggle("staging") }) {
             SwitchRow("الخادم التجريبي (سري)", stgOn, { com.majlisk.app.data.Server.use(it) })
             Text("في الخادم التجريبي طاولاتك وحالة اتصالك منفصلة تماماً: ما أحد في الخادم الأساسي يشوف طاولاتك ولا يعرف إنك متصل. العملات ما تتغير، والإشعارات والشراء مقفلة. أطفه عشان ترجع للناس.", color = Palette.textDim, fontSize = 13.sp)
+            // آخر خروج مفاجئ: ينسخه صاحب التجربة ويرسله
+            val crash = remember { com.majlisk.app.data.CrashLog.report(Prefs.app) }
+            if (crash.isEmpty()) Note("ما فيه خروج مفاجئ مسجل.")
+            else {
+                val clip = androidx.compose.ui.platform.LocalContext.current.getSystemService(android.content.ClipboardManager::class.java)
+                SecondaryButton("نسخ سبب الخروج المفاجئ", { clip?.setPrimaryClip(android.content.ClipData.newPlainText("majlisk", crash)); com.majlisk.app.a11y.Announcer.announce("تم النسخ") })
+            }
         }
         // المطور بس: إعلان يوصل لكل مستخدمي التطبيق مرة وحدة
         val isDev = com.majlisk.app.data.Session.profile.collectAsState().value.let { it?.dev == true || it?.unlimited == true }

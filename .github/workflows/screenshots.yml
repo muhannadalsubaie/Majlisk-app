@@ -83,7 +83,7 @@ jobs:
           cores: 4
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ${{ startsWith(inputs.tables, 'hands') && 'pip install -q --break-system-packages numpy; python3 .github/hand-talkback.py' || inputs.talkback && 'python3 .github/pool-talkback.py' || 'bash .github/shots-tables-android.sh' }}
+          script: ${{ startsWith(inputs.tables, 'quick') && 'python3 .github/quick-crash.py' || startsWith(inputs.tables, 'hands') && 'pip install -q --break-system-packages numpy; python3 .github/hand-talkback.py' || inputs.talkback && 'python3 .github/pool-talkback.py' || 'bash .github/shots-tables-android.sh' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

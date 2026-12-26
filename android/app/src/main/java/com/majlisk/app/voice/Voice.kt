@@ -97,6 +97,8 @@ object Voice {
         rejoin()
     }
     private var autoRetries = 0
+    /** قلنا له إن المحادثة انقطعت: نقول له لما ترجع */
+    private var lostSaid = false
     private var missingJob: Job? = null
 
     private val initWebRtc by lazy {
@@ -172,16 +174,21 @@ object Voice {
                     audio(true)
                     autoRetries = 0
                     if (mode != Mode.Rejoin) Announcer.announce("أنت في المحادثة الصوتية، والميكروفون مغلق")
+                    else if (lostSaid) Announcer.announce("رجعت للمحادثة الصوتية، والميكروفون مغلق")
+                    lostSaid = false
                 } catch (e: Exception) {
                     cleanup()
                     val code = (e as? ApiError)?.code
                     // الانضمام التلقائي يفشل بصمت، ويعيد المحاولة بعد قليل إن كان الخطأ عابراً
-                    val retry = mode != Mode.Manual && code != "voice-not-configured" && code != "voice-limit" && autoRetries < 3
+                    // كان في المحادثة وانقطع (النت طوّل): نظل نحاول لين يرجع أو يطلع بنفسه. كان يطلع بعد ٣ محاولات بدون ما يدري
+                    val back = mode == Mode.Rejoin && wanted
+                    val retry = mode != Mode.Manual && code != "voice-not-configured" && code != "voice-limit" && (autoRetries < 3 || back)
                     if (!retry) set { copy(reconnecting = false) }
                     if (retry) {
                         autoRetries++
-                        val wait = 5000L * autoRetries
-                        voiceScope.launch { delay(wait); if (!_state.value.joined && tableId == id) join(id, uid, mode) }
+                        val wait = 5000L * autoRetries.coerceAtMost(4)
+                        if (back && autoRetries == 2 && !lostSaid) { lostSaid = true; Announcer.announce("انقطعت المحادثة الصوتية، جاري إرجاعك لها") }
+                        voiceScope.launch { delay(wait); if (!_state.value.joined && tableId == id && (mode != Mode.Rejoin || wanted)) join(id, uid, mode) }
                     }
                     if (mode == Mode.Manual) Announcer.announce(when (code) {
                         "voice-not-configured" -> "المحادثة الصوتية غير مفعّلة بعد"
@@ -205,7 +212,8 @@ object Voice {
     fun leave(quiet: Boolean = false) {
         wanted = false
         interrupted = false
-        if (_state.value.joined) leaving = true
+        lostSaid = false
+        if (_state.value.joined) leaving = true else set { copy(reconnecting = false) }
         voiceScope.launch {
             lock.withLock {
                 try {
