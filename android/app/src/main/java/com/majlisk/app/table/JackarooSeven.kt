@@ -182,11 +182,12 @@ private fun SevenKey(x: SevenItem, modifier: Modifier) {
 private fun KeyText(text: String, ink: Color, size: Float, line: androidx.compose.ui.unit.TextUnit, weight: FontWeight) {
     val m = androidx.compose.ui.text.rememberTextMeasurer()
     val d = androidx.compose.ui.platform.LocalDensity.current
+    val base = androidx.compose.material3.LocalTextStyle.current
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = Alignment.Center) {
         // نقيس الكلام كامل ونصغره بقد عرض الزر على طول (بهامش بسيط)
         val room = constraints.maxWidth
-        val fit = remember(text, size, room, d) {
-            val w = m.measure(com.majlisk.app.i18n.tr(text), androidx.compose.ui.text.TextStyle(fontSize = size.sp, fontWeight = weight), softWrap = false, maxLines = 1, density = d).size.width
+        val fit = remember(text, size, room, d, base) {
+            val w = m.measure(com.majlisk.app.i18n.tr(text), base.copy(fontSize = size.sp, fontWeight = weight), softWrap = false, maxLines = 1, density = d).size.width
             if (w <= room) size else (size * room / w * 0.96f).coerceAtLeast(7f)
         }
         Text(text, color = ink, fontSize = fit.sp, lineHeight = line, fontWeight = weight, maxLines = 1, softWrap = false)
