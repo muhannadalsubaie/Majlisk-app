@@ -650,7 +650,7 @@ private fun BigBaloot(
         val noteH = if (short) 18 else 20
         val barH = if (short) 58 else 72
         // «صفين» من قائمة المظهر: أربع جنب بعض بعرض الشاشة، وطول الصفين (ورقة ونص) قد ثلث الشاشة تقريباً
-        val rows = com.majlisk.app.data.Look.balootRows == 1
+        val rows = com.majlisk.app.data.Look.pro && com.majlisk.app.data.Look.balootRows == 1
         val card = if (rows) minOf((w - 16) / 4 - 4, (h * (if (short) 0.27f else 0.3f) - 16) / 1.45f / 1.5f, 150f)
             else minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)
         val handW = if (rows) w else minOf(w, card * 5.2f)

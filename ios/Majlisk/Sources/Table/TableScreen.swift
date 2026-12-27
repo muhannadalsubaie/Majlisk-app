@@ -478,7 +478,7 @@ struct BalootBoard: View {
 
     var body: some View {
         Group {
-            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil, rows: look.balootRows == 1)) }
+            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil, rows: Look.pro && look.balootRows == 1)) }
         }
         .onAppear { Gestures.shared.set("baloot") { read($0) }; prevGame = g; lastTurn = turnKey(g); releasedTrick = g.trickNo }
         .alert(tr("إعلان مشروع بلوت؟"), isPresented: Binding(get: { balootAsk != nil }, set: { if !$0 { balootAsk = nil } }), presenting: balootAsk) { c in

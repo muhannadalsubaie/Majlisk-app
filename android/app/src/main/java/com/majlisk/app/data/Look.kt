@@ -88,7 +88,7 @@ object Look {
     var balootFelt by mutableIntStateOf(saved("balootFelt"))
     var balootShape by mutableIntStateOf(saved("balootShape"))
     var balootRim by mutableIntStateOf(saved("balootRim"))
-    /** شكل أوراقك في البلوت: 0 صف واحد، 1 صفين (أربع قدام وأربع وراها طالع نصها، والأوراق أكبر). للكل مجاناً */
+    /** شكل أوراقك في البلوت: 0 صف واحد، 1 صفين (أربع قدام وأربع وراها طالع نصها، والأوراق أكبر). للمشتركين مثل باقي المظهر */
     var balootRows by mutableIntStateOf(saved("balootRows"))
     val HAND_ROWS = listOf("صف واحد", "صفين")
     var cardEdge by mutableIntStateOf(saved("cardEdge"))
