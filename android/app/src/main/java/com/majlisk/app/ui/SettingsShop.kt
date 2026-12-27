@@ -95,6 +95,18 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean, startOpen: String? = n
             SwitchRow("تسميات خليجية (أكة، شايب، بنت، ولد…)", Prefs.cardNames.value == "gulf", { if (it) Prefs.setCardNames("gulf") })
             SwitchRow("تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)", Prefs.cardNames.value == "levant", { if (it) Prefs.setCardNames("levant") })
         }
+        // غير المشترك: مظهر التطبيق وشكل الورق من هنا (المشترك عنده صفحة «الشكل» كاملة)
+        if (!com.majlisk.app.data.Look.pro) {
+            FoldSection("🎨", "مظهر التطبيق", open == "theme", { toggle("theme") }) {
+                UiTheme.FREE.forEachIndexed { i, n -> SwitchRow(n, UiTheme.free == i, { if (it) { UiTheme.free = i; UiTheme.save() } }) }
+            }
+            FoldSection("🃏", "شكل الورق", open == "rows", { toggle("rows") }) {
+                Note("شكل أوراقك في البلوت")
+                com.majlisk.app.data.Look.HAND_ROWS.forEachIndexed { i, n ->
+                    SwitchRow(n, com.majlisk.app.data.Look.balootRows == i, { if (it) { com.majlisk.app.data.Look.balootRows = i; com.majlisk.app.data.Look.save() } })
+                }
+            }
+        }
         // الخادم التجريبي السري: بس للحسابات المسموحة، وما يتحول من داخل الطاولة
         val stgAllowed by com.majlisk.app.data.Features.staging.collectAsState()
         val stgOn by com.majlisk.app.data.Server.staging.collectAsState()

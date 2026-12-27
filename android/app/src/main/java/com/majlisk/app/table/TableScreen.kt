@@ -650,7 +650,7 @@ private fun BigBaloot(
         val noteH = if (short) 18 else 20
         val barH = if (short) 58 else 72
         // «صفين» من قائمة المظهر: أربع جنب بعض بعرض الشاشة، وطول الصفين (ورقة ونص) قد ثلث الشاشة تقريباً
-        val rows = com.majlisk.app.data.Look.pro && com.majlisk.app.data.Look.balootRows == 1
+        val rows = com.majlisk.app.data.Look.balootRows == 1
         val card = if (rows) minOf((w - 16) / 4 - 4, (h * (if (short) 0.27f else 0.3f) - 16) / 1.45f / 1.5f, 150f)
             else minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)
         val handW = if (rows) w else minOf(w, card * 5.2f)
@@ -1105,7 +1105,7 @@ private fun AvatarFan(sorted: List<Card>, dir: Float, radius: Float, k: Float, o
     val spread = minOf(130f, 21f * n)
     val w = 36f * k; val h = w * 1.45f
     androidx.compose.ui.layout.Layout(
-        content = { faces.forEach { c -> CardFaceBox(c, Modifier.size(w.dp, h.dp).pointerInput(faces) { detectTapGestures { if (Palette.goldMode) onTap() } }) } },
+        content = { faces.forEach { c -> CardFaceBox(c, Modifier.size(w.dp, h.dp).pointerInput(faces) { detectTapGestures { if (com.majlisk.app.data.Look.pro) onTap() } }) } },
         modifier = Modifier.clearAndSetSemantics { },
     ) { ms, _ ->
         val ps = ms.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w.dp.roundToPx(), h.dp.roundToPx())) }
@@ -1153,7 +1153,7 @@ private fun ProjectFaces(sorted: List<Card>, maxWidth: Float = 200f, onTap: (() 
             val mid = (n - 1) / 2f
             Box(
                 Modifier.clearAndSetSemantics { }.size((w + step * (n - 1)).dp, (h + 8f).dp)
-                    .pointerInput(faces) { detectTapGestures { if (Palette.goldMode) onTap?.invoke() } },
+                    .pointerInput(faces) { detectTapGestures { if (com.majlisk.app.data.Look.pro) onTap?.invoke() } },
             ) {
                 faces.forEachIndexed { i, c ->
                     CardFaceBox(c, Modifier.absoluteOffset(x = (i * step).dp, y = 6.dp).size(w.dp, h.dp).graphicsLayer {
@@ -1167,7 +1167,7 @@ private fun ProjectFaces(sorted: List<Card>, maxWidth: Float = 200f, onTap: (() 
         FlowRow(
             Modifier.clearAndSetSemantics { }.widthIn(max = maxWidth.dp)
                 // لمسة على الأوراق الصغيرة تكبّرها وسط الطاولة
-                .pointerInput(faces) { detectTapGestures { if (Palette.goldMode) onTap?.invoke() } },
+                .pointerInput(faces) { detectTapGestures { if (com.majlisk.app.data.Look.pro) onTap?.invoke() } },
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -1192,7 +1192,7 @@ private fun SideProject(sorted: List<Card>, onTap: () -> Unit) {
         val perRow = if (faces.size <= 3) faces.size else (faces.size + 1) / 2
         val step = if (perRow > 1) minOf(16f, (avail - w) / (perRow - 1)) else 0f
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-            Box(Modifier.fillMaxSize().pointerInput(faces) { detectTapGestures { if (Palette.goldMode) onTap() } }) {
+            Box(Modifier.fillMaxSize().pointerInput(faces) { detectTapGestures { if (com.majlisk.app.data.Look.pro) onTap() } }) {
                 faces.chunked(perRow).forEachIndexed { r, row ->
                     Box(Modifier.align(Alignment.TopCenter).offset(y = (rowGap * r).dp).size((w + step * (row.size - 1)).dp, h.dp)) {
                         row.forEachIndexed { i, c -> CardFaceBox(c, Modifier.absoluteOffset(x = (i * step).dp).size(w.dp, h.dp)) }
@@ -1214,7 +1214,7 @@ private val projectSpot = mutableStateOf<Spot?>(null)
 @Composable
 private fun ProjectSpotlight(v: TableView, g: GameView, text: BalootText) {
     // ميزة للمشتركين في الباقة الاحترافية بس (غيرهم يشوفون الأوراق الصغيرة تحت الاسم)
-    if (!Palette.goldMode || (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-flat")) return
+    if (!com.majlisk.app.data.Look.pro || (com.majlisk.app.BuildConfig.DEBUG && v.id == "demo-flat")) return
     val queue = remember { androidx.compose.runtime.mutableStateListOf<Spot>() }
     val now = (0..3).map { text.faces(it) }
     // مرة وحدة بس لكل لاعب في الصكة، ووقت اللفة الثانية نفسها بس (ما تنعاد لو انبنت الشاشة أو رجع الاتصال، وما تطلع في الثالثة)

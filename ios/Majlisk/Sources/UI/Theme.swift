@@ -589,15 +589,25 @@ final class UiTheme: ObservableObject {
                  panel: 0xF7FAFE, line: 0xCFE0EF, night: 0xE1ECF7, night2: 0xEEF4FB, gameA: 0xFFFFFF, gameB: 0xE3EEF9, text: 0x14263A, dim: 0x5E748A),
         UiColors("وردي رملي", 0xF8EAE4, 0xFFF8F5, 0xFFFDFB, 0xFBEFEA, 0x9A3F52, 0xC9687C, 0xA84C60, 0xFFFFFF,
                  panel: 0xFFF8F5, line: 0xEBD3C9, night: 0xF4E2DA, night2: 0xFAEEE9, gameA: 0xFFFDFB, gameB: 0xF5E4DD, text: 0x3A1F24, dim: 0x8A6B70),
+        white,
     ]
+    /// أبيض صافي: خلفية بيضاء وأزرار ذهبية (متاح لغير المشترك بعد)
+    static let white = UiColors("أبيض", 0xF2F3F5, 0xFFFFFF, 0xFFFFFF, 0xF7F8FA, 0x9A7418, 0xD4AF37, 0xA8841E, 0xFFFFFF,
+                 panel: 0xFFFFFF, line: 0xE3E5E9, night: 0xEEF0F3, night2: 0xF7F8FA, gameA: 0xFFFFFF, gameB: 0xF1F2F5, text: 0x1C1F24, dim: 0x6B7280)
+    /// مظهر التطبيق لغير المشترك (من الإعدادات)
+    static let freeNames = ["الأساسي", "أبيض", "ليلي ذهبي"]
     /// خلفيات الواجهة الذهبية (فوق أي لون)
     static let backgrounds = ["سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج"]
 
     @Published var color = UserDefaults.standard.integer(forKey: "look.uiColor") { didSet { UserDefaults.standard.set(color, forKey: "look.uiColor") } }
     @Published var background = UserDefaults.standard.integer(forKey: "look.uiBg") { didSet { UserDefaults.standard.set(background, forKey: "look.uiBg") } }
+    /// غير المشترك: 0 الأساسي (الأخضر)، 1 أبيض، 2 ليلي ذهبي
+    @Published var free = UserDefaults.standard.integer(forKey: "look.uiFree") {
+        didSet { UserDefaults.standard.set(free, forKey: "look.uiFree"); Palette.goldMode = Look.pro || free > 0 }
+    }
 
     /// اللون الحالي: اختيار المشترك، وغيره الأصلي
-    static var cur: UiColors { Look.pro && colors.indices.contains(shared.color) ? colors[shared.color] : colors[0] }
+    static var cur: UiColors { Look.pro ? (colors.indices.contains(shared.color) ? colors[shared.color] : colors[0]) : shared.free == 1 ? white : colors[0] }
     static var bg: Int { Look.pro && backgrounds.indices.contains(shared.background) ? shared.background : 0 }
     /// البطاقات في الخلفية الزجاجية شفافة
     static var glass: Bool { bg == 3 || cur.glassy }

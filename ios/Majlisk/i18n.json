@@ -14130,5 +14130,17 @@
  "وردي ذهبي": {
   "en": "Rose gold",
   "fr": "Or rose"
+ },
+ "مظهر التطبيق": {
+  "en": "App look",
+  "fr": "Apparence de l'app"
+ },
+ "الأساسي": {
+  "en": "Classic",
+  "fr": "Classique"
+ },
+ "شكل أوراقك في البلوت": {
+  "en": "Your cards layout in Baloot",
+  "fr": "Disposition de vos cartes au Baloot"
  }
 }

@@ -23,6 +23,9 @@ final class Look: ObservableObject {
         LookOption(name: "لؤلؤي", colors: [rgb(0xD6EEDD), rgb(0xA9D3B6), rgb(0x7FB394)]),
         LookOption(name: "سماوي", colors: [rgb(0xD6EAF8), rgb(0xA9CDEB), rgb(0x7EAED8)]),
         LookOption(name: "وردي رملي", colors: [rgb(0xF6E6CF), rgb(0xE3C9A2), rgb(0xC9A97C)]),
+        // مع مظهر التطبيق: الأبيض والليلي الذهبي
+        LookOption(name: "أبيض", colors: [rgb(0xFFFFFF), rgb(0xEEF0F3), rgb(0xC9CED6)]),
+        LookOption(name: "كحلي", colors: [rgb(0x3E5873), rgb(0x2E4256), rgb(0x18232E)]),
     ]
     static let shapes = ["دائرية", "مستطيلة", "ثمانية", "مربعة"]
     /// خلفية شاشة الطاولة (لكل لعبة لحالها، مستقلة عن لون الطاولة): [وسط، أطراف]. الأول = خلفية التطبيق نفسها
@@ -143,7 +146,18 @@ final class Look: ObservableObject {
     /// المشترك يشوف اختياره، وغيره الشكل العادي
     /// يتحدث من ملف اللاعب (Session) كل ما تغيّر
     static var pro = false
-    private static func pick(_ list: [LookOption], _ i: Int) -> [Color] { (pro && list.indices.contains(i) ? list[i] : list[0]).colors }
+    private static func pick(_ list: [LookOption], _ i: Int) -> [Color] { (pro ? (list.indices.contains(i) ? list[i] : list[0]) : list[freeIdx(list)]).colors }
+    /// غير المشترك: طاولات متوافقة مع مظهر التطبيق (أبيض: طاولة فاتحة، ليلي ذهبي: كحلي وذهب)
+    private static func freeIdx(_ list: [LookOption]) -> Int {
+        let f = UiTheme.shared.free
+        guard f > 0, let first = list.first?.name else { return 0 }
+        let name: String
+        if first == felts[0].name { name = f == 1 ? "أبيض" : "كحلي" }
+        else if list.map(\.name) == rims.map(\.name) { name = "ذهب" }
+        else if list.map(\.name) == jkBoards.map(\.name) { name = f == 1 ? "لؤلؤي" : "ليلي وذهب" }
+        else { return 0 }
+        return list.firstIndex { $0.name == name } ?? 0
+    }
 
     static var felt: [Color] { pick(felts, shared.balootFelt) }
     static var shape: Int { pro ? shared.balootShape : 0 }

@@ -7,6 +7,8 @@ struct SettingsScreen: View {
     let onBack: () -> Void
     @State private var muted = Prefs.muted
     @ObservedObject private var i18nNames = I18n.shared
+    @ObservedObject private var uiTheme = UiTheme.shared
+    @ObservedObject private var look = Look.shared
     @State private var annText = ""
     @State private var annMsg = ""
     @ObservedObject private var chatSettings = ChatSettings.shared
@@ -60,6 +62,20 @@ struct SettingsScreen: View {
                 // أسماء الأوراق والأنواع في كل الألعاب (العرض وقارئ الشاشة)
                 SwitchRow(label: "تسميات خليجية (أكة، شايب، بنت، ولد…)", isOn: i18nNames.cardNames == "gulf", onChange: { if $0 { I18n.shared.setCardNames("gulf") } })
                 SwitchRow(label: "تسميات شامية (قص، كبة، ديناري، بستوني، سنك…)", isOn: i18nNames.cardNames == "levant", onChange: { if $0 { I18n.shared.setCardNames("levant") } })
+            }
+            // غير المشترك: مظهر التطبيق وشكل الورق من هنا (المشترك عنده صفحة «الشكل» كاملة)
+            if session.profile?.isPro != true {
+                FoldSection(icon: "🎨", title: "مظهر التطبيق", open: open == "theme", onToggle: { toggle("theme") }) {
+                    ForEach(Array(UiTheme.freeNames.enumerated()), id: \.offset) { i, n in
+                        SwitchRow(label: n, isOn: uiTheme.free == i, onChange: { if $0 { uiTheme.free = i } })
+                    }
+                }
+                FoldSection(icon: "🃏", title: "شكل الورق", open: open == "rows", onToggle: { toggle("rows") }) {
+                    Note("شكل أوراقك في البلوت")
+                    ForEach(Array(Look.handRows.enumerated()), id: \.offset) { i, n in
+                        SwitchRow(label: n, isOn: look.balootRows == i, onChange: { if $0 { look.balootRows = i } })
+                    }
+                }
             }
             // المطور بس: إعلان يوصل لكل مستخدمي التطبيق مرة وحدة
             if session.profile?.dev == true || session.profile?.unlimited == true {

@@ -29,6 +29,9 @@ object Look {
         LookOption("لؤلؤي", listOf(Color(0xFFD6EEDD), Color(0xFFA9D3B6), Color(0xFF7FB394))),
         LookOption("سماوي", listOf(Color(0xFFD6EAF8), Color(0xFFA9CDEB), Color(0xFF7EAED8))),
         LookOption("وردي رملي", listOf(Color(0xFFF6E6CF), Color(0xFFE3C9A2), Color(0xFFC9A97C))),
+        // مع مظهر التطبيق: الأبيض والليلي الذهبي
+        LookOption("أبيض", listOf(Color(0xFFFFFFFF), Color(0xFFEEF0F3), Color(0xFFC9CED6))),
+        LookOption("كحلي", listOf(Color(0xFF3E5873), Color(0xFF2E4256), Color(0xFF18232E))),
     )
     /** خلفية شاشة الطاولة (لكل لعبة لحالها، مستقلة عن لون الطاولة): [وسط، أطراف]. الأول = خلفية التطبيق نفسها */
     val BGS = listOf(
@@ -150,7 +153,19 @@ object Look {
 
     /** المشترك يشوف اختياره، وغيره الشكل العادي */
     val pro get() = Session.profile.value?.isPro == true
-    private fun <T> pick(list: List<T>, i: Int): T = if (pro) list.getOrElse(i) { list[0] } else list[0]
+    private fun <T> pick(list: List<T>, i: Int): T = if (pro) list.getOrElse(i) { list[0] } else list[freeIdx(list)]
+    /** غير المشترك: طاولات متوافقة مع مظهر التطبيق (أبيض: طاولة فاتحة، ليلي ذهبي: كحلي وذهب) */
+    private fun freeIdx(list: List<*>): Int {
+        val f = com.majlisk.app.ui.UiTheme.free
+        if (f == 0) return 0
+        val name = when {
+            list === FELTS -> if (f == 1) "أبيض" else "كحلي"
+            list === RIMS -> "ذهب"
+            list === JK_BOARDS -> if (f == 1) "لؤلؤي" else "ليلي وذهب"
+            else -> return 0
+        }
+        return list.indexOfFirst { (it as LookOption).name == name }.coerceAtLeast(0)
+    }
 
     val felt get() = pick(FELTS, balootFelt).colors
     val shape get() = if (pro) balootShape else 0

@@ -97,6 +97,11 @@ data class UiColors(
 )
 
 object UiTheme {
+    /** أبيض صافي: خلفية بيضاء وأزرار ذهبية (متاح لغير المشترك بعد) */
+    val WHITE = UiColors("أبيض", Color(0xFFF2F3F5), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF7F8FA), Color(0xFF9A7418), Color(0xFFD4AF37), Color(0xFFA8841E), Color(0xFFFFFFFF),
+        panel = Color(0xFFFFFFFF), line = Color(0xFFE3E5E9), night = Color(0xFFEEF0F3), night2 = Color(0xFFF7F8FA), gameA = Color(0xFFFFFFFF), gameB = Color(0xFFF1F2F5), text = Color(0xFF1C1F24), dim = Color(0xFF6B7280))
+    /** مظهر التطبيق لغير المشترك (من الإعدادات) */
+    val FREE = listOf("الأساسي", "أبيض", "ليلي ذهبي")
     val COLORS = listOf(
         UiColors("ليلي ذهبي", Color(0xFF0B0F14), Color(0xFF1B2530), Color(0xFF141B22), Color(0xFF232D38),
             Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF2A1E05),
@@ -120,17 +125,20 @@ object UiTheme {
             panel = Color(0xFFF7FAFE), line = Color(0xFFCFE0EF), night = Color(0xFFE1ECF7), night2 = Color(0xFFEEF4FB), gameA = Color(0xFFFFFFFF), gameB = Color(0xFFE3EEF9), text = Color(0xFF14263A), dim = Color(0xFF5E748A)),
         UiColors("وردي رملي", Color(0xFFF8EAE4), Color(0xFFFFF8F5), Color(0xFFFFFDFB), Color(0xFFFBEFEA), Color(0xFF9A3F52), Color(0xFFC9687C), Color(0xFFA84C60), Color(0xFFFFFFFF),
             panel = Color(0xFFFFF8F5), line = Color(0xFFEBD3C9), night = Color(0xFFF4E2DA), night2 = Color(0xFFFAEEE9), gameA = Color(0xFFFFFDFB), gameB = Color(0xFFF5E4DD), text = Color(0xFF3A1F24), dim = Color(0xFF8A6B70)),
+        WHITE,
     )
     /** خلفيات الواجهة الذهبية (فوق أي لون) */
     val BACKGROUNDS = listOf("سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج")
 
     var color by mutableStateOf(com.majlisk.app.data.Prefs.lookGet("uiColor"))
     var background by mutableStateOf(com.majlisk.app.data.Prefs.lookGet("uiBg"))
-    fun save() { com.majlisk.app.data.Prefs.lookSet("uiColor", color); com.majlisk.app.data.Prefs.lookSet("uiBg", background) }
+    /** غير المشترك: 0 الأساسي (الأخضر)، 1 أبيض، 2 ليلي ذهبي */
+    var free by mutableStateOf(com.majlisk.app.data.Prefs.lookGet("uiFree"))
+    fun save() { com.majlisk.app.data.Prefs.lookSet("uiColor", color); com.majlisk.app.data.Prefs.lookSet("uiBg", background); com.majlisk.app.data.Prefs.lookSet("uiFree", free) }
 
     private val pro get() = com.majlisk.app.data.Session.profile.value?.isPro == true
-    /** اللون الحالي: اختيار المشترك، وغيره الأصلي */
-    val cur: UiColors get() = if (pro) COLORS.getOrElse(color) { COLORS[0] } else COLORS[0]
+    /** اللون الحالي: اختيار المشترك، وغيره من مظهر الإعدادات (أبيض أو ليلي ذهبي) */
+    val cur: UiColors get() = if (pro) COLORS.getOrElse(color) { COLORS[0] } else if (free == 1) WHITE else COLORS[0]
     val bg: Int get() = if (pro) background.coerceIn(0, BACKGROUNDS.lastIndex) else 0
     /** البطاقات في الخلفية الزجاجية شفافة */
     val glass get() = bg == 3 || cur.glassy

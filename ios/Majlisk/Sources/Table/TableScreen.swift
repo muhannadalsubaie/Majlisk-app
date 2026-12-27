@@ -478,7 +478,7 @@ struct BalootBoard: View {
 
     var body: some View {
         Group {
-            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil, rows: Look.pro && look.balootRows == 1)) }
+            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil, rows: look.balootRows == 1)) }
         }
         .onAppear { Gestures.shared.set("baloot") { read($0) }; prevGame = g; lastTurn = turnKey(g); releasedTrick = g.trickNo }
         .alert(tr("إعلان مشروع بلوت؟"), isPresented: Binding(get: { balootAsk != nil }, set: { if !$0 { balootAsk = nil } }), presenting: balootAsk) { c in
@@ -1281,7 +1281,7 @@ private struct AvatarFan: View {
         }
         .frame(width: 0, height: 0)
         .environment(\.layoutDirection, .leftToRight)
-        .onTapGesture { if Palette.goldMode { onTap?() } }
+        .onTapGesture { if Look.pro { onTap?() } }
         .accessibilityHidden(true)
     }
 }
@@ -1354,7 +1354,7 @@ private struct SideProject: View {
         .frame(width: width, height: h + rowGap * CGFloat(max(0, rows.count - 1)), alignment: .top)
         .environment(\.layoutDirection, .leftToRight)
         .contentShape(Rectangle())
-        .onTapGesture { if Palette.goldMode { onTap?() } }
+        .onTapGesture { if Look.pro { onTap?() } }
         .accessibilityHidden(true)
     }
 }
@@ -1394,7 +1394,7 @@ private struct ProjectFaces: View {
         }
         .environment(\.layoutDirection, .leftToRight)
         .contentShape(Rectangle())
-        .onTapGesture { if Palette.goldMode { onTap?() } }
+        .onTapGesture { if Look.pro { onTap?() } }
         .accessibilityHidden(true)
     }
 }
@@ -1431,7 +1431,7 @@ private struct ProjectSpotlight: View {
     var body: some View {
         ZStack {
             // ميزة للمشتركين في الباقة الاحترافية بس (غيرهم يشوفون الأوراق الصغيرة تحت الاسم)
-            if Palette.goldMode, let spot = hub.spot { SpotPanel(spot: spot).id(spot.id) }
+            if Look.pro, let spot = hub.spot { SpotPanel(spot: spot).id(spot.id) }
         }
         // task(id:) تاخذ الحالة الجديدة نفسها (onChange تقرأ اللي قبلها، فكانت اللوحة تتأخر)
         .task(id: faces.map(\.count)) {
