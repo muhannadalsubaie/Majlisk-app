@@ -14070,5 +14070,25 @@
  "⚠️ حجرك +{0}": {
   "en": "⚠️ Your marble +{0}",
   "fr": "⚠️ Votre bille +{0}"
+ },
+ "دورك، رد باسحب 2 أو 4، أو اسحب {0}": {
+  "en": "Your turn: answer with a Draw 2 or Draw 4, or draw {0}",
+  "fr": "À vous : répondez par un +2 ou un +4, ou piochez {0}"
+ },
+ "دورك، رد باسحب 4 أو اسحب {0}": {
+  "en": "Your turn: answer with a Draw 4 or draw {0}",
+  "fr": "À vous : répondez par un +4 ou piochez {0}"
+ },
+ "دورك، اسحب {0} أو رد باسحب 4 أو اعترض": {
+  "en": "Your turn: draw {0}, answer with a Draw 4, or challenge",
+  "fr": "À vous : piochez {0}, répondez par un +4 ou contestez"
+ },
+ "اعترض وغلط، سحب {0}": {
+  "en": "Challenged and was wrong, drew {0}",
+  "fr": "A contesté à tort, a pioché {0}"
+ },
+ "ما تقدر تعترض": {
+  "en": "You can't challenge",
+  "fr": "Vous ne pouvez pas contester"
  }
 }

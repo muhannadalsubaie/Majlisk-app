@@ -527,7 +527,7 @@ struct LonoCenter: View {
                 .contentShape(Rectangle())
                 .onTapGesture { if can { onStock() } }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spokenText((b.stock?.text ?? "") + (take4 ? "، اضغط تسحب 4" : "")))
+                .accessibilityLabel(spokenText((b.stock?.text ?? "") + (take4 ? "، اضغط تسحب \((b.lono?.penalty ?? 0) > 0 ? b.lono!.penalty : 4)" : "")))
                 .accessibilityAddTraits(can ? .isButton : [])
                 .accessibilityAction { if can { onStock() } }
                 if let f = b.discard?.card, let lc = f.lonoC, let lv = f.lonoV {

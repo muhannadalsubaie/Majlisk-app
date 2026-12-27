@@ -504,7 +504,7 @@ fun LonoCenter(b: CardsBoardInfo, take4: Boolean, onStock: () -> Unit) {
             val can = b.stock?.can == true || take4
             Box(
                 Modifier.then(if (can) Modifier.clickable(role = Role.Button, onClickLabel = tr("اسحب")) { onStock() } else Modifier)
-                    .semantics(mergeDescendants = true) { contentDescription = tr(b.stock?.text.orEmpty() + if (take4) "، اضغط تسحب 4" else "") },
+                    .semantics(mergeDescendants = true) { contentDescription = tr(b.stock?.text.orEmpty() + if (take4) "، اضغط تسحب ${(b.lono?.penalty ?: 0).takeIf { it > 0 } ?: 4}" else "") },
                 contentAlignment = Alignment.Center,
             ) {
                 LonoCard(LonoColor.Wild, "0", if (shortScreen()) 42.dp else 54.dp, modifier = Modifier.clearAndSetSemantics { }, faceUp = false, highlighted = can)
