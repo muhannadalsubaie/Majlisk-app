@@ -1,12 +1,12 @@
-# مختبرين Google Play: read = قراءة بس، off = يشيل مجموعات جوجل من كل مسارات الاختبار
+# مختبرين Google Play: read = قراءة بس، remove = يشيل مجموعات جوجل من كل مسارات الاختبار
 name: Play testers
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: read أو off
+        description: read أو remove
         type: choice
-        options: [read, off]
+        options: ['read', 'remove']
         default: read
 jobs:
   testers:

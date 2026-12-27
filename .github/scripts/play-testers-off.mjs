@@ -1,9 +1,9 @@
 // يشيل مجموعات جوجل من كل مسارات الاختبار (الداخلي والمغلق والمفتوح)، عشان المختبرين يرجعون للنسخة العامة.
-// MODE=read يقرأ بس. MODE=off يشيلها ويحفظ. الأسماء ما تنطبع (المستودع عام): العدد بس.
+// MODE=read يقرأ بس. MODE=remove يشيلها ويحفظ. الأسماء ما تنطبع (المستودع عام): العدد بس.
 import { createSign } from 'node:crypto';
 import { fixKey } from './play-key.mjs';
 const sa = fixKey(process.env.SA || '{}');
-const MODE = process.env.MODE === 'off' ? 'off' : 'read';
+const MODE = process.env.MODE === 'remove' ? 'off' : 'read';
 const b64u = (x) => Buffer.from(x).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
 const unsigned = `${b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64u(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: sa.token_uri, iat: now, exp: now + 600 }))}`;
