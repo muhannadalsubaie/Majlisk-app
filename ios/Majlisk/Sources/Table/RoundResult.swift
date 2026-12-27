@@ -82,6 +82,11 @@ private struct RoundPanel: View {
         .background(shape.fill(Color(red: 0.43, green: 0.31, blue: 0.09)).offset(y: 14).shadow(color: .black.opacity(0.8), radius: 18, y: 14))
         .frame(maxWidth: 520)
         .rotation3DEffect(.degrees(16), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+        // الطاولة ثلاثية الأبعاد هي بعد: بدون هذا تتقاطع معها في العمق ويطلع جزء منها فوق اللوحة.
+        // نرسمها صورة مسطحة (مع مساحة للظل والحواف عشان ما تنقص)
+        .padding(28)
+        .drawingGroup()
+        .padding(-28)
         .padding(.horizontal, 10)
     }
 
