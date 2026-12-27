@@ -194,11 +194,10 @@ private fun KeyText(text: String, ink: Color, size: Float, line: androidx.compos
     }
 }
 
-/** كلام الزر المختصر (سطرين) من حركة الخادم. الجملة الكاملة تبقى لقارئ الشاشة */
-internal fun JackarooMove.brief(): Pair<String, String> {
+/** كلام الزر المختصر (سطرين) من حركة الخادم: الحجر ورقم خانته. ولو نفس الحجر له حركتين (الأكة ١ أو ١١) ينكتب معه كم يمشي. الجملة الكاملة تبقى لقارئ الشاشة */
+internal fun JackarooMove.brief(all: List<JackarooMove>): Pair<String, String> {
     // ترجّع حجر من أحجارك للبيت: علامة تنبيه
     val warn = if (eatsOwn) "⚠️ " else ""
-    val arrow = if (com.majlisk.app.i18n.I18n.rtl) "←" else "→"
     val path = Regex("^(حجر.*) من (الأمان [0-9]+|البيت|[0-9]+) إلى (الأمان [0-9]+|البيت|[0-9]+)(،.*)?$").find(text)
     val short = { p: String -> p.replace("الأمان", if (com.majlisk.app.i18n.I18n.rtl) "أمان" else "★") }
     return when (move.optString("kind")) {
@@ -206,7 +205,10 @@ internal fun JackarooMove.brief(): Pair<String, String> {
         "skipNext" -> "يحرق" to text.substringBefore(" يحرق ورقة")
         "out" -> Regex("^إنزال (حجر.*?) إلى").find(text)?.groupValues?.get(1).let { "نزّل" to if (it == null || it == "حجرك") "حجر" else it }
         "swap" -> Regex("^تبديل حجرك اللي في (.+?) مع حجر (.+) اللي في (.+?)$").find(text)?.groupValues?.let { "مع ${it[2]}" to "${short(it[1])} ⇄ ${short(it[3])}" } ?: (text to "")
-        else -> path?.groupValues?.let { "$warn${it[1]}" to "${short(it[2])} $arrow ${short(it[3])}" } ?: (text to "")
+        else -> path?.groupValues?.let { 
+            val twice = all.count { o -> o.move.optJSONObject("marble")?.toString() == move.optJSONObject("marble")?.toString() && o.move.optString("kind") != "out" } > 1
+            "$warn${it[1]}${if (twice) " +${move.optInt("steps")}" else ""}" to short(it[2])
+         } ?: (text to "")
     }
 }
 
@@ -217,7 +219,7 @@ internal fun JackarooMoves(title: String, moves: List<JackarooMove>, play: (Jack
     LaunchedEffect(title, moves.size) { if (com.majlisk.app.a11y.Announcer.readerOn) { com.majlisk.app.a11y.Announcer.announceNow(title); delay(150); runCatching { focus.requestFocus() } } }
     Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().height(43.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         moves.forEachIndexed { i, m ->
-            val b = m.brief()
+            val b = m.brief(moves)
             SevenKey(SevenItem(b.first, m.text, b.second, big = true) { play(m) }, Modifier.weight(1f).then(if (i == 0) Modifier.focusRequester(focus) else Modifier))
         }
     }

@@ -162,9 +162,9 @@ struct JackarooSeven: View {
     }
 }
 
-/// كلام الزر المختصر (سطرين) من حركة الخادم. الجملة الكاملة تبقى لـVoiceOver
+/// كلام الزر المختصر (سطرين) من حركة الخادم: الحجر ورقم خانته. ولو نفس الحجر له حركتين (الأكة ١ أو ١١) ينكتب معه كم يمشي. الجملة الكاملة تبقى لـVoiceOver
 extension JackarooMove {
-    var brief: (String, String) {
+    func brief(_ all: [JackarooMove]) -> (String, String) {
         func hit(_ p: String) -> [String]? {
             guard let r = try? NSRegularExpression(pattern: p), let m = r.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
             return (0..<m.numberOfRanges).map { i in Range(m.range(at: i), in: text).map { String(text[$0]) } ?? "" }
@@ -181,7 +181,11 @@ extension JackarooMove {
             if let m = hit("^تبديل حجرك اللي في (.+?) مع حجر (.+) اللي في (.+?)$") { return ("مع \(m[2])", "\(short(m[1])) ⇄ \(short(m[3]))") }
         default:
             // ترجّع حجر من أحجارك للبيت: علامة تنبيه
-            if let m = hit("^(حجر.*) من (الأمان [0-9]+|البيت|[0-9]+) إلى (الأمان [0-9]+|البيت|[0-9]+)(،.*)?$") { return ((eatsOwn ? "⚠️ " : "") + m[1], "\(short(m[2])) \(rtl ? "←" : "→") \(short(m[3]))") }
+            if let m = hit("^(حجر.*) من (الأمان [0-9]+|البيت|[0-9]+) إلى (الأمان [0-9]+|البيت|[0-9]+)(،.*)?$") {
+                let mine = SevenMarble(move.obj("marble"))
+                let twice = all.filter { $0.move.str("kind") != "out" && SevenMarble($0.move.obj("marble")) == mine }.count > 1
+                return ((eatsOwn ? "⚠️ " : "") + m[1] + (twice ? " +\(move.int("steps"))" : ""), short(m[2]))
+            }
         }
         return (text, "")
     }
@@ -204,7 +208,7 @@ struct JackarooMoves: View {
     var body: some View {
         HStack(spacing: 5) {
             ForEach(Array(moves.enumerated()), id: \.offset) { i, m in
-                let b = m.brief
+                let b = m.brief(moves)
                 Button { play(m) } label: {
                     VStack(spacing: 0) {
                         Text(trSpoken(b.0)).font(.system(size: 13, weight: .bold))

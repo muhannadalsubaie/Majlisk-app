@@ -14062,5 +14062,13 @@
  "⚠️ حجرك": {
   "en": "⚠️ Your marble",
   "fr": "⚠️ Votre bille"
+ },
+ "حجرك +{0}": {
+  "en": "Your marble +{0}",
+  "fr": "Votre bille +{0}"
+ },
+ "⚠️ حجرك +{0}": {
+  "en": "⚠️ Your marble +{0}",
+  "fr": "⚠️ Votre bille +{0}"
  }
 }
