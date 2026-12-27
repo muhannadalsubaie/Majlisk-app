@@ -1379,10 +1379,8 @@ internal val QAID_OPTIONS = listOf(
 @Composable
 private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) -> Unit, modifier: Modifier) {
     var qaidOpen by remember { mutableStateOf(false) }
-    var target by remember { mutableStateOf<Int?>(null) }
     var projectOpen by remember { mutableStateOf(false) }
-    // اسم اللاعب يوقف اللعب عند الكل ويفتح شاشة الاختيار على طول (FreeQaidLayer). القيد الحر لو يمكن فيه «تربيع بحكم مقفل» أو «سوا غلط» (ما يحتاجون ورقة) يختار قبل
-    val special = if (!v.freeQaid) emptyList() else listOfNotNull(if (g.doubling.locked) "lockedLead" else null, if (g.sawaHands != null) "badSawa" else null)
+    // اسم اللاعب يوقف اللعب عند الكل ويبدأ المؤقت على طول (FreeQaidLayer)، وما فيه تراجع بعده: «تربيع بحكم مقفل» و«سوا غلط» داخل نفس الشاشة
     val openFree = { s: Int -> qaidOpen = false; act(jsonOf("type" to "qaidOpen", "target" to s)) }
     // أزرار عريضة تتقاسم عرض الصف
     val btn: @Composable androidx.compose.foundation.layout.RowScope.(String, () -> Unit) -> Unit = { t, run ->
@@ -1398,22 +1396,12 @@ private fun QaidButtons(v: TableView, g: GameView, act: (org.json.JSONObject) ->
         else if (g.actions.canShowProject) btn("فرش المشروع", { if (v.pickProject) ProjectPick.open = true else act(jsonOf("type" to "showProject")) })
         else if (g.actions.canProject && v.manualProjects) btn("إعلان مشروع", { act(jsonOf("type" to "declareProject")) })
         else empty()
-        if (g.actions.qaidTargets.isNotEmpty()) btn("تسجيلة", { target = null; qaidOpen = true }) else empty()
+        if (g.actions.qaidTargets.isNotEmpty()) btn("تسجيلة", { qaidOpen = true }) else empty()
         if (g.actions.canSawa) btn("سوا", { act(jsonOf("type" to "sawa")) }) else empty()
     }
-    if (qaidOpen) {
-        val t = target
-        if (t == null) com.majlisk.app.ui.MajliskDialog("تسجيلة على مين؟", { qaidOpen = false }, onBack = { qaidOpen = false }) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                g.actions.qaidTargets.forEach { s -> com.majlisk.app.ui.SmallButton(v.seats.getOrNull(s)?.username ?: "لاعب", { if (special.isEmpty()) openFree(s) else target = s }, primary = true) }
-            }
-        } else com.majlisk.app.ui.MajliskDialog("تسجيلة على ${v.seats.getOrNull(t)?.username ?: ""}", { qaidOpen = false }, onBack = { target = null }) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.majlisk.app.ui.SmallButton("تحديد النوع والورقة", { openFree(t) }, primary = true)
-                QAID_OPTIONS.filter { (it.first != "badSawa" || v.sawaOn) && it.first in special }.forEach { (kind, name) ->
-                    com.majlisk.app.ui.SmallButton(name, { qaidOpen = false; act(jsonOf("type" to "qaid", "target" to t, "kind" to kind)) }, primary = true)
-                }
-            }
+    if (qaidOpen) com.majlisk.app.ui.MajliskDialog("تسجيلة على مين؟", { qaidOpen = false }, onBack = { qaidOpen = false }) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            g.actions.qaidTargets.forEach { s -> com.majlisk.app.ui.SmallButton(v.seats.getOrNull(s)?.username ?: "لاعب", { openFree(s) }, primary = true) }
         }
     }
     if (projectOpen) com.majlisk.app.ui.MajliskDialog("نوع مشروعك", { projectOpen = false }, onBack = { projectOpen = false }) {

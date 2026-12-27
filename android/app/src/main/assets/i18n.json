@@ -14090,5 +14090,13 @@
  "ما تقدر تعترض": {
   "en": "You can't challenge",
   "fr": "Vous ne pouvez pas contester"
+ },
+ "سجّل: {0}": {
+  "en": "Call: {0}",
+  "fr": "Signaler : {0}"
+ },
+ "ما يحتاج ورقة: اضغط «سجّل»": {
+  "en": "No card needed: tap “Call”",
+  "fr": "Pas besoin de carte : touchez « Signaler »"
  }
 }

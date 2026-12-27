@@ -151,8 +151,14 @@ private struct FreeQaidPicker: View {
 
     /// «مشروع غلط» يطلع مع خيار «تحديد المشروع يدوي» بس
     private var kinds: [(String, String)] { v.pickProject ? FREE_KINDS + [BAD_PROJECT] : FREE_KINDS }
+    /// ما تحتاج ورقة: «تربيع بحكم مقفل» لو الحكم مقفل، و«سوا غلط» وقت كشف أوراق سوا. صف ثاني تحت الأنواع
+    private var special: [(String, String)] {
+        (g.doubling.locked ? [("lockedLead", "تربيع بحكم مقفل")] : []) + (g.sawaHands != nil && v.sawaOn ? [("badSawa", "سوا غلط")] : [])
+    }
+    private var noCard: Bool { special.contains { $0.0 == kind } }
     /// وش يسوي الحين. ومع «مشروع غلط»: الأوراق اللي فرشها، عشان يعرف الناقصة
     private var hint: String {
+        if noCard { return "ما يحتاج ورقة: اضغط «سجّل»" }
         guard kind == BAD_PROJECT.0 else { return "اختر نوع الغلط، ثم الورقة اللي تثبته" }
         let shown = g.declared.filter { $0.seat == pick.target && !$0.faces.isEmpty }
         if shown.isEmpty { return "ما فرش مشروع" }
@@ -182,27 +188,18 @@ private struct FreeQaidPicker: View {
                 QaidClock(deadline: pick.deadline, total: pick.total)
             }
             .accessibilitySortPriority(5)
-            HStack(spacing: 7) {
-                ForEach(kinds, id: \.0) { k, label in
-                    let on = kind == k
-                    Button { kind = k } label: {
-                        Text(trSpoken(label)).font(.system(size: 15, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
-                            .foregroundColor(on ? Palette.green900 : Palette.text).padding(.horizontal, 4)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(RoundedRectangle(cornerRadius: 13).fill(on ? QAID_GOLD : Palette.green700))
-                            .overlay(RoundedRectangle(cornerRadius: 13).stroke(on ? Color.white.opacity(0.7) : Palette.gold.opacity(0.45), lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? [.isSelected] : [])
-                }
+            VStack(spacing: 7) {
+                kindRow(kinds)
+                if !special.isEmpty { kindRow(special) }
             }
             .accessibilityElement(children: .contain).accessibilitySortPriority(4)
             GeometryReader { geo in ScrollView(showsIndicators: false) { grid(geo.size) } }
                 .accessibilityElement(children: .contain).accessibilitySortPriority(3)
-            MButton(label, .primary, enabled: kind != nil && card != nil && !sent) {
-                guard let kind, let card else { return }
-                sent = true
-                act(["type": "qaid", "target": pick.target, "kind": kind, "card": card.json])
+            MButton(label, .primary, enabled: kind != nil && (noCard || card != nil) && !sent) {
+                guard let kind else { return }
+                if noCard { sent = true; act(["type": "qaid", "target": pick.target, "kind": kind]) }
+                else if let card { sent = true; act(["type": "qaid", "target": pick.target, "kind": kind, "card": card.json]) }
+                else { return }
                 // ما وصلت (انقطع الاتصال): يقدر يضغط مرة ثانية
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { sent = false }
             }
@@ -217,9 +214,28 @@ private struct FreeQaidPicker: View {
     }
 
     private var label: String {
-        guard let k = kinds.first(where: { $0.0 == kind })?.1 else { return "اختر النوع والورقة" }
+        guard let k = (kinds + special).first(where: { $0.0 == kind })?.1 else { return "اختر النوع والورقة" }
+        if noCard { return "سجّل: \(k)" }
         guard let card else { return "اختر الورقة" }
         return "سجّل: \(k)، \(card.label)"
+    }
+
+    /// صف أزرار نوع الغلط (ينقسم عرض الصف)
+    private func kindRow(_ list: [(String, String)]) -> some View {
+        HStack(spacing: 7) {
+            ForEach(list, id: \.0) { k, label in
+                let on = kind == k
+                Button { kind = k } label: {
+                    Text(trSpoken(label)).font(.system(size: 15, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                        .foregroundColor(on ? Palette.green900 : Palette.text).padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 13).fill(on ? QAID_GOLD : Palette.green700))
+                        .overlay(RoundedRectangle(cornerRadius: 13).stroke(on ? Color.white.opacity(0.7) : Palette.gold.opacity(0.45), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
+        }
     }
 
     /// كل شي يكفي الشاشة بدون تمرير: حجم الأوراق يتحسب من المساحة وعدد الصفوف

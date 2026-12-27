@@ -1552,13 +1552,11 @@ private struct QaidButtons: View {
     /// ضغطت «سوا»: الزر بيختفي، فننقل مؤشر VoiceOver لعنوان «أوراقك» قبل ما توصل قراءة الأوراق
     var onSawa: () -> Void = {}
     @State private var qaidOpen = false
-    @State private var target: Int?
     @State private var projectOpen = false
     @ObservedObject private var hub = ProjectSpot.shared
     @ObservedObject private var spread = ProjectPick.shared
     @Environment(\.barButton) private var bar
-    /// اسم اللاعب يوقف اللعب عند الكل ويفتح شاشة الاختيار على طول (FreeQaidLayer). القيد الحر لو يمكن فيه «تربيع بحكم مقفل» أو «سوا غلط» (ما يحتاجون ورقة) يختار قبل
-    private var special: [String] { !v.freeQaid ? [] : (g.doubling.locked ? ["lockedLead"] : []) + (g.sawaHands != nil ? ["badSawa"] : []) }
+    /// اسم اللاعب يوقف اللعب عند الكل ويبدأ المؤقت على طول (FreeQaidLayer)، وما فيه تراجع بعده: «تربيع بحكم مقفل» و«سوا غلط» داخل نفس الشاشة
     private func openFree(_ s: Int) { qaidOpen = false; act(["type": "qaidOpen", "target": s]) }
     @ViewBuilder private var empty: some View {
         // الزر اللي مو متاح مكانه يبقى فاضي
@@ -1573,27 +1571,16 @@ private struct QaidButtons: View {
             else if g.actions.canShowProject { SmallButton("فرش المشروع", primary: true) { if v.pickProject { spread.open = true } else { act(["type": "showProject"]) } } }
             else if g.actions.canProject && v.manualProjects { SmallButton("إعلان مشروع", primary: true) { act(["type": "declareProject"]) } }
             else { empty }
-            if !g.actions.qaidTargets.isEmpty { SmallButton("تسجيلة", primary: true) { target = nil; qaidOpen = true } } else { empty }
+            if !g.actions.qaidTargets.isEmpty { SmallButton("تسجيلة", primary: true) { qaidOpen = true } } else { empty }
             if g.actions.canSawa { SmallButton("سوا", primary: true) { onSawa(); act(["type": "sawa"]) } } else { empty }
         }
         .environment(\.barButton, bar)
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $qaidOpen) {
-            if let t = target {
-                Sheet(title: "تسجيلة على \(v.seat(t)?.username ?? "")", onBack: { target = nil }) {
-                    FlowLayout(spacing: 8) {
-                        SmallButton("تحديد النوع والورقة", primary: true) { openFree(t) }
-                        ForEach(QAID_OPTIONS.filter { ($0.0 != "badSawa" || v.sawaOn) && special.contains($0.0) }, id: \.0) { kind, name in
-                            SmallButton(name, primary: true) { qaidOpen = false; act(["type": "qaid", "target": t, "kind": kind]) }
-                        }
-                    }
-                }
-            } else {
-                Sheet(title: "تسجيلة على مين؟", onBack: { qaidOpen = false }) {
-                    FlowLayout(spacing: 8) {
-                        ForEach(g.actions.qaidTargets, id: \.self) { s in
-                            SmallButton(v.seat(s)?.username ?? "لاعب", primary: true) { if special.isEmpty { openFree(s) } else { target = s } }
-                        }
+            Sheet(title: "تسجيلة على مين؟", onBack: { qaidOpen = false }) {
+                FlowLayout(spacing: 8) {
+                    ForEach(g.actions.qaidTargets, id: \.self) { s in
+                        SmallButton(v.seat(s)?.username ?? "لاعب", primary: true) { openFree(s) }
                     }
                 }
             }

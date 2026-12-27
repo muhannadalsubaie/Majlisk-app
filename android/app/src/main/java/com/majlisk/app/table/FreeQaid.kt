@@ -187,9 +187,13 @@ private fun FreeQaidPicker(v: TableView, g: GameView, pick: QaidPick, hands: Lis
     LaunchedEffect(sent) { if (sent) { delay(3000); sent = false } }
     // «مشروع غلط» يطلع مع خيار «تحديد المشروع يدوي» بس
     val kinds = if (v.pickProject) FREE_KINDS + BAD_PROJECT else FREE_KINDS
+    // ما تحتاج ورقة: «تربيع بحكم مقفل» لو الحكم مقفل، و«سوا غلط» وقت كشف أوراق سوا. صف ثاني تحت الأنواع
+    val special = listOfNotNull(if (g.doubling.locked) "lockedLead" to "تربيع بحكم مقفل" else null, if (g.sawaHands != null && v.sawaOn) "badSawa" to "سوا غلط" else null)
+    val noCard = special.any { it.first == kind }
     // وش يسوي الحين. ومع «مشروع غلط»: الأوراق اللي فرشها، عشان يعرف الناقصة
     val spread = g.declared.filter { it.seat == pick.target && it.faces.isNotEmpty() }
-    val hint = if (kind != BAD_PROJECT.first) "اختر نوع الغلط، ثم الورقة اللي تثبته"
+    val hint = if (noCard) "ما يحتاج ورقة: اضغط «سجّل»"
+        else if (kind != BAD_PROJECT.first) "اختر نوع الغلط، ثم الورقة اللي تثبته"
         else if (spread.isEmpty()) "ما فرش مشروع"
         else spread.joinToString(". ") { d -> "فرش ${d.kinds.joinToString(" و")}: ${d.faces.joinToString("، ") { it.label }}" }
     Dialog({}, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
@@ -205,29 +209,36 @@ private fun FreeQaidPicker(v: TableView, g: GameView, pick: QaidPick, hands: Lis
                 QaidClock(pick.deadline, pick.totalMs)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                kinds.forEach { (k, label) ->
-                    val on = kind == k
-                    Box(
-                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(13.dp)).background(if (on) QaidGold else Palette.green700)
-                            .border(1.dp, if (on) Color(0xB3FFFFFF) else Palette.gold.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
-                            .clickable(role = Role.Button) { kind = k }.semantics { selected = on }.padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(label, color = if (on) Palette.green900 else Palette.text, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = if (kinds.size > 3) 2 else 1, softWrap = kinds.size > 3) }
-                }
+                kinds.forEach { (k, label) -> KindKey(label, kind == k, if (kinds.size > 3) 2 else 1) { kind = k } }
+            }
+            if (special.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                special.forEach { (k, label) -> KindKey(label, kind == k, 2) { kind = k } }
             }
             CardsGrid(v, g, pick, hands, card, Modifier.weight(1f).fillMaxWidth()) { card = it }
-            val kindName = kinds.firstOrNull { it.first == kind }?.second
+            val kindName = (kinds + special).firstOrNull { it.first == kind }?.second
             val c = card
             RaisedButton(
-                if (kindName == null) "اختر النوع والورقة" else if (c == null) "اختر الورقة" else "سجّل: $kindName، ${c.label}",
+                if (kindName == null) "اختر النوع والورقة" else if (noCard) "سجّل: $kindName" else if (c == null) "اختر الورقة" else "سجّل: $kindName، ${c.label}",
                 {
                     val k = kind
-                    if (k != null && c != null) { sent = true; act(jsonOf("type" to "qaid", "target" to pick.target, "kind" to k, "card" to jsonOf("suit" to c.suit, "rank" to c.rank))) }
+                    if (k != null && noCard) { sent = true; act(jsonOf("type" to "qaid", "target" to pick.target, "kind" to k)) }
+                    else if (k != null && c != null) { sent = true; act(jsonOf("type" to "qaid", "target" to pick.target, "kind" to k, "card" to jsonOf("suit" to c.suit, "rank" to c.rank))) }
                 },
-                Modifier.fillMaxWidth(), enabled = kindName != null && c != null && !sent, maxLines = 1,
+                Modifier.fillMaxWidth(), enabled = kindName != null && (noCard || c != null) && !sent, maxLines = 1,
             )
         }
     }
+}
+
+/** زر نوع الغلط (ينقسم عرض الصف) */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.KindKey(label: String, on: Boolean, lines: Int, pick: () -> Unit) {
+    Box(
+        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(13.dp)).background(if (on) QaidGold else Palette.green700)
+            .border(1.dp, if (on) Color(0xB3FFFFFF) else Palette.gold.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
+            .clickable(role = Role.Button) { pick() }.semantics { selected = on }.padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, color = if (on) Palette.green900 else Palette.text, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = lines, softWrap = lines > 1) }
 }
 
 /** كل شي يكفي الشاشة بدون تمرير: حجم الأوراق يتحسب من المساحة وعدد الصفوف */
