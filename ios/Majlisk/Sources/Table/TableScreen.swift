@@ -930,7 +930,15 @@ private struct ScoreBox: View {
             // ما تاخذ مكان، فما يتحرك الرقم
             Text(trSpoken("\(value)")).font(.system(size: fsT(24), weight: .bold)).foregroundColor(Palette.gold)
                 .overlay(alignment: .trailing) {
-                    if let plus { Text("\u{200E}+\(plus)").font(.system(size: fsT(13), weight: .bold)).foregroundColor(Color(red: 0.5, green: 0.88, blue: 0.63)).environment(\.layoutDirection, .leftToRight).fixedSize().alignmentGuide(.trailing) { _ in -6 } }
+                    // مرساة بعرض صفر على طرف الرقم، والنقاط تطلع برا منها (يمين أو يسار حسب اتجاه الواجهة) بدون ما تركب على الرقم
+                    if let plus {
+                        HStack(spacing: 6) {
+                            Color.clear.frame(width: 0, height: 1)
+                            Text("\u{200E}+\(plus)").font(.system(size: fsT(13), weight: .bold)).foregroundColor(Color(red: 0.5, green: 0.88, blue: 0.63)).fixedSize()
+                        }
+                        .fixedSize()
+                        .frame(width: 0, alignment: .leading)
+                    }
                 }
         }
         .padding(.horizontal, slim ? 6 : 0)
