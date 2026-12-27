@@ -637,7 +637,15 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
 
     private fun buzz(vararg t: Long) {
         val v = vib ?: return
-        runCatching { if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(t, -1)) else @Suppress("DEPRECATION") v.vibrate(t, -1) }
+        // نوع الاهتزاز «وسائط/لعبة»: يشتغل والميكروفون مفتوح (وضع المكالمات) مثل ما يشتغل بدونه
+        runCatching {
+            when {
+                Build.VERSION.SDK_INT >= 33 -> v.vibrate(VibrationEffect.createWaveform(t, -1), android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA))
+                Build.VERSION.SDK_INT >= 26 -> @Suppress("DEPRECATION") v.vibrate(VibrationEffect.createWaveform(t, -1),
+                    android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build())
+                else -> @Suppress("DEPRECATION") v.vibrate(t, -1)
+            }
+        }
     }
     /** لمست مربع: نغمة حسب الصف (تعلى لفوق) من جهة العمود، واهتزاز حسب وش فيه */
     private fun feel(id: Int) {

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation
 
 // ───── الحالة من الخادم ─────
 
@@ -640,7 +641,10 @@ final class PoolTableUIView: UIView {
     }
 
     private let soft = UIImpactFeedbackGenerator(style: .light), hard = UIImpactFeedbackGenerator(style: .heavy)
-    private func buzz(_ g: UIImpactFeedbackGenerator, _ times: [Double]) { for t in times { DispatchQueue.main.asyncAfter(deadline: .now() + t) { g.impactOccurred() } } }
+    private func buzz(_ g: UIImpactFeedbackGenerator, _ times: [Double]) {
+        // المحادثة الصوتية تعيد ضبط الصوت وقت ما ينفتح المايك: نتأكد كل مرة إن الاهتزاز مسموح وقت التسجيل
+        try? AVAudioSession.sharedInstance().setAllowHapticsAndSystemSoundsDuringRecording(true)
+        for t in times { DispatchQueue.main.asyncAfter(deadline: .now() + t) { g.impactOccurred() } } }
     /// لمست مربع: نغمة حسب الصف (تعلى لفوق) من جهة العمود، واهتزاز حسب وش فيه
     fileprivate func focusedOn(_ id: Int) {
         guard id != focusId else { return }
