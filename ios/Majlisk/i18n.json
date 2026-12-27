@@ -14098,5 +14098,17 @@
  "ما يحتاج ورقة: اضغط «سجّل»": {
   "en": "No card needed: tap “Call”",
   "fr": "Pas besoin de carte : touchez « Signaler »"
+ },
+ "شكل أوراقك": {
+  "en": "Your cards layout",
+  "fr": "Disposition de vos cartes"
+ },
+ "صف واحد": {
+  "en": "One row",
+  "fr": "Une rangée"
+ },
+ "صفين": {
+  "en": "Two rows",
+  "fr": "Deux rangées"
  }
 }

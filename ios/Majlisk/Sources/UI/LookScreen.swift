@@ -147,6 +147,11 @@ struct LookScreen: View {
                         }
                     }
                 }
+                LookRow(title: "شكل أوراقك") {
+                    ForEach(Look.handRows.indices, id: \.self) { i in
+                        Choice(name: Look.handRows[i], selected: look.balootRows == i, pick: { look.balootRows = i }) { HandRowsSwatch(rows: i == 1) }
+                    }
+                }
                 cardLooks("baloot")
             case "domino":
                 LookRow(title: "لون الطاولة") {
@@ -459,5 +464,22 @@ private struct JkSwatch: View {
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// رسم صغير لشكل أوراقك: صف واحد متداخل، أو صفين (الصف اللي ورا طالع نصه)
+private struct HandRowsSwatch: View {
+    let rows: Bool
+    var body: some View {
+        let card = RoundedRectangle(cornerRadius: 3).fill(Color(white: 0.95)).overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.gray, lineWidth: 1))
+        if rows {
+            VStack(spacing: -12) {
+                HStack(spacing: 2) { ForEach(0..<4, id: \.self) { _ in card.frame(width: 13, height: 20) } }
+                HStack(spacing: 2) { ForEach(0..<4, id: \.self) { _ in card.frame(width: 13, height: 20) } }
+            }
+            .frame(width: 60, height: 40)
+        } else {
+            ZStack { ForEach(0..<8, id: \.self) { i in card.frame(width: 13, height: 20).offset(x: CGFloat(i - 4) * 6 + 3) } }.frame(width: 60, height: 40)
+        }
     }
 }

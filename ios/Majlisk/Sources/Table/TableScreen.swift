@@ -398,6 +398,8 @@ struct BalootBoard: View {
     @State private var focusInHand = false
     /// البلوت مع إعلان المشاريع يدوي: الورقة الثانية من الشايب والبنت تنتظر جوابك (تعلن بلوت أو لا)
     @State private var balootAsk: Card?
+    /// شكل أوراقك من قائمة المظهر (صف واحد أو صفين)
+    @ObservedObject private var look = Look.shared
     @State private var prevGame: GameView?
     @State private var lastTurn: String?
 
@@ -446,15 +448,27 @@ struct BalootBoard: View {
         let w: CGFloat, card: CGFloat, handW: CGFloat, handH: CGFloat, tableW: CGFloat, tableH: CGFloat, trick: CGFloat
         let gap: CGFloat, scores: CGFloat, partner: CGFloat, note: CGFloat, bar: CGFloat
         var cardH: CGFloat { card * 1.45 }
-        init(_ size: CGSize, seated: Bool) {
+        /// صفين: أربع أوراق قدام، ووراها الباقي طالع نصه الفوق
+        let rows: Bool
+        /// مقدار ما يطلع من الصف اللي ورا
+        var backPeek: CGFloat { cardH * 0.5 }
+        init(_ size: CGSize, seated: Bool, rows: Bool = false) {
             w = size.width
+            self.rows = rows
             // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
             let short = size.height < 660
             gap = short ? 2 : 6; scores = short ? 38 : 44
             partner = short ? 96 : 110; note = short ? 18 : 20; bar = short ? 58 : 72
-            card = min(w * 0.265, size.height * (short ? 0.2 : 0.224) / 1.45, 150)
-            handW = min(w, card * 5.2)
-            handH = seated ? card * 1.45 + (short ? 12 : 16) : 104
+            if rows {
+                // أربع جنب بعض بعرض الشاشة، وطول الصفين (ورقة ونص) ما يزيد عن ثلث الشاشة تقريباً
+                card = min((w - 16) / 4 - 4, (size.height * (short ? 0.27 : 0.3) - 16) / 1.45 / 1.5, 150)
+                handW = w
+                handH = seated ? card * 1.45 * 1.5 + (short ? 12 : 16) : 104
+            } else {
+                card = min(w * 0.265, size.height * (short ? 0.2 : 0.224) / 1.45, 150)
+                handW = min(w, card * 5.2)
+                handH = seated ? card * 1.45 + (short ? 12 : 16) : 104
+            }
             let rest = max(110, size.height - scores - partner - note - handH - (seated ? bar : 0) - gap * 6)
             tableW = min(w - 68, rest * 1.75, 640)
             tableH = min(rest, tableW * 0.86)
@@ -464,7 +478,7 @@ struct BalootBoard: View {
 
     var body: some View {
         Group {
-            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil)) }
+            GeometryReader { geo in bigBody(BigSizes(geo.size, seated: mySeat != nil, rows: look.balootRows == 1)) }
         }
         .onAppear { Gestures.shared.set("baloot") { read($0) }; prevGame = g; lastTurn = turnKey(g); releasedTrick = g.trickNo }
         .alert(tr("إعلان مشروع بلوت؟"), isPresented: Binding(get: { balootAsk != nil }, set: { if !$0 { balootAsk = nil } }), presenting: balootAsk) { c in
@@ -549,7 +563,7 @@ struct BalootBoard: View {
 
             if let mine = mySeat {
                 handTitle(turnKey(g) != nil ? "دورك" : nil, mine, size: 14).frame(height: z.note)
-                bigHand(card: z.card, handW: z.handW, handH: z.handH)
+                if z.rows { rowsHand(z) } else { bigHand(card: z.card, handW: z.handW, handH: z.handH) }
                 bar(z).background(BarPanel())
             } else {
                 tag(0, wide: true, above: true).frame(height: z.handH)
@@ -646,6 +660,45 @@ struct BalootBoard: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: handH, alignment: .top)
+        .environment(\.layoutDirection, .leftToRight)
+        .overlay(alignment: .topTrailing) { myProject.offset(y: -60) }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// «صفين» من قائمة المظهر: آخر أربع أوراق قدام كاملة، والباقي وراها طالع نصه الفوق (رقمها وشكلها واضح).
+    /// خمس أوراق أو أقل (وقت الشراء، أو آخر الصكة): صف واحد جنب بعض
+    private func rowsHand(_ z: BigSizes) -> some View {
+        let hand = sortHand(g.myHand)
+        let mirror = !I18n.shared.rtl
+        let n = hand.count
+        let two = n > 5
+        // صف واحد: الأوراق جنب بعض، وتصغر شوي لو ما كفت الخمس
+        let card = two ? z.card : min(z.card * 1.1, (z.handW - 16) / CGFloat(max(n, 4)) - 4)
+        let step = card + 4
+        let back = two ? n - 4 : 0
+        // الصف اللي ورا فوق، والقدام ينزل عليه ويغطي نصه
+        let frontY = two ? z.backPeek : (z.handH - 16 - card * 1.45) / 2
+        return ZStack(alignment: .top) {
+            ForEach(0..<n, id: \.self) { i in
+                let c = hand[i]
+                let inBack = i < back
+                let row = inBack ? back : n - back
+                let j = inBack ? i : i - back
+                let x = (CGFloat(j) - CGFloat(row - 1) / 2) * step * (mirror ? -1 : 1)
+                let legal = g.actions.legal.contains(c)
+                let tap = {
+                    guard legal else { Sounds.shared.illegal(); Announcer.announceNow("غير متاحة"); return }
+                    if UIAccessibility.isVoiceOverRunning { Announcer.interruptNextEvents(); playedPos = i }
+                    playCard(c)
+                }
+                HandCard(card: c, legal: legal, width: card, tap: tap)
+                    .modifier(HandStrip(label: c.label, width: card, height: inBack ? z.backPeek : card * 1.45, priority: Double(i), actions: cardActions, focus: $slotFocus, id: i, tap: tap))
+                    .offset(x: x, y: inBack ? 0 : frontY)
+                    .zIndex(inBack ? Double(i) : 100 + Double(i))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: z.handH, alignment: .top)
         .environment(\.layoutDirection, .leftToRight)
         .overlay(alignment: .topTrailing) { myProject.offset(y: -60) }
         .accessibilityElement(children: .contain)

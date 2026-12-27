@@ -79,6 +79,9 @@ final class Look: ObservableObject {
     @Published var balootFelt = Look.saved("balootFelt") { didSet { save("balootFelt", balootFelt) } }
     @Published var balootShape = Look.saved("balootShape") { didSet { save("balootShape", balootShape) } }
     @Published var balootRim = Look.saved("balootRim") { didSet { save("balootRim", balootRim) } }
+    /// شكل أوراقك في البلوت: 0 صف واحد، 1 صفين (أربع قدام وأربع وراها طالع نصها، والأوراق أكبر)
+    @Published var balootRows = Look.saved("balootRows") { didSet { save("balootRows", balootRows) } }
+    static let handRows = ["صف واحد", "صفين"]
     @Published var cardEdge = Look.saved("cardEdge") { didSet { save("cardEdge", cardEdge) } }
     @Published var cardFace = Look.saved("cardFace") { didSet { save("cardFace", cardFace) } }
     @Published var dominoFelt = Look.saved("dominoFelt") { didSet { save("dominoFelt", dominoFelt) } }

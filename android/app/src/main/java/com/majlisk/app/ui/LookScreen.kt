@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -242,6 +243,9 @@ fun LookScreen(start: String = "ui", onBack: () -> Unit) {
                         Box(Modifier.size(40.dp).background(Brush.verticalGradient(o.colors), CircleShape))
                     } }
                 }
+                Section("شكل أوراقك") {
+                    Look.HAND_ROWS.forEachIndexed { i, n -> Choice(n, Look.balootRows == i, { pick { Look.balootRows = i } }) { HandRowsSwatch(i == 1) } }
+                }
                 CardLooks("baloot")
             }
             "domino" -> {
@@ -384,5 +388,16 @@ private fun CardLooks(game: String) {
         Look.CARD_EDGES.forEachIndexed { i, o -> Choice(o.name, Look.edgeOf(game) == i, { pick { Look.setEdge(game, i) } }) {
             Box(Modifier.size(28.dp, 40.dp).background(Color.White, RoundedCornerShape(5.dp)).border(2.dp, o.colors[0], RoundedCornerShape(5.dp)))
         } }
+    }
+}
+
+/** رسم صغير لشكل أوراقك: صف واحد متداخل، أو صفين (الصف اللي ورا طالع نصه) */
+@Composable
+private fun HandRowsSwatch(rows: Boolean) {
+    val card = Modifier.size(13.dp, 20.dp).background(Color(0xFFF2F2F2), RoundedCornerShape(3.dp)).border(1.dp, Color.Gray, RoundedCornerShape(3.dp))
+    Box(Modifier.size(60.dp, 40.dp), contentAlignment = Alignment.Center) {
+        if (rows) Column(verticalArrangement = Arrangement.spacedBy((-12).dp)) {
+            repeat(2) { Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { repeat(4) { Box(card) } } }
+        } else repeat(8) { i -> Box(Modifier.offset(((i - 4) * 6 + 3).dp, 0.dp).then(card)) }
     }
 }

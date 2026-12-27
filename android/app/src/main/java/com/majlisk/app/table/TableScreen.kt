@@ -649,9 +649,12 @@ private fun BigBaloot(
         val partnerH = if (short) 96 else 110
         val noteH = if (short) 18 else 20
         val barH = if (short) 58 else 72
-        val card = minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)
-        val handW = minOf(w, card * 5.2f)
-        val handH = if (seated) card * 1.45f + (if (short) 12 else 16) else 104f
+        // «صفين» من قائمة المظهر: أربع جنب بعض بعرض الشاشة، وطول الصفين (ورقة ونص) قد ثلث الشاشة تقريباً
+        val rows = com.majlisk.app.data.Look.balootRows == 1
+        val card = if (rows) minOf((w - 16) / 4 - 4, (h * (if (short) 0.27f else 0.3f) - 16) / 1.45f / 1.5f, 150f)
+            else minOf(w * 0.265f, h * (if (short) 0.2f else 0.224f) / 1.45f, 150f)
+        val handW = if (rows) w else minOf(w, card * 5.2f)
+        val handH = if (seated) card * 1.45f * (if (rows) 1.5f else 1f) + (if (short) 12 else 16) else 104f
         val rest = maxOf(110f, h - scoresH - partnerH - noteH - handH - (if (seated) barH else 0) - gap * 6)
         val tableW = minOf(w - 68, rest * 1.75f, 640f)
         val tableH = minOf(rest, tableW * 0.86f)
@@ -723,7 +726,8 @@ private fun BigBaloot(
                     layout(p.width, 0) { p.placeRelative(0, -p.height) }
                 })
             }
-            BigHand(g, hand, cardActions, slotFocus, card, handW, handH, onPlayed, playCard)
+            if (rows) RowsHand(g, hand, cardActions, slotFocus, card, handW, handH, onPlayed, playCard)
+            else BigHand(g, hand, cardActions, slotFocus, card, handW, handH, onPlayed, playCard)
             bar()
         }
     }
@@ -758,6 +762,51 @@ private fun BigHand(
                     modifier = Modifier.align(Alignment.TopCenter).zIndex(if (mirror) -i.toFloat() else i.toFloat())
                         .absoluteOffset((k * step).dp, 0.dp)
                         .size(card.dp, handH.dp).focusRequester(fr).semantics { traversalIndex = (n - i).toFloat() },
+                ) {
+                    if (Announcer.readerOn) { Announcer.interruptNextEvents(); onPlayed(i) }
+                    playCard(c)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * «صفين» من قائمة المظهر: آخر أربع أوراق قدام كاملة، والباقي وراها طالع نصه الفوق (رقمها وشكلها واضح).
+ * خمس أوراق أو أقل (وقت الشراء، أو آخر الصكة): صف واحد جنب بعض
+ */
+@Composable
+private fun RowsHand(
+    g: GameView, hand: List<Card>, cardActions: List<Pair<String, () -> Unit>>, slotFocus: MutableMap<Int, FocusRequester>,
+    card0: Float, handW: Float, handH: Float, onPlayed: (Int) -> Unit, playCard: (Card) -> Unit,
+) {
+    val mirror = !com.majlisk.app.i18n.I18n.rtl
+    val n = hand.size
+    val two = n > 5
+    val card = if (two) card0 else minOf(card0 * 1.1f, (handW - 16) / maxOf(n, 4) - 4)
+    val step = card + 4
+    val back = if (two) n - 4 else 0
+    val peek = card * 1.45f * 0.5f
+    // الصف اللي ورا فوق، والقدام ينزل عليه ويغطي نصه
+    val frontY = if (two) peek else (handH - 16 - card * 1.45f) / 2
+    Box(Modifier.fillMaxWidth().height(handH.dp).semantics { isTraversalGroup = true }) {
+        hand.forEachIndexed { i, c ->
+            key(i) {
+                val inBack = i < back
+                val row = if (inBack) back else n - back
+                val j = if (inBack) i else i - back
+                val x = (j - (row - 1) / 2f) * step * (if (mirror) -1 else 1)
+                val fr = remember { FocusRequester() }
+                DisposableEffect(Unit) {
+                    slotFocus[i] = fr
+                    onDispose { if (slotFocus[i] === fr) slotFocus.remove(i) }
+                }
+                // مربع قارئ الشاشة على الجزء الظاهر بس (نص الورقة للي ورا)
+                HandCard(
+                    c, legal = g.actions.legal.contains(c), fanAngle = 0f, actions = cardActions, corner = 9.dp, size = card, dy = 0f,
+                    modifier = Modifier.align(Alignment.TopCenter).zIndex(if (inBack) i.toFloat() else 100f + i)
+                        .absoluteOffset(x.dp, (if (inBack) 0f else frontY).dp)
+                        .size(card.dp, (if (inBack) peek else card * 1.45f).dp).focusRequester(fr).semantics { traversalIndex = (n - i).toFloat() },
                 ) {
                     if (Announcer.readerOn) { Announcer.interruptNextEvents(); onPlayed(i) }
                     playCard(c)
