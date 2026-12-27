@@ -65,8 +65,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = MajliskWindow(windowScene: windowScene)
         // اتجاه الشاشة من لغة التطبيق (مو لغة الجهاز): العربي من اليمين، والإنجليزي والفرنسي من اليسار
-        let root = LangRoot { RootOrDemo() }
-            .preferredColorScheme(.dark)
+        let root = SchemeRoot { LangRoot { RootOrDemo() } }
         let host = UIHostingController(rootView: root)
         host.view.backgroundColor = UIColor(Palette.green900)
         // الآيباد: نفس تصميم الآيفون مكبّر يملأ الشاشة (بدل ما تتمدد الصفحات بالعرض وتصغر الطاولة والأوراق)
@@ -308,3 +307,10 @@ struct DemoRoot: View {
     }
 }
 #endif
+
+/// الثيم الفاتح: الساعة والبطارية فوق غامقة عشان تبان، وغيره الشكل الغامق
+struct SchemeRoot<Content: View>: View {
+    @ObservedObject private var theme = UiTheme.shared
+    @ViewBuilder let content: () -> Content
+    var body: some View { content().preferredColorScheme(Palette.bright ? .light : .dark) }
+}

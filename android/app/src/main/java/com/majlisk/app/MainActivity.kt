@@ -61,6 +61,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             // اتجاه الشاشة من لغة التطبيق (مو لغة الجهاز): العربي من اليمين، والإنجليزي والفرنسي من اليسار
             com.majlisk.app.i18n.I18n.init()
+            // الثيم الفاتح: الساعة والبطارية فوق، وشريط التنقل تحت، غامقة عشان تبان
+            val bright = com.majlisk.app.ui.Palette.bright
+            androidx.compose.runtime.SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = bright; isAppearanceLightNavigationBars = bright }
+            }
             // التابلت: نفس تصميم الجوال مكبّر يملأ الشاشة (طول الشاشة 956dp مثل أكبر جوال) بدل ما تتمدد الصفحات بالعرض
             val cfg = androidx.compose.ui.platform.LocalConfiguration.current
             val dens = androidx.compose.ui.platform.LocalDensity.current

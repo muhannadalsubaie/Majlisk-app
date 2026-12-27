@@ -15,8 +15,12 @@ enum Palette {
     /// تدرّج مربعات الألعاب الذهبية: فوق وتحت
     static var tileTop: Color { goldMode ? mix(UiTheme.cur.light, UiTheme.cur.mid, 0.55) : Color(red: 0.886, green: 0.769, blue: 0.369) }
     static var tileBottom: Color { goldMode ? mix(UiTheme.cur.mid, UiTheme.cur.dark, 0.45) : Color(red: 0.682, green: 0.557, blue: 0.176) }
-    static var text: Color { goldMode ? c(0xF4, 0xEF, 0xE2) : c(0xF3, 0xEF, 0xE2) }
-    static let textDim = Color(red: 0xB9 / 255, green: 0xC4 / 255, blue: 0xBD / 255)
+    static var text: Color { goldMode ? UiTheme.cur.text ?? c(0xF4, 0xEF, 0xE2) : c(0xF3, 0xEF, 0xE2) }
+    static var textDim: Color { goldMode ? UiTheme.cur.dim ?? Color(red: 0xB9 / 255, green: 0xC4 / 255, blue: 0xBD / 255) : Color(red: 0xB9 / 255, green: 0xC4 / 255, blue: 0xBD / 255) }
+    /// الواجهة فاتحة (ثيم فاتح)
+    static var bright: Bool { goldMode && UiTheme.cur.text != nil }
+    /// الكتابة فوق الذهبي (الأزرار البارزة): غامقة، وفي الثيم الفاتح لون كتابة الثيم
+    static var onGold: Color { bright ? UiTheme.cur.ink : green900 }
     static let danger = Color(red: 0xC0 / 255, green: 0x39 / 255, blue: 0x2B / 255)
     static let online = Color(red: 0x7F / 255, green: 0xD4 / 255, blue: 0x8F / 255)
 }
@@ -68,7 +72,7 @@ struct MButton: View {
         }
         .buttonStyle(RaisedStyle(
             base: kind == .primary ? Palette.gold : kind == .danger ? Palette.danger : Palette.green700,
-            fg: kind == .primary ? Palette.green900 : kind == .danger ? .white : Palette.text,
+            fg: kind == .primary ? Palette.onGold : kind == .danger ? .white : Palette.text,
             border: kind == .secondary ? Palette.gold : nil))
         .opacity(enabled ? 1 : 0.5)
         .disabled(!enabled)
@@ -101,7 +105,7 @@ struct SmallButton: View {
                 .frame(minWidth: compact ? 0 : 64, maxWidth: bar ? .infinity : nil, minHeight: compact ? 36 : bar ? 48 : 42)
                 .padding(.horizontal, compact ? 7 : 12)
         }
-        .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))
+        .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.onGold : Palette.text, border: primary ? nil : Palette.gold))
         .opacity(enabled ? 1 : 0.5)
         .disabled(!enabled)
         .accessibilityLabel(spokenText(label ?? title))
@@ -121,7 +125,7 @@ struct RowButton: View {
             Text(trSpoken(title)).font(.system(size: fs(14), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 42).padding(.horizontal, 4)
         }
-        .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))
+        .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.onGold : Palette.text, border: primary ? nil : Palette.gold))
         .accessibilityLabel(spokenText(title))
     }
 }
@@ -546,8 +550,10 @@ struct UiColors {
     var panel: Color, line: Color, night: Color, night2: Color, gameA: Color, gameB: Color
     /// أسود زجاجي: البطاقات شفافة مثل الزجاج، والأيقونات رمادي فاتح
     var glassy = false
+    /// ثيم فاتح: الكتابة غامقة (text) والخافتة (dim)
+    var text: Color? = nil, dim: Color? = nil
     init(_ name: String, _ deep: UInt32, _ glow: UInt32, _ card: UInt32, _ card2: UInt32, _ light: UInt32, _ mid: UInt32, _ dark: UInt32, _ ink: UInt32,
-         panel: UInt32? = nil, line: UInt32? = nil, night: UInt32? = nil, night2: UInt32? = nil, gameA: UInt32? = nil, gameB: UInt32? = nil, glassy: Bool = false) {
+         panel: UInt32? = nil, line: UInt32? = nil, night: UInt32? = nil, night2: UInt32? = nil, gameA: UInt32? = nil, gameB: UInt32? = nil, glassy: Bool = false, text: UInt32? = nil, dim: UInt32? = nil) {
         self.name = name
         self.glassy = glassy
         self.deep = hex(deep); self.glow = hex(glow); self.card = hex(card); self.card2 = hex(card2)
@@ -558,6 +564,7 @@ struct UiColors {
         self.night2 = night2.map(hex) ?? mix(hex(card), hex(card2), 0.7)
         self.gameA = gameA.map(hex) ?? mix(hex(card2), .white, 0.06)
         self.gameB = gameB.map(hex) ?? mix(hex(card), hex(glow), 0.25)
+        self.text = text.map(hex); self.dim = dim.map(hex)
     }
 }
 
@@ -575,6 +582,13 @@ final class UiTheme: ObservableObject {
         UiColors("فيروزي", 0x04191C, 0x0E4248, 0x0B2C30, 0x124449, 0xA6F0EC, 0x35C9C1, 0x13827C, 0x03211F),
         UiColors("أسود زجاجي", 0x000000, 0x1C1C1F, 0x141416, 0x202124, 0xF2F3F5, 0xC9CDD3, 0x80868F, 0x0B0B0C,
                  panel: 0x17181A, line: 0x2B2D31, night: 0x0C0C0E, night2: 0x1D1E21, gameA: 0x26272B, gameB: 0x111113, glassy: true),
+        // ثيمات فاتحة: الخلفية والبطاقات فاتحة والكتابة غامقة
+        UiColors("لؤلؤي", 0xF3ECDF, 0xFBF7EF, 0xFFFFFF, 0xF6EFE2, 0x8A6420, 0xC9A24A, 0x9C7A2E, 0xFFFFFF,
+                 panel: 0xFBF6EC, line: 0xE2D6BF, night: 0xEFE6D4, night2: 0xF7F0E3, gameA: 0xFFFFFF, gameB: 0xF1E7D3, text: 0x2B2418, dim: 0x7A6E5C),
+        UiColors("سماوي", 0xE6F0F9, 0xF7FBFF, 0xFFFFFF, 0xEEF5FC, 0x1F5AA6, 0x3E82D6, 0x2A64B0, 0xFFFFFF,
+                 panel: 0xF7FAFE, line: 0xCFE0EF, night: 0xE1ECF7, night2: 0xEEF4FB, gameA: 0xFFFFFF, gameB: 0xE3EEF9, text: 0x14263A, dim: 0x5E748A),
+        UiColors("وردي رملي", 0xF8EAE4, 0xFFF8F5, 0xFFFDFB, 0xFBEFEA, 0x9A3F52, 0xC9687C, 0xA84C60, 0xFFFFFF,
+                 panel: 0xFFF8F5, line: 0xEBD3C9, night: 0xF4E2DA, night2: 0xFAEEE9, gameA: 0xFFFDFB, gameB: 0xF5E4DD, text: 0x3A1F24, dim: 0x8A6B70),
     ]
     /// خلفيات الواجهة الذهبية (فوق أي لون)
     static let backgrounds = ["سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج"]

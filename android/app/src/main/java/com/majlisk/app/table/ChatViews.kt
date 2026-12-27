@@ -239,7 +239,7 @@ fun ChatBar(conn: TableConnection, mic: @Composable () -> Unit) {
             )
             // زر الإرسال (مكان زر الدردشة)
             Text(
-                "إرسال ➤", color = Palette.green900, fontSize = 13.sp,
+                "إرسال ➤", color = Palette.onGold, fontSize = 13.sp,
                 modifier = Modifier.heightIn(min = 44.dp)
                     .background(if (text.isNotBlank()) Palette.gold else Palette.goldSoft.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     .clickable { send() }

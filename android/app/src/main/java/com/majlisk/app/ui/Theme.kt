@@ -34,8 +34,12 @@ object Palette {
     /** تدرّج مربعات الألعاب الذهبية: فوق وتحت */
     val tileTop get() = if (goldMode) androidx.compose.ui.graphics.lerp(UiTheme.cur.light, UiTheme.cur.mid, 0.55f) else Color(0xFFE2C45E)
     val tileBottom get() = if (goldMode) androidx.compose.ui.graphics.lerp(UiTheme.cur.mid, UiTheme.cur.dark, 0.45f) else Color(0xFFAE8E2D)
-    val text get() = if (goldMode) Color(0xFFF4EFE2) else Color(0xFFF3EFE2)
-    val textDim = Color(0xFFB9C4BD)
+    val text get() = if (goldMode) UiTheme.cur.text ?: Color(0xFFF4EFE2) else Color(0xFFF3EFE2)
+    val textDim get() = if (goldMode) UiTheme.cur.dim ?: Color(0xFFB9C4BD) else Color(0xFFB9C4BD)
+    /** الواجهة فاتحة (ثيم فاتح) */
+    val bright get() = goldMode && UiTheme.cur.text != null
+    /** الكتابة فوق الذهبي (الأزرار البارزة): غامقة، وفي الثيم الفاتح لون كتابة الثيم */
+    val onGold get() = if (bright) UiTheme.cur.ink else green900
     val danger = Color(0xFFC0392B)
     val online = Color(0xFF7FD48F)
 }
@@ -45,7 +49,7 @@ fun MajliskTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Palette.gold,
-            onPrimary = Palette.green900,
+            onPrimary = if (Palette.bright) UiTheme.cur.ink else Palette.green900,
             secondary = Palette.green700,
             onSecondary = Palette.text,
             background = Palette.green900,
@@ -88,6 +92,8 @@ data class UiColors(
     val gameB: Color = androidx.compose.ui.graphics.lerp(card, glow, 0.25f),
     /** أسود زجاجي: البطاقات شفافة مثل الزجاج، والأيقونات رمادي فاتح */
     val glassy: Boolean = false,
+    /** ثيم فاتح: الكتابة غامقة (text) والخافتة (dim) */
+    val text: Color? = null, val dim: Color? = null,
 )
 
 object UiTheme {
@@ -107,6 +113,13 @@ object UiTheme {
             Color(0xFFF2F3F5), Color(0xFFC9CDD3), Color(0xFF80868F), Color(0xFF0B0B0C),
             panel = Color(0xFF17181A), line = Color(0xFF2B2D31), night = Color(0xFF0C0C0E), night2 = Color(0xFF1D1E21),
             gameA = Color(0xFF26272B), gameB = Color(0xFF111113), glassy = true),
+        // ثيمات فاتحة: الخلفية والبطاقات فاتحة والكتابة غامقة
+        UiColors("لؤلؤي", Color(0xFFF3ECDF), Color(0xFFFBF7EF), Color(0xFFFFFFFF), Color(0xFFF6EFE2), Color(0xFF8A6420), Color(0xFFC9A24A), Color(0xFF9C7A2E), Color(0xFFFFFFFF),
+            panel = Color(0xFFFBF6EC), line = Color(0xFFE2D6BF), night = Color(0xFFEFE6D4), night2 = Color(0xFFF7F0E3), gameA = Color(0xFFFFFFFF), gameB = Color(0xFFF1E7D3), text = Color(0xFF2B2418), dim = Color(0xFF7A6E5C)),
+        UiColors("سماوي", Color(0xFFE6F0F9), Color(0xFFF7FBFF), Color(0xFFFFFFFF), Color(0xFFEEF5FC), Color(0xFF1F5AA6), Color(0xFF3E82D6), Color(0xFF2A64B0), Color(0xFFFFFFFF),
+            panel = Color(0xFFF7FAFE), line = Color(0xFFCFE0EF), night = Color(0xFFE1ECF7), night2 = Color(0xFFEEF4FB), gameA = Color(0xFFFFFFFF), gameB = Color(0xFFE3EEF9), text = Color(0xFF14263A), dim = Color(0xFF5E748A)),
+        UiColors("وردي رملي", Color(0xFFF8EAE4), Color(0xFFFFF8F5), Color(0xFFFFFDFB), Color(0xFFFBEFEA), Color(0xFF9A3F52), Color(0xFFC9687C), Color(0xFFA84C60), Color(0xFFFFFFFF),
+            panel = Color(0xFFFFF8F5), line = Color(0xFFEBD3C9), night = Color(0xFFF4E2DA), night2 = Color(0xFFFAEEE9), gameA = Color(0xFFFFFDFB), gameB = Color(0xFFF5E4DD), text = Color(0xFF3A1F24), dim = Color(0xFF8A6B70)),
     )
     /** خلفيات الواجهة الذهبية (فوق أي لون) */
     val BACKGROUNDS = listOf("سادة", "نقشة السدو", "سماء نجوم", "زجاجي متوهّج")

@@ -179,7 +179,7 @@ struct ChatBar<Mic: View>: View {
                     Text(trSpoken("إرسال ➤"))
                         .font(.system(size: fsT(13), weight: .bold))
                         .padding(.horizontal, 14).frame(minHeight: 44)
-                        .foregroundColor(Palette.green900)
+                        .foregroundColor(Palette.onGold)
                         .background(canSend ? Palette.gold : Palette.goldSoft.opacity(0.5))
                         .clipShape(RoundedRectangle(cornerRadius: 20))
                 }

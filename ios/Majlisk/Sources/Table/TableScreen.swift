@@ -748,7 +748,7 @@ struct BalootBoard: View {
                         Text(trSpoken(title)).font(.system(size: fs(17), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                             .frame(maxWidth: .infinity, minHeight: 48).padding(.horizontal, 4)
                     }
-                    .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.green900 : Palette.text, border: primary ? nil : Palette.gold))
+                    .buttonStyle(RaisedStyle(base: primary ? Palette.gold : Palette.green700, fg: primary ? Palette.onGold : Palette.text, border: primary ? nil : Palette.gold))
                     .accessibilityLabel(spokenText(title))
                 }
             }

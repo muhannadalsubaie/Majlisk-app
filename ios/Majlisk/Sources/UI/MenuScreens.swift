@@ -36,7 +36,7 @@ var shortScreen: Bool { UIScreen.main.bounds.height < 740 }
 /// زر «اللعب السريع» الذهبي في الرئيسية
 struct QuickButton: View {
     let action: () -> Void
-    var body: some View { Big3D(text: "⚡ اللعب السريع", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20, action: action) }
+    var body: some View { Big3D(text: "⚡ اللعب السريع", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.onGold, size: 20, action: action) }
 }
 
 /// زر عريض بارز (إنشاء طاولة / انضمام)
@@ -168,7 +168,7 @@ struct MainMenuScreen: View {
             // طاولة خشب وقماش أخضر والشعار عليها (شكل بس)
             FeltLogo().frame(maxHeight: .infinity).accessibilityHidden(true)
             if features.quick { QuickButton { PendingGame.quick = true; navigate(.createTable) } }
-            Big3D(text: "➕ إنشاء طاولة", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.green900, size: 20) { navigate(.createTable) }
+            Big3D(text: "➕ إنشاء طاولة", face: Raised.gold, edge: Raised.goldEdge, fg: Palette.onGold, size: 20) { navigate(.createTable) }
             Big3D(text: "🎴 انضمام إلى طاولة", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.joinTable) }.needsNet(!net.online, "انضمام إلى طاولة")
             Big3D(text: "🏆 البطولات", face: Raised.green, edge: Raised.greenEdge, fg: Palette.text, size: 18) { navigate(.tours) }.needsNet(!net.online, "البطولات")
             HStack(spacing: 10) {
@@ -516,7 +516,7 @@ struct TableRowCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(trSpoken(label)).font(.system(size: fsT(13), weight: .heavy)).lineLimit(1)
-                    .foregroundColor(primary ? Palette.green900 : Palette.goldSoft)
+                    .foregroundColor(primary ? Palette.onGold : Palette.goldSoft)
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .modifier(ActionStyle(primary: primary))
             }
@@ -549,7 +549,7 @@ struct CardsGameTile: View {
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 150)
         }
-        .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.green900))
+        .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.onGold))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText(name))
         .accessibilityAddTraits(.isButton)
@@ -604,7 +604,7 @@ struct GameTile: View {
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 150)
         }
-        .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.green900))
+        .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.onGold))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText(name))
         .accessibilityAddTraits(.isButton)

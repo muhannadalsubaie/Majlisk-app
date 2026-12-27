@@ -241,7 +241,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 fun RowButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false) =
     RaisedButton(
         text, onClick, modifier,
-        base = if (primary) Palette.gold else Palette.green700, content = if (primary) Palette.green900 else Palette.text, border = if (primary) null else Palette.gold,
+        base = if (primary) Palette.gold else Palette.green700, content = if (primary) Palette.onGold else Palette.text, border = if (primary) null else Palette.gold,
         minHeight = 44.dp, padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp), fontSize = 14.sp, maxLines = 1,
     )
 
@@ -259,14 +259,14 @@ fun SmallButton(text: String, onClick: () -> Unit, primary: Boolean = false, ena
     if (compact) RaisedButton(
         text, onClick,
         base = if (primary) Palette.gold else Palette.green700,
-        content = if (primary) Palette.green900 else Palette.text,
+        content = if (primary) Palette.onGold else Palette.text,
         border = if (primary) null else Palette.gold,
         enabled = enabled, description = description,
         minHeight = 36.dp, padding = PaddingValues(horizontal = 7.dp, vertical = 5.dp), fontSize = 12.sp, maxLines = 1,
     ) else RaisedButton(
         text, onClick, Modifier.widthIn(min = 64.dp),
         base = if (primary) Palette.gold else Palette.green700,
-        content = if (primary) Palette.green900 else Palette.text,
+        content = if (primary) Palette.onGold else Palette.text,
         border = if (primary) null else Palette.gold,
         enabled = enabled, description = description,
         minHeight = 44.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), fontSize = 15.sp,

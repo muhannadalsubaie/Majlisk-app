@@ -567,7 +567,7 @@ fun CardsGameTile(name: String, cards: List<Pair<String, String>>, onClick: () -
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, color = Palette.green900, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics {})
+        Text(name, color = Palette.onGold, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics {})
         // مروحة ثلاث أوراق مكان صورة الطاولة
         CardFan(cards, Modifier.size(130.dp, 110.dp).clearAndSetSemantics {}, scale = 0.9f)
     }
@@ -621,7 +621,7 @@ fun GameTile(name: String, image: Int, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // النص مخفي عن قارئ الشاشة حتى لا يُقرأ الاسم مرتين
-        Text(name, color = Palette.green900, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics {})
+        Text(name, color = Palette.onGold, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clearAndSetSemantics {})
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image), contentDescription = null, modifier = Modifier.height(128.dp))
     }
 }

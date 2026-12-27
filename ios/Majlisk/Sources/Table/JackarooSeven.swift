@@ -216,7 +216,7 @@ struct JackarooMoves: View {
                     }
                     .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.green900, border: nil, radius: 9))
+                .buttonStyle(RaisedStyle(base: Palette.gold, fg: Palette.onGold, border: nil, radius: 9))
                 .accessibilityLabel(spokenText(m.text))
                 .accessibilityFocused($focus, equals: i)
             }

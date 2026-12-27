@@ -25,6 +25,10 @@ object Look {
         LookOption("بنفسجي", listOf(Color(0xFF7A4FB0), Color(0xFF4A2D70), Color(0xFF2A1746))),
         LookOption("رمادي فحمي", listOf(Color(0xFF4A525C), Color(0xFF2B3036), Color(0xFF15181C))),
         LookOption("رملي", listOf(Color(0xFFD9C08A), Color(0xFFB09460), Color(0xFF8A6F3A))),
+        // فاتحة (تمشي مع الثيمات الفاتحة)
+        LookOption("لؤلؤي", listOf(Color(0xFFD6EEDD), Color(0xFFA9D3B6), Color(0xFF7FB394))),
+        LookOption("سماوي", listOf(Color(0xFFD6EAF8), Color(0xFFA9CDEB), Color(0xFF7EAED8))),
+        LookOption("وردي رملي", listOf(Color(0xFFF6E6CF), Color(0xFFE3C9A2), Color(0xFFC9A97C))),
     )
     /** خلفية شاشة الطاولة (لكل لعبة لحالها، مستقلة عن لون الطاولة): [وسط، أطراف]. الأول = خلفية التطبيق نفسها */
     val BGS = listOf(
@@ -49,6 +53,9 @@ object Look {
         LookOption("ذهب", listOf(Color(0xFFF1DDA0), Color(0xFFD9B45A), Color(0xFF8A6A22))),
         LookOption("رخام", listOf(Color(0xFFF2F0EA), Color(0xFFC8C4BA), Color(0xFF8E8A80))),
         LookOption("أسود", listOf(Color(0xFF3A3F46), Color(0xFF22262B), Color(0xFF0B0F14))),
+        LookOption("خشب فاتح", listOf(Color(0xFFEAD3A8), Color(0xFFC9A26A), Color(0xFF9C7440))),
+        LookOption("سماوي", listOf(Color(0xFFFFFFFF), Color(0xFFC9D3DD), Color(0xFF94A3B4))),
+        LookOption("وردي ذهبي", listOf(Color(0xFFF2C9B8), Color(0xFFD59C88), Color(0xFFA86E5C))),
     )
     /** إطار الورق: لون حافة الورقة */
     val CARD_EDGES = listOf(
@@ -75,6 +82,9 @@ object Look {
         LookOption("أسود وذهب", listOf(Color(0xFF343438), Color(0xFF1A1A1D), Color(0xFFE4C48F), Color(0xFF8A6232), Color(0xFF000000), Color(0xFF0E0E10), Color(0xFFE4C48F))),
         LookOption("عنابي", listOf(Color(0xFF8A2A38), Color(0xFF4F121C), Color(0xFFD9B45A), Color(0xFF8A6A22), Color(0xFF1E0509), Color(0xFF45101A), Color(0xFFF1DDA0))),
         LookOption("رمادي", listOf(Color(0xFF66707C), Color(0xFF3A414A), Color(0xFF23272C), Color(0xFF0B0F14), Color(0xFF0C0E11), Color(0xFF262B31), Color(0xFFEEF1F5))),
+        LookOption("لؤلؤي", listOf(Color(0xFFFBF6EA), Color(0xFFEFE3C8), Color(0xFFD8B98A), Color(0xFFA9824F), Color(0xFFB9A27A), Color(0xFFE2D3B3), Color(0xFF6E5530))),
+        LookOption("سماوي", listOf(Color(0xFFF4F9FE), Color(0xFFDDEBF7), Color(0xFFC9D3DD), Color(0xFF94A3B4), Color(0xFF9DB4CC), Color(0xFFD2E2F1), Color(0xFF2A4A70))),
+        LookOption("وردي رملي", listOf(Color(0xFFFFF6F1), Color(0xFFF6E0D6), Color(0xFFF2C9B8), Color(0xFFD59C88), Color(0xFFC9A097), Color(0xFFEBD1C6), Color(0xFF7A3E4A))),
     )
     /** نرد اللودو: [الوجه، النقاط] */
     val DICE = listOf(

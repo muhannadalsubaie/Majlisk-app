@@ -19,6 +19,10 @@ final class Look: ObservableObject {
         LookOption(name: "بنفسجي", colors: [rgb(0x7A4FB0), rgb(0x4A2D70), rgb(0x2A1746)]),
         LookOption(name: "رمادي فحمي", colors: [rgb(0x4A525C), rgb(0x2B3036), rgb(0x15181C)]),
         LookOption(name: "رملي", colors: [rgb(0xD9C08A), rgb(0xB09460), rgb(0x8A6F3A)]),
+        // فاتحة (تمشي مع الثيمات الفاتحة)
+        LookOption(name: "لؤلؤي", colors: [rgb(0xD6EEDD), rgb(0xA9D3B6), rgb(0x7FB394)]),
+        LookOption(name: "سماوي", colors: [rgb(0xD6EAF8), rgb(0xA9CDEB), rgb(0x7EAED8)]),
+        LookOption(name: "وردي رملي", colors: [rgb(0xF6E6CF), rgb(0xE3C9A2), rgb(0xC9A97C)]),
     ]
     static let shapes = ["دائرية", "مستطيلة", "ثمانية", "مربعة"]
     /// خلفية شاشة الطاولة (لكل لعبة لحالها، مستقلة عن لون الطاولة): [وسط، أطراف]. الأول = خلفية التطبيق نفسها
@@ -41,6 +45,9 @@ final class Look: ObservableObject {
         LookOption(name: "ذهب", colors: [rgb(0xF1DDA0), rgb(0xD9B45A), rgb(0x8A6A22)]),
         LookOption(name: "رخام", colors: [rgb(0xF2F0EA), rgb(0xC8C4BA), rgb(0x8E8A80)]),
         LookOption(name: "أسود", colors: [rgb(0x3A3F46), rgb(0x22262B), rgb(0x0B0F14)]),
+        LookOption(name: "خشب فاتح", colors: [rgb(0xEAD3A8), rgb(0xC9A26A), rgb(0x9C7440)]),
+        LookOption(name: "سماوي", colors: [rgb(0xFFFFFF), rgb(0xC9D3DD), rgb(0x94A3B4)]),
+        LookOption(name: "وردي ذهبي", colors: [rgb(0xF2C9B8), rgb(0xD59C88), rgb(0xA86E5C)]),
     ]
     static let cardEdges = [
         LookOption(name: "كلاسيكي", colors: [Color(white: 0.8)]),
@@ -65,6 +72,9 @@ final class Look: ObservableObject {
         LookOption(name: "أسود وذهب", colors: [rgb(0x343438), rgb(0x1A1A1D), rgb(0xE4C48F), rgb(0x8A6232), rgb(0x000000), rgb(0x0E0E10), rgb(0xE4C48F)]),
         LookOption(name: "عنابي", colors: [rgb(0x8A2A38), rgb(0x4F121C), rgb(0xD9B45A), rgb(0x8A6A22), rgb(0x1E0509), rgb(0x45101A), rgb(0xF1DDA0)]),
         LookOption(name: "رمادي", colors: [rgb(0x66707C), rgb(0x3A414A), rgb(0x23272C), rgb(0x0B0F14), rgb(0x0C0E11), rgb(0x262B31), rgb(0xEEF1F5)]),
+        LookOption(name: "لؤلؤي", colors: [rgb(0xFBF6EA), rgb(0xEFE3C8), rgb(0xD8B98A), rgb(0xA9824F), rgb(0xB9A27A), rgb(0xE2D3B3), rgb(0x6E5530)]),
+        LookOption(name: "سماوي", colors: [rgb(0xF4F9FE), rgb(0xDDEBF7), rgb(0xC9D3DD), rgb(0x94A3B4), rgb(0x9DB4CC), rgb(0xD2E2F1), rgb(0x2A4A70)]),
+        LookOption(name: "وردي رملي", colors: [rgb(0xFFF6F1), rgb(0xF6E0D6), rgb(0xF2C9B8), rgb(0xD59C88), rgb(0xC9A097), rgb(0xEBD1C6), rgb(0x7A3E4A)]),
     ]
     static let dice = [
         LookOption(name: "عادي", colors: [.white, Color(white: 0.1)]),
