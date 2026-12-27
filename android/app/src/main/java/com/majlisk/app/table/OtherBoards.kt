@@ -1673,7 +1673,13 @@ class OtherGameSounds {
                 }
             }
         }
-        // نهاية المباراة: صوت الفوز أو الخسارة (نفس البلوت) — للاعب الجالس بس
+        // نهاية المباراة: المشاهد يسمع صوت الفوز
+        if (changed && !first && v.mySeat == null) {
+            val ended = (d != null && phase != "matchOver" && d.phase == "matchOver") || (j != null && phase == "playing" && j.phase == "over") ||
+                (l != null && phase != "over" && l.phase == "over")
+            if (ended) Sounds.after(1400) { Sounds.matchEnd(true) }
+        }
+        // نهاية المباراة: صوت الفوز أو الخسارة (نفس البلوت) — للاعب الجالس
         val me = v.mySeat
         if (changed && !first && me != null) {
             val won: Boolean? = when {

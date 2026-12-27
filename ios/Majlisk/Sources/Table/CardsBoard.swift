@@ -816,7 +816,7 @@ final class CardsGameSounds {
                 after(wait) { Announcer.announceEvent(shot.text) }
             }
             if started, let n = c.fxN, n != heard {
-                let won: Bool? = c.fxWin.flatMap { w in v.mySeat.flatMap { $0 >= 0 ? w.contains($0) : nil } }
+                let won: Bool? = c.fxWin.map { w in v.mySeat.flatMap { $0 >= 0 ? w.contains($0) : nil } ?? true } // المشاهد يسمع صوت الفوز
                 after(wait) { Sounds.shared.cardsFx(c.fxKeys, won: won, game: "pool") }
             }
             let turn = c.myTurn && !p.practice ? "\(p.no)|\(c.prompt)" : nil
@@ -830,7 +830,7 @@ final class CardsGameSounds {
         if !started { started = true; heard = c.fxN }
         else if let n = c.fxN, n != heard {
             heard = n
-            let won: Bool? = c.fxWin.flatMap { w in v.mySeat.flatMap { $0 >= 0 ? w.contains($0) : nil } }
+            let won: Bool? = c.fxWin.map { w in v.mySeat.flatMap { $0 >= 0 ? w.contains($0) : nil } ?? true } // المشاهد يسمع صوت الفوز
             // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
             var keys = c.fxKeys
             if let me = v.mySeat, c.fxBy == me, Sounds.shared.consumeLocal("cards"), let f = keys.first, f == "c-card" || f == "c-row" || f == "c-draw" { keys.removeFirst() }

@@ -955,13 +955,14 @@ final class GameSoundTracker {
                 result = mine > theirs ? "win" : mine < theirs ? "lose" : "neutral"
             }
             s.after(TRICK_HOLD + 0.2) { s.handEnd(result, kaboot: r.kaboot != nil) }
-            if g.outcomeStatus == "won", let team {
-                let won = g.outcomeWinner == team
+            // المشاهد يسمع صوت الفوز، والخسران بس يسمع صوت الخسارة
+            if g.outcomeStatus == "won" {
+                let won = team.map { g.outcomeWinner == $0 } ?? true
                 s.after(TRICK_HOLD + 1.6) { s.matchEnd(won: won) }
             }
-        } else if g.outcomeStatus == "won" && prev.outcomeStatus != "won", let me = mySeat {
+        } else if g.outcomeStatus == "won" && prev.outcomeStatus != "won" {
             // القيد والقطع: النتيجة طلعت بعد مهلة التسجيلة
-            let won = g.outcomeWinner == teamOf(me)
+            let won = mySeat.map { g.outcomeWinner == teamOf($0) } ?? true
             s.after(0.3) { s.matchEnd(won: won) }
         }
         // المزايدة والدبل: أصوات منطوقة يرسلها الخادم مع الإعلان (Sounds.voices)

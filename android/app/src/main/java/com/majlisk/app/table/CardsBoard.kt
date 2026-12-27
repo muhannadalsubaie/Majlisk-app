@@ -779,7 +779,7 @@ class CardsGameSounds {
                     if (foul != null) Sounds.after(foul) { Sounds.pool("foul") }
                     Sounds.after(wait) { Announcer.announceEvent(shot.text) }
                 }
-                if (started && fx != null && fx.n != heard) Sounds.after(wait) { Sounds.cardsFx(fx.keys, fx.win?.let { w -> v.mySeat?.takeIf { it >= 0 }?.let { it in w } }, c.game) }
+                if (started && fx != null && fx.n != heard) Sounds.after(wait) { Sounds.cardsFx(fx.keys, fx.win?.let { w -> v.mySeat?.takeIf { it >= 0 }?.let { it in w } ?: true /* المشاهد يسمع صوت الفوز */ }, c.game) }
                 val turn = if (c.myTurn && !pool.practice) "${pool.no}|${c.prompt}" else null
                 if (turn != null && turn != lastTurn) Sounds.after(wait + 350) { Sounds.turn(Announcer.readerOn); if (Announcer.readerOn) Announcer.announceGame(c.prompt) }
                 lastTurn = turn; heard = fx?.n; poolNo = pool.no; started = true
@@ -796,7 +796,7 @@ class CardsGameSounds {
                     val h = k.indexOf('#')
                     if (h < 0) k else if (mine != null && mine in k.substring(h + 1).split(',').mapNotNull { it.toIntOrNull() }) k.substring(0, h) else null
                 }
-                Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) null else mine in w }, c.game)
+                Sounds.cardsFx(keys, fx.win?.let { w -> if (mine == null || mine < 0) true /* المشاهد يسمع صوت الفوز */ else mine in w }, c.game)
             }
             // الشطرنج: باقي ١٠ ثواني على دورك = صوت «الوقت قرب يخلص»
             timeWarn?.let { Sounds.cancel(it) }; timeWarn = null

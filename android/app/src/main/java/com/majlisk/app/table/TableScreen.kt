@@ -1408,11 +1408,12 @@ private fun gameSounds(prev: GameView, g: GameView, mySeat: Int?) {
             if (mine > theirs) "win" else if (mine < theirs) "lose" else "neutral"
         }
         Sounds.after(TRICK_HOLD_MS + 200) { Sounds.handEnd(result, r.kaboot != null) }
-        if (g.outcomeStatus == "won" && team != null) Sounds.after(TRICK_HOLD_MS + 1600) { Sounds.matchEnd(g.outcomeWinner == team) }
-    } else if (g.outcomeStatus == "won" && prev.outcomeStatus != "won" && mySeat != null) {
+        // المشاهد يسمع صوت الفوز، والخسران بس يسمع صوت الخسارة
+        if (g.outcomeStatus == "won") Sounds.after(TRICK_HOLD_MS + 1600) { Sounds.matchEnd(team == null || g.outcomeWinner == team) }
+    } else if (g.outcomeStatus == "won" && prev.outcomeStatus != "won") {
         // القيد والقطع: النتيجة طلعت بعد مهلة التسجيلة
-        val team = teamOf(mySeat)
-        Sounds.after(300) { Sounds.matchEnd(g.outcomeWinner == team) }
+        val team = mySeat?.let { teamOf(it) }
+        Sounds.after(300) { Sounds.matchEnd(team == null || g.outcomeWinner == team) }
     }
     // المزايدة والدبل: أصوات منطوقة يرسلها الخادم مع الإعلان (Sounds.voices)
 }

@@ -1699,7 +1699,13 @@ final class OtherGameSounds {
                 }
             }
         }
-        // نهاية المباراة: صوت الفوز أو الخسارة (نفس البلوت) — للاعب الجالس بس
+        // نهاية المباراة: المشاهد يسمع صوت الفوز
+        if changed && !first, v.mySeat == nil {
+            let ended = (d.map { phase != "matchOver" && $0.phase == "matchOver" } ?? false) || (j.map { phase == "playing" && $0.phase == "over" } ?? false)
+                || (l.map { phase != "over" && $0.phase == "over" } ?? false)
+            if ended { s.after(1.4) { s.matchEnd(won: true) } }
+        }
+        // نهاية المباراة: صوت الفوز أو الخسارة (نفس البلوت) — للاعب الجالس
         if changed && !first, let me = v.mySeat {
             var won: Bool?
             if let d, phase != "matchOver", d.phase == "matchOver", d.mySide >= 0 { won = d.scores.firstIndex(of: d.scores.max() ?? 0) == d.mySide }
