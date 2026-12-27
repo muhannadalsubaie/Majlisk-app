@@ -1,0 +1,22 @@
+# مختبرين Google Play: read = قراءة بس، off = يشيل مجموعات جوجل من كل مسارات الاختبار
+name: Play testers
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: read أو off
+        type: choice
+        options: [read, off]
+        default: read
+jobs:
+  testers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/scripts/play-testers-off.mjs | tee -a $GITHUB_STEP_SUMMARY
+        shell: bash -eo pipefail {0}
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          MODE: ${{ inputs.mode }}
