@@ -82,5 +82,12 @@ object Prefs {
     var googleAuto: Boolean
         get() = sp.getBoolean("googleAuto", false)
         set(v) { sp.edit().putBoolean("googleAuto", v).apply() }
+    /** مفتاح هالجوال عند الخادم: يرجّع الدخول لو ضاع (بعض جوالات أندرويد)، والحساب اللي له */
+    var deviceKey: String?
+        get() = sp.getString("deviceKey", null)
+        set(v) { sp.edit().putString("deviceKey", v).apply() }
+    var deviceKeyUid: String?
+        get() = sp.getString("deviceKeyUid", null)
+        set(v) { sp.edit().putString("deviceKeyUid", v).apply() }
 
 }

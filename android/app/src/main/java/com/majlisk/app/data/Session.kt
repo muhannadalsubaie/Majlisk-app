@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /** ملف اللاعب: يُقرأ مباشرة من Firestore (الكتابة من الخادم فقط) */
 data class Profile(
@@ -84,6 +85,7 @@ object Session {
             if (u != null) {
                 Prefs.lastUid = u.uid; Prefs.manualSignOut = false
                 Prefs.googleAuto = u.providerData.any { it.providerId == "google.com" }
+                if (Prefs.deviceKeyUid != u.uid || Prefs.deviceKey == null) issueDeviceKey(u.uid)
             }
             else if (Prefs.lastUid != null && !Prefs.manualSignOut) { reportLost("signed-out-while-open"); Prefs.lastUid = null }
             if (u?.uid == _user.value?.uid && doc != null) return@addAuthStateListener
@@ -140,7 +142,41 @@ object Session {
 
     fun autoGoogleResult(ok: Boolean, detail: String) = reportLost(if (ok) "auto-google-ok" else "auto-google-failed", detail)
 
+    /** مفتاح جديد لهالجوال من الخادم (لو فشل نحاول المرة الجاية) */
+    private fun issueDeviceKey(uid: String) {
+        scope.launch {
+            runCatching {
+                val body = com.majlisk.app.net.jsonOf()
+                Prefs.deviceKey?.let { body.put("old", it) }
+                val k = Api.post("/auth/device-key", body).getString("key")
+                if (auth.currentUser?.uid == uid) { Prefs.deviceKey = k; Prefs.deviceKeyUid = uid }
+            }
+        }
+    }
+
+    /** الدخول ضاع لحاله (ما ضغط «تسجيل الخروج») وعندنا مفتاح الجوال: نرجّعه بنفس الحساب بدون كلمة سر */
+    val canKeyRestore get() = Prefs.deviceKey != null && !Prefs.manualSignOut
+
+    suspend fun restoreWithKey(): Boolean {
+        val key = Prefs.deviceKey ?: return false
+        return try {
+            val token = Api.postPublic("/auth/restore", com.majlisk.app.net.jsonOf("key" to key)).getString("token")
+            auth.signInWithCustomToken(token).await()
+            reportLost("key-restore-ok")
+            true
+        } catch (e: Throwable) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // المفتاح انلغى أو الحساب انحذف: ما نحاول فيه مرة ثانية
+            if ((e as? com.majlisk.app.net.ApiError)?.code == "no-key") { Prefs.deviceKey = null; Prefs.deviceKeyUid = null }
+            reportLost("key-restore-failed", "${e.javaClass.simpleName} ${(e as? com.majlisk.app.net.ApiError)?.code.orEmpty()}")
+            false
+        }
+    }
+
     fun signOut() {
+        // مفتاح الجوال ينلغي عند الخادم: ما يرجع الدخول لحاله بعد «تسجيل الخروج»
+        Prefs.deviceKey?.let { k -> scope.launch { runCatching { Api.postPublic("/auth/device-key/revoke", com.majlisk.app.net.jsonOf("key" to k)) } } }
+        Prefs.deviceKey = null; Prefs.deviceKeyUid = null
         // دخولك الجاي على هالجوال يرجّعه جوال الحساب
         Prefs.claimedUid = null
         Prefs.manualSignOut = true

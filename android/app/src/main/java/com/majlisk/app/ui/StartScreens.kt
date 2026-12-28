@@ -150,6 +150,12 @@ fun AuthScreen(done: () -> Unit) {
 
     // الدخول ضاع لحاله (ما ضغط «تسجيل الخروج") وكان بحساب Google: نرجّعه بنفس الحساب تلقائياً
     LaunchedEffect(Unit) {
+        // أول: مفتاح الجوال (لكل أنواع الحسابات، بدون كلمة سر)
+        if (com.majlisk.app.data.Session.canKeyRestore) {
+            busy = true
+            val ok = try { com.majlisk.app.data.Session.restoreWithKey() } finally { busy = false }
+            if (ok) { Announcer.announce("تم تسجيل الدخول"); done(); return@LaunchedEffect }
+        }
         if (!com.majlisk.app.data.Session.canAutoGoogle) return@LaunchedEffect
         busy = true
         try {
