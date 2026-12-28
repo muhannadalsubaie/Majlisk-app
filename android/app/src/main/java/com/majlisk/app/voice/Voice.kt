@@ -104,21 +104,13 @@ object Voice {
     private val initWebRtc by lazy {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(ctx).createInitializationOptions())
     }
-    /**
-     * عزل ضوضاء الخلفية مربوط بالجهاز: أجهزة سامسونج (One UI 4 وفوق، أندرويد 12+) فيها «وضع الميكروفون»
-     * في اللوحة السريعة وقت المكالمة (عادي / تركيز الصوت / كل الأصوات)، ويشتغل على تطبيقات المكالمات مثلنا.
-     * فيها نطفّي عزلنا ونخلي اختيار اللاعب من الجهاز هو اللي يقرر (لو قفله ينقفل).
-     * الأجهزة الثانية ما فيها مفتاح من النظام: يبقى عزل التطبيق شغال.
-     */
-    val deviceMicMode: Boolean =
-        Build.MANUFACTURER.equals("samsung", ignoreCase = true) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     private fun makeFactory(usage: Int): PeerConnectionFactory {
         initWebRtc
         val adm = JavaAudioDeviceModule.builder(ctx)
             .setUseHardwareAcousticEchoCanceler(true)
-            // الجهاز فيه «وضع الميكروفون» (عزل الصوت) من النظام: نخلي الجهاز يقرر، ما نفرض العزل
-            .setUseHardwareNoiseSuppressor(!deviceMicMode)
+            // عزل الضوضاء شغال دايماً في كل الأجهزة (مع مكبر الجوال والسماعة السلكية والبلوتوث)
+            .setUseHardwareNoiseSuppressor(true)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .createAudioDeviceModule()
         return PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
@@ -286,9 +278,9 @@ object Voice {
                         return@launch
                     }
                     // تنقية صوت الميكروفون (مثل الآيفون): إلغاء الضجيج المحيط، وفلتر الطنين، وتوازن المستوى، وإلغاء الصدى.
-                    // إلغاء الضجيج من التطبيق بس في الأجهزة اللي ما فيها «وضع الميكروفون» من النظام
+                    // إلغاء الضجيج من التطبيق في كل الأجهزة (وسامسونج لو اختار «تركيز الصوت» يصير أقوى)
                     val source = factory.createAudioSource(MediaConstraints().apply {
-                        mandatory.add(MediaConstraints.KeyValuePair("googNoiseSuppression", (!deviceMicMode).toString()))
+                        mandatory.add(MediaConstraints.KeyValuePair("googNoiseSuppression", "true"))
                         listOf("googHighpassFilter", "googAutoGainControl", "googEchoCancellation")
                             .forEach { mandatory.add(MediaConstraints.KeyValuePair(it, "true")) }
                     })

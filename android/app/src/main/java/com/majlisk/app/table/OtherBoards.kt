@@ -1214,10 +1214,11 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
             ) {
                 // الصورة على اليسار والنرد على يمينها (لكل اللاعبين)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    // علامة الدور (الساعة والحلقة الذهبية) على الصورة أول ما يجي دوره، قبل ما يرمي. نفس المقاس
                     Box(
-                        Modifier.border(3.dp, if (turn) Palette.gold else LUDO_COLORS[o], androidx.compose.foundation.shape.CircleShape).padding(3.dp),
+                        Modifier.border(3.dp, if (turn) Color.Transparent else LUDO_COLORS[o], androidx.compose.foundation.shape.CircleShape),
                     ) {
-                        com.majlisk.app.ui.Avatar(v.seatUids.getOrNull(o), n, 52.dp)
+                        TurnAvatar(v, o, turn, v.seatUids.getOrNull(o), n, 50.dp)
                         // المركز فوق الصورة (ما ياخذ مكان ولا يحرك النرد): الأول ذهبي، والأخير أحمر
                         place?.let {
                             val last = l.phase == "over" && it == l.finishedOrder.size - 1
@@ -1233,7 +1234,6 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                         Text("$n${if (o == mySeat) " (أنت)" else if (l.teams && o == partner) " (شريكك)" else ""}", color = Palette.text, fontSize = 13.sp,
                             fontWeight = if (turn) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
                             modifier = Modifier.background(Color(0x66000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
-                        TurnClock(v, o, turn)
                     }
                     Text("وصل ${l.home(o)}/4", color = Palette.textDim, fontSize = 11.sp)
                 }

@@ -62,8 +62,9 @@ final class VoiceAudioDevice: NSObject, RTCAudioDevice {
     /// «وضع الميكروفون» اللي اختاره اللاعب من مركز التحكم (عادي / عزل الصوت / طيف واسع):
     /// عزل ضوضاء الخلفية مربوط فيه — لو شغّله يشتغل عزل Apple، ولو قفله ينقفل
     static var isolation: Bool { AVCaptureDevice.preferredMicrophoneMode == .voiceIsolation }
-    /// عزل التطبيق (WebRTC) بس في الوضع العادي: في «عزل الصوت» يعزل الجهاز نفسه، وفي «الطيف الواسع» اللاعب يبي كل الأصوات
-    static var appNoiseSuppression: Bool { AVCaptureDevice.preferredMicrophoneMode == .standard }
+    /// عزل التطبيق (WebRTC) شغال دايماً، مع مكبر الجوال والسماعة السلكية والبلوتوث (و«عزل الصوت» من Apple يزيده).
+    /// بس لو اللاعب اختار بنفسه «الطيف الواسع» (يبي كل الأصوات) ينطفي
+    static var appNoiseSuppression: Bool { AVCaptureDevice.preferredMicrophoneMode != .wideSpectrum }
     /// الوحدة العادية (بلا معالجة المكالمات) لما الميكروفون مفتوح: مع السماعات بس، وإلا لو اختار «عزل الصوت»
     /// نستخدم وحدة المكالمات حتى مع السماعات لأن العزل من Apple يشتغل فيها هي
     private var wantPlain: Bool { headphones && !VoiceAudioDevice.isolation }

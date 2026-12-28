@@ -1182,9 +1182,9 @@ struct LudoBoard: View {
         // الصورة على اليسار والنرد على يمينها (لكل اللاعبين)
         HStack(alignment: .top, spacing: 8) {
             VStack(spacing: 2) {
-                Avatar(uid: v.seatUid(o), name: n, size: 52)
-                    .padding(3)
-                    .overlay(Circle().stroke(turn ? Palette.gold : LUDO_COLORS[o], lineWidth: 3))
+                // علامة الدور (الساعة والحلقة الذهبية) على الصورة أول ما يجي دوره، قبل ما يرمي. نفس المقاس
+                TurnAvatar(v: v, seat: o, turn: turn, uid: v.seatUid(o), name: n, size: 50)
+                    .overlay(Circle().stroke(turn ? Color.clear : LUDO_COLORS[o], lineWidth: 3))
                     // المركز فوق الصورة (ما ياخذ مكان ولا يحرك النرد): الأول ذهبي، والأخير أحمر
                     .overlay {
                         if let p = place {
@@ -1203,7 +1203,6 @@ struct LudoBoard: View {
                         .font(.system(size: fsT(13), weight: turn ? .bold : .regular)).foregroundColor(Palette.text).lineLimit(1)
                         .padding(.horizontal, 6).padding(.vertical, 1)
                         .background(Color.black.opacity(0.4)).clipShape(RoundedRectangle(cornerRadius: 8))
-                    TurnClock(v: v, seat: o, turn: turn)
                 }
                 Text(trSpoken("وصل \(l.home(o))/4")).font(.system(size: fsT(11))).foregroundColor(Palette.textDim)
             }
