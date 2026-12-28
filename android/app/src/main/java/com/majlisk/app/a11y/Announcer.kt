@@ -117,9 +117,14 @@ object Announcer {
 fun freshen(host: android.view.View) {
     // نسخة التطوير: نقفلها وقت الفحص عشان نقارن (settings put global majlisk_nofresh 1)
     if (com.majlisk.app.BuildConfig.DEBUG && android.provider.Settings.Global.getInt(host.context.contentResolver, "majlisk_nofresh", 0) == 1) return
-    val e = android.view.accessibility.AccessibilityEvent.obtain(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
-    e.contentChangeTypes = android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
-    e.packageName = host.context.packageName
-    e.setSource(host)
-    host.parent?.requestSendAccessibilityEvent(host, e)
+    // قارئ الشاشة انطفى (أو النظام يقول إنه مطفي) بين الفحص والإرسال: أندرويد يرمي خطأ ويطلع من التطبيق، فنتأكد ونحمي
+    val am = host.context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+    if (am?.isEnabled != true) return
+    runCatching {
+        val e = android.view.accessibility.AccessibilityEvent.obtain(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+        e.contentChangeTypes = android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
+        e.packageName = host.context.packageName
+        e.setSource(host)
+        host.parent?.requestSendAccessibilityEvent(host, e)
+    }
 }
