@@ -570,7 +570,8 @@ fun CardsBoard(v: TableView, c: CardsView, conn: TableConnection, isOwner: Boole
                                     contentDescription = tr(h.label + if (sel) "، محددة" else "")
                                     role = Role.Button
                                     onClick { tapCard(i, h); true }
-                                    traversalIndex = i.toFloat()
+                                    // ترتيب قارئ الشاشة من اليسار لليمين (حتى بالعربي)، والصف اللي فوق قبل اللي تحته
+                                    traversalIndex = p.z
                                     if (handActions.isNotEmpty()) customActions = handActions
                                 },
                         ) {
