@@ -953,7 +953,8 @@ private fun DrawScope.drawJackaroo(j: JackarooView, bottom: Int) {
         val color = JK_COLORS[seat]
         JK_HOLES.forEachIndexed { i, h ->
             val p = at(h, k)
-            if (i == 0 && active) {
+            // القاعدة (خانة النزول): الخانة الثانية من جهة اللاعب، بعد مدخل منطقة الأمان
+            if (i == 1 && active) {
                 drawCircle(Color(0x99000000), 0.62f * u, p, style = Stroke(u * 0.3f))
                 drawCircle(color, 0.62f * u, p, style = Stroke(u * 0.18f))
             }
@@ -962,7 +963,7 @@ private fun DrawScope.drawJackaroo(j: JackarooView, bottom: Int) {
             val t = at((h.first + dx) to (h.second + dy), k)
             // رقم خانة البداية واللي قبلها بين الخانة والإطار: أصغر شوي عشان ما يطلع برا
             num.textSize = u * (if (i == 0 || i > 16) 0.6f else 0.7f)
-            drawContext.canvas.nativeCanvas.drawText("${seat * j.segment + i}", t.x, t.y + num.textSize * 0.35f, num)
+            drawContext.canvas.nativeCanvas.drawText("${(seat * j.segment + i).let { if (it == 0) j.segment * 4 else it }}", t.x, t.y + num.textSize * 0.35f, num)
         }
         if (!active) continue
         val lane = Path().apply { JK_LANE.forEachIndexed { i, q -> val p = at(q, k); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
@@ -995,7 +996,7 @@ private fun DrawScope.drawJackarooRound(j: JackarooView, bottom: Int) {
     val k = size.minDimension / 320f
     val L = j.segment * 4
     val c = 160f; val R = 130f
-    val start = { o: Int -> o * j.segment }
+    val start = { o: Int -> o * j.segment + 1 }
     val base = start(bottom)
     fun at(pos: Float, r: Float = R): Offset {
         val a = PI / 2 + 2 * PI * (pos - base) / L
@@ -1008,7 +1009,7 @@ private fun DrawScope.drawJackarooRound(j: JackarooView, bottom: Int) {
         drawCircle(if (owner != null) JK_COLORS[owner] else Color(0x33FFFFFF), (if (owner != null) 6f else 3.5f) * k, at(p.toFloat()))
         // رقم الخانة (ثابت للجميع، نفس الرقم اللي ينقال في الإعلان) داخل الدائرة جنب كل نقطة
         val tp = at(p.toFloat(), R - 12)
-        drawContext.canvas.nativeCanvas.drawText("$p", tp.x, tp.y + 2.3f * k, android.graphics.Paint().apply {
+        drawContext.canvas.nativeCanvas.drawText("${if (p == 0) L else p}", tp.x, tp.y + 2.3f * k, android.graphics.Paint().apply {
             isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = 6.5f * k
             color = android.graphics.Color.argb(190, 255, 255, 255)
         })

@@ -1003,13 +1003,14 @@ private func drawJackaroo(_ ctx: GraphicsContext, _ size: CGSize, _ j: JackarooV
         let active = j.active.contains(seat)
         for (i, h) in JK_HOLES.enumerated() {
             let p = at(h, k)
-            if i == 0 && active {
+            // القاعدة (خانة النزول): الخانة الثانية من جهة اللاعب، بعد مدخل منطقة الأمان
+            if i == 1 && active {
                 ctx.stroke(dot(p, 0.62 * u), with: .color(.black.opacity(0.6)), lineWidth: u * 0.3)
                 ctx.stroke(dot(p, 0.62 * u), with: .color(JK_COLORS[seat]), lineWidth: u * 0.18)
             }
             drawHole(p)
             let d = jkNum(i)
-            ctx.draw(Text(trSpoken("\(seat * j.segment + i)")).font(.system(size: u * (i == 0 || i > 16 ? 0.58 : 0.64), weight: .bold)).foregroundColor(line), at: at((h.0 + d.0, h.1 + d.1), k))
+            ctx.draw(Text(trSpoken("\(seat * j.segment + i == 0 ? j.segment * 4 : seat * j.segment + i)")).font(.system(size: u * (i == 0 || i > 16 ? 0.58 : 0.64), weight: .bold)).foregroundColor(line), at: at((h.0 + d.0, h.1 + d.1), k))
         }
         if !active { continue }
         var lane = Path()
@@ -1046,7 +1047,7 @@ private func drawJackarooRound(_ ctx: GraphicsContext, _ size: CGSize, _ j: Jack
     let k = min(size.width, size.height) / 320
     let L = j.segment * 4
     let c: CGFloat = 160, R: CGFloat = 130
-    func start(_ o: Int) -> Int { o * j.segment }
+    func start(_ o: Int) -> Int { o * j.segment + 1 }
     let base = start(bottom)
     func at(_ pos: CGFloat, _ r: CGFloat = R) -> CGPoint {
         let a = Double.pi / 2 + 2 * Double.pi * Double(pos - CGFloat(base)) / Double(L)
@@ -1059,7 +1060,7 @@ private func drawJackarooRound(_ ctx: GraphicsContext, _ size: CGSize, _ j: Jack
         let owner = (0...3).first { start($0) == p && j.active.contains($0) }
         ctx.fill(dot(at(CGFloat(p)), (owner != nil ? 6 : 3.5) * k), with: .color(owner.map { JK_COLORS[$0] } ?? Color.white.opacity(0.2)))
         // رقم الخانة (ثابت للجميع، نفس الرقم اللي ينقال في الإعلان) داخل الدائرة جنب كل نقطة
-        ctx.draw(Text(trSpoken("\(p)")).font(.system(size: 6.5 * k, weight: .semibold)).foregroundColor(Color.white.opacity(0.75)), at: at(CGFloat(p), R - 12))
+        ctx.draw(Text(trSpoken("\(p == 0 ? L : p)")).font(.system(size: 6.5 * k, weight: .semibold)).foregroundColor(Color.white.opacity(0.75)), at: at(CGFloat(p), R - 12))
     }
     for o in j.active {
         for s in 0..<4 { ctx.stroke(dot(at(CGFloat(start(o) - 1), R - 16 - CGFloat(s) * 14), 5 * k), with: .color(JK_COLORS[o]), lineWidth: 1.5 * k) }
