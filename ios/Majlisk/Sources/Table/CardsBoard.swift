@@ -532,10 +532,21 @@ struct CardsBoard: View {
                             Text(trSpoken(p.group)).font(.system(size: fsT(12), weight: .bold)).foregroundColor(Palette.gold).frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
                         }
                         HStack(spacing: 3) {
-                            Text(trSpoken(p.title)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).lineLimit(1).frame(width: 56, alignment: .leading)
-                            // صف طويل (التركس يوصل 13 ورقة): الأوراق فوق بعض شوي عشان يبان الصف كامل
-                            HStack(spacing: p.cards.count > 8 ? -8 : 3) {
-                                ForEach(Array(p.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: 24, h: 34) }
+                            if c.game == "konkan" {
+                                // الكنكان: أوراق كبيرة متراكبة (يبان رقم ونوع كل ورقة والأخيرة كاملة)، واسم المشروع لقارئ الشاشة بس
+                                let mw: CGFloat = SHORT_SCREEN ? 36 : 46, mh: CGFloat = SHORT_SCREEN ? 50 : 64, ms: CGFloat = SHORT_SCREEN ? 24 : 31
+                                let n = CGFloat(p.cards.count)
+                                let avail = UIScreen.main.bounds.width - 40
+                                let step = n < 2 ? ms : min(ms, ((avail - mw) / (n - 1)).rounded(.down))
+                                HStack(spacing: step - mw) {
+                                    ForEach(Array(p.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: mw, h: mh) }
+                                }
+                            } else {
+                                Text(trSpoken(p.title)).font(.system(size: fsT(12))).foregroundColor(Palette.goldSoft).lineLimit(1).frame(width: 56, alignment: .leading)
+                                // صف طويل: الأوراق فوق بعض شوي عشان يبان الصف كامل
+                                HStack(spacing: p.cards.count > 8 ? -8 : 3) {
+                                    ForEach(Array(p.cards.enumerated()), id: \.offset) { _, f in CardsFace(c: f, w: 24, h: 34) }
+                                }
                             }
                             Spacer(minLength: 0)
                         }

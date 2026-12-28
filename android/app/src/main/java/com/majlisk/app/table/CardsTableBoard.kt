@@ -148,18 +148,19 @@ private fun RowSlot(label: String, mine: Boolean, w: Int, h: Int) {
 /** صفوف التركس على الطاولة: كل نوع صف، الولد في النص، والأصغر من جهة والأكبر من الجهة الثانية */
 @Composable
 fun TrixRows(rows: List<CardsRowInfo>) {
-    // الجوال القصير: الصفوف متقاربة عشان الأربعة تبان كاملة
+    // أوراق أكبر متراكبة (يبان رقم ونوع كل ورقة والأخيرة كاملة)، في الجوال القصير والطويل.
+    // المقاس من الشاشة بس (ما يتغير وقت اللعب): الجوال الطويل تكبر في المساحة الفاضية
     val short = shortScreen()
-    // والجوال الطويل: تكبر في المساحة الفاضية حولها (المقاس من الشاشة بس، فما يتغير وقت اللعب)
     val conf = androidx.compose.ui.platform.LocalConfiguration.current
-    val cardH = if (short) 31 else 34 + ((conf.screenHeightDp - 700) / 9).coerceIn(0, 20)
-    val cardW = if (short) 24 else cardH * 24 / 34
-    // المسافة بين أوراق الصف: الصف الطويل يتراكب على قد العرض، ومكان الخانتين محسوب
+    val cardH = if (short) 45 else 56 + ((conf.screenHeightDp - 700) / 20).coerceIn(0, 11)
+    val cardW = cardH * 24 / 34
+    // المسافة بين أوراق الصف: الصف القصير جنب بعض، والطويل يتراكب على قد العرض (مع مكان الخانتين ورمز النوع)
     fun gap(r: CardsRowInfo): Int {
         val n = r.cards.size
-        if (short || n < 2) return if (n > 6) -11 else 2
+        if (n < 2) return 3
         val slots = listOfNotNull(r.low, r.high).size
-        return minOf(2, (conf.screenWidthDp - 100 - slots * (cardW + 3) - cardW) / (n - 1) - cardW)
+        val room = conf.screenWidthDp - 16 - 22 - 6 - slots * (cardW + 3)
+        return minOf(3, (room - cardW) / (n - 1) - cardW)
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (short) 5.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(if (short) 2.dp else 5.dp)) {
         rows.forEach { r ->
@@ -168,8 +169,10 @@ fun TrixRows(rows: List<CardsRowInfo>) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val red = r.id.endsWith("H") || r.id.endsWith("D")
-                Text(r.title, color = if (red) Color(0xFFEF9A9A) else Palette.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                    modifier = Modifier.width(40.dp).clearAndSetSemantics { })
+                // رمز النوع بلونه بدل اسمه (الاسم لقارئ الشاشة)، فالعرض كله للأوراق
+                Text(when { r.id.endsWith("S") -> "♠"; r.id.endsWith("H") -> "♥"; r.id.endsWith("D") -> "♦"; r.id.endsWith("C") -> "♣"; else -> r.title }, color = if (red) Color(0xFFEF5350) else Palette.text,
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.width(22.dp).clearAndSetSemantics { })
                 Row(
                     Modifier.weight(1f).clearAndSetSemantics { },
                     horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
