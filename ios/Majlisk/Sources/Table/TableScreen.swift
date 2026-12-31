@@ -1325,7 +1325,7 @@ private struct PlayerTag: View {
                 .overlay { if let id = v.stickers[seat] { StickerCircle(id: id, size: avatar).allowsHitTesting(false) } }
                 .background {
                     // أوراقه المقلوبة ورا صورته (ثابتة دايماً، إلا وقت ما يطلع مشروعه)
-                    if !fan && seat != v.mySeat && (g.handCounts[safe: seat] ?? 0) > 0 { BackFan(avatar: avatar) }
+                    if !fan && seat != v.mySeat && (g.handCounts[safe: seat] ?? 0) > 0 { BackFan(avatar: avatar, top: top) }
                     if fan {
                         AvatarFan(sorted: faces, dir: wideSpot ? (projectAbove ? 270 : 90) : (side == 3 ? 180 : 0), radius: (top ? 40 : wideSpot ? 44 : 55) * (1 + fanK) / 2, k: fanK,
                                   onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
@@ -1417,11 +1417,13 @@ let LEVEL_NAMES = ["مبتدئ", "متوسط", "متقدم", "محترف", "خب
 /// ثلاث أوراق مقلوبة ورا صورة اللاعب، طالعة لفوق مثل المروحة (ما تاخذ مكان)
 private struct BackFan: View {
     let avatar: CGFloat
+    /// اللي فوق: أوراقه أنزل شوي عشان ما تلمس النتيجة
+    var top = false
     var body: some View {
         let w = avatar * 0.82
         ZStack {
             ForEach([-24.0, 0.0, 24.0], id: \.self) { r in
-                MajliskBack(w: w).rotationEffect(.degrees(r), anchor: .bottom).offset(y: -avatar * 0.72)
+                MajliskBack(w: w).rotationEffect(.degrees(r), anchor: .bottom).offset(y: -avatar * (top ? 0.5 : 0.72))
             }
         }
         .frame(width: avatar, height: avatar)
