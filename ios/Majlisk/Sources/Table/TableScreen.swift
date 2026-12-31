@@ -1368,7 +1368,7 @@ private struct PlayerTag: View {
         VStack(spacing: 1) {
             Text(trSpoken(level ?? " ")).font(.system(size: fsT(10))).foregroundColor(Palette.textDim).lineLimit(1).accessibilityHidden(true)
             Text(trSpoken(name ?? "مقعد \(seat + 1)"))
-                .font(.system(size: fsT(13), weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.07, blue: 0.03))
+                .font(.system(size: fsT(13), weight: .bold)).foregroundColor(ProLooks.shared.nameColor(v.seatUid(seat), onLight: true) ?? Color(red: 0.1, green: 0.07, blue: 0.03))
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, 8).padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.95)))

@@ -251,6 +251,8 @@ struct DemoRoot: View {
         // أشكال الطاولات وتنويع المظهر لصور النشر
         let shape = int("-demoShape"), look = int("-demoLook")
         Look.shared.balootShape = shape == 0 ? 1 : shape; Look.shared.trixShape = shape
+        // شكل المشترك للصور: إطار ذهبي ولون أزرق
+        ProLooks.shared.map = ["u1": ProLookData(f: "gold", c: 3), "u2": ProLookData(f: "silver", c: 2), "u3": ProLookData(f: "crown", c: 5)]
         for g in Look.wideLook { Look.shared.gameShape[g] = shape }
         Look.shared.balootFelt = look % Look.felts.count; Look.shared.balootRim = look % Look.rims.count
         Look.shared.dominoFelt = look % Look.felts.count; Look.shared.dominoRim = (look + 1) % Look.rims.count

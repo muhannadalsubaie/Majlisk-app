@@ -28,6 +28,8 @@ object Demo {
         Palette.goldMode = !free
         // أشكال الطاولات: بلوت وتريكس و٩٩ وسكوبا وفاركل
         Look.balootShape = if (shape == 0) 1 else shape; Look.trixShape = shape
+        // شكل المشترك للصور: إطار ذهبي ولون أزرق
+        ProLooks.map["u1"] = ProLookData("gold", 3); ProLooks.map["u2"] = ProLookData("silver", 2); ProLooks.map["u3"] = ProLookData("crown", 5)
         Look.WIDE_LOOK.forEach { Look.gameShape[it] = shape }
         // تنويع المظهر بين الصور: قماش وإطار وخلفية وورق وأحجار ونرد
         Look.balootFelt = look % Look.FELTS.size; Look.balootRim = look % Look.RIMS.size

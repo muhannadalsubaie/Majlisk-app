@@ -1115,7 +1115,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             var nameSize by remember(shown, wide) { mutableStateOf(baseSize) }
             var nameReady by remember(shown, wide) { mutableStateOf(false) }
             val name = @Composable {
-                Text(shown, color = Color(0xFF1A1208), fontWeight = FontWeight.Bold, fontSize = nameSize.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+                Text(shown, color = (if (s?.isBot == true) null else com.majlisk.app.ui.ProLooks.nameColor(v.seatUids.getOrNull(seat), onLight = true)) ?: Color(0xFF1A1208), fontWeight = FontWeight.Bold, fontSize = nameSize.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
                     onTextLayout = { r -> if (r.hasVisualOverflow && nameSize > baseSize * 0.7f) nameSize = maxOf(baseSize * 0.7f, nameSize - 0.5f) else nameReady = true },
                     modifier = Modifier.drawWithContent { if (nameReady) drawContent() }.semantics { contentDescription = com.majlisk.app.i18n.tr(label) }
                         .background(Color(0xF2FFFFFF), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 1.dp))

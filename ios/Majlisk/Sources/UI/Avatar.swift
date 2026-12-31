@@ -42,13 +42,22 @@ struct Avatar: View {
     let uid: String?
     let name: String
     var size: CGFloat = 36
+    /// إطار المشترك (لصفحة الاختيار، "" = بدون). nil = إطاره المحفوظ
+    var frame: String? = nil
     @ObservedObject private var avatars = Avatars.shared
+    @ObservedObject private var looks = ProLooks.shared
     @ObservedObject private var players = Players.shared
     @State private var img: UIImage?
 
     private var bot: Bool { (uid ?? "").isEmpty || uid!.hasPrefix("bot-") }
 
+    private var shownFrame: String? {
+        if let frame { return frame.isEmpty ? nil : frame }
+        return bot ? nil : looks.of(uid)?.f
+    }
+
     var body: some View {
+        let f = shownFrame
         ZStack {
             Circle().fill(Palette.green700)
             if let img { Image(uiImage: img).resizable().scaledToFill() }
@@ -56,7 +65,9 @@ struct Avatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(Circle().stroke(Palette.gold, lineWidth: 1.5))
+        .overlay(Circle().stroke(f == nil ? Palette.gold : .clear, lineWidth: 1.5))
+        .background(ProFrame(f: f, size: size))
+        .overlay(alignment: .top) { if f == "crown" { Text(verbatim: "👑").font(.system(size: max(10, size * 0.34))).offset(y: -size * 0.36) } }
         // ميدالية الشهر في لعبة الطاولة (داخل الطاولة بس): شارة صغيرة على طرف الصورة
         .overlay(alignment: .bottomTrailing) {
             if let uid, let m = players.tableMedals[uid], (1...3).contains(m) { Text(MEDAL_ICONS[m]).font(.system(size: max(11, size * 0.36))) }
@@ -133,6 +144,7 @@ struct ProfileScreen: View {
             }
             MButton("✏️ تغيير اسم المستخدم", enabled: nextAt != nil && wait == nil, label: "تغيير اسم المستخدم") { newName = ""; renameError = ""; renaming = true }
             Note(wait.map { "تقدر بعد \(Int($0 / 86400) + 1) يوم" } ?? "مرة كل ستة أشهر")
+            if let uid = session.uid { ProLookSection(uid: uid, username: profile?.username ?? "") }
         }
         .sheet(isPresented: $renaming) {
             Sheet(title: "تغيير اسم المستخدم", onBack: { if !busy { renaming = false } }) {

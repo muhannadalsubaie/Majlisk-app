@@ -260,7 +260,7 @@ struct PlayerProfileView: View {
         let monthMedals = p.medals.filter { $0.month == p.month && (1...3).contains($0.v) }.sorted { $0.v > $1.v }
         let medalsText = monthMedals.map { "ميدالية \(MEDAL_LABELS[$0.v]) في \(gameName($0.kind))" }.joined(separator: "، ")
         HStack(spacing: 4) {
-            Text(p.username).font(.system(size: fs(22), weight: .heavy)).foregroundColor(Palette.text)
+            Text(p.username).font(.system(size: fs(22), weight: .heavy)).foregroundColor(ProLooks.shared.nameColor(p.uid) ?? Palette.text)
             if !monthMedals.isEmpty { Text(monthMedals.map { MEDAL_ICONS[$0.v] }.joined()).font(.system(size: 15)) }
         }
         .frame(maxWidth: .infinity)
@@ -335,7 +335,7 @@ struct LeaderboardView: View {
                             HStack(spacing: 10) {
                                 Text("\(i + 1)").font(.system(size: fs(17), weight: .heavy)).foregroundColor(Palette.gold).frame(minWidth: 24)
                                 Avatar(uid: e.uid, name: e.username, size: 34)
-                                Text(e.username).font(.system(size: fs(16), weight: .bold)).foregroundColor(Palette.text)
+                                Text(e.username).font(.system(size: fs(16), weight: .bold)).foregroundColor(ProLooks.shared.nameColor(e.uid) ?? Palette.text)
                                 Spacer()
                                 if medal > 0 { Text(MEDAL_ICONS[medal]).font(.system(size: 18)) }
                                 Text(trSpoken("\(e.best) فوز متتالي")).font(.system(size: fs(14))).foregroundColor(Palette.goldSoft)

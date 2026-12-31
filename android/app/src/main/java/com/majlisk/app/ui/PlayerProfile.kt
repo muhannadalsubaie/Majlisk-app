@@ -266,7 +266,7 @@ fun ColumnScope.PlayerProfileBody(uid: String?, username: String?, onClose: () -
             val medalsText = monthMedals.joinToString("، ") { "ميدالية ${MEDAL_LABELS[it.v]} في ${gameName(it.kind)}" }
             Row(Modifier.fillMaxWidth().clearAndSetSemantics { heading(); contentDescription = tr(if (medalsText.isEmpty()) p.username else "${p.username}، $medalsText") },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text(p.username, color = Palette.text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(p.username, color = ProLooks.nameColor(p.uid) ?: Palette.text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 if (monthMedals.isNotEmpty()) Text(" " + monthMedals.joinToString("") { MEDAL_ICONS[it.v] }, fontSize = 15.sp)
             }
             // المطوّر: حظر الحساب والجهاز (دردشة، صوت، قيد)
@@ -381,7 +381,7 @@ fun LeaderboardDialog(onClose: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("${i + 1}", color = Palette.gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.widthIn(min = 24.dp))
                         Avatar(e.uid, e.username, 34.dp)
-                        Text(e.username, color = Palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(e.username, color = ProLooks.nameColor(e.uid) ?: Palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         if (medal > 0) Text(MEDAL_ICONS[medal], fontSize = 18.sp)
                         Text("${e.best} فوز متتالي", color = Palette.goldSoft, fontSize = 14.sp)
                     }

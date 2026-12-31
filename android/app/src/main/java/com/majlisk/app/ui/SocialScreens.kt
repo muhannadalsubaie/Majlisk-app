@@ -144,7 +144,7 @@ fun FriendsScreen(hub: HubState, navigate: (Route) -> Unit, openTable: (String) 
                     ) {
                         // قارئ الشاشة يقرأ وصف السطر بس (كان يكرر الاسم ونوع الطاولة من النص المكتوب)
                         androidx.compose.foundation.layout.Box(Modifier.clearAndSetSemantics { }) { Avatar(f.uid, f.username, 40.dp) }
-                        Text("${if (f.online) "🟢" else "⚪"} ${f.username}، $status", color = Palette.text, modifier = Modifier.weight(1f).clearAndSetSemantics { })
+                        Text("${if (f.online) "🟢" else "⚪"} ${f.username}، $status", color = ProLooks.nameColor(f.uid) ?: Palette.text, modifier = Modifier.weight(1f).clearAndSetSemantics { })
                     }
                 }
             }

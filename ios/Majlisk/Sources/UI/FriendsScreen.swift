@@ -112,7 +112,7 @@ struct FriendsScreen: View {
                 ForEach((friends ?? []).sorted { $0.online && !$1.online }) { f in
                     ItemRow {
                         Avatar(uid: f.uid, name: f.username, size: 40)
-                        Text(trSpoken("\(f.online ? "🟢" : "⚪") \(f.username)، \(status(f))")).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(trSpoken("\(f.online ? "🟢" : "⚪") \(f.username)، \(status(f))")).foregroundColor(ProLooks.shared.nameColor(f.uid) ?? Palette.text).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { press(f) }

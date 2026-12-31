@@ -20,6 +20,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -76,21 +78,24 @@ object Avatars {
  * للعين فقط: الاسم جنبها يقرأه قارئ الشاشة.
  */
 @Composable
-fun Avatar(uid: String?, name: String, size: Dp = 36.dp, modifier: Modifier = Modifier) {
+fun Avatar(uid: String?, name: String, size: Dp = 36.dp, modifier: Modifier = Modifier, frame: String? = null) {
     val bot = uid.isNullOrEmpty() || uid.startsWith("bot-")
+    // إطار المشترك (frame: لصفحة الاختيار، "" = بدون)
+    val f = frame?.ifEmpty { null } ?: if (frame == null && !bot) ProLooks.of(uid)?.f else null
     val version = uid?.let { Avatars.versions[it] } ?: 0
     val img by produceState<ImageBitmap?>(null, uid, version) { value = if (bot) null else Avatars.load(uid!!) }
     // ميدالية الشهر في لعبة الطاولة (داخل الطاولة بس): شارة صغيرة على طرف الصورة
     val medal = uid?.let { TableMedals.map[it] } ?: 0
-    Box(modifier.size(size).clearAndSetSemantics { }) {
+    Box(modifier.size(size).clearAndSetSemantics { }.drawBehind { drawProFrame(f) }) {
         Box(
-            Modifier.size(size).clip(CircleShape).background(Palette.green700).border(1.5.dp, Palette.gold, CircleShape),
+            Modifier.size(size).clip(CircleShape).background(Palette.green700).then(if (f == null) Modifier.border(1.5.dp, Palette.gold, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             val i = img
             if (i != null) Image(i, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
             else Text(if (bot) "🤖" else name.trim().take(1), color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
         }
+        if (f == "crown") Text("👑", fontSize = (size.value * 0.34f).coerceAtLeast(10f).sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = -size * 0.36f))
         if (medal in 1..3) Text(MEDAL_ICONS[medal], fontSize = (size.value * 0.36f).coerceAtLeast(11f).sp, modifier = Modifier.align(Alignment.BottomEnd))
     }
 }
@@ -152,6 +157,7 @@ fun ProfileScreen(profile: com.majlisk.app.data.Profile?, onBack: () -> Unit) {
             SecondaryButton("🗑️ حذف الصورة", { removePhoto() }, fill = true, enabled = !busy)
             SecondaryButton("✏️ تغيير اسم المستخدم", { rename = true }, fill = true, enabled = nextAt != null && wait == null)
             Note(if (wait != null) "تقدر بعد ${(wait / 86_400_000L) + 1} يوم" else "مرة كل ستة أشهر")
+            if (uid.isNotEmpty()) ProLookSection(uid, profile?.username.orEmpty())
         }) { close ->
             androidx.compose.material3.DropdownMenuItem({ Text("🚪 تسجيل الخروج") }, { close(); com.majlisk.app.data.Session.signOut() })
             androidx.compose.material3.DropdownMenuItem({ Text("⚠️ حذف الحساب", color = androidx.compose.ui.graphics.Color(0xFFFF8A80)) }, { close(); confirmDelete = true })
