@@ -1397,7 +1397,8 @@ private struct MajliskBack: View {
             Spacer(minLength: 0)
         }
         .padding(.top, w * 0.1)
-        .frame(width: w, height: w * 1.42)
+        // أطول من الورقة العادية عشان الشعار يطلع فوق صورة اللاعب
+        .frame(width: w, height: w * 1.85)
         .background(RoundedRectangle(cornerRadius: w * 0.1).fill(LinearGradient(colors: [Color(red: 0.48, green: 0.12, blue: 0.17), Color(red: 0.29, green: 0.06, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing)))
         .overlay(RoundedRectangle(cornerRadius: w * 0.06).stroke(cream.opacity(0.5), lineWidth: 0.5).padding(w * 0.08))
         .overlay(RoundedRectangle(cornerRadius: w * 0.1).stroke(cream, lineWidth: 1.5))
@@ -1414,7 +1415,7 @@ private struct BackFan: View {
         let w = avatar * 0.82
         ZStack {
             ForEach([-24.0, 0.0, 24.0], id: \.self) { r in
-                MajliskBack(w: w).rotationEffect(.degrees(r), anchor: .bottom).offset(y: -avatar * 0.5)
+                MajliskBack(w: w).rotationEffect(.degrees(r), anchor: .bottom).offset(y: -avatar * 0.72)
             }
         }
         .frame(width: avatar, height: avatar)

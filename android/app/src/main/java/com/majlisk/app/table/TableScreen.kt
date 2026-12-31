@@ -1204,7 +1204,7 @@ private fun BackFan(avatar: androidx.compose.ui.unit.Dp) {
     val w = avatar * 0.82f
     Box(Modifier.size(avatar).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         listOf(-24f, 0f, 24f).forEach { r ->
-            Box(Modifier.offset(y = -avatar * 0.5f).graphicsLayer {
+            Box(Modifier.offset(y = -avatar * 0.72f).graphicsLayer {
                 rotationZ = r
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             }) { MajliskBack(w) }
@@ -1218,7 +1218,8 @@ private fun MajliskBack(w: androidx.compose.ui.unit.Dp) {
     val cream = Color(0xFFE9D9A6)
     val shape = RoundedCornerShape(w * 0.1f)
     Column(
-        Modifier.size(w, w * 1.42f).background(Brush.linearGradient(listOf(Color(0xFF7A1F2B), Color(0xFF4A0F18))), shape)
+        // أطول من الورقة العادية عشان الشعار يطلع فوق صورة اللاعب
+        Modifier.size(w, w * 1.85f).background(Brush.linearGradient(listOf(Color(0xFF7A1F2B), Color(0xFF4A0F18))), shape)
             .border(1.5.dp, cream, shape).padding(w * 0.08f).border(0.5.dp, cream.copy(alpha = 0.5f), RoundedCornerShape(w * 0.06f)),
         // الكتابة والشعار فوق (نص الورقة السفلي وراء صورة اللاعب)
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Top,
