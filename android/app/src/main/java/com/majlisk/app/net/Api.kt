@@ -21,13 +21,15 @@ import kotlin.coroutines.resumeWithException
 
 /** خطأ من الخادم: code هو رمز الخطأ (مثل not-enough-coins) */
 /** خطأ من الخادم: الرمز، والرسالة (لو الخادم أرسل نص يوضح السبب) */
-class ApiError(val code: String, val serverMessage: String = "") : Exception(code)
+open class ApiError(val code: String, val serverMessage: String = "") : Exception(code)
+/** ما وصل الخادم (النت أو حجب): نفس «network» للواجهة، ومعه السبب */
+class NetError(val io: IOException) : ApiError("network")
 
 object Api {
     /** الخادم الحالي: الأساسي أو التجريبي السري (يتغير من الإعدادات) */
-    val BASE: String get() = if (com.majlisk.app.data.Prefs.staging) com.majlisk.app.data.Server.stagingAPI else BuildConfig.API_URL
+    val BASE: String get() = if (com.majlisk.app.data.Prefs.staging) com.majlisk.app.data.Server.stagingAPI else com.majlisk.app.data.Server.mainAPI
     /** الموقع (الخصوصية، الدليل…) دايماً من الخادم الأساسي */
-    val SITE: String get() = BuildConfig.API_URL.removeSuffix("/api")
+    val SITE: String get() = com.majlisk.app.data.Server.mainAPI.removeSuffix("/api")
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -36,6 +38,14 @@ object Api {
         // نسخة التطبيق: الخادم العام يفتح الأشياء الجديدة (الألعاب الجديدة والبطولات) لهالنسخة وما بعدها بس
         .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("X-App-Gen", APP_GEN).build()) }
         .build()
+
+    /** فحص سريع للعنوان (هل يوصل؟) */
+    val probeHttp: OkHttpClient by lazy { http.newBuilder().connectTimeout(6, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS).callTimeout(8, TimeUnit.SECONDS).build() }
+
+    /** الخطأ صار قبل ما يوصل الطلب للخادم (حجب أو عنوان ما ينحل): آمن نعيده على العنوان الثاني */
+    fun beforeSend(e: Throwable): Boolean = e is java.net.UnknownHostException || e is java.net.ConnectException ||
+        e is java.net.NoRouteToHostException || e is javax.net.ssl.SSLException ||
+        (e is java.net.SocketTimeoutException && e.message.orEmpty().contains("connect", ignoreCase = true))
 
     const val APP_GEN = "4"
 
@@ -74,8 +84,15 @@ object Api {
         return execute(b.build())
     }
 
-    private suspend fun execute(req: Request): JSONObject = withContext(Dispatchers.IO) {
-        val res = http.newCall(req).await()
+    private suspend fun execute(req0: Request): JSONObject = withContext(Dispatchers.IO) {
+        val base = com.majlisk.app.data.Server.mainAPI
+        val res = try { http.newCall(req0).await() } catch (n: NetError) {
+            val e = n.io
+            // العنوان محجوب في بلد اللاعب: نتحول للعنوان الثاني ونعيد الطلب مرة
+            val url = req0.url.toString()
+            if (com.majlisk.app.data.Prefs.staging || !url.startsWith(base) || !beforeSend(e) || !com.majlisk.app.data.Server.failover(base)) throw n
+            http.newCall(req0.newBuilder().url(com.majlisk.app.data.Server.mainAPI + url.removePrefix(base)).build()).await()
+        }
         res.use {
             val text = it.body?.string().orEmpty()
             val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
@@ -90,7 +107,7 @@ object Api {
 
 suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
     enqueue(object : Callback {
-        override fun onFailure(call: Call, e: IOException) { if (cont.isActive) cont.resumeWithException(ApiError("network")) }
+        override fun onFailure(call: Call, e: IOException) { if (cont.isActive) cont.resumeWithException(NetError(e)) }
         override fun onResponse(call: Call, response: Response) { cont.resume(response) }
     })
     cont.invokeOnCancellation { runCatching { cancel() } }

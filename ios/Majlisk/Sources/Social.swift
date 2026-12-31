@@ -131,13 +131,16 @@ final class Hub: ObservableObject {
                 AppUpdate.shared.refresh()
                 // نبضة كل 15 ثانية: بها يعرف الخادم أنك متصل (وإذا انقطعت تصير "غير متصل" لأصدقائك)
                 let ping = Task { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 15_000_000_000); try? await ws.send(.string("ping")) } }
+                var heard = false
                 while !Task.isCancelled {
                     guard let msg = try? await ws.receive() else { break }
-                    retry = 0
+                    retry = 0; heard = true
                     if case .string(let text) = msg { self?.handle(text) }
                 }
                 ping.cancel()
                 if Task.isCancelled { break }
+                // ما وصلنا ولا شي: يمكن العنوان محجوب، نشيك الثاني
+                if !heard { await Server.recheck() }
                 retry = min(retry + 1, 6)
                 try? await Task.sleep(nanoseconds: UInt64(1_500_000_000 * retry))
             }
@@ -265,13 +268,16 @@ final class Online: ObservableObject {
                 ws.resume()
                 if self?.watching == true { try? await ws.send(.string("{\"type\":\"watch\"}")) }
                 let ping = Task { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 15_000_000_000); try? await ws.send(.string("ping")) } }
+                var heard = false
                 while !Task.isCancelled {
                     guard let msg = try? await ws.receive() else { break }
-                    retry = 0
+                    retry = 0; heard = true
                     if case .string(let text) = msg { self?.handle(text) }
                 }
                 ping.cancel()
                 if Task.isCancelled { break }
+                // ما وصلنا ولا شي: يمكن العنوان محجوب، نشيك الثاني
+                if !heard { await Server.recheck() }
                 retry = min(retry + 1, 6)
                 try? await Task.sleep(nanoseconds: UInt64(1_500_000_000 * retry))
             }

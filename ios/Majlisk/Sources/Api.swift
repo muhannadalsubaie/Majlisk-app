@@ -70,7 +70,15 @@ enum Api {
         var req = req0
         req.setValue(appGen, forHTTPHeaderField: "X-App-Gen")
         let data: Data, res: URLResponse
-        do { (data, res) = try await URLSession.shared.data(for: req) } catch { throw ApiError(code: "network") }
+        let host = Server.mainAPI
+        do { (data, res) = try await URLSession.shared.data(for: req) } catch {
+            // العنوان محجوب في بلد اللاعب (الطلب ما وصل الخادم): نتحول للعنوان الثاني ونعيد الطلب مرة
+            let blocked: [URLError.Code] = [.cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateNotYetValid, .clientCertificateRejected]
+            guard !Server.staging, let u = req.url?.absoluteString, u.hasPrefix(host), let code = (error as? URLError)?.code, blocked.contains(code),
+                  await Server.failover(from: host), let again = URL(string: Server.mainAPI + u.dropFirst(host.count)) else { throw ApiError(code: "network") }
+            req.url = again
+            do { (data, res) = try await URLSession.shared.data(for: req) } catch { throw ApiError(code: "network") }
+        }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? JSON ?? [:]
         let status = (res as? HTTPURLResponse)?.statusCode ?? 0
         if !(200..<300).contains(status) { throw ApiError(code: json["error"] as? String ?? "http-\(status)", message: json["message"] as? String ?? "") }

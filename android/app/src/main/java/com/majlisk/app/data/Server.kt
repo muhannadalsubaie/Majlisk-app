@@ -12,7 +12,35 @@ import kotlinx.coroutines.launch
  * (تطلع عندهم «غير متصل»). العملات ما تنخصم ولا تنضاف، والإشعارات مطفية، والشراء مقفل.
  */
 object Server {
-    val mainAPI: String = BuildConfig.API_URL
+    /** عنوانين لنفس الخادم: دومين مجلسك أول، والعنوان القديم احتياط (لو واحد محجوب في بلد اللاعب) */
+    val hosts = listOf(BuildConfig.API_URL, BuildConfig.API_FALLBACK)
+    @Volatile var alt = false
+    val mainAPI: String get() = hosts[if (alt) 1 else 0]
+
+    /** يوصل للعنوان؟ أي رد من الخادم (حتى «مو موجود») يعني يوصل. ما يقرا من القاعدة */
+    private fun reach(host: String): Boolean = runCatching {
+        com.majlisk.app.net.Api.probeHttp.newCall(okhttp3.Request.Builder().url("$host/ping").build()).execute().use { true }
+    }.getOrDefault(false)
+
+    /** العنوان الحالي ما يوصل: نجرب الثاني ونتحول له لو وصل. يرجع true لو تحولنا */
+    private val probing = Any()
+    fun failover(failed: String = mainAPI): Boolean {
+        synchronized(probing) {
+            if (failed != mainAPI) return true // تحول غيرنا قبل شوي
+            val other = hosts[if (alt) 0 else 1]
+            if (!reach(other)) return false
+            alt = !alt
+            android.util.Log.i("Server", "switched to ${if (alt) "fallback" else "main"} host")
+            return true
+        }
+    }
+
+    /** اتصال مباشر (المركز، الطاولة، المتصلين) ما وصل للخادم: نشيك العنوان الثاني عشان المحاولة الجاية تروح له */
+    fun wsFailed(url: String, t: Throwable, response: okhttp3.Response?) {
+        if (response != null || Prefs.staging || !com.majlisk.app.net.Api.beforeSend(t)) return
+        val base = mainAPI.replaceFirst("http", "ws")
+        if (url.startsWith(base)) failover(mainAPI)
+    }
     const val stagingAPI = "https://majlisk-api-staging.majlisk.workers.dev/api"
 
     /** للواجهة (الشريط فوق وزر الإعدادات) */

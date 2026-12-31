@@ -22,7 +22,9 @@ android {
         versionCode = versionCodeProp
         versionName = "2.0.$versionCodeProp"
         manifestPlaceholders["admobAppId"] = "ca-app-pub-4779146366215281~8891548077"
-        buildConfigField("String", "API_URL", "\"https://majlisk-api.majlisk.workers.dev/api\"")
+        // الأساسي على دومين مجلسك (عنوان workers.dev محجوب في بعض الدول)، والاحتياطي العنوان القديم
+        buildConfigField("String", "API_URL", "\"https://majlisk.app/api\"")
+        buildConfigField("String", "API_FALLBACK", "\"https://majlisk-api.majlisk.workers.dev/api\"")
         buildConfigField("String", "RELEASE", "\"$release\"")
         buildConfigField("String", "ADMOB_REWARDED", "\"ca-app-pub-4779146366215281/9350713079\"")
     }

@@ -6,7 +6,35 @@ import SwiftUI
 /// في التجريبي: نفس الحساب، بس طاولاتك وحالة اتصالك وأصدقاؤك فيه منفصلة تماماً، وما يشوفها أحد في الأساسي
 /// (تطلع عندهم «غير متصل»). العملات ما تنخصم ولا تنضاف، والإشعارات مطفية، والشراء مقفل.
 enum Server {
-    static let mainAPI = "https://majlisk-api.majlisk.workers.dev/api"
+    /// عنوانين لنفس الخادم: دومين مجلسك أول، والعنوان القديم احتياط (workers.dev محجوب في بعض الدول)
+    static let hosts = ["https://majlisk.app/api", "https://majlisk-api.majlisk.workers.dev/api"]
+    private final class Pick: @unchecked Sendable { let lock = NSLock(); var alt = false
+        var value: Bool { lock.lock(); defer { lock.unlock() }; return alt }
+        func flip(from was: Bool) { lock.lock(); if alt == was { alt.toggle() }; lock.unlock() } }
+    private static let pick = Pick()
+    static var mainAPI: String { hosts[pick.value ? 1 : 0] }
+
+    /// يوصل للعنوان؟ أي رد من الخادم (حتى «مو موجود») يعني يوصل. ما يقرا من القاعدة
+    static func reach(_ host: String) async -> Bool {
+        let req = URLRequest(url: URL(string: host + "/ping")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
+        do { _ = try await URLSession.shared.data(for: req); return true } catch { return false }
+    }
+
+    /// العنوان اللي فشل ما يوصل: نجرب الثاني ونتحول له لو وصل. يرجع true لو صار العنوان الحالي غير اللي فشل
+    static func failover(from failed: String) async -> Bool {
+        if failed != mainAPI { return true }
+        let was = pick.value
+        guard await reach(hosts[was ? 0 : 1]) else { return false }
+        pick.flip(from: was)
+        return true
+    }
+
+    /// اتصال مباشر انقطع قبل ما يوصله شي: لو العنوان الحالي ما يوصل والثاني يوصل، المحاولة الجاية تروح للثاني
+    static func recheck() async {
+        guard !staging else { return }
+        let cur = mainAPI
+        if await !reach(cur) { _ = await failover(from: cur) }
+    }
     static let stagingAPI = "https://majlisk-api-staging.majlisk.workers.dev/api"
     private static let key = "server.staging"
 

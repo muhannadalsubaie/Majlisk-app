@@ -185,7 +185,7 @@ object Hub {
                         }
                     }
                     override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { closed.complete(Unit) }
-                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { closed.complete(Unit) }
+                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { Server.wsFailed(webSocket.request().url.toString(), t, response); closed.complete(Unit) }
                 })
                 // نبضة كل 15 ثانية: بها يعرف الخادم أنك متصل (وإذا انقطعت تصير "غير متصل" لأصدقائك)
                 val ping = launch { while (true) { delay(15_000); ws?.send("ping") } }
@@ -261,7 +261,7 @@ object Online {
                         }
                     }
                     override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { closed.complete(Unit) }
-                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { closed.complete(Unit) }
+                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { Server.wsFailed(webSocket.request().url.toString(), t, response); closed.complete(Unit) }
                 })
                 val ping = launch { while (true) { delay(15_000); ws?.send("ping") } }
                 closed.await()

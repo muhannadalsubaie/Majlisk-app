@@ -360,7 +360,7 @@ class TableConnection(val tableId: String) {
                             inflate(bytes.toByteArray())?.let { handle(it) }
                         }
                         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { done.complete(Unit) }
-                        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { done.complete(Unit) }
+                        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { Server.wsFailed(webSocket.request().url.toString(), t, response); done.complete(Unit) }
                     })
                     // نبضة كل 3 ثوانٍ: الخادم يكتشف انقطاع نتك خلال ثوانٍ، ونحن نكتشف الاتصال الميت (ما يرد) فنعيده فوراً
                     lastHeard = System.currentTimeMillis(); lastData = lastHeard; syncAt = 0L
