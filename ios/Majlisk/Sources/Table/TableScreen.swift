@@ -1387,13 +1387,16 @@ private struct MajliskBack: View {
     static let logo = UIImage(contentsOfFile: Bundle.main.path(forResource: "logo", ofType: "png", inDirectory: "Media") ?? "")
     var body: some View {
         let cream = Color(red: 0.91, green: 0.85, blue: 0.65)
+        // الكتابة والشعار فوق (نص الورقة السفلي وراء صورة اللاعب)
         VStack(spacing: 0) {
-            if let img = Self.logo {
-                Image(uiImage: img).resizable().scaledToFit().frame(width: w * 0.56, height: w * 0.56)
-                    .clipShape(RoundedRectangle(cornerRadius: w * 0.12))
-            }
             Text(verbatim: "مجلسك").font(.system(size: w * 0.15, weight: .bold)).foregroundColor(cream).lineLimit(1)
+            if let img = Self.logo {
+                Image(uiImage: img).resizable().scaledToFit().frame(width: w * 0.5, height: w * 0.5)
+                    .clipShape(RoundedRectangle(cornerRadius: w * 0.1))
+            }
+            Spacer(minLength: 0)
         }
+        .padding(.top, w * 0.1)
         .frame(width: w, height: w * 1.42)
         .background(RoundedRectangle(cornerRadius: w * 0.1).fill(LinearGradient(colors: [Color(red: 0.48, green: 0.12, blue: 0.17), Color(red: 0.29, green: 0.06, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing)))
         .overlay(RoundedRectangle(cornerRadius: w * 0.06).stroke(cream.opacity(0.5), lineWidth: 0.5).padding(w * 0.08))
@@ -1410,8 +1413,8 @@ private struct BackFan: View {
     var body: some View {
         let w = avatar * 0.82
         ZStack {
-            ForEach([-20.0, 0.0, 20.0], id: \.self) { r in
-                MajliskBack(w: w).rotationEffect(.degrees(r), anchor: .bottom).offset(y: -avatar * 0.42)
+            ForEach([-24.0, 0.0, 24.0], id: \.self) { r in
+                MajliskBack(w: w).rotationEffect(.degrees(r), anchor: .bottom).offset(y: -avatar * 0.5)
             }
         }
         .frame(width: avatar, height: avatar)

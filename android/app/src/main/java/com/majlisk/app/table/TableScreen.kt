@@ -1203,8 +1203,8 @@ internal val LEVEL_NAMES = listOf("مبتدئ", "متوسط", "متقدم", "م�
 private fun BackFan(avatar: androidx.compose.ui.unit.Dp) {
     val w = avatar * 0.82f
     Box(Modifier.size(avatar).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        listOf(-20f, 0f, 20f).forEach { r ->
-            Box(Modifier.offset(y = -avatar * 0.42f).graphicsLayer {
+        listOf(-24f, 0f, 24f).forEach { r ->
+            Box(Modifier.offset(y = -avatar * 0.5f).graphicsLayer {
                 rotationZ = r
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             }) { MajliskBack(w) }
@@ -1220,13 +1220,14 @@ private fun MajliskBack(w: androidx.compose.ui.unit.Dp) {
     Column(
         Modifier.size(w, w * 1.42f).background(Brush.linearGradient(listOf(Color(0xFF7A1F2B), Color(0xFF4A0F18))), shape)
             .border(1.5.dp, cream, shape).padding(w * 0.08f).border(0.5.dp, cream.copy(alpha = 0.5f), RoundedCornerShape(w * 0.06f)),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        // الكتابة والشعار فوق (نص الورقة السفلي وراء صورة اللاعب)
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Top,
     ) {
+        Text("مجلسك", color = cream, fontSize = (w.value * 0.15f).sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = (w.value * 0.18f).sp)
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(com.majlisk.app.R.drawable.logo), contentDescription = null,
-            Modifier.size(w * 0.56f).clip(RoundedCornerShape(w * 0.12f)),
+            Modifier.size(w * 0.5f).clip(RoundedCornerShape(w * 0.1f)),
         )
-        Text("مجلسك", color = cream, fontSize = (w.value * 0.15f).sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = (w.value * 0.17f).sp)
     }
 }
 
