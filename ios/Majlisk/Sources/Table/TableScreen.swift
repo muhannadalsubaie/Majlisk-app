@@ -764,16 +764,9 @@ struct BalootBoard: View {
         var said = seatNote(g, mine).map { "أوراقك، أنت: \($0)" } ?? (g.myHand.isEmpty ? "أوراقك: ما عندك أوراق" : "أوراقك")
         if let level { said += "، مستواك \(level)" }
         if let id = v.stickers[mine] { said += "، عليك ملصق \(Stickers.names[id] ?? "")" }
+        // الهدية والنار يمين، والتصنيف يسار، وأنت في النص
         return HStack(spacing: 0) {
-            ZStack {
-                if let level {
-                    Text(trSpoken(level)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0)).lineLimit(1)
-                        .padding(.horizontal, 7).padding(.vertical, 1)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Palette.goldSoft))
-                        .accessibilityHidden(true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            ZStack { giftButtons(mine) }.frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 TurnAvatar(v: v, seat: mine, turn: turn, uid: v.seatUid(mine), name: v.seat(mine)?.username ?? "", size: h - 8)
                     .overlay { if let id = v.stickers[mine] { StickerCircle(id: id, size: h - 8).allowsHitTesting(false) } }
@@ -791,7 +784,15 @@ struct BalootBoard: View {
             .accessibilityLabel(Text(trSpoken(said)))
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($slotFocus, equals: -1)
-            ZStack { giftButtons(mine) }.frame(maxWidth: .infinity, alignment: .trailing)
+            ZStack {
+                if let level {
+                    Text(trSpoken(level)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0)).lineLimit(1)
+                        .padding(.horizontal, 7).padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Palette.goldSoft))
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 10)
     }

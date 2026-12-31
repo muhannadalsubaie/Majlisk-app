@@ -1176,9 +1176,9 @@ private fun MyStrip(v: TableView, g: GameView, me: Int, conn: TableConnection, h
         seatNote(g, me)?.let { append("، $it") }
     }
     Row(Modifier.fillMaxWidth().height(h.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // الهدية والنار يمين، والتصنيف يسار، وأنت في النص
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (level != null) Text(level, color = Color(0xFF2A1A00), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics { }.background(Palette.goldSoft, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp))
+            if (!conn.local && g.phase != "matchOver") GiftButtons(v, me) { onGift() }
         }
         Row(Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(said) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(contentAlignment = Alignment.Center) {
@@ -1189,7 +1189,8 @@ private fun MyStrip(v: TableView, g: GameView, me: Int, conn: TableConnection, h
             else Text("أنت", color = Palette.textDim, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            if (!conn.local && g.phase != "matchOver") GiftButtons(v, me) { onGift() }
+            if (level != null) Text(level, color = Color(0xFF2A1A00), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { }.background(Palette.goldSoft, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp))
         }
     }
 }
