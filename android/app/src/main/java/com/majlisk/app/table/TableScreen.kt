@@ -117,7 +117,15 @@ internal const val TRICK_HOLD_MS = 1500L
 @Composable
 fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
     // أصوات اللعب تُشغَّل من الاتصال نفسه، فتستمر والتطبيق في الخلفية ما دمت في الطاولة
-    val conn = remember(tableId) { TableConnection(tableId).also { c -> val s = GameSoundTracker(); val o = OtherGameSounds(); val k = CardsGameSounds(); c.onState = { v -> s.update(v); o.update(v); k.update(v) }; c.myUid = uid; c.start() } }
+    // طاولة البطولة الجاية: الاتصال جاهز من قبل (TablePrewarm)، فتطلع على طول بدون شاشة تحميل
+    val conn = remember(tableId) {
+        val pre = com.majlisk.app.data.TablePrewarm.take(tableId)
+        (pre ?: TableConnection(tableId)).also { c ->
+            val s = GameSoundTracker(); val o = OtherGameSounds(); val k = CardsGameSounds()
+            c.onState = { v -> s.update(v); o.update(v); k.update(v) }; c.myUid = uid
+            if (pre == null) c.start() else c.view.value?.let { v -> s.update(v); o.update(v); k.update(v) }
+        }
+    }
     DisposableEffect(conn) { onDispose { conn.stop(); Voice.dispose(); Sounds.leftTable() } }
     // الشاشة لا تنطفئ ما دمت في الطاولة (انطفاؤها يقطع الاتصال والمحادثة الصوتية)
     val window = (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.window

@@ -23,6 +23,8 @@ final class Tours: ObservableObject {
     @Published var roomLater: String?
     /// البطولة العامة: طاولة المباراة اللي خلصت. ينتقل بس لو هو لسا فيها (ما نسحبه من طاولة ثانية)
     var roomFrom = ""
+    /// وقت ما خلصت مباراتك (tourWatch): اللاعب يشوف نتيجته ٤ ثواني قبل ما ينتقل لمباراته الجاية
+    var doneAt = Date.distantPast
     /// الطاولة المفتوحة الحين
     weak var here: TableConnection?
     /// جالس الحين يلعب في طاولة عادية (مو طاولة بطولة ولا غرفة انتظار)

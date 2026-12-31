@@ -251,6 +251,19 @@ private val BID_LINE = listOf(
     Regex("^(مقفل|مفتوح)$"), Regex(".*: (مقفل|مفتوح)$"),
 )
 
+/**
+ * الطاولة الجاية في البطولة: نتصل فيها وأنت لسا على طاولتك (تشوف نتيجتك)، وأول ما توصل حالتها ننقلك لها،
+ * فما تطلع شاشة «جارٍ التحميل» بين الطاولتين
+ */
+object TablePrewarm {
+    private var c: TableConnection? = null
+    fun start(id: String, uid: String): TableConnection {
+        c?.let { if (it.tableId == id) return it else it.stop() }
+        return TableConnection(id).also { it.myUid = uid; it.start(); c = it }
+    }
+    fun take(id: String): TableConnection? = c?.takeIf { it.tableId == id }?.also { c = null }
+}
+
 class TableConnection(val tableId: String) {
     /** طاولة بدون نت: المحرك داخل الجوال مع روبوتات (ما فيه خادم ولا دردشة ولا صوت) */
     val local = LocalTable.isLocal(tableId)

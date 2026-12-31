@@ -23,6 +23,8 @@ object Tours {
     val roomLater = MutableStateFlow<String?>(null)
     /** البطولة العامة: طاولة المباراة اللي خلصت. ينتقل بس لو هو لسا فيها (ما نسحبه من طاولة ثانية) */
     @Volatile var roomFrom = ""
+    /** وقت ما خلصت مباراتك (حدث tourWatch): اللاعب يشوف نتيجته ٤ ثواني قبل ما ينتقل لمباراته الجاية */
+    @Volatile var doneAt = 0L
     /** الطاولة المفتوحة الحين */
     @Volatile var here: TableConnection? = null
     /** جالس الحين يلعب في طاولة عادية (مو طاولة بطولة ولا غرفة انتظار) */

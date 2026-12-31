@@ -42,12 +42,15 @@ struct TableScreen: View {
         self.tableId = tableId; self.uid = uid; self.exit = exit
         // أصوات اللعب تُشغَّل من الاتصال نفسه، فتستمر والتطبيق في الخلفية ما دمت في الطاولة
         _conn = StateObject(wrappedValue: {
-            let c = TableConnection(tableId)
+            // طاولة البطولة الجاية: الاتصال جاهز من قبل (TablePrewarm)، فتطلع على طول بدون شاشة تحميل
+            let pre = TablePrewarm.take(tableId)
+            let c = pre ?? TableConnection(tableId)
             c.myUid = uid
             let sounds = GameSoundTracker()
             let other = OtherGameSounds()
             let cards = CardsGameSounds()
             c.onState = { sounds.update($0); other.update($0); cards.update($0) }
+            if let v = pre?.view { sounds.update(v); other.update(v); cards.update(v) }
             return c
         }())
     }

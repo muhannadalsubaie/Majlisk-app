@@ -140,6 +140,8 @@ struct AppRoot: View {
                 let from = route == .table ? tableId : nil
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    // انفتحت مباراته الجاية في هالوقت: ينتقل لها مباشرة بدل غرفة الانتظار
+                    guard tours.roomLater == id else { return }
                     tours.roomLater = nil
                     if gated || (route == .table && tableId != from) { return }
                     tours.room = id
@@ -150,9 +152,20 @@ struct AppRoot: View {
                 guard let id, signedIn, !session.needsVerify, !gated else { return }
                 tours.seat = nil
                 if route == .table && tableId == id { return }
-                tours.leaveHere()
+                // ما يرجع لغرفة الانتظار: ينتقل من طاولته على طول لمباراته الجاية
+                tours.roomLater = nil
+                let onTable = route == .table
                 Task { @MainActor in
-                    try? await Social.respondInvite(id, accept: true)
+                    // القبول والاتصال بالطاولة الجديدة مع بعض، وهو لسا يشوف نتيجته (٤ ثواني من نهاية مباراته)
+                    async let accept: Void? = try? Social.respondInvite(id, accept: true)
+                    let pre = TablePrewarm.start(id, uid: session.uid ?? "")
+                    let minAt = onTable && Date().timeIntervalSince(tours.doneAt) < 4 ? tours.doneAt.addingTimeInterval(4) : Date.distantPast
+                    let limit = Date().addingTimeInterval(5)
+                    while pre.view == nil && Date() < limit { try? await Task.sleep(nanoseconds: 50_000_000) }
+                    let left = minAt.timeIntervalSinceNow
+                    if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
+                    _ = await accept
+                    tours.leaveHere()
                     hub.dropInvite(id)
                     open(id)
                 }

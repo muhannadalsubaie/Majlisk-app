@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import com.majlisk.app.data.Social
 import com.majlisk.app.table.TableScreen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 enum class Route { Splash, Auth, Menu, CreateTable, JoinTable, Table, Friends, Settings, Shop, Profile, Pro, Gift, Look, More, Tours }
 
@@ -261,8 +262,17 @@ fun AppRoot() {
         if (gated || !verified || user == null) return@LaunchedEffect
         com.majlisk.app.data.Tours.seat.value = null
         if (screen == Route.Table && tableId == id) return@LaunchedEffect
+        // ما يرجع لغرفة الانتظار: ينتقل من طاولته على طول لمباراته الجاية
+        com.majlisk.app.data.Tours.roomLater.value = null
+        // القبول والاتصال بالطاولة الجديدة مع بعض، وهو لسا يشوف نتيجته (٤ ثواني من نهاية مباراته)
+        val accept = scope.launch { runCatching { Social.respondInvite(id, true) } }
+        val pre = com.majlisk.app.data.TablePrewarm.start(id, user?.uid.orEmpty())
+        val doneAt = com.majlisk.app.data.Tours.doneAt
+        val minAt = if (screen == Route.Table && System.currentTimeMillis() - doneAt < 4000) doneAt + 4000 else 0L
+        kotlinx.coroutines.withTimeoutOrNull(5000) { pre.view.first { it != null } }
+        (minAt - System.currentTimeMillis()).takeIf { it > 0 }?.let { kotlinx.coroutines.delay(it) }
+        accept.join()
         com.majlisk.app.data.Tours.leaveHere()
-        runCatching { Social.respondInvite(id, true) }
         Hub.dropInvite(id)
         openTable(id)
     }

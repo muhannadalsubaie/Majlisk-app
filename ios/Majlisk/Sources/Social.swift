@@ -169,7 +169,7 @@ final class Hub: ObservableObject {
         case "tour": Task { @MainActor in Tours.shared.bump += 1 }
         case "tourWatch":
             let id = msg.str("id"), tb = msg.str("table"), fromTable = msg.str("from")
-            Task { @MainActor in Tours.shared.bump += 1; if tb.isEmpty { Tours.shared.watchGo = id } else { Tours.shared.tableTour[tb] = id; Tours.shared.roomFrom = fromTable; Tours.shared.roomLater = tb } }
+            Task { @MainActor in Tours.shared.bump += 1; Tours.shared.doneAt = Date(); if tb.isEmpty { Tours.shared.watchGo = id } else { Tours.shared.tableTour[tb] = id; Tours.shared.roomFrom = fromTable; Tours.shared.roomLater = tb } }
         // طلب شراكة في البطولة الفورية: نافذة فوق أي شاشة (موافق / رفض)
         case "tourPartner":
             Sounds.shared.inviteIn()
@@ -669,6 +669,22 @@ final class ChatSettings: ObservableObject {
 }
 
 struct JoinRequest: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
+
+/// الطاولة الجاية في البطولة: نتصل فيها وأنت لسا على طاولتك (تشوف نتيجتك)، وأول ما توصل حالتها ننقلك لها،
+/// فما تطلع شاشة «جارٍ التحميل» بين الطاولتين
+/// (يُستعمل من الواجهة بس، على الخيط الرئيسي)
+enum TablePrewarm {
+    nonisolated(unsafe) private static var c: TableConnection?
+    static func start(_ id: String, uid: String) -> TableConnection {
+        if let c { if c.tableId == id { return c }; c.stop() }
+        let n = TableConnection(id); n.myUid = uid; n.start(); c = n
+        return n
+    }
+    static func take(_ id: String) -> TableConnection? {
+        guard let x = c, x.tableId == id else { return nil }
+        c = nil; return x
+    }
+}
 
 final class TableConnection: ObservableObject {
     let tableId: String
