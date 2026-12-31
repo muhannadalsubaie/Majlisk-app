@@ -90,7 +90,15 @@ final class Look: ObservableObject {
     private func save(_ k: String, _ v: Int) { UserDefaults.standard.set(v, forKey: "look.\(k)") }
 
     @Published var balootFelt = Look.saved("balootFelt") { didSet { save("balootFelt", balootFelt) } }
-    @Published var balootShape = Look.saved("balootShape") { didSet { save("balootShape", balootShape) } }
+    /// شكل طاولة البلوت: المستطيلة الأساسية للكل. اللي اختار شكل ثاني قبل (غير الدائرية القديمة) يبقى على اختياره
+    @Published var balootShape = Look.firstShape() { didSet { save("balootShape", balootShape) } }
+    private static func firstShape() -> Int {
+        let d = UserDefaults.standard
+        if d.object(forKey: "look.balootShapeV2") != nil { return saved("balootShape") }
+        let v = saved("balootShape") == 0 ? 1 : saved("balootShape")
+        d.set(v, forKey: "look.balootShape"); d.set(1, forKey: "look.balootShapeV2")
+        return v
+    }
     @Published var balootRim = Look.saved("balootRim") { didSet { save("balootRim", balootRim) } }
     /// شكل أوراقك في البلوت: 0 صف واحد، 1 صفين (أربع قدام وأربع وراها طالع نصها، والأوراق أكبر)
     @Published var balootRows = Look.saved("balootRows") { didSet { save("balootRows", balootRows) } }
@@ -160,7 +168,7 @@ final class Look: ObservableObject {
     }
 
     static var felt: [Color] { pick(felts, shared.balootFelt) }
-    static var shape: Int { pro ? shared.balootShape : 0 }
+    static var shape: Int { pro ? shared.balootShape : 1 }
     static var rim: [Color] { pick(rims, shared.balootRim) }
     static var edge: Color { pick(cardEdges, shared.edgeOf(current))[0] }
     /// إطار مختار (غير الكلاسيكي): يطلع أعرض

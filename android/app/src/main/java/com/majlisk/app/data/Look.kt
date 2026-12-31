@@ -99,7 +99,11 @@ object Look {
 
     private fun saved(key: String) = Prefs.lookGet(key)
     var balootFelt by mutableIntStateOf(saved("balootFelt"))
-    var balootShape by mutableIntStateOf(saved("balootShape"))
+    /** شكل طاولة البلوت: المستطيلة الأساسية للكل. اللي اختار شكل ثاني قبل (غير الدائرية القديمة) يبقى على اختياره */
+    var balootShape by mutableIntStateOf(
+        if (Prefs.lookHas("balootShapeV2")) saved("balootShape")
+        else (saved("balootShape").takeIf { it != 0 } ?: 1).also { Prefs.lookSet("balootShape", it); Prefs.lookSet("balootShapeV2", 1) }
+    )
     var balootRim by mutableIntStateOf(saved("balootRim"))
     /** شكل أوراقك في البلوت: 0 صف واحد، 1 صفين (أربع قدام وأربع وراها طالع نصها، والأوراق أكبر). للمشتركين مثل باقي المظهر */
     var balootRows by mutableIntStateOf(saved("balootRows"))
@@ -168,7 +172,7 @@ object Look {
     }
 
     val felt get() = pick(FELTS, balootFelt).colors
-    val shape get() = if (pro) balootShape else 0
+    val shape get() = if (pro) balootShape else 1
     val rim get() = pick(RIMS, balootRim).colors
     val edge get() = pick(CARD_EDGES, edgeOf(current)).colors[0]
     val face get() = if (pro) faceOf(current).coerceIn(0, FACES.lastIndex) else 0
