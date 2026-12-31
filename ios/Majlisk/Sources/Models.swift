@@ -252,6 +252,10 @@ struct TableView {
     /// أنت صاحب الطاولة الثابتة الأصلي، ومين من أصدقائك يقدر يشوفها
     var pinnedOwner = false
     var pinnedViewers: [String] = []
+    /// البلوت: الملصقات على صور اللاعبين (المقعد ← الملصق) وآخر نار (رقمها ومقعدها)
+    var stickers: [Int: String] = [:]
+    var slamNo: Int?
+    var slamSeat: Int?
     /// عنوان الطاولة: اسم اللعبة (والدومينو بهدفه)
     var title: String { gameTitle(kind, variant) }
 
@@ -311,6 +315,8 @@ struct TableView {
         pinned = o.bool("pinned")
         pinnedOwner = o.bool("pinnedOwner")
         pinnedViewers = o.strs("pinnedViewers")
+        for st in o.objs("stickers") { stickers[st.int("seat")] = st.str("id") }
+        if let sl = o.obj("slam") { slamNo = sl.int("n"); slamSeat = sl.int("seat") }
         ludo = o.obj("ludo").map { LudoView($0, ui, log: o.strs("ludoLog")) }
         cards = o.obj("cards").map { CardsView($0) }
     }

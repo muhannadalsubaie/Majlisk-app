@@ -13,7 +13,7 @@ final class Sounds {
     private var recent: [String: Date] = [:]
 
     private let files: [String] = [
-        "card1", "card2", "card3", "card4",
+        "card1", "card2", "card3", "card4", "slam",
         "shove1", "shove2", "shove3", "shove4", "shuffle", "fan", "chips1", "chips2", "collide",
         "cup1", "trick-collect", "chips3", "chips4", "chips5", "chips6", "collide2", "collide3", "collide4",
         "lay1", "lay2", "handle1", "match-win", "match-lose", "kaboot", "bid",
@@ -275,6 +275,8 @@ final class Sounds {
 
     func matchEnd(won: Bool) { play(won ? "match-win" : "match-lose", gain: 0.8, vary: false) }
     func card() { play(pick("card1", "card2", "card3", "card4"), gain: 1) }
+    /// البلوت: ورقة انرمت بالنار (صفقة على الطاولة)
+    func slam() { play("slam", gain: 1, vary: false) }
     /// ألعاب الورق الجديدة: صوت ورقتك وقت الضغط
     func cardsCard() { play("c-card", gain: 1) }
     /// القطع بالحكم: ضربة ورقة

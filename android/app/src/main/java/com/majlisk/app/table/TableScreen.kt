@@ -299,6 +299,8 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 // الدردشة والميكروفون علامات بس، فوق في الزاوية
                 // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
                 if (chess) FitText(v.cards?.status.orEmpty().ifEmpty { " " }, 14f, Palette.goldSoft, Modifier.weight(1f).semantics { heading() }, bold = true)
+                // البلوت: النقاط بين الأزرار فوق (لنا ولهم وتحتها 152)
+                else if (v.game != null && v.kind == "baloot") BalootTopScore(v, v.game, Modifier.weight(1f))
                 else Spacer(Modifier.weight(1f))
                 if (conn.local) {
                     NetPill("الدردشة", TableIcons.chat)
@@ -467,10 +469,18 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
     val hand = if (mySeat != null) sortHand(g.myHand) else emptyList()
     // البلوت مع إعلان المشاريع يدوي: لما تلعب الورقة الثانية من الشايب والبنت (الحكم) يسألك تعلن بلوت أو لا
     var balootAsk by remember { mutableStateOf<Card?>(null) }
+    // يلعب الورقة (ولو النار مشتعلة: تنرمى بقوة، والخادم يخصم ٣٠ عملة)
+    val sendPlay = { c: Card ->
+        if (BalootFx.fireArmed && v.kind == "baloot") {
+            BalootFx.fireArmed = false
+            BalootFx.mineSlam = true
+            act(jsonOf("type" to "play", "card" to c.toJson(), "fire" to true))
+        } else { BalootFx.mineSlam = false; act(jsonOf("type" to "play", "card" to c.toJson())) }
+    }
     val playCard = { c: Card ->
         val ct = g.contract
         if (g.actions.canBaloot && ct?.mode == "hokm" && c.suit == ct.trump && (c.rank == "K" || c.rank == "Q")) balootAsk = c
-        else act(jsonOf("type" to "play", "card" to c.toJson()))
+        else sendPlay(c)
     }
     balootAsk?.let { c ->
         com.majlisk.app.ui.MajliskDialog("إعلان مشروع بلوت؟", { balootAsk = null }) {
@@ -478,11 +488,11 @@ internal fun BalootBoard(v: TableView, g: GameView, uid: String, conn: TableConn
                 PrimaryButton("نعم", {
                     balootAsk = null
                     act(jsonOf("type" to "declareBaloot"))
-                    act(jsonOf("type" to "play", "card" to c.toJson()))
+                    sendPlay(c)
                 }, modifier = Modifier.weight(1f))
                 SecondaryButton("لا", {
                     balootAsk = null
-                    act(jsonOf("type" to "play", "card" to c.toJson()))
+                    sendPlay(c)
                 }, modifier = Modifier.weight(1f), fill = true)
             }
         }
@@ -645,7 +655,7 @@ private fun BigBaloot(
         // الجوال القصير: كل شي أضغط شوي، ومشروع الشريك ينزل على حافة الطاولة
         val short = h < 660
         val gap = if (short) 2 else 6
-        val scoresH = if (short) 38 else 44
+        val scoresH = 0
         val partnerH = if (short) 96 else 110
         val noteH = if (short) 18 else 20
         val barH = if (short) 58 else 72
@@ -664,16 +674,23 @@ private fun BigBaloot(
             PlayerTag(v, g, s, faces = g.sawaHands?.getOrNull(s) ?: text.faces(s), kind = if (g.sawaHands == null) text.kinds(s) else null, notes = tagNotes(g, s),
                 partner = partner, modifier = m, wide = wide, conn = conn, me = uid, projectAbove = above, side = r, avatar = 44.dp, fanK = if (short) 0.7f else 0.88f)
         }
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap.dp)) {
-            Row(
-                Modifier.fillMaxWidth().height(scoresH.dp).padding(horizontal = 16.dp)
-                    .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("النقاط: ${us.first} ${us.second}، ${them.first} ${them.second}. الفوز عند 152") },
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ScoreBox(us.first, us.second, mine = seated, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true, plus = roundPlus(g, v.mySeat?.let { teamOf(it) } ?: 0))
-                Text("152", color = Palette.textDim, fontSize = 12.sp)
-                ScoreBox(them.first, them.second, mine = false, modifier = Modifier.weight(1f).fillMaxHeight(), slim = true, plus = roundPlus(g, 1 - (v.mySeat?.let { teamOf(it) } ?: 0)))
-            }
+        // النار: الطاولة كلها تهتز نص ثانية
+        val shake = remember { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(BalootFx.shakeNo) {
+            if (BalootFx.shakeNo == 0) return@LaunchedEffect
+            shake.snapTo(0f)
+            shake.animateTo(1f, androidx.compose.animation.core.tween(500, easing = androidx.compose.animation.core.LinearEasing))
+        }
+        var giftOpen by remember { mutableStateOf(false) }
+        if (giftOpen) GiftSheet(v, conn) { giftOpen = false }
+        Column(Modifier.fillMaxSize().graphicsLayer {
+            val p = shake.value
+            val k = (1 - p) * (if (p in 0.0001f..0.9999f) 1f else 0f)
+            translationX = 14.dp.toPx() * kotlin.math.sin(p * Math.PI.toFloat() * 8) * k
+            translationY = 8.dp.toPx() * kotlin.math.sin(p * Math.PI.toFloat() * 7 + 1) * k
+            rotationZ = translationX / 60f
+        }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap.dp)) {
+            // النقاط فوق في شريط الأزرار (BalootTopScore)
             Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth().height((partnerH + tableH).dp).zIndex(1f), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.align(Alignment.BottomCenter).size(tableW.dp, tableH.dp), contentAlignment = Alignment.Center) {
@@ -721,6 +738,8 @@ private fun BigBaloot(
             // سطر ملاحظتك (اشتريت، دبلت…) أو «دورك»: محجوز دائماً فأوراقك ما تتحرك
             Box(Modifier.fillMaxWidth().height(noteH.dp), contentAlignment = Alignment.Center) {
                 MyNotes(g, mySeat, true)
+                // الهدية والنار (أونلاين): على طرف سطر «أوراقك»، ما تاخذ مكان. وملصقك (لو أحد أرسل لك) جنبها
+                if (!conn.local && g.phase != "matchOver") GiftButtons(v, mySeat, Modifier.align(Alignment.CenterEnd).padding(horizontal = 10.dp)) { giftOpen = true }
                 MyProject(text, g, mySeat, Modifier.align(Alignment.BottomEnd).layout { m, c ->
                     val p = m.measure(c.copy(minWidth = 0, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
                     layout(p.width, 0) { p.placeRelative(0, -p.height) }
@@ -1019,6 +1038,7 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         if (s?.isBot == true) append(" (روبوت)")
         if (s?.away == true) append(" (انقطع الاتصال)")
         if (partner) append(" (شريكك)")
+        v.stickers[seat]?.let { append("، عليه ملصق ${Stickers.names[it].orEmpty()}") }
     }
     // على الجنب: بلا هوامش جانبية، عشان الصورة تبقى دائرة بحجمها والاسم ما ينكسر
     // اللي فوق: سطر واحد ثابت فوق صورته: اسمه في النص، ويساره نوع المشترى، ويمينه اسم المشروع. كلها ما تحرك شي
@@ -1065,6 +1085,8 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             Box(contentAlignment = Alignment.Center) {
                 if (fan) AvatarFan(faces, dir = when { wide && projectAbove -> 270f; wide -> 90f; side == 3 -> 180f; else -> 0f }, radius = (if (top) 40f else if (wide) 44f else 55f) * (1 + fanK) / 2, k = fanK, onTap = onTap)
                 TurnAvatar(v, seat, turn, v.seatUids.getOrNull(seat), s?.username.orEmpty(), avatar)
+                // ملصق هدية: داخل دائرة صورته طول الصكة
+                v.stickers[seat]?.let { StickerCircle(it, avatar) }
                 if (fan && kind != null && !top) kindTag(Modifier.floatAt(if (wide && projectAbove) 34f else -34f))
             }
             if (!top) name()
@@ -1339,7 +1361,7 @@ class GameSoundTracker {
         val p = prev
         prev = g
         if (p != null) {
-            gameSounds(p, g, v.mySeat)
+            gameSounds(p, g, v.mySeat, v)
             // اكتملت الأكلة: صوت سحبها قبل أن تذهب لصاحبها
             if (g.trickNo == p.trickNo + 1 && g.lastTrick != null && g.trick.isEmpty()) Sounds.after(TRICK_HOLD_MS) { Sounds.collect() } // نفس لحظة انسحاب الأوراق
             // «سوا»: انتهى كشف الأوراق، تتجمع وتنحسب الصكة
@@ -1373,22 +1395,31 @@ class GameSoundTracker {
     }
 }
 
-private fun gameSounds(prev: GameView, g: GameView, mySeat: Int?) {
+private fun gameSounds(prev: GameView, g: GameView, mySeat: Int?, v: TableView) {
     val total = { x: GameView -> x.handCounts.sum() }
     if (total(g) > total(prev)) Sounds.deal(total(g) - total(prev) > 12)
     // الكل قال بس في اللفتين: إعادة توزيع (نفس عدد الأوراق) بصوت التوزيع مثل بداية الجولة
     else if (g.phase == "bidding" && g.bidRound == 1 && prev.phase == "bidding" && (prev.bidRound == 2 || prev.dealer != g.dealer)) Sounds.deal(true)
     // الورقة الجديدة: آخر ورقة في الأكلة الحالية، أو الرابعة إن اكتملت الأكلة للتو
-    val played: Pair<Card, Card>? = when {
-        g.trickNo == prev.trickNo && g.trick.size > prev.trick.size -> g.trick.last().card to g.trick.first().card
+    val played: Pair<Card, Int>? = when {
+        g.trickNo == prev.trickNo && g.trick.size > prev.trick.size -> g.trick.last().card to g.trick.last().seat
         // (لو الرابعة كانت ظاهرة قبل — لعبتها أنت لعب فوري — صوتها طلع خلاص)
-        g.trickNo == prev.trickNo + 1 && g.lastTrick != null && g.lastTrick.size == 4 && prev.trick.size < 4 -> g.lastTrick[3].card to g.lastTrick[0].card
+        g.trickNo == prev.trickNo + 1 && g.lastTrick != null && g.lastTrick.size == 4 && prev.trick.size < 4 -> g.lastTrick[3].card to g.lastTrick[3].seat
         else -> null
     }
+    // النار: رقمها الجديد من الخادم (أو ورقتك اللي لعبتها بالنار): صوت صفقة بدل صوت الورقة، والطاولة تهتز
+    val newSlam = v.slamNo != null && v.slamNo != BalootFx.lastSlam
+    if (v.slamNo != null) BalootFx.lastSlam = v.slamNo
     if (played != null) {
         val trump = g.contract?.takeIf { it.mode == "hokm" }?.trump
+        val mine = played.second == mySeat && BalootFx.mineSlam
+        if (mine || (newSlam && v.slamSeat == played.second && played.second != mySeat)) {
+            if (mine) BalootFx.mineSlam = false
+            Sounds.slam()
+            android.os.Handler(android.os.Looper.getMainLooper()).post { BalootFx.shakeNo++ }
+        }
         // أي ورقة حكم في الحكم (قطع أو أول ورقة في الأرض): صوت الحكم
-        if (trump != null && played.first.suit == trump) Sounds.cut() else Sounds.card()
+        else if (trump != null && played.first.suit == trump) Sounds.cut() else Sounds.card()
     }
     // إعلان المشروع (اللفة الأولى): صوت كل مشروع
     // (القيد: صوت المشروع أول ما يختار نوعه، وعند الفرش صوت الكشف بس)

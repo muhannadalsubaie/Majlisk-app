@@ -42,3 +42,4 @@ ch-castle.mp3: "Wooden Stick Taps" by GammaGool, Freesound https://freesound.org
 ch-promote.mp3: "String Wow" by akelley6, Freesound https://freesound.org/s/825586/, CC BY 4.0
 new-win.mp3: Mixkit sound effect #462 "Huge crowd cheering victory", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
 new-lose.mp3: Mixkit sound effect #2027 "Retro arcade lose", Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+slam.mp3: "hand_on_table" Freesound https://freesound.org/s/787456/, CC0 1.0

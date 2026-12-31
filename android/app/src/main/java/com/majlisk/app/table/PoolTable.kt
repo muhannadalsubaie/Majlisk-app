@@ -357,6 +357,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             }
         } else if (canShoot || (p.can && !moving)) cue()?.let { drawCue(c, it.x, it.y, angle, power / 100f * 0.24f, 1f, sx, sy) }
         else if (watch && !moving) balls[0]?.let { drawCue(c, it.x, it.y, angle, power / 100f * 0.24f, 1f) }
+        if (p.can && !moving && !Announcer.readerOn) powerStrip(c)
         if (touch == Touch.Pull && power > 0) powerBar(c)
         if (spinOpen) drawSpin(c)
         if (following || anim != null || settleFrom > 0 || (p.call && canShoot)) postInvalidateOnAnimation()
@@ -450,6 +451,20 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
     }
 
     /** القوة وأنت تسحب: على طرف الطاولة (مكان ثابت) */
+    // خط القوة على الخشبة السفلية بين الجيبين: تسحب عليه من اليمين لليسار، وكل ما بعدت زادت القوة
+    private val stripY get() = py(TH + 0.062f)
+    private val stripX0 get() = px(TW * 0.3f)
+    private val stripX1 get() = px(TW * 0.7f)
+    private fun powerStrip(c: Canvas) {
+        val h = 2.5f * dp; val y = stripY; val x0 = stripX0; val x1 = stripX1
+        paint.color = 0x8C000000.toInt(); c.drawRoundRect(x0, y - h, x1, y + h, h, h, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 0.8f * dp; paint.color = 0x8CFFD66B.toInt()
+        c.drawRoundRect(x0, y - h, x1, y + h, h, h, paint); paint.style = Paint.Style.FILL
+        if (touch == Touch.Strip && power > 0) {
+            paint.shader = LinearGradient(x1, 0f, x0, 0f, intArrayOf(0xFF43C46B.toInt(), 0xFFF2C94C.toInt(), 0xFFEB4B3D.toInt()), null, Shader.TileMode.CLAMP)
+            c.drawRoundRect(x1 - (x1 - x0) * power / 100f, y - h, x1, y + h, h, h, paint); paint.shader = null
+        }
+    }
     private fun powerBar(c: Canvas) {
         val x = px(-0.085f); val top = py(TH * 0.56f); val bot = py(TH * 0.94f); val w = 5 * dp
         paint.color = 0xCC000000.toInt(); c.drawRoundRect(x - w / 2, top, x + w / 2, bot, w, w, paint)
@@ -486,7 +501,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
 
     // ───── اللمس (المبصر) ─────
     /** Cue: لمست العصا نفسها، وأول حركة تحدد: على طولها = قوة، وعلى الجنب = تدوير */
-    private enum class Touch { None, Aim, Cue, Turn, Pull, Ball, Spin }
+    private enum class Touch { None, Aim, Cue, Turn, Pull, Ball, Spin, Strip }
     private var touch = Touch.None
     private var downX = 0f
     private var downY = 0f
@@ -504,6 +519,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                 if (!canShoot || c == null) return true
                 parent?.requestDisallowInterceptTouchEvent(true)
                 if (spinOpen) { if (hypot(e.x - width / 2f, e.y - height / 2f) <= spinR * 1.15f) { touch = Touch.Spin; setSpin(e.x, e.y) } else { spinOpen = false; invalidate() }; return true }
+                if (abs(e.y - stripY) < 22 * dp && e.x > stripX0 - 16 * dp && e.x < stripX1 + 16 * dp) { touch = Touch.Strip; return true }
                 if (ui?.call == true) { val i = POCKETS.indices.minByOrNull { hypot(mx(e.x) - POCKETS[it].first, my(e.y) - POCKETS[it].second) }!!
                     if (hypot(mx(e.x) - POCKETS[i].first, my(e.y) - POCKETS[i].second) < 0.11f) { call = i; Sounds.pool("tick"); invalidate(); return true } }
                 val dx = e.x - px(c.x); val dy = e.y - py(c.y)
@@ -549,6 +565,11 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
                         // البيضاء مو بيدك: السحب من عندها يدوّر العصا
                         else if (moved && hypot(e.x - px(c.x), e.y - py(c.y)) > 30 * dp) { touch = Touch.Aim; prevA = degAt(e, c) }
                     Touch.Spin -> setSpin(e.x, e.y)
+                    Touch.Strip -> {
+                        val was = power
+                        power = ((downX - e.x) / max(40 * dp, stripX1 - stripX0) * 100).coerceIn(0f, 100f)
+                        if ((power / 10).toInt() != (was / 10).toInt()) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    }
                     else -> {}
                 }
                 invalidate()
@@ -556,7 +577,7 @@ class PoolTableView(context: Context, private val send: (String) -> Unit) : View
             MotionEvent.ACTION_UP -> {
                 when (touch) {
                     Touch.Aim -> if (!moved && c != null) angle = (degAt(e, c) + 360) % 360
-                    Touch.Pull -> if (power >= 4) shoot(power) else power = 0f
+                    Touch.Pull, Touch.Strip -> if (power >= 4) shoot(power) else power = 0f
                     Touch.Ball -> if (!moved) spinOpen = true else cueSpot?.let { send("p:${(it.first * 1000).roundToInt()}:${(it.second * 1000).roundToInt()}") }
                     else -> {}
                 }

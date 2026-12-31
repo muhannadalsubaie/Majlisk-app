@@ -14142,5 +14142,157 @@
  "شكل أوراقك في البلوت": {
   "en": "Your cards layout in Baloot",
   "fr": "Disposition de vos cartes au Baloot"
+ },
+ "، عليه ملصق {0}": {
+  "en": ", has a {0} sticker",
+  "fr": ", a un autocollant {0}"
+ },
+ "إرسال هدية": {
+  "en": "Send a gift",
+  "fr": "Envoyer un cadeau"
+ },
+ "اختر الاسم أول": {
+  "en": "Choose a name first",
+  "fr": "Choisissez d'abord un nom"
+ },
+ "اختر الاسم، والملصق ينرسل أول ما تضغطه — بعملتين": {
+  "en": "Choose a name, and the sticker is sent as soon as you tap it — 2 coins",
+  "fr": "Choisissez un nom, l'autocollant part dès que vous le touchez — 2 pièces"
+ },
+ "النار شغّالة، اختر الورقة اللي ترميها": {
+  "en": "Fire is on, choose the card to throw",
+  "fr": "Feu activé, choisissez la carte à jeter"
+ },
+ "النار شغّالة، اضغط لإلغائها": {
+  "en": "Fire is on, tap to cancel",
+  "fr": "Feu activé, touchez pour annuler"
+ },
+ "النار، ٣٠ عملة": {
+  "en": "Fire, 30 coins",
+  "fr": "Feu, 30 pièces"
+ },
+ "انشالت النار": {
+  "en": "Fire cancelled",
+  "fr": "Feu annulé"
+ },
+ "بريق شاي": {
+  "en": "teapot",
+  "fr": "théière"
+ },
+ "بطة": {
+  "en": "duck",
+  "fr": "canard"
+ },
+ "بطريق": {
+  "en": "penguin",
+  "fr": "manchot"
+ },
+ "بقرة": {
+  "en": "cow",
+  "fr": "vache"
+ },
+ "بومة": {
+  "en": "owl",
+  "fr": "hibou"
+ },
+ "بيض فاسد": {
+  "en": "rotten egg",
+  "fr": "œuf pourri"
+ },
+ "تيس": {
+  "en": "goat",
+  "fr": "bouc"
+ },
+ "جمل": {
+  "en": "camel",
+  "fr": "chameau"
+ },
+ "حلزون": {
+  "en": "snail",
+  "fr": "escargot"
+ },
+ "حمار": {
+  "en": "donkey",
+  "fr": "âne"
+ },
+ "حمار وحشي": {
+  "en": "zebra",
+  "fr": "zèbre"
+ },
+ "خروف": {
+  "en": "sheep",
+  "fr": "mouton"
+ },
+ "دب": {
+  "en": "bear",
+  "fr": "ours"
+ },
+ "دجاجة": {
+  "en": "chicken",
+  "fr": "poule"
+ },
+ "ديك رومي": {
+  "en": "turkey",
+  "fr": "dinde"
+ },
+ "ذبانة": {
+  "en": "fly",
+  "fr": "mouche"
+ },
+ "رضّاعة": {
+  "en": "baby bottle",
+  "fr": "biberon"
+ },
+ "سلحفاة": {
+  "en": "turtle",
+  "fr": "tortue"
+ },
+ "صرصور": {
+  "en": "cockroach",
+  "fr": "cafard"
+ },
+ "صفر": {
+  "en": "zero",
+  "fr": "zéro"
+ },
+ "ضفدع": {
+  "en": "frog",
+  "fr": "grenouille"
+ },
+ "طماطم": {
+  "en": "tomato",
+  "fr": "tomate"
+ },
+ "عليك ملصق {0}": {
+  "en": "You have a {0} sticker",
+  "fr": "Vous avez un autocollant {0}"
+ },
+ "فأر": {
+  "en": "mouse",
+  "fr": "souris"
+ },
+ "فرس النهر": {
+  "en": "hippo",
+  "fr": "hippopotame"
+ },
+ "قرد": {
+  "en": "monkey",
+  "fr": "singe"
+ },
+ "قمامة": {
+  "en": "trash",
+  "fr": "poubelle"
+ },
+ "مهرج": {
+  "en": "clown",
+  "fr": "clown"
+ },
+ "نايم": {
+  "en": "sleepy",
+  "fr": "endormi"
+ },
+ "ورقة بيضاء": {
+  "en": "white flag",
+  "fr": "drapeau blanc"
  }
 }

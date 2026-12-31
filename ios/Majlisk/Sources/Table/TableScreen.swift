@@ -206,6 +206,9 @@ struct TableScreen: View {
                     let status = v.cards?.status ?? ""
                     Text(trSpoken(status.isEmpty ? " " : status)).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft)
                         .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                } else if let g = v.game, v.kind == "baloot" {
+                    // البلوت: النقاط بين الأزرار فوق (لنا ولهم وتحتها 152)
+                    BalootTopScore(v: v, g: g).frame(maxWidth: .infinity)
                 } else { Spacer(minLength: 0) }
                 topIcons(v)
             }
@@ -402,6 +405,10 @@ struct BalootBoard: View {
     @ObservedObject private var look = Look.shared
     @State private var prevGame: GameView?
     @State private var lastTurn: String?
+    /// هدايا البلوت: نافذة الملصقات، والنار والاهتزاز
+    @State private var giftOpen = false
+    @ObservedObject private var fx = BalootFx.shared
+    @State private var shakeP: CGFloat = 1
 
     private var mySeat: Int? { v.mySeat }
     private var me: Int { v.mySeat ?? 0 }
@@ -457,7 +464,7 @@ struct BalootBoard: View {
             self.rows = rows
             // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
             let short = size.height < 660
-            gap = short ? 2 : 6; scores = short ? 38 : 44
+            gap = short ? 2 : 6; scores = 0
             partner = short ? 96 : 110; note = short ? 18 : 20; bar = short ? 58 : 72
             if rows {
                 // أربع جنب بعض بعرض الشاشة، وطول الصفين (ورقة ونص) ما يزيد عن ثلث الشاشة تقريباً
@@ -482,10 +489,18 @@ struct BalootBoard: View {
         }
         .onAppear { Gestures.shared.set("baloot") { read($0) }; prevGame = g; lastTurn = turnKey(g); releasedTrick = g.trickNo }
         .alert(tr("إعلان مشروع بلوت؟"), isPresented: Binding(get: { balootAsk != nil }, set: { if !$0 { balootAsk = nil } }), presenting: balootAsk) { c in
-            Button(tr("نعم")) { balootAsk = nil; act(["type": "declareBaloot"]); act(["type": "play", "card": c.json]) }
-            Button(tr("لا"), role: .cancel) { balootAsk = nil; act(["type": "play", "card": c.json]) }
+            Button(tr("نعم")) { balootAsk = nil; act(["type": "declareBaloot"]); sendPlay(c) }
+            Button(tr("لا"), role: .cancel) { balootAsk = nil; sendPlay(c) }
         }
-        .onDisappear { Gestures.shared.clear("baloot") }
+        .onDisappear { Gestures.shared.clear("baloot"); fx.fireArmed = false }
+        // النار: الطاولة كلها تهتز نص ثانية
+        .modifier(ShakeEffect(progress: shakeP))
+        .onChange(of: fx.shakeNo) { _ in
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { shakeP = 0 }
+            DispatchQueue.main.async { withAnimation(.linear(duration: 0.5)) { shakeP = 1 } }
+        }
+        .sheet(isPresented: $giftOpen) { GiftSheet(v: v, conn: conn, open: $giftOpen) }
         // بعد آخر ورقة في الأكلة: نبقي الأوراق الأربع ظاهرة لحظة قبل أن تذهب لصاحبها.
         // المهلة مربوطة برقم الأكلة نفسه (مو بوصول رسالة): كانت تفوت أحياناً فتبقى الأوراق معلقة لين يلعب اللي بعده
         .task(id: g.trickNo) {
@@ -524,17 +539,7 @@ struct BalootBoard: View {
     /// النقاط سطر واحد، والطاولة كبيرة واللاعبين على حوافها، وأوراقك صف واحد بعرض الشاشة، والأزرار تحتها
     private func bigBody(_ z: BigSizes) -> some View {
         VStack(spacing: z.gap) {
-            let us = g.scores[safe: myTeam] ?? 0
-            let them = g.scores[safe: 1 - myTeam] ?? 0
-            HStack(spacing: 8) {
-                ScoreBox(label: usLabel, value: us, mine: mySeat != nil, slim: true, plus: roundPlus(g, myTeam))
-                Text(trSpoken("152")).font(.system(size: fsT(12))).foregroundColor(Palette.textDim)
-                ScoreBox(label: themLabel, value: them, mine: false, slim: true, plus: roundPlus(g, 1 - myTeam))
-            }
-            .frame(height: z.scores).padding(.horizontal, 16)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText("النقاط: \(usLabel) \(us)، \(themLabel) \(them). الفوز عند 152"))
-
+            // النقاط فوق في شريط الأزرار (BalootTopScore)
             Spacer(minLength: 0)
             VStack(spacing: 0) {
                 // سطر ملاحظته ينزل على حافة الطاولة، فما ياخذ من مساحتها
@@ -563,6 +568,7 @@ struct BalootBoard: View {
 
             if let mine = mySeat {
                 handTitle(turnKey(g) != nil ? "دورك" : nil, mine, size: 14).frame(height: z.note)
+                    .overlay(alignment: .trailing) { giftButtons(mine) }
                 if z.rows { rowsHand(z) } else { bigHand(card: z.card, handW: z.handW, handH: z.handH) }
                 bar(z).background(BarPanel())
             } else {
@@ -704,6 +710,41 @@ struct BalootBoard: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// الهدية والنار (البلوت أونلاين): على طرف سطر «أوراقك»، ما تاخذ مكان. وملصقك (لو أحد أرسل لك) جنبها
+    @ViewBuilder private func giftButtons(_ mine: Int) -> some View {
+        if !conn.local && v.kind == "baloot" && g.phase != "matchOver" {
+            HStack(spacing: 6) {
+                Button { giftOpen = true } label: { giftIcon("🎁", on: false) }
+                    .accessibilityLabel(spokenText("هدية"))
+                Button { toggleFire() } label: { giftIcon("🔥", on: fx.fireArmed) }
+                    .accessibilityLabel(spokenText(fx.fireArmed ? "النار شغّالة، اضغط لإلغائها" : "النار، ٣٠ عملة"))
+                if let id = v.stickers[mine] {
+                    StickerCircle(id: id, size: 28)
+                        .accessibilityElement().accessibilityLabel(spokenText("عليك ملصق \(Stickers.names[id] ?? "")"))
+                }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .padding(.horizontal, 10)
+        }
+    }
+
+    private func giftIcon(_ e: String, on: Bool) -> some View {
+        Text(e).font(.system(size: 17))
+            .frame(width: 34, height: 30)
+            .background(RoundedRectangle(cornerRadius: 9).fill(on ? Color(red: 0.95, green: 0.45, blue: 0.1) : Palette.green700))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(on ? Color.orange : Palette.gold.opacity(0.5), lineWidth: on ? 2 : 1))
+            .shadow(color: on ? .orange.opacity(0.8) : .clear, radius: 6)
+    }
+
+    /// النار: تشتعل (تختار بعدها الورقة) أو تنطفي قبل ما تلعب بدون ما ينخصم شي
+    private func toggleFire() {
+        if fx.fireArmed { fx.fireArmed = false; Announcer.announceNow("انشالت النار"); return }
+        let p = Session.shared.profile
+        if p?.unlimited != true, let c = p?.coins, c >= 0, c < Stickers.firePrice { Announcer.announceNow("رصيدك من العملات لا يكفي"); Sounds.shared.illegal(); return }
+        fx.fireArmed = true
+        Announcer.announceNow("النار شغّالة، اختر الورقة اللي ترميها")
+    }
+
     /// سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
     private func handTitle(_ note: String?, _ mine: Int, size: CGFloat) -> some View {
         HStack(spacing: 6) {
@@ -823,7 +864,17 @@ struct BalootBoard: View {
     /// تلعب ورقة: لو هي الثانية من الشايب والبنت (الحكم) مع الإعلان اليدوي، يسألك تعلن بلوت قبل
     private func playCard(_ c: Card) {
         if g.actions.canBaloot, let ct = g.contract, ct.mode == "hokm", c.suit == ct.trump, c.rank == "K" || c.rank == "Q" { balootAsk = c; return }
-        act(["type": "play", "card": c.json])
+        sendPlay(c)
+    }
+
+    /// يلعب الورقة (ولو النار مشتعلة: تنرمى بقوة، والخادم يخصم ٣٠ عملة)
+    private func sendPlay(_ c: Card) {
+        let fx = BalootFx.shared
+        if fx.fireArmed && v.kind == "baloot" {
+            fx.fireArmed = false
+            fx.mineSlam = true
+            act(["type": "play", "card": c.json, "fire": true])
+        } else { fx.mineSlam = false; act(["type": "play", "card": c.json]) }
     }
 
     private func toHand() { if let t = sortHand(g.myHand).last { pendingFocus = t } }
@@ -881,7 +932,7 @@ final class GameSoundTracker {
         let p = prev
         prev = g
         if let p {
-            gameSounds(prev: p, g: g, mySeat: v.mySeat)
+            gameSounds(prev: p, g: g, mySeat: v.mySeat, v: v)
             // «سوا»: انتهى كشف الأوراق، تتجمع وتنحسب الصكة
             if p.sawaHands != nil && g.sawaHands == nil { Sounds.shared.collect() }
             // اكتملت الأكلة: صوت سحبها قبل أن تذهب لصاحبها
@@ -919,23 +970,33 @@ final class GameSoundTracker {
         lastDoubleTurn = dblTurn
     }
 
-    private func gameSounds(prev: GameView, g: GameView, mySeat: Int?) {
+    private func gameSounds(prev: GameView, g: GameView, mySeat: Int?, v: TableView) {
         let s = Sounds.shared
         let total = { (x: GameView) in x.handCounts.reduce(0, +) }
         if total(g) > total(prev) { s.deal(newHand: total(g) - total(prev) > 12) }
         // الكل قال بس في اللفتين: إعادة توزيع (نفس عدد الأوراق) بصوت التوزيع مثل بداية الجولة
         else if g.phase == "bidding" && g.bidRound == 1 && (prev.bidRound == 2 || prev.dealer != g.dealer) && prev.phase == "bidding" { s.deal(newHand: true) }
         // الورقة الجديدة: آخر ورقة في الأكلة الحالية، أو الرابعة إن اكتملت الأكلة للتو
-        var played: (Card, Card)?
-        if g.trickNo == prev.trickNo && g.trick.count > prev.trick.count { played = (g.trick.last!.card, g.trick.first!.card) }
+        var played: (Card, Card, Int)?
+        if g.trickNo == prev.trickNo && g.trick.count > prev.trick.count { played = (g.trick.last!.card, g.trick.first!.card, g.trick.last!.seat) }
         // (لو الرابعة كانت ظاهرة قبل — لعبتها أنت لعب فوري — صوتها طلع خلاص)
-        else if g.trickNo == prev.trickNo + 1, let lt = g.lastTrick, lt.count == 4, prev.trick.count < 4 { played = (lt[3].card, lt[0].card) }
+        else if g.trickNo == prev.trickNo + 1, let lt = g.lastTrick, lt.count == 4, prev.trick.count < 4 { played = (lt[3].card, lt[0].card, lt[3].seat) }
+        // النار: رقمها الجديد من الخادم (أو ورقتك اللي لعبتها بالنار): صوت صفقة بدل صوت الورقة، والطاولة تهتز
+        let fx = BalootFx.shared
+        let newSlam = v.slamNo != nil && v.slamNo != fx.lastSlam
+        if let n = v.slamNo { fx.lastSlam = n }
         if let p = played {
-            let (card, lead) = p
+            let (card, lead, seat) = p
             let trump = g.contract?.mode == "hokm" ? g.contract?.trump : nil
-            // أي ورقة حكم في الحكم (قطع أو أول ورقة في الأرض): صوت الحكم
             _ = lead
-            if let trump, card.suit == trump { s.cut() } else { s.card() }
+            let mine = seat == mySeat && fx.mineSlam
+            if mine || (newSlam && v.slamSeat == seat && seat != mySeat) {
+                if mine { fx.mineSlam = false }
+                s.slam()
+                DispatchQueue.main.async { fx.shakeNo += 1 }
+            }
+            // أي ورقة حكم في الحكم (قطع أو أول ورقة في الأرض): صوت الحكم
+            else if let trump, card.suit == trump { s.cut() } else { s.card() }
         }
         // إعلان المشروع (اللفة الأولى): صوت كل مشروع
         // (القيد: صوت المشروع أول ما يختار نوعه، وعند الفرش صوت الكشف بس)
@@ -1189,7 +1250,8 @@ private struct PlayerTag: View {
     var body: some View {
         let s = v.seat(seat)
         let turn = g.turn == seat && g.phase != "matchOver"
-        let label = (s?.username ?? "مقعد \(seat + 1)") + (s?.isBot == true ? " (روبوت)" : "") + (s?.away == true ? " (انقطع الاتصال)" : "") + (partner ? " (شريكك)" : "")
+        let stickerNote: String = v.stickers[seat].map { "، عليه ملصق " + (Stickers.names[$0] ?? "") } ?? ""
+        let label = (s?.username ?? "مقعد \(seat + 1)") + (s?.isBot == true ? " (روبوت)" : "") + (s?.away == true ? " (انقطع الاتصال)" : "") + (partner ? " (شريكك)" : "") + stickerNote
         // اللي عليه الدور: إطار على قد اللاعب نفسه (صورته واسمه) — مو على عرض المكان كله،
         // والمؤقت فوق صورته (بحجمها) ويروح للي بعده أول ما يلعب
         // اللي فوق: سطر واحد ثابت فوق صورته: اسمه في النص، وبعده نوع المشترى، وقبله اسم المشروع. كلها ما تحرك شي
@@ -1207,6 +1269,8 @@ private struct PlayerTag: View {
             let wideSpot = wide || partner
             let fan = !faces.isEmpty && (!wideSpot || g.sawaHands == nil)
             TurnAvatar(v: v, seat: seat, turn: turn, uid: v.seatUid(seat), name: s?.username ?? "", size: avatar)
+                // ملصق هدية: داخل دائرة صورته طول الصكة
+                .overlay { if let id = v.stickers[seat] { StickerCircle(id: id, size: avatar).allowsHitTesting(false) } }
                 .background {
                     if fan {
                         AvatarFan(sorted: faces, dir: wideSpot ? (projectAbove ? 270 : 90) : (side == 3 ? 180 : 0), radius: (top ? 40 : wideSpot ? 44 : 55) * (1 + fanK) / 2, k: fanK,

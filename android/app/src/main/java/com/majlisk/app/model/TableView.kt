@@ -194,6 +194,10 @@ data class TableView(
     /** أنت صاحب الطاولة الثابتة الأصلي، ومين من أصدقائك يقدر يشوفها */
     val pinnedOwner: Boolean = false,
     val pinnedViewers: List<String> = emptyList(),
+    /** البلوت: الملصقات على صور اللاعبين (المقعد ← الملصق) وآخر نار (رقمها ومقعدها) */
+    val stickers: Map<Int, String> = emptyMap(),
+    val slamNo: Int? = null,
+    val slamSeat: Int? = null,
     /** طاولة مباراة بطولة: بدون دردشة ولا صوت، وزر «جاهز»، والمتفرجين عدد بس */
     val tour: TourInfo? = null,
     /** غرفة انتظار البطولة الفورية: رقم البطولة واسمها */
@@ -260,6 +264,9 @@ data class TableView(
             pinned = o.optBoolean("pinned"),
             pinnedOwner = o.optBoolean("pinnedOwner"),
             pinnedViewers = o.optJSONArray("pinnedViewers")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+            stickers = o.optJSONArray("stickers")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.associate { it.optInt("seat") to it.optString("id") } } ?: emptyMap(),
+            slamNo = o.optJSONObject("slam")?.optInt("n"),
+            slamSeat = o.optJSONObject("slam")?.optInt("seat"),
             ludo = o.optJSONObject("ludo")?.let { LudoView.parse(it, o.optJSONObject("ui") ?: JSONObject(), o.optJSONArray("ludoLog")) },
             cards = o.optJSONObject("cards")?.let { CardsView.parse(it) },
         )

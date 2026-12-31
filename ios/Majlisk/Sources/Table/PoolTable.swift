@@ -211,7 +211,14 @@ final class PoolTableUIView: UIView {
     private func now() -> Double { CACurrentMediaTime() }
     private var canShoot: Bool { ui?.can == true && !moving && now() - sentAt > 2.5 }
     fileprivate var showCall: Bool { ui?.call == true && canShoot }
-    fileprivate var pulling: Bool { touch == .pull && power > 0 }
+    private var stripShown = false
+    fileprivate var showStrip: Bool { canShoot && !Announcer.readerOn }
+    fileprivate var pulling: Bool { (touch == .pull || touch == .strip) && power > 0 }
+    /// خط القوة على الخشبة السفلية بين الجيبين: تسحب عليه من اليمين لليسار، وكل ما بعدت زادت القوة
+    fileprivate var stripOn: Bool { touch == .strip }
+    fileprivate var stripY: Double { py(TH + 0.062) }
+    fileprivate var stripX0: Double { px(TW * 0.3) }
+    fileprivate var stripX1: Double { px(TW * 0.7) }
     private func cue() -> PoolBall? {
         guard var b = ui?.balls.first(where: { $0.n == 0 }) else { return nil }
         if let c = cueSpot { b.x = c.0; b.y = c.1 }
@@ -382,7 +389,7 @@ final class PoolTableUIView: UIView {
         else if anim == nil, watch, let b = balls[0] { placeCue(b.x, b.y, angle, power / 100 * 0.24, 1); show = true }
         cueLayer.isHidden = !show; cueShadow.isHidden = !show
         CATransaction.commit()
-        if showCall { over.setNeedsDisplay() }
+        if showCall || showStrip != stripShown { stripShown = showStrip; over.setNeedsDisplay() }
         if anim == nil && settleFrom == 0 && !showCall && !following && !waiting && t - sentAt > 2.6 { link?.isPaused = true }
     }
 
@@ -461,7 +468,7 @@ final class PoolTableUIView: UIView {
 
     // ───── اللمس (المبصر) ─────
     /// cue: لمست العصا نفسها، وأول حركة تحدد: على طولها = قوة، وعلى الجنب = تدوير
-    private enum Touch { case none, aim, cue, turn, pull, ball, spin }
+    private enum Touch { case none, aim, cue, turn, pull, ball, spin, strip }
     private var touch = Touch.none
     private var down = CGPoint.zero
     private var prevA = 0.0, room = 1.0
@@ -482,6 +489,7 @@ final class PoolTableUIView: UIView {
             if hypot(p.x - bounds.midX, p.y - bounds.midY) <= spinR * 1.15 { touch = .spin; setSpin(p) } else { spinOpen = false; over.setNeedsDisplay() }
             return
         }
+        if abs(p.y - stripY) < 22, p.x > stripX0 - 16, p.x < stripX1 + 16 { touch = .strip; return }
         if u.call, let i = POCKETS.indices.min(by: { hypot(mx(p.x) - POCKETS[$0].0, my(p.y) - POCKETS[$0].1) < hypot(mx(p.x) - POCKETS[$1].0, my(p.y) - POCKETS[$1].1) }),
            hypot(mx(p.x) - POCKETS[i].0, my(p.y) - POCKETS[i].1) < 0.11 { callPocket = i; Sounds.shared.pool("tick"); over.setNeedsDisplay(); return }
         let dx = p.x - px(c.x), dy = p.y - py(c.y), r = onScreen(angle)
@@ -526,6 +534,11 @@ final class PoolTableUIView: UIView {
             // البيضاء مو بيدك: السحب من عندها يدوّر العصا
             else if moved, hypot(p.x - px(c.x), p.y - py(c.y)) > 30 { touch = .aim; prevA = degAt(p, c) }
         case .spin: setSpin(p)
+        case .strip:
+            let was = power
+            power = min(100, max(0, (down.x - p.x) / max(40, stripX1 - stripX0) * 100))
+            if Int(power / 10) != Int(was / 10) { UISelectionFeedbackGenerator().selectionChanged() }
+            over.setNeedsDisplay()
         case .none: break
         }
         wake()
@@ -536,7 +549,7 @@ final class PoolTableUIView: UIView {
         let was = touch; touch = .none
         switch was {
         case .aim: if !moved, let c = cue() { angle = wrap(degAt(p, c)) }
-        case .pull: if power >= 4 { shoot(power) } else { power = 0 }
+        case .pull, .strip: if power >= 4 { shoot(power) } else { power = 0 }
         case .ball: if !moved { spinOpen = true } else if let c = cueSpot { send("p:\(Int((c.0 * 1000).rounded())):\(Int((c.1 * 1000).rounded()))") }
         default: break
         }
@@ -837,7 +850,23 @@ private final class PoolOverlay: UIView {
             c.setStrokeColor(UIColor(red: 1, green: 0.84, blue: 0.42, alpha: on ? 1 : 0.45 + 0.3 * sin(CACurrentMediaTime() * 3.3)).cgColor)
             c.strokeEllipse(in: CGRect(x: t.px(POCKETS[i].0) - r, y: t.py(POCKETS[i].1) - r, width: 2 * r, height: 2 * r))
         } }
-        if t.pulling {
+        if t.showStrip {
+            // خط رفيع بين الجيبين السفليين، يتعبى من اليمين لليسار مع القوة
+            let x0 = t.stripX0, x1 = t.stripX1, y = t.stripY, hh = 2.5
+            c.setFillColor(UIColor(white: 0, alpha: 0.55).cgColor)
+            c.addPath(UIBezierPath(roundedRect: CGRect(x: x0, y: y - hh, width: x1 - x0, height: 2 * hh), cornerRadius: hh).cgPath); c.fillPath()
+            c.setStrokeColor(UIColor(red: 1, green: 0.84, blue: 0.42, alpha: 0.55).cgColor); c.setLineWidth(0.8)
+            c.addPath(UIBezierPath(roundedRect: CGRect(x: x0, y: y - hh, width: x1 - x0, height: 2 * hh), cornerRadius: hh).cgPath); c.strokePath()
+            if t.stripOn && t.power > 0 {
+                let w = (x1 - x0) * t.power / 100
+                c.saveGState()
+                c.addPath(UIBezierPath(roundedRect: CGRect(x: x1 - w, y: y - hh, width: w, height: 2 * hh), cornerRadius: hh).cgPath); c.clip()
+                let cols = [UIColor(red: 0.26, green: 0.77, blue: 0.42, alpha: 1).cgColor, UIColor(red: 0.95, green: 0.79, blue: 0.3, alpha: 1).cgColor, UIColor(red: 0.92, green: 0.3, blue: 0.24, alpha: 1).cgColor] as CFArray
+                if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: nil) { c.drawLinearGradient(g, start: CGPoint(x: x1, y: y), end: CGPoint(x: x0, y: y), options: []) }
+                c.restoreGState()
+            }
+        }
+        if t.pulling && !t.stripOn {
             let x = t.px(-0.085), y0 = t.py(TH * 0.56), y1 = t.py(TH * 0.94)
             c.setFillColor(UIColor(white: 0, alpha: 0.8).cgColor); c.addPath(UIBezierPath(roundedRect: CGRect(x: x - 2.5, y: y0, width: 5, height: y1 - y0), cornerRadius: 2.5).cgPath); c.fillPath()
             let h = (y1 - y0) * t.power / 100

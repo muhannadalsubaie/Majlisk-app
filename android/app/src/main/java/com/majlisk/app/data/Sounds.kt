@@ -31,7 +31,7 @@ object Sounds {
     private val recent = HashMap<String, Long>()
 
     private val FILES = listOf(
-        "card1", "card2", "card3", "card4",
+        "card1", "card2", "card3", "card4", "slam",
         "shove1", "shove2", "shove3", "shove4", "shuffle", "fan", "chips1", "chips2", "collide",
         "knock1", "cup1", "trick-collect", "chips3", "chips4", "chips5", "chips6",
         "collide2", "collide3", "collide4", "lay1", "lay2", "handle1", "match-win", "match-lose", "kaboot", "bid",
@@ -262,6 +262,8 @@ object Sounds {
     fun matchEnd(won: Boolean) = play(if (won) "match-win" else "match-lose", gain = 0.8f, vary = false)
 
     fun card() = play(pick("card1", "card2", "card3", "card4"), gain = 1f)
+    /** البلوت: ورقة انرمت بالنار (صفقة على الطاولة) */
+    fun slam() = play("slam", gain = 1f, vary = false)
     /** ألعاب الورق الجديدة: صوت ورقتك وقت الضغط */
     fun cardsCard() = play("c-card", gain = 1f)
 
