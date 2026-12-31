@@ -250,7 +250,7 @@ struct DemoRoot: View {
         UiTheme.shared.color = int("-demoColor"); UiTheme.shared.background = int("-demoBg")
         // أشكال الطاولات وتنويع المظهر لصور النشر
         let shape = int("-demoShape"), look = int("-demoLook")
-        Look.shared.balootShape = shape; Look.shared.trixShape = shape
+        Look.shared.balootShape = shape == 0 ? 1 : shape; Look.shared.trixShape = shape
         for g in Look.wideLook { Look.shared.gameShape[g] = shape }
         Look.shared.balootFelt = look % Look.felts.count; Look.shared.balootRim = look % Look.rims.count
         Look.shared.dominoFelt = look % Look.felts.count; Look.shared.dominoRim = (look + 1) % Look.rims.count
