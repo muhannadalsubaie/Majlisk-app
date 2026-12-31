@@ -14294,5 +14294,37 @@
  "ورقة بيضاء": {
   "en": "white flag",
   "fr": "drapeau blanc"
+ },
+ "فاتح": {
+  "en": "light",
+  "fr": "clair"
+ },
+ "غامق": {
+  "en": "dark",
+  "fr": "foncé"
+ },
+ "مبتدئ": {
+  "en": "Beginner",
+  "fr": "Débutant"
+ },
+ "متقدم": {
+  "en": "Advanced",
+  "fr": "Avancé"
+ },
+ "محترف": {
+  "en": "Pro",
+  "fr": "Pro"
+ },
+ "خبير": {
+  "en": "Expert",
+  "fr": "Expert"
+ },
+ "نابغة": {
+  "en": "Genius",
+  "fr": "Génie"
+ },
+ "مستواك {0}": {
+  "en": "your level {0}",
+  "fr": "votre niveau {0}"
  }
 }

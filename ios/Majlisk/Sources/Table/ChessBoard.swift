@@ -225,7 +225,7 @@ struct ChessBoardView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(spokenText("\(chessSq(sq))، \(p.map(pieceName) ?? "فاضي")"))
+        .accessibilityLabel(spokenText("\(chessSq(sq))، \(light ? "فاتح" : "غامق")، \(p.map(pieceName) ?? "فاضي")"))
         .accessibilityValue(spokenText(state))
         .accessibilityActions {
             ForEach(actions, id: \.id) { m in

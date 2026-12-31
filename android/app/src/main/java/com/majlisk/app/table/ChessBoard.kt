@@ -240,7 +240,7 @@ fun ChessBoard(v: TableView, c: CardsView, ch: ChessView, conn: TableConnection,
                                     .clickable(role = Role.Button) { tap(sq) }
                                     .semantics {
                                         traversalIndex = (row * 8 + col).toFloat()
-                                        contentDescription = tr("${chessSq(sq)}، ${p?.let { pieceName(it) } ?: "فاضي"}")
+                                        contentDescription = tr("${chessSq(sq)}، ${if ((sq / 8 + sq % 8) % 2 == 1) "فاتح" else "غامق"}، ${p?.let { pieceName(it) } ?: "فاضي"}")
                                         if (state.isNotEmpty()) stateDescription = tr(state)
                                         if (actions.isNotEmpty()) customActions = actions
                                     },
