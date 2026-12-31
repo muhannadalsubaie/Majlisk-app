@@ -204,9 +204,9 @@ struct TableScreen: View {
                     }
                 // مكان زر «السجل» محجوز دائماً (في الألعاب اللي ما فيها سجل يبقى مكانه فاضي ومخفي)
                 // فزر القائمة واسم الطاولة ما يتحركون لما تتغير اللعبة أو تبدأ
-                if v.kind == "baloot" { SmallButton("السجل", compact: true) { historyOpen = true } }
-                else if v.domino != nil { SmallButton("السجل", compact: true) { dominoLogOpen = true } }
-                else if !chess { SmallButton("السجل", compact: true) {}.hidden().accessibilityHidden(true) }
+                if v.kind == "baloot" { SmallButton("السجل", compact: true) { historyOpen = true }.fixedSize() }
+                else if v.domino != nil { SmallButton("السجل", compact: true) { dominoLogOpen = true }.fixedSize() }
+                else if !chess { SmallButton("السجل", compact: true) {}.fixedSize().hidden().accessibilityHidden(true) }
                 if chess {
                     // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
                     let status = v.cards?.status ?? ""
