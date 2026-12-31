@@ -837,6 +837,7 @@ private func gameOptsFor(_ kind: String, spanish: Bool, _ o: [String: Int], team
     case "tarneeb": return [GameOpt(key: "target", label: "الهدف", min: 5, max: 500, step: 1, def: 31)]
     case "domino": return [GameOpt(key: "target", label: "الهدف", min: 10, max: 1000, step: 10, def: 100)]
     case "trix": return [GameOpt(key: "twos", label: "كشف الثنينات", min: 0, max: 1, step: 1, def: 1, toggle: true)]
+    case "konkan": return [GameOpt(key: "open", label: "أول نزول", min: 0, max: 1, step: 1, def: 0, choices: ["51", "72"]), GameOpt(key: "target", label: "نهاية المباراة", min: 50, max: 5000, step: 1, def: 501)]
     default: return []
     }
 }

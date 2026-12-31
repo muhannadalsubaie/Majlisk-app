@@ -55,9 +55,10 @@ final class Tours: ObservableObject {
     nonisolated static let kinds: [(String, String)] = [
         ("baloot", "بلوت"), ("tarneeb", "طرنيب"), ("trix", "تركس"), ("domino", "دومينو"), ("jackaroo", "جاكارو"),
         ("ludo", "لودو"), ("chess", "شطرنج"), ("lono", "لونو"), ("n99", "٩٩ مجلسك"), ("farkle", "فاركل"), ("scopa", "سكوبا"),
+        ("konkan", "كنكان"), ("shayeb", "شايب"), ("pool", "بلياردو"),
     ]
-    nonisolated static let teamKinds: Set<String> = ["baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "n99", "farkle", "scopa"]
-    nonisolated static let soloKinds: Set<String> = ["domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa"]
+    nonisolated static let teamKinds: Set<String> = ["baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "n99", "farkle", "scopa", "konkan"]
+    nonisolated static let soloKinds: Set<String> = ["domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa", "konkan", "shayeb", "pool"]
 
     /// وضع العرض (الصور): بطولات ثابتة بدل الخادم
     nonisolated(unsafe) static var demo: [JSON]?

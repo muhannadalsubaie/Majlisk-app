@@ -841,6 +841,7 @@ private fun gameOptsFor(kind: String, spanish: Boolean, o: Map<String, Int>, tea
     "tarneeb" -> listOf(GameOpt("target", "الهدف", 5, 500, 1, 31))
     "domino" -> listOf(GameOpt("target", "الهدف", 10, 1000, 10, 100))
     "trix" -> listOf(GameOpt("twos", "كشف الثنينات", 0, 1, 1, 1, toggle = true))
+    "konkan" -> listOf(GameOpt("open", "أول نزول", 0, 1, 1, 0, choices = listOf("51", "72")), GameOpt("target", "نهاية المباراة", 50, 5000, 1, 501))
     else -> emptyList()
 }
 

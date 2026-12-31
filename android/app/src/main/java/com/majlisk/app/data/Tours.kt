@@ -53,10 +53,11 @@ object Tours {
     val KINDS = listOf(
         "baloot" to "بلوت", "tarneeb" to "طرنيب", "trix" to "تركس", "domino" to "دومينو", "jackaroo" to "جاكارو",
         "ludo" to "لودو", "chess" to "شطرنج", "lono" to "لونو", "n99" to "٩٩ مجلسك", "farkle" to "فاركل", "scopa" to "سكوبا",
+        "konkan" to "كنكان", "shayeb" to "شايب", "pool" to "بلياردو",
     )
     /** ألعاب الفرق والفردي */
-    val TEAMS = setOf("baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "n99", "farkle", "scopa")
-    val SOLO = setOf("domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa")
+    val TEAMS = setOf("baloot", "tarneeb", "trix", "domino", "jackaroo", "ludo", "lono", "n99", "farkle", "scopa", "konkan")
+    val SOLO = setOf("domino", "jackaroo", "ludo", "chess", "lono", "n99", "farkle", "scopa", "konkan", "shayeb", "pool")
 
     /** وضع العرض (الصور): بطولات ثابتة بدل الخادم */
     var demo: JSONArray? = null
