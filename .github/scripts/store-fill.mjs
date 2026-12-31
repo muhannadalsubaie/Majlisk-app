@@ -163,7 +163,7 @@ if (process.env.ONLY !== 'play') {
     if (newest && !fresh) { failed = true; log(`- ❌ آخر بناء (${newest.attributes.version}) للحين يتجهز عند آبل، أعد التشغيل بعد دقائق`); }
     const build = fresh ? newest : null;
     // النشر يدوي: بعد موافقة أبل النسخة تنتظر لين صاحب التطبيق يضغط «نشر» في App Store Connect
-    await step(`رقم النسخة ${VER} وحقوق النشر`, () => api(`appStoreVersions/${ver.id}`, 'PATCH', { data: { type: 'appStoreVersions', id: ver.id, attributes: { versionString: VER, copyright: '© 2026 Majlisk', releaseType: 'MANUAL' } } }));
+    await step(`رقم النسخة ${VER} وحقوق النشر`, () => api(`appStoreVersions/${ver.id}`, 'PATCH', { data: { type: 'appStoreVersions', id: ver.id, attributes: { versionString: VER, copyright: '© 2026 Majlisk', releaseType: process.env.AUTO_RELEASE === '1' ? 'AFTER_APPROVAL' : 'MANUAL' } } }));
     if (!build) { failed = true; log(`- ❌ ما فيه بناء جاهز للنسخة ${VER} (ارفعه من ios.yml وانتظر المعالجة)`); }
     if (build) await step(`ربط البناء ${build.attributes.version}`, async () => {
       if (build.attributes.usesNonExemptEncryption == null) await api(`builds/${build.id}`, 'PATCH', { data: { type: 'builds', id: build.id, attributes: { usesNonExemptEncryption: false } } });

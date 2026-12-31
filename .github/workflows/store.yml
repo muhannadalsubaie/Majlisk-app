@@ -15,6 +15,10 @@ on:
         description: يسحب نسخة آبل اللي في المراجعة ويرسل بدالها النسخة الجديدة (لو بناءها جاهز)
         type: boolean
         default: false
+      auto_release:
+        description: أبل تنشر النسخة لحالها أول ما توافق عليها (بدون ضغط نشر)
+        type: boolean
+        default: false
       release:
         description: رقم نسخة آبل المقبولة اللي تنتشر الحين (مثل 2.0.9) — مع mode=release بس
         default: ''
@@ -42,6 +46,7 @@ jobs:
           ONLY: ${{ inputs.only }}
           RELEASE: ${{ inputs.release }}
           REPLACE_REVIEW: ${{ inputs.replace_review && '1' || '' }}
+          AUTO_RELEASE: ${{ inputs.auto_release && '1' || '' }}
         run: |
           KEY=$RUNNER_TEMP/k.p8; printf '%s' "$KEY_P8" > $KEY; export KEY
           [ "${{ inputs.mode }}" = publish ] && export PUBLISH=1; S=${{ inputs.mode }}; [ $S = publish ] && S=fill; node .github/scripts/store-$S.mjs | tee -a $GITHUB_STEP_SUMMARY; exit ${PIPESTATUS[0]}
