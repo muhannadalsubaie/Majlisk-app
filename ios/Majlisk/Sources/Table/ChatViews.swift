@@ -22,8 +22,8 @@ struct ChatButton: View {
 
 /// علامات أعلى الطاولة (الدردشة والميكروفون بدون كتابة): كلها بمقاس واحد
 enum TableIcon {
-    static func face(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: 19, weight: .semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
+    static func face(_ name: String, size: CGFloat = 44) -> some View {
+        Image(systemName: name).font(.system(size: size * 0.43, weight: .semibold)).frame(width: size, height: size).contentShape(Rectangle())
     }
 }
 
@@ -236,5 +236,19 @@ private struct NeedsNet: ViewModifier {
         .accessibilityLabel(tr("\(label)، \(NEEDS_NET)"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { Announcer.announce(NEEDS_NET) }
+    }
+}
+
+/// زر «السجل» فوق الطاولة: مربع بمقاس ثابت وخط ثابت (ما يصغر ولا يكبر مع الشاشة)
+struct LogButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(trSpoken("السجل")).font(.system(size: 14, weight: .bold)).lineLimit(1).fixedSize()
+                .frame(width: 56, height: 38)
+        }
+        .buttonStyle(RaisedStyle(base: Palette.green700, fg: Palette.text, border: Palette.gold, radius: 10))
+        .fixedSize()
+        .accessibilityLabel(spokenText("السجل"))
     }
 }

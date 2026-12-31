@@ -68,15 +68,15 @@ object TableIcons {
 }
 
 @Composable
-fun TableIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, base: androidx.compose.ui.graphics.Color = Palette.green700, border: Boolean = true) {
+fun TableIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, base: androidx.compose.ui.graphics.Color = Palette.green700, border: Boolean = true, size: androidx.compose.ui.unit.Dp = 44.dp) {
     val shape = RoundedCornerShape(50)
     val c = androidx.compose.ui.graphics.Color
     Box(
-        Modifier.size(44.dp)
+        Modifier.size(size)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(base, c.White, 0.22f), base, androidx.compose.ui.graphics.lerp(base, c.Black, 0.18f))), shape)
             .then(if (border) Modifier.border(1.dp, Palette.gold, shape) else Modifier),
         contentAlignment = Alignment.Center,
-    ) { androidx.compose.material3.Icon(icon, null, Modifier.size(22.dp), tint = tint) }
+    ) { androidx.compose.material3.Icon(icon, null, Modifier.size(size / 2), tint = tint) }
 }
 
 /** زر الدردشة الكتابية (فوق الميكروفون): عليه عدد الرسائل غير المقروءة */
@@ -276,4 +276,18 @@ fun NetPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector
     Box(Modifier.alpha(0.45f).clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$label، ${com.majlisk.app.ui.NEEDS_NET}"); role = Role.Button; onClick { say(); true } }.clickable(onClick = say)) {
         TableIcon(icon, Palette.textDim, border = false)
     }
+}
+
+/** زر «السجل» فوق الطاولة: مربع بمقاس ثابت وخط ثابت (ما يصغر ولا يكبر مع الشاشة) */
+@Composable
+fun LogButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier.size(width = 56.dp, height = 38.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(Palette.green700, androidx.compose.ui.graphics.Color.White, 0.22f), Palette.green700)), shape)
+            .border(1.dp, Palette.gold, shape)
+            .clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("السجل"); role = Role.Button; onClick { onClick(); true } }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { androidx.compose.material3.Text(com.majlisk.app.i18n.tr("السجل"), color = Palette.text, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, softWrap = false) }
 }

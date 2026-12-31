@@ -308,14 +308,14 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                         if (owner && (v.hasGame || v.seats.any { it != null })) com.majlisk.app.i18n.A11yAction("إيقاف اللعبة") { open(TableMenuStart.Stop) } else null,
                         com.majlisk.app.i18n.A11yAction("مغادرة الطاولة") { confirmLeave = true; true },
                     )
-                }) { TableIcon(TableIcons.more, Palette.goldSoft) }
+                }) { TableIcon(TableIcons.more, Palette.goldSoft, size = 36.dp) }
                 // مكان زر «السجل» محجوز دائماً (في الألعاب اللي ما فيها سجل يبقى مكانه فاضي ومخفي)
                 // فزر القائمة واسم الطاولة ما يتحركون لما تتغير اللعبة أو تبدأ
                 when {
-                    v.kind == "baloot" -> com.majlisk.app.ui.SmallButton("السجل", { historyOpen = true }, compact = true)
-                    v.domino != null -> com.majlisk.app.ui.SmallButton("السجل", { dominoLogOpen = true }, compact = true)
+                    v.kind == "baloot" -> LogButton { historyOpen = true }
+                    v.domino != null -> LogButton { dominoLogOpen = true }
                     chess -> {}
-                    else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.SmallButton("السجل", {}, compact = true) }
+                    else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { LogButton {} }
                 }
                 // الدردشة والميكروفون علامات بس، فوق في الزاوية
                 // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)

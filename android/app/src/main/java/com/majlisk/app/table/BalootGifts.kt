@@ -159,7 +159,7 @@ fun BalootTopScore(v: TableView, g: GameView, modifier: Modifier = Modifier) {
     val us = g.scores.getOrElse(team) { 0 }
     val them = g.scores.getOrElse(1 - team) { 0 }
     Column(
-        modifier.widthIn(min = 132.dp, max = 200.dp).height(56.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x40000000))
+        modifier.widthIn(min = 120.dp, max = 172.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x40000000))
             .border(1.5.dp, Palette.gold.copy(alpha = 0.8f), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp)
             .clearAndSetSemantics { contentDescription = tr("النقاط: $usL $us، $themL $them. الفوز عند 152") },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,

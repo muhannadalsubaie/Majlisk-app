@@ -172,8 +172,8 @@ struct TableScreen: View {
         Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)", bottomPad: bar || v.game != nil ? 0 : v.hasGame ? 8 : 16, bleed: v.cards?.pool != nil && !bar ? PoolBoard.bleed : 0, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
                 // القائمة: علامة ثلاث نقاط بس (بمقاس علامة الدردشة والميكروفون)، فتاخذ مكان أقل وتكبر النتيجة
-                Button { menuSheet = .main } label: { TableIcon.face("ellipsis") }
-                    .buttonStyle(RaisedStyle(base: Palette.green700, fg: Palette.goldSoft, border: Palette.gold, radius: 22))
+                Button { menuSheet = .main } label: { TableIcon.face("ellipsis", size: 36) }
+                    .buttonStyle(RaisedStyle(base: Palette.green700, fg: Palette.goldSoft, border: Palette.gold, radius: 18))
                     .accessibilityLabel(spokenText("القائمة"))
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
                     // كل اللي في القائمة (حسب صلاحيتك: مالك أو منضم)
@@ -204,9 +204,9 @@ struct TableScreen: View {
                     }
                 // مكان زر «السجل» محجوز دائماً (في الألعاب اللي ما فيها سجل يبقى مكانه فاضي ومخفي)
                 // فزر القائمة واسم الطاولة ما يتحركون لما تتغير اللعبة أو تبدأ
-                if v.kind == "baloot" { SmallButton("السجل", compact: true) { historyOpen = true }.fixedSize() }
-                else if v.domino != nil { SmallButton("السجل", compact: true) { dominoLogOpen = true }.fixedSize() }
-                else if !chess { SmallButton("السجل", compact: true) {}.fixedSize().hidden().accessibilityHidden(true) }
+                if v.kind == "baloot" { LogButton { historyOpen = true } }
+                else if v.domino != nil { LogButton { dominoLogOpen = true } }
+                else if !chess { LogButton {}.hidden().accessibilityHidden(true) }
                 if chess {
                     // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
                     let status = v.cards?.status ?? ""
