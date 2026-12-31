@@ -171,7 +171,10 @@ struct TableScreen: View {
         // مع VoiceOver الشاشة ما تتمرر، فسحب الأصابع الثلاث (فوق/تحت) يوصل لإيماءات اللعبة دائماً
         Screen(fill: true, lockScroll: true, fitKey: "\(v.kind)|\(v.variant)|\(v.hasGame)", bottomPad: bar || v.game != nil ? 0 : v.hasGame ? 8 : 16, bleed: v.cards?.pool != nil && !bar ? PoolBoard.bleed : 0, backdrop: Look.bgColors(v.kind)) {
             HStack(spacing: 8) {
-                SmallButton("القائمة") { menuSheet = .main }
+                // القائمة: علامة ثلاث نقاط بس (بمقاس علامة الدردشة والميكروفون)، فتاخذ مكان أقل وتكبر النتيجة
+                Button { menuSheet = .main } label: { TableIcon.face("ellipsis") }
+                    .buttonStyle(RaisedStyle(base: Palette.green700, fg: Palette.goldSoft, border: Palette.gold, radius: 22))
+                    .accessibilityLabel(spokenText("القائمة"))
                     // قارئ الشاشة: الإجراءات (سحب لفوق أو تحت) تفتح الصفحة المطلوبة على طول
                     // كل اللي في القائمة (حسب صلاحيتك: مالك أو منضم)
                     .accessibilityActions {
@@ -201,9 +204,9 @@ struct TableScreen: View {
                     }
                 // مكان زر «السجل» محجوز دائماً (في الألعاب اللي ما فيها سجل يبقى مكانه فاضي ومخفي)
                 // فزر القائمة واسم الطاولة ما يتحركون لما تتغير اللعبة أو تبدأ
-                if v.kind == "baloot" { SmallButton("السجل") { historyOpen = true } }
-                else if v.domino != nil { SmallButton("السجل") { dominoLogOpen = true } }
-                else if !chess { SmallButton("السجل") {}.hidden().accessibilityHidden(true) }
+                if v.kind == "baloot" { SmallButton("السجل", compact: true) { historyOpen = true } }
+                else if v.domino != nil { SmallButton("السجل", compact: true) { dominoLogOpen = true } }
+                else if !chess { SmallButton("السجل", compact: true) {}.hidden().accessibilityHidden(true) }
                 if chess {
                     // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)
                     let status = v.cards?.status ?? ""
@@ -211,7 +214,7 @@ struct TableScreen: View {
                         .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
                 } else if let g = v.game, v.kind == "baloot" {
                     // البلوت: النقاط بين الأزرار فوق (لنا ولهم وتحتها 152)
-                    BalootTopScore(v: v, g: g).frame(maxWidth: .infinity)
+                    BalootTopScore(v: v, g: g).frame(maxWidth: .infinity).layoutPriority(1)
                 } else { Spacer(minLength: 0) }
                 topIcons(v)
             }

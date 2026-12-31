@@ -152,7 +152,7 @@ struct BalootTopScore: View {
             Text("152").font(.system(size: fsT(9), weight: .bold)).foregroundColor(Palette.textDim)
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
-        .frame(maxWidth: 190).frame(height: 56)
+        .frame(minWidth: 132, maxWidth: 200).frame(height: 56)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.25)))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold.opacity(0.8), lineWidth: 1.5))
         .accessibilityElement(children: .ignore)

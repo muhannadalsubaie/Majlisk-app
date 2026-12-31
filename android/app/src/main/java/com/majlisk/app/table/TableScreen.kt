@@ -284,7 +284,10 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             ) {
                 // قارئ الشاشة: الإجراءات تفتح الصفحة المطلوبة على طول (بدون ما تدخل القائمة)
                 // الإجراءات على الزر نفسه (كانت على غلاف حوله، فيصير عنصر فاضي ما يفتح القائمة)
-                com.majlisk.app.ui.BackButton({ menuStart = TableMenuStart.Main; menuOpen = true }, "القائمة", Modifier.semantics {
+                // القائمة: علامة ثلاث نقاط بس (بمقاس الدردشة والميكروفون)، فتاخذ مكان أقل وتكبر النتيجة
+                val openMenu = { menuStart = TableMenuStart.Main; menuOpen = true }
+                Box(Modifier.clickable(onClick = openMenu).clearAndSetSemantics {
+                    contentDescription = com.majlisk.app.i18n.tr("القائمة"); role = androidx.compose.ui.semantics.Role.Button; onClick { openMenu(); true }
                     // كل اللي في القائمة (حسب صلاحيتك: مالك أو منضم)
                     val owner = v.ownerUid == uid
                     val open = { s: TableMenuStart -> menuMember = null; menuStart = s; menuOpen = true; true }
@@ -305,14 +308,14 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                         if (owner && (v.hasGame || v.seats.any { it != null })) com.majlisk.app.i18n.A11yAction("إيقاف اللعبة") { open(TableMenuStart.Stop) } else null,
                         com.majlisk.app.i18n.A11yAction("مغادرة الطاولة") { confirmLeave = true; true },
                     )
-                })
+                }) { TableIcon(TableIcons.more, Palette.goldSoft) }
                 // مكان زر «السجل» محجوز دائماً (في الألعاب اللي ما فيها سجل يبقى مكانه فاضي ومخفي)
                 // فزر القائمة واسم الطاولة ما يتحركون لما تتغير اللعبة أو تبدأ
                 when {
-                    v.kind == "baloot" -> com.majlisk.app.ui.BackButton({ historyOpen = true }, "السجل")
-                    v.domino != null -> com.majlisk.app.ui.BackButton({ dominoLogOpen = true }, "السجل")
+                    v.kind == "baloot" -> com.majlisk.app.ui.SmallButton("السجل", { historyOpen = true }, compact = true)
+                    v.domino != null -> com.majlisk.app.ui.SmallButton("السجل", { dominoLogOpen = true }, compact = true)
                     chess -> {}
-                    else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.BackButton({}, "السجل") }
+                    else -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { com.majlisk.app.ui.SmallButton("السجل", {}, compact = true) }
                 }
                 // الدردشة والميكروفون علامات بس، فوق في الزاوية
                 // الشطرنج: الدور بين القائمة والعلامات (فما ياخذ سطر من مساحة الرقعة)

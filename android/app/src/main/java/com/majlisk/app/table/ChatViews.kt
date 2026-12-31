@@ -57,6 +57,8 @@ object TableIcons {
         }
     }.build()
     private val dots = listOf(7.5f, 12f, 16.5f).joinToString("") { "M${it - 1.4f} 10.2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z" }
+    /** القائمة: ثلاث نقاط */
+    val more = icon(listOf(6f, 12f, 18f).joinToString("") { "M${it - 2f} 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" } to false)
     val chat = icon("M4 3.5h16a2 2 0 0 1 2 2v9.5a2 2 0 0 1 -2 2h-8.5L6.5 21v-4H4a2 2 0 0 1 -2 -2V5.5a2 2 0 0 1 2 -2z$dots" to false)
     private const val MIC = "M12 2.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1 -6 0V5.5a3 3 0 0 1 3 -3z"
     private const val STAND = "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"
