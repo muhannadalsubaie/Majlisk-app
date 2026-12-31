@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -263,7 +264,15 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
                 )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                // البلوت: شريط فوق له خلفية من طرف الشاشة لطرفها وخط ذهبي تحته (يتلون مع الثيم)
+                (if (v.kind == "baloot" && v.game != null) Modifier.drawBehind {
+                    val bleed = 24.dp.toPx(); val down = 6.dp.toPx()
+                    drawRect(Palette.green800.copy(alpha = 0.92f), androidx.compose.ui.geometry.Offset(-bleed, -120.dp.toPx()), androidx.compose.ui.geometry.Size(size.width + bleed * 2, size.height + 120.dp.toPx() + down))
+                    drawRect(Palette.gold.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset(-bleed, size.height + down), androidx.compose.ui.geometry.Size(size.width + bleed * 2, 1.5.dp.toPx()))
+                } else Modifier),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
                 // قارئ الشاشة: الإجراءات تفتح الصفحة المطلوبة على طول (بدون ما تدخل القائمة)
                 // الإجراءات على الزر نفسه (كانت على غلاف حوله، فيصير عنصر فاضي ما يفتح القائمة)
                 com.majlisk.app.ui.BackButton({ menuStart = TableMenuStart.Main; menuOpen = true }, "القائمة", Modifier.semantics {
@@ -657,7 +666,7 @@ private fun BigBaloot(
         val gap = if (short) 2 else 6
         val scoresH = 0
         val partnerH = if (short) 96 else 110
-        val noteH = if (short) 18 else 20
+        val noteH = if (short) 40 else 46
         val barH = if (short) 58 else 72
         // «صفين» من قائمة المظهر: أربع جنب بعض بعرض الشاشة، وطول الصفين (ورقة ونص) قد ثلث الشاشة تقريباً
         val rows = com.majlisk.app.data.Look.balootRows == 1
@@ -679,16 +688,20 @@ private fun BigBaloot(
         LaunchedEffect(BalootFx.shakeNo) {
             if (BalootFx.shakeNo == 0) return@LaunchedEffect
             shake.snapTo(0f)
-            shake.animateTo(1f, androidx.compose.animation.core.tween(500, easing = androidx.compose.animation.core.LinearEasing))
+            shake.animateTo(1f, androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.LinearEasing))
         }
         var giftOpen by remember { mutableStateOf(false) }
         if (giftOpen) GiftSheet(v, conn) { giftOpen = false }
         Column(Modifier.fillMaxSize().graphicsLayer {
+            // اهتزاز حقيقي: ضربة قوية أول، وبعدها يتذبذب ويهدأ بنعومة (بلا قفزات)
             val p = shake.value
-            val k = (1 - p) * (if (p in 0.0001f..0.9999f) 1f else 0f)
-            translationX = 14.dp.toPx() * kotlin.math.sin(p * Math.PI.toFloat() * 8) * k
-            translationY = 8.dp.toPx() * kotlin.math.sin(p * Math.PI.toFloat() * 7 + 1) * k
-            rotationZ = translationX / 60f
+            if (p < 1f) {
+                val t = p * 0.65f
+                val k = kotlin.math.exp(-5.5f * p) * kotlin.math.sin(kotlin.math.min(1f, p * 14f) * Math.PI.toFloat() / 2)
+                translationX = 20.dp.toPx() * k * kotlin.math.sin(t * 2 * Math.PI.toFloat() * 11f)
+                translationY = 11.dp.toPx() * k * kotlin.math.sin(t * 2 * Math.PI.toFloat() * 13f + 1.3f)
+                rotationZ = 1.6f * k * kotlin.math.sin(t * 2 * Math.PI.toFloat() * 9f + 0.7f)
+            }
         }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap.dp)) {
             // النقاط فوق في شريط الأزرار (BalootTopScore)
             Spacer(Modifier.weight(1f))
@@ -735,11 +748,8 @@ private fun BigBaloot(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 ) { buttons { Modifier.weight(it) } }
             }
-            // سطر ملاحظتك (اشتريت، دبلت…) أو «دورك»: محجوز دائماً فأوراقك ما تتحرك
-            Box(Modifier.fillMaxWidth().height(noteH.dp), contentAlignment = Alignment.Center) {
-                MyNotes(g, mySeat, true)
-                // الهدية والنار (أونلاين): على طرف سطر «أوراقك»، ما تاخذ مكان. وملصقك (لو أحد أرسل لك) جنبها
-                if (!conn.local && g.phase != "matchOver") GiftButtons(v, mySeat, Modifier.align(Alignment.CenterEnd).padding(horizontal = 10.dp)) { giftOpen = true }
+            // مشروعك: فوق أوراقك على الطرف (ما ياخذ مكان)
+            Box(Modifier.fillMaxWidth().height(0.dp)) {
                 MyProject(text, g, mySeat, Modifier.align(Alignment.BottomEnd).layout { m, c ->
                     val p = m.measure(c.copy(minWidth = 0, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
                     layout(p.width, 0) { p.placeRelative(0, -p.height) }
@@ -747,6 +757,8 @@ private fun BigBaloot(
             }
             if (rows) RowsHand(g, hand, cardActions, slotFocus, card, handW, handH, onPlayed, playCard)
             else BigHand(g, hand, cardActions, slotFocus, card, handW, handH, onPlayed, playCard)
+            // سطرك تحت أوراقك: صورتك و«أنت» (أو «دورك» وملاحظاتك) في النص، ومستواك يمين، والهدية والنار يسار. ثابت دايماً
+            MyStrip(v, g, mySeat, conn, noteH) { giftOpen = true }
             bar()
         }
     }
@@ -848,7 +860,24 @@ private fun BigTable(g: GameView, shownTrick: List<PlayedCard>, me: Int, text: B
     val r = with(androidx.compose.ui.platform.LocalDensity.current) { (tableW / 2).dp.toPx() }
     // الرسم مخفي عن قارئ الشاشة، ومربعه بين اسمي اللاعبين على الجنبين (كان بعرض الطاولة كلها ويركب عليهم)
     Box(Modifier.fillMaxSize().clearAndSetSemantics { }) { Box(
-        Modifier.fillMaxSize().shadow(14.dp, shape).background(Brush.radialGradient(look.rim, radius = r), shape).padding(11.dp)
+        Modifier.fillMaxSize().shadow(14.dp, shape).background(Brush.radialGradient(look.rim, radius = r), shape)
+            // إطار مزخرف على الحافة (خطوط مايلة فاتحة وغامقة)، ياخذ لون الحافة اللي اخترته
+            .drawWithCache {
+                val inset = 5.5.dp.toPx()
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    addOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset), layoutDirection, this@drawWithCache))
+                    translate(androidx.compose.ui.geometry.Offset(inset, inset))
+                }
+                val on = 5.dp.toPx(); val off = 4.dp.toPx(); val w = 7.dp.toPx()
+                val light = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(on, off)))
+                val dark = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(off, on), off))
+                onDrawBehind {
+                    drawPath(path, Color(0x70FFF1C2), style = light)
+                    drawPath(path, Color(0x45000000), style = dark)
+                    drawPath(path, Color(0x99D4AF37), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                }
+            }
+            .padding(11.dp)
             .background(Brush.radialGradient(look.felt, radius = r), shape).border(1.dp, Color(0x66D4AF37), shape)
             .clip(shape).clickable { reads.getValue(SwipeDir.Left)() },
     ) }
@@ -863,6 +892,9 @@ private fun BigTable(g: GameView, shownTrick: List<PlayedCard>, me: Int, text: B
         }
     }
     val k = trick / 74
+    // رقم الأكلة اللي على الطاولة: لما تنلعب الرابعة يزيد الرقم والأوراق الأربع لسا ظاهرة (أوراق الأكلة اللي قبل).
+    // كانت كلها تنعاد كأنها جديدة (تختفي وتطلع مرة ثانية) فيبان تقطيع مكان الأوراق
+    val shownNo = if (g.trick.isEmpty() && shownTrick.isNotEmpty() && shownTrick === g.lastTrick) g.trickNo - 1 else g.trickNo
     shownTrick.forEach { p ->
         val (dx, dy, rot) = when ((p.seat - me + 4) % 4) {
             0 -> Triple(0f, 36 * k, 3f)
@@ -870,7 +902,7 @@ private fun BigTable(g: GameView, shownTrick: List<PlayedCard>, me: Int, text: B
             2 -> Triple(0f, -36 * k, -4f)
             else -> Triple(-47 * k, 2f, -9f)
         }
-        key(g.trickNo, p.seat) {
+        key(shownNo, p.seat) {
             val anim = remember { androidx.compose.animation.core.Animatable(0f) }
             // مع قارئ الشاشة: الورقة تظهر على طول بدون حركة (المؤشر ما ينتظر الحركة)
             LaunchedEffect(Unit) { if (Announcer.readerOn) anim.snapTo(1f) else anim.animateTo(1f, androidx.compose.animation.core.tween(350)) }
@@ -1039,7 +1071,10 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
         if (s?.away == true) append(" (انقطع الاتصال)")
         if (partner) append(" (شريكك)")
         v.stickers[seat]?.let { append("، عليه ملصق ${Stickers.names[it].orEmpty()}") }
+        if (s?.isBot != true) v.levels[seat]?.let { append("، ${LEVEL_NAMES.getOrElse(it) { "" }}") }
     }
+    // المستوى تحت الصورة (والروبوت مكتوب «روبوت»)
+    val levelText = if (s?.isBot == true) "روبوت" else v.levels[seat]?.let { LEVEL_NAMES.getOrElse(it) { "" } }
     // على الجنب: بلا هوامش جانبية، عشان الصورة تبقى دائرة بحجمها والاسم ما ينكسر
     // اللي فوق: سطر واحد ثابت فوق صورته: اسمه في النص، ويساره نوع المشترى، ويمينه اسم المشروع. كلها ما تحرك شي
     val top = side == 2
@@ -1068,10 +1103,21 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             var nameSize by remember(shown, wide) { mutableStateOf(baseSize) }
             var nameReady by remember(shown, wide) { mutableStateOf(false) }
             val name = @Composable {
-                Text(shown, color = Palette.text, fontWeight = FontWeight.Bold, fontSize = nameSize.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+                Text(shown, color = Color(0xFF1A1208), fontWeight = FontWeight.Bold, fontSize = nameSize.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
                     onTextLayout = { r -> if (r.hasVisualOverflow && nameSize > baseSize * 0.7f) nameSize = maxOf(baseSize * 0.7f, nameSize - 0.5f) else nameReady = true },
                     modifier = Modifier.drawWithContent { if (nameReady) drawContent() }.semantics { contentDescription = com.majlisk.app.i18n.tr(label) }
-                        .background(Color(0xC8000000), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp))
+                        .background(Color(0xF2FFFFFF), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 1.dp))
+            }
+            // بطاقة اللاعب: المستوى فوق، والاسم على شريط أبيض تحته
+            val plate = @Composable {
+                Column(
+                    Modifier.background(Color(0xD9140A0A), RoundedCornerShape(9.dp)).border(1.dp, Palette.gold.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(levelText ?: " ", color = Palette.textDim, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+                    name()
+                }
             }
             val kindTag = @Composable { m: Modifier ->
                 Text(kind.orEmpty(), color = Color(0xFF2A1A00), fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false,
@@ -1081,15 +1127,17 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
             }
             // المشروع مروحة طالعة من صورته لجهة الطاولة (ما ياخذ مكان)، واسم المشروع شريط ذهبي (عند اللي فوق: جنب اسمه)
             val fan = faces.isNotEmpty() && (!wide || g.sawaHands == null)
-            if (top) NameRow(name, { NotesLine(notes) }, { if (fan && kind != null) kindTag(Modifier) })
             Box(contentAlignment = Alignment.Center) {
+                // أوراقه المقلوبة ورا صورته (ثابتة دايماً، إلا وقت ما يطلع مشروعه)
+                if (!fan && seat != v.mySeat && g.handCounts.getOrElse(seat) { 0 } > 0) BackFan(avatar)
                 if (fan) AvatarFan(faces, dir = when { wide && projectAbove -> 270f; wide -> 90f; side == 3 -> 180f; else -> 0f }, radius = (if (top) 40f else if (wide) 44f else 55f) * (1 + fanK) / 2, k = fanK, onTap = onTap)
                 TurnAvatar(v, seat, turn, v.seatUids.getOrNull(seat), s?.username.orEmpty(), avatar)
                 // ملصق هدية: داخل دائرة صورته طول الصكة
                 v.stickers[seat]?.let { StickerCircle(it, avatar) }
                 if (fan && kind != null && !top) kindTag(Modifier.floatAt(if (wide && projectAbove) 34f else -34f))
             }
-            if (!top) name()
+            if (top) NameRow(plate, { NotesLine(notes) }, { if (fan && kind != null) kindTag(Modifier) })
+            else plate()
             // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
             if (!top) NotesLine(notes, stacked = !wide)
         }
@@ -1103,12 +1151,61 @@ private fun PlayerTag(v: TableView, g: GameView, seat: Int, faces: List<Card> = 
 private fun NameRow(name: @Composable () -> Unit, after: @Composable () -> Unit, before: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content = { Box { name() }; Box { after() }; Box { before() } }) { ms, _ ->
         val (n, a, b) = ms.map { it.measure(androidx.compose.ui.unit.Constraints()) }
-        val gap = 5.dp.roundToPx(); val h = 20.dp.roundToPx()
+        val gap = 5.dp.roundToPx(); val h = maxOf(20.dp.roundToPx(), n.height)
         val half = maxOf(a.width, b.width) + gap
         layout(n.width + half * 2, h) {
             n.placeRelative(half, (h - n.height) / 2)
             a.placeRelative(half + n.width + gap, (h - a.height) / 2)
             b.placeRelative(half - gap - b.width, (h - b.height) / 2)
+        }
+    }
+}
+
+/** سطرك تحت أوراقك في البلوت */
+@Composable
+private fun MyStrip(v: TableView, g: GameView, me: Int, conn: TableConnection, h: Int, onGift: () -> Unit) {
+    val turn = g.turn == me && g.phase != "matchOver"
+    val level = v.levels[me]?.let { LEVEL_NAMES.getOrElse(it) { "" } }
+    val notes = tagNotes(g, me)
+    val myTurn = turnKey(g) != null
+    val said = buildString {
+        append("أنت")
+        level?.let { append("، $it") }
+        v.stickers[me]?.let { append("، عليك ملصق ${Stickers.names[it].orEmpty()}") }
+        seatNote(g, me)?.let { append("، $it") }
+    }
+    Row(Modifier.fillMaxWidth().height(h.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (level != null) Text(level, color = Color(0xFF2A1A00), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { }.background(Palette.goldSoft, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp))
+        }
+        Row(Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr(said) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                TurnAvatar(v, me, turn, v.seatUids.getOrNull(me), v.seats.getOrNull(me)?.username.orEmpty(), (h - 8).dp)
+                v.stickers[me]?.let { StickerCircle(it, (h - 8).dp) }
+            }
+            if (myTurn || notes.isNotEmpty()) MyNotes(g, me, true)
+            else Text("أنت", color = Palette.textDim, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (!conn.local && g.phase != "matchOver") GiftButtons(v, me) { onGift() }
+        }
+    }
+}
+
+/** أسماء المستويات (من نقاط البلوت) */
+internal val LEVEL_NAMES = listOf("مبتدئ", "متوسط", "متقدم", "محترف", "خبير", "نابغة")
+
+/** ثلاث أوراق مقلوبة ورا صورة اللاعب، طالعة لفوق مثل المروحة (ما تاخذ مكان) */
+@Composable
+private fun BackFan(avatar: androidx.compose.ui.unit.Dp) {
+    val w = avatar * 0.62f
+    Box(Modifier.size(avatar).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        listOf(-22f, 0f, 22f).forEach { r ->
+            Box(Modifier.offset(y = -avatar * 0.3f).graphicsLayer {
+                rotationZ = r
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+            }) { CardBack(w) }
         }
     }
 }

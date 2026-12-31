@@ -212,6 +212,17 @@ struct TableScreen: View {
                 } else { Spacer(minLength: 0) }
                 topIcons(v)
             }
+            // البلوت: شريط فوق له خلفية من طرف الشاشة لطرفها وخط ذهبي تحته (يتلون مع الثيم)
+            .background(alignment: .bottom) {
+                if v.kind == "baloot" && v.game != nil {
+                    VStack(spacing: 0) {
+                        Palette.green800.opacity(0.92)
+                        Palette.gold.opacity(0.7).frame(height: 1.5)
+                    }
+                    .padding(.horizontal, -24).padding(.top, -120).padding(.bottom, -7.5)
+                    .accessibilityHidden(true)
+                }
+            }
             // العلامات فوق: اسم الطاولة والمالك سطر صغير فوق النقاط على طول
             // كل شي مكانه ثابت: القفل في أول السطر (مكانه محجوز لو الطاولة مفتوحة)، والكلام يبدأ بعده دايماً من نفس النقطة،
             // فاسم أطول أو أقصر، أو قفل الطاولة وفتحها، ما يحرك شي
@@ -465,7 +476,7 @@ struct BalootBoard: View {
             // الجوال القصير: كل شي أضغط شوي، واسم الشريك ينزل على حافة الطاولة
             let short = size.height < 660
             gap = short ? 2 : 6; scores = 0
-            partner = short ? 96 : 110; note = short ? 18 : 20; bar = short ? 58 : 72
+            partner = short ? 96 : 110; note = short ? 40 : 46; bar = short ? 58 : 72
             if rows {
                 // أربع جنب بعض بعرض الشاشة، وطول الصفين (ورقة ونص) ما يزيد عن ثلث الشاشة تقريباً
                 card = min((w - 16) / 4 - 4, (size.height * (short ? 0.27 : 0.3) - 16) / 1.45 / 1.5, 150)
@@ -498,7 +509,7 @@ struct BalootBoard: View {
         .onChange(of: fx.shakeNo) { _ in
             var t = Transaction(); t.disablesAnimations = true
             withTransaction(t) { shakeP = 0 }
-            DispatchQueue.main.async { withAnimation(.linear(duration: 0.5)) { shakeP = 1 } }
+            DispatchQueue.main.async { withAnimation(.linear(duration: 0.65)) { shakeP = 1 } }
         }
         .sheet(isPresented: $giftOpen) { GiftSheet(v: v, conn: conn, open: $giftOpen) }
         // بعد آخر ورقة في الأكلة: نبقي الأوراق الأربع ظاهرة لحظة قبل أن تذهب لصاحبها.
@@ -567,9 +578,9 @@ struct BalootBoard: View {
             Spacer(minLength: 0)
 
             if let mine = mySeat {
-                handTitle(turnKey(g) != nil ? "دورك" : nil, mine, size: 14).frame(height: z.note)
-                    .overlay(alignment: .trailing) { giftButtons(mine) }
                 if z.rows { rowsHand(z) } else { bigHand(card: z.card, handW: z.handW, handH: z.handH) }
+                // سطرك تحت أوراقك: صورتك و«أنت» (أو «دورك» وملاحظاتك) في النص، ومستواك يمين، والهدية والنار يسار. ثابت دايماً
+                myStrip(mine, h: z.note).frame(height: z.note)
                 bar(z).background(BarPanel())
             } else {
                 tag(0, wide: true, above: true).frame(height: z.handH)
@@ -592,6 +603,10 @@ struct BalootBoard: View {
             let shape = Look.shape == 0 ? AnyShape(Ellipse()) : Look.tableShape(Look.shape)
             shape.fill(RadialGradient(colors: Look.rim, center: .center, startRadius: 0, endRadius: z.tableW / 2))
                 .shadow(color: .black.opacity(0.6), radius: 12, y: 8)
+            // إطار مزخرف على الحافة (خطوط مايلة فاتحة وغامقة)، ياخذ لون الحافة اللي اخترته
+            shape.stroke(Color(red: 1, green: 0.945, blue: 0.76).opacity(0.44), style: StrokeStyle(lineWidth: 7, dash: [5, 4])).padding(5.5)
+            shape.stroke(Color.black.opacity(0.27), style: StrokeStyle(lineWidth: 7, dash: [4, 5], dashPhase: 4)).padding(5.5)
+            shape.stroke(Palette.gold.opacity(0.6), lineWidth: 1).padding(5.5)
             shape.fill(RadialGradient(colors: Look.felt, center: .center, startRadius: 0, endRadius: z.tableW / 2)).padding(11)
             shape.stroke(Palette.gold.opacity(0.4), lineWidth: 1).padding(11)
             if (g.phase == "bidding" || g.phase == "doubling" || g.phase == "waraq"), let q = g.qaba {
@@ -718,13 +733,8 @@ struct BalootBoard: View {
                     .accessibilityLabel(spokenText("هدية"))
                 Button { toggleFire() } label: { giftIcon("🔥", on: fx.fireArmed) }
                     .accessibilityLabel(spokenText(fx.fireArmed ? "النار شغّالة، اضغط لإلغائها" : "النار، ٣٠ عملة"))
-                if let id = v.stickers[mine] {
-                    StickerCircle(id: id, size: 28)
-                        .accessibilityElement().accessibilityLabel(spokenText("عليك ملصق \(Stickers.names[id] ?? "")"))
-                }
             }
             .environment(\.layoutDirection, .leftToRight)
-            .padding(.horizontal, 10)
         }
     }
 
@@ -743,6 +753,47 @@ struct BalootBoard: View {
         if p?.unlimited != true, let c = p?.coins, c >= 0, c < Stickers.firePrice { Announcer.announceNow("رصيدك من العملات لا يكفي"); Sounds.shared.illegal(); return }
         fx.fireArmed = true
         Announcer.announceNow("النار شغّالة، اختر الورقة اللي ترميها")
+    }
+
+    /// سطرك تحت أوراقك: مستواك، وصورتك مع «أنت» أو «دورك» وملاحظاتك، والهدية والنار
+    private func myStrip(_ mine: Int, h: CGFloat) -> some View {
+        let turn = g.turn == mine && g.phase != "matchOver"
+        let level = v.levels[mine].map { LEVEL_NAMES[min(max($0, 0), LEVEL_NAMES.count - 1)] }
+        let notes = tagNotes(g, mine)
+        let myTurn = turnKey(g) != nil
+        var said = seatNote(g, mine).map { "أوراقك، أنت: \($0)" } ?? (g.myHand.isEmpty ? "أوراقك: ما عندك أوراق" : "أوراقك")
+        if let level { said += "، مستواك \(level)" }
+        if let id = v.stickers[mine] { said += "، عليك ملصق \(Stickers.names[id] ?? "")" }
+        return HStack(spacing: 0) {
+            ZStack {
+                if let level {
+                    Text(trSpoken(level)).font(.system(size: fsT(11), weight: .bold)).foregroundColor(Color(red: 0.165, green: 0.102, blue: 0)).lineLimit(1)
+                        .padding(.horizontal, 7).padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Palette.goldSoft))
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                TurnAvatar(v: v, seat: mine, turn: turn, uid: v.seatUid(mine), name: v.seat(mine)?.username ?? "", size: h - 8)
+                    .overlay { if let id = v.stickers[mine] { StickerCircle(id: id, size: h - 8).allowsHitTesting(false) } }
+                if myTurn || !notes.isEmpty {
+                    HStack(spacing: 6) {
+                        if myTurn { Text(trSpoken("دورك")).font(.system(size: fsT(14), weight: .bold)).foregroundColor(Palette.goldSoft).lineLimit(1) }
+                        NotesLine(notes: notes)
+                    }
+                } else {
+                    Text(trSpoken("أنت")).font(.system(size: fsT(13), weight: .bold)).foregroundColor(Palette.textDim).lineLimit(1)
+                }
+            }
+            // عنوان «أوراقك» ثابت دائماً: لما تختفي آخر ورقة ينتقل له مؤشر VoiceOver بدل ما يقفز لأعلى الشاشة
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(trSpoken(said)))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($slotFocus, equals: -1)
+            ZStack { giftButtons(mine) }.frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 10)
     }
 
     /// سطر ملاحظتك (اشتريت، دبلت…): محجوز دائماً فأوراقك ما تتحرك
@@ -1251,20 +1302,14 @@ private struct PlayerTag: View {
         let s = v.seat(seat)
         let turn = g.turn == seat && g.phase != "matchOver"
         let stickerNote: String = v.stickers[seat].map { "، عليه ملصق " + (Stickers.names[$0] ?? "") } ?? ""
-        let label = (s?.username ?? "مقعد \(seat + 1)") + (s?.isBot == true ? " (روبوت)" : "") + (s?.away == true ? " (انقطع الاتصال)" : "") + (partner ? " (شريكك)" : "") + stickerNote
+        let levelText: String? = s?.isBot == true ? "روبوت" : v.levels[seat].map { LEVEL_NAMES[min(max($0, 0), LEVEL_NAMES.count - 1)] }
+        let levelNote: String = s?.isBot == true ? "" : levelText.map { "، \($0)" } ?? ""
+        let label = (s?.username ?? "مقعد \(seat + 1)") + (s?.isBot == true ? " (روبوت)" : "") + (s?.away == true ? " (انقطع الاتصال)" : "") + (partner ? " (شريكك)" : "") + stickerNote + levelNote
         // اللي عليه الدور: إطار على قد اللاعب نفسه (صورته واسمه) — مو على عرض المكان كله،
         // والمؤقت فوق صورته (بحجمها) ويروح للي بعده أول ما يلعب
         // اللي فوق: سطر واحد ثابت فوق صورته: اسمه في النص، وبعده نوع المشترى، وقبله اسم المشروع. كلها ما تحرك شي
         let top = side == 2
         let who = VStack(spacing: top ? 2 : 4) {
-            if top {
-                nameTag(s?.username, label)
-                    .overlay(alignment: .trailing) { NotesLine(notes: notes, stacked: false).fixedSize().alignmentGuide(.trailing) { $0[.leading] - 5 } }
-                    .overlay(alignment: .leading) {
-                        if let kind, !faces.isEmpty, g.sawaHands == nil { kindTag(kind).alignmentGuide(.leading) { $0[.trailing] + 5 } }
-                    }
-                    .frame(height: 20)
-            }
             // المشروع مروحة طالعة من صورته لجهة الطاولة (ما ياخذ مكان)، واسم المشروع شريط ذهبي (عند اللي فوق: جنب اسمه)
             let wideSpot = wide || partner
             let fan = !faces.isEmpty && (!wideSpot || g.sawaHands == nil)
@@ -1272,6 +1317,8 @@ private struct PlayerTag: View {
                 // ملصق هدية: داخل دائرة صورته طول الصكة
                 .overlay { if let id = v.stickers[seat] { StickerCircle(id: id, size: avatar).allowsHitTesting(false) } }
                 .background {
+                    // أوراقه المقلوبة ورا صورته (ثابتة دايماً، إلا وقت ما يطلع مشروعه)
+                    if !fan && seat != v.mySeat && (g.handCounts[safe: seat] ?? 0) > 0 { BackFan(avatar: avatar) }
                     if fan {
                         AvatarFan(sorted: faces, dir: wideSpot ? (projectAbove ? 270 : 90) : (side == 3 ? 180 : 0), radius: (top ? 40 : wideSpot ? 44 : 55) * (1 + fanK) / 2, k: fanK,
                                   onTap: { ProjectSpot.shared.spot = Spot(title: "أوراق \(s?.username ?? "اللاعب")", cards: faces) })
@@ -1280,8 +1327,16 @@ private struct PlayerTag: View {
                 .overlay {
                     if fan, !top, let kind { kindTag(kind).offset(y: projectAbove ? 34 : -34) }
                 }
+            if top {
+                plate(s?.username, label, levelText)
+                    .overlay(alignment: .trailing) { NotesLine(notes: notes, stacked: false).fixedSize().alignmentGuide(.trailing) { $0[.leading] - 5 } }
+                    .overlay(alignment: .leading) {
+                        if let kind, !faces.isEmpty, g.sawaHands == nil { kindTag(kind).alignmentGuide(.leading) { $0[.trailing] + 5 } }
+                    }
+                    .frame(height: 40)
+            }
             if !top {
-                nameTag(s?.username, label)
+                plate(s?.username, label, levelText)
                 // ملاحظة اللاعب (الموزع، اشترى، دبل…): سطرها محجوز دائماً تحت اسم كل لاعب، فما يتحرك شي لما تطلع
                 NotesLine(notes: notes, stacked: !(wide || partner))
             }
@@ -1301,14 +1356,20 @@ private struct PlayerTag: View {
             .frame(maxWidth: .infinity)
     }
 
-    /// الاسم بس (بلا «روبوت» و«شريكك» — قارئ الشاشة يقرأها) على خلفية سوداء فوق الأوراق
-    private func nameTag(_ name: String?, _ label: String) -> some View {
-        Text(trSpoken(name ?? "مقعد \(seat + 1)"))
-            .font(.system(size: fsT(13), weight: .bold))
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .padding(.horizontal, 9).padding(.vertical, 2)
-            .background(Color.black.opacity(0.78), in: Capsule())
-            .accessibilityLabel(Text(trSpoken(label)))
+    /// بطاقة اللاعب: المستوى فوق، والاسم على شريط أبيض تحته (قارئ الشاشة يقرأ الاسم والباقي)
+    private func plate(_ name: String?, _ label: String, _ level: String?) -> some View {
+        VStack(spacing: 1) {
+            Text(trSpoken(level ?? " ")).font(.system(size: fsT(10))).foregroundColor(Palette.textDim).lineLimit(1).accessibilityHidden(true)
+            Text(trSpoken(name ?? "مقعد \(seat + 1)"))
+                .font(.system(size: fsT(13), weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.07, blue: 0.03))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 8).padding(.vertical, 1)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.95)))
+                .accessibilityLabel(Text(trSpoken(label)))
+        }
+        .padding(.horizontal, 4).padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color(red: 0.08, green: 0.04, blue: 0.04).opacity(0.85)))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.gold.opacity(0.55), lineWidth: 1))
     }
 
     private func kindTag(_ kind: String) -> some View {
@@ -1316,6 +1377,24 @@ private struct PlayerTag: View {
             .padding(.horizontal, 8).padding(.vertical, 2)
             .background(LinearGradient(colors: [Color(red: 0.961, green: 0.843, blue: 0.478), Color(red: 0.788, green: 0.584, blue: 0.18)], startPoint: .top, endPoint: .bottom), in: Capsule())
             .fixedSize().accessibilityHidden(true)
+    }
+}
+
+/// أسماء المستويات (من نقاط البلوت)
+let LEVEL_NAMES = ["مبتدئ", "متوسط", "متقدم", "محترف", "خبير", "نابغة"]
+
+/// ثلاث أوراق مقلوبة ورا صورة اللاعب، طالعة لفوق مثل المروحة (ما تاخذ مكان)
+private struct BackFan: View {
+    let avatar: CGFloat
+    var body: some View {
+        let w = avatar * 0.62
+        ZStack {
+            ForEach([-22.0, 0.0, 22.0], id: \.self) { r in
+                CardBackView(w: w).rotationEffect(.degrees(r), anchor: .bottom).offset(y: -avatar * 0.3)
+            }
+        }
+        .frame(width: avatar, height: avatar)
+        .accessibilityHidden(true)
     }
 }
 

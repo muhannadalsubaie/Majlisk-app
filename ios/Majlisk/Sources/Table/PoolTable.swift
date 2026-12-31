@@ -228,6 +228,8 @@ final class PoolTableUIView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = false
+        // العصا ما تطلع برا الطاولة: لما يضرب أحد من فوق تمر تحت النقاط وما تغطيها
+        clipsToBounds = true
         table.contentMode = .scaleToFill
         table.layer.contentsRect = CGRect(x: 0, y: 0, width: 1, height: FRONT_Y / IMG_H)
         front.image = table.image; front.contentMode = .scaleToFill

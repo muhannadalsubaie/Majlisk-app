@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.zIndex
 import com.majlisk.app.a11y.Announcer
 import com.majlisk.app.data.TableConnection
 import com.majlisk.app.i18n.Text
@@ -83,13 +85,14 @@ fun PoolBoard(v: TableView, c: CardsView, p: PoolView, conn: TableConnection, is
     BackHandler(aiming) { table?.back() }
 
     Column(modifier.fillMaxWidth().twoFingerSwipes { table?.swipe(it, seen.readLeft to seen.readRight) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (!p.practice) Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // النقاط فوق العصا: لما يضرب أحد من فوق تمر العصا تحتها وما تغطيها
+        if (!p.practice) Row(Modifier.fillMaxWidth().height(42.dp).zIndex(2f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             seen.seats.forEach { s -> PlayerBox(v, s, seen.over, Modifier.weight(1f)) }
         }
         // الطاولة من طرف الشاشة لطرفها، وتنزل لآخرها (هوامش الصفحة ما تنطبق عليها)
         val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(LocalDensity.current)
         val down = with(LocalDensity.current) { if (p.practice) 0 else 8.dp.roundToPx() + if (nav <= 32.dp.roundToPx()) (nav - 8.dp.roundToPx()).coerceAtLeast(0) else 0 }
-        Box(Modifier.fillMaxWidth().weight(1f).edgeToEdge(16.dp, down), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxWidth().weight(1f).edgeToEdge(16.dp, down).clipToBounds(), contentAlignment = Alignment.BottomCenter) {
             AndroidView(
                 factory = { ctx -> PoolTableView(ctx) { send(it) }.also { t -> t.onCue = { m -> conn.sendCue(m) }; t.onMode = { aiming = it }; table = t } },
                 update = { it.update(p, v.mySeat, !p.can && !c.over && c.seats.any { s -> s.turn && s.seat != v.mySeat }) },

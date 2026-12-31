@@ -58,10 +58,16 @@ struct ShakeEffect: GeometryEffect {
     var progress: CGFloat
     var animatableData: CGFloat { get { progress } set { progress = newValue } }
     func effectValue(size: CGSize) -> ProjectionTransform {
+        // اهتزاز حقيقي: ضربة قوية أول، وبعدها يتذبذب ويهدأ بنعومة (بلا قفزات)
         let p = min(max(progress, 0), 1)
-        let x = amount * sin(p * .pi * 8) * (1 - p)
-        let y = amount * 0.6 * sin(p * .pi * 7 + 1) * (1 - p) * (p > 0 && p < 1 ? 1 : 0)
-        return ProjectionTransform(CGAffineTransform(translationX: x, y: y).rotated(by: x / 900))
+        guard p < 1 else { return ProjectionTransform(.identity) }
+        let t = p * 0.65
+        let k = exp(-5.5 * p) * sin(min(1, p * 14) * .pi / 2)
+        let x = 20 * k * sin(t * 2 * .pi * 11)
+        let y = 11 * k * sin(t * 2 * .pi * 13 + 1.3)
+        let r = 1.6 * .pi / 180 * k * sin(t * 2 * .pi * 9 + 0.7)
+        let c = CGAffineTransform(translationX: size.width / 2, y: size.height / 2).rotated(by: r).translatedBy(x: -size.width / 2, y: -size.height / 2)
+        return ProjectionTransform(c.concatenating(CGAffineTransform(translationX: x, y: y)))
     }
 }
 
@@ -126,7 +132,7 @@ struct GiftSheet: View {
     }
 }
 
-/// نقاط البلوت فوق بين الأزرار: لنا ولهم، وتحتها 152 (بارتفاع الأزرار نفسه فما يتحرك شي)
+/// نقاط البلوت فوق بين الأزرار: مربع بإطار ذهبي فيه «لنا» و«لهم» وأرقامها، وتحتها 152
 struct BalootTopScore: View {
     let v: TableView
     let g: GameView
@@ -138,24 +144,30 @@ struct BalootTopScore: View {
         let themL = v.mySeat == nil ? "\(name(1)) و\(name(3))" : "لهم"
         let us = g.scores[safe: team] ?? 0, them = g.scores[safe: 1 - team] ?? 0
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                pill(usL, us, roundPlus(g, team))
-                pill(themL, them, roundPlus(g, 1 - team))
+            HStack(spacing: 8) {
+                col(usL, us, roundPlus(g, team))
+                col(themL, them, roundPlus(g, 1 - team))
             }
+            Spacer(minLength: 0)
             Text("152").font(.system(size: fsT(9), weight: .bold)).foregroundColor(Palette.textDim)
         }
-        .frame(height: 42)
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .frame(maxWidth: 190).frame(height: 56)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.25)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.gold.opacity(0.8), lineWidth: 1.5))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText("النقاط: \(usL) \(us)، \(themL) \(them). الفوز عند 152"))
     }
-    private func pill(_ label: String, _ value: Int, _ plus: Int?) -> some View {
-        HStack(spacing: 4) {
+    private func col(_ label: String, _ value: Int, _ plus: Int?) -> some View {
+        VStack(spacing: 0) {
             Text(trSpoken(label)).font(.system(size: fsT(10), weight: .semibold)).foregroundColor(Palette.textDim).lineLimit(1).minimumScaleFactor(0.5)
-            Text("\(value)").font(.system(size: fsT(17), weight: .bold)).foregroundColor(Palette.gold).lineLimit(1).minimumScaleFactor(0.6)
-            if let plus { Text("\u{200E}+\(plus)").font(.system(size: fsT(10), weight: .bold)).foregroundColor(Color(red: 0.5, green: 0.88, blue: 0.63)).lineLimit(1) }
+            HStack(spacing: 3) {
+                Text("\(value)").font(.system(size: fsT(16), weight: .bold)).foregroundColor(Palette.gold).lineLimit(1).minimumScaleFactor(0.6)
+                if let plus { Text("\u{200E}+\(plus)").font(.system(size: fsT(10), weight: .bold)).foregroundColor(Color(red: 0.5, green: 0.88, blue: 0.63)).lineLimit(1) }
+            }
+            .frame(maxWidth: .infinity).frame(height: 24)
+            .background(Capsule().fill(Color(red: 0.043, green: 0.024, blue: 0.024).opacity(0.8)))
         }
-        .padding(.horizontal, 7).frame(height: 28)
-        .background(Capsule().fill(Palette.green800))
-        .overlay(Capsule().stroke(Palette.gold.opacity(0.45), lineWidth: 1))
+        .frame(maxWidth: .infinity)
     }
 }

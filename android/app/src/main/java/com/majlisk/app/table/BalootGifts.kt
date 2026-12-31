@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -147,7 +148,7 @@ fun GiftSheet(v: TableView, conn: TableConnection, onClose: () -> Unit) {
     }
 }
 
-/** نقاط البلوت فوق بين الأزرار: لنا ولهم، وتحتها 152 */
+/** نقاط البلوت فوق بين الأزرار: مربع بإطار ذهبي فيه «لنا» و«لهم» وأرقامها، وتحتها 152 */
 @Composable
 fun BalootTopScore(v: TableView, g: GameView, modifier: Modifier = Modifier) {
     val me = v.mySeat ?: 0
@@ -158,32 +159,33 @@ fun BalootTopScore(v: TableView, g: GameView, modifier: Modifier = Modifier) {
     val us = g.scores.getOrElse(team) { 0 }
     val them = g.scores.getOrElse(1 - team) { 0 }
     Column(
-        modifier.height(42.dp)
+        modifier.widthIn(max = 190.dp).height(56.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x40000000))
+            .border(1.5.dp, Palette.gold.copy(alpha = 0.8f), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp)
             .clearAndSetSemantics { contentDescription = tr("النقاط: $usL $us، $themL $them. الفوز عند 152") },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ScorePill(usL, us, roundPlus(g, team))
-            ScorePill(themL, them, roundPlus(g, 1 - team))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScoreCol(usL, us, roundPlus(g, team), Modifier.weight(1f))
+            ScoreCol(themL, them, roundPlus(g, 1 - team), Modifier.weight(1f))
         }
-        androidx.compose.material3.Text("152", color = Palette.textDim, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        androidx.compose.material3.Text("152", color = Palette.textDim, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun ScorePill(label: String, value: Int, plus: Int?) {
-    Row(
-        Modifier.height(28.dp).clip(RoundedCornerShape(14.dp)).background(Palette.green800)
-            .border(1.dp, Palette.gold.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(horizontal = 7.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(label, color = Palette.textDim, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        androidx.compose.material3.Text("$value", color = Palette.gold, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        if (plus != null) androidx.compose.material3.Text("\u200E+$plus", color = Color(0xFF80E0A0), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+private fun ScoreCol(label: String, value: Int, plus: Int?, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = Palette.textDim, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Box(Modifier.fillMaxWidth().height(24.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC0B0606)), contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                androidx.compose.material3.Text("$value", color = Palette.gold, fontSize = 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (plus != null) androidx.compose.material3.Text("\u200E+$plus", color = Color(0xFF80E0A0), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
     }
 }
 
-/** زر الهدية وزر النار، وملصقك لو أحد أرسل لك */
+/** زر الهدية وزر النار */
 @Composable
 fun GiftButtons(v: TableView, mySeat: Int, modifier: Modifier = Modifier, onGift: () -> Unit) {
     if (v.kind != "baloot") return
@@ -192,9 +194,6 @@ fun GiftButtons(v: TableView, mySeat: Int, modifier: Modifier = Modifier, onGift
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             GiftIcon("🎁", false, "هدية", onGift)
             GiftIcon("🔥", armed, if (armed) "النار شغّالة، اضغط لإلغائها" else "النار، ٣٠ عملة") { toggleFire() }
-            v.stickers[mySeat]?.let { id ->
-                Box(Modifier.clearAndSetSemantics { contentDescription = tr("عليك ملصق ${Stickers.names[id].orEmpty()}") }) { StickerCircle(id, 28.dp) }
-            }
         }
     }
 }
