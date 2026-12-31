@@ -227,7 +227,12 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
             com.majlisk.app.ui.TableMedals.map.clear(); com.majlisk.app.ui.TableMedals.map.putAll(m)
         }
     }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.majlisk.app.ui.TableMedals.map.clear() } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.majlisk.app.ui.TableMedals.map.clear(); com.majlisk.app.ui.TableMedals.levels.clear() } }
+    // المستوى في باقي الألعاب: شارة تحت صورة كل لاعب (البلوت له بطاقته)
+    LaunchedEffect(v.kind, v.levels, v.seatUids) {
+        val m = if (v.kind == "baloot") emptyMap() else v.levels.mapNotNull { (seat, lv) -> v.seatUids.getOrNull(seat)?.takeIf { it.isNotEmpty() && !it.startsWith("bot-") }?.let { it to lv } }.toMap()
+        if (com.majlisk.app.ui.TableMedals.levels.toMap() != m) { com.majlisk.app.ui.TableMedals.levels.clear(); com.majlisk.app.ui.TableMedals.levels.putAll(m) }
+    }
     androidx.compose.runtime.DisposableEffect(v.quick != null) { com.majlisk.app.ui.Players.noInvite = v.quick != null; onDispose { com.majlisk.app.ui.Players.noInvite = false } }
     // انتقلت ملكية الطاولة (مو أول ما تدخل)
     val ownerNow = v.ownerUid
@@ -1660,3 +1665,7 @@ fun NoticeBanner(modifier: Modifier = Modifier, home: Boolean = false) {
                 .padding(horizontal = 14.dp, vertical = 10.dp).clearAndSetSemantics { })
     }
 }
+
+/** قارئ الشاشة: «، متوسط» بعد اسم اللاعب في باقي الألعاب (البلوت يقولها في بطاقته) */
+internal fun lvlSay(v: TableView, seat: Int): String =
+    if (v.kind == "baloot" || v.seats.getOrNull(seat)?.isBot == true) "" else v.levels[seat]?.let { "، ${LEVEL_NAMES.getOrElse(it) { "" }}" } ?: ""

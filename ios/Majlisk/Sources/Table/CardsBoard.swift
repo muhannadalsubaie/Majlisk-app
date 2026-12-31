@@ -165,8 +165,16 @@ private struct KonkanPlayers: View {
         let name = me ? "أنت" : s.name
         let nameSize: CGFloat = big ? 14 : c.seats.count <= 5 ? 13 : 11
         VStack(spacing: 2) {
-            Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: fsT(nameSize), weight: .bold))
-                .foregroundColor(s.turn ? Palette.gold : Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+            HStack(spacing: 3) {
+                Text(trSpoken(s.turn ? "⏱ \(name)" : name)).font(.system(size: fsT(nameSize), weight: .bold))
+                    .foregroundColor(s.turn ? Palette.gold : Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                // المستوى جنب الاسم (مربع صغير، ما يحرك شي)
+                if !me, !lvlSay(v, s.seat).isEmpty, let lv = v.levels[s.seat] {
+                    Text(trSpoken(LEVEL_NAMES[safe: lv] ?? "")).font(.system(size: 9, weight: .bold)).foregroundColor(ProLooks.hex(0xF5D77A)).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 3).background(RoundedRectangle(cornerRadius: 6).fill(ProLooks.hex(0x140A0A).opacity(0.9)))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(ProLooks.hex(0xD4AF37).opacity(0.55), lineWidth: 1))
+                }
+            }
             Text(verbatim: "🂠 \(s.count)" + (s.note.isEmpty ? "" : " · " + tr(s.note))).font(.system(size: fsT(big ? 12 : 10)))
                 .foregroundColor(Palette.textDim).lineLimit(1).minimumScaleFactor(0.7)
             if let score { Text(verbatim: "\(score)").font(.system(size: fsT(big ? 18 : 15), weight: .bold)).foregroundColor(Palette.gold) }
@@ -177,7 +185,7 @@ private struct KonkanPlayers: View {
         .contentShape(Rectangle())
         .onTapGesture { if human { PlayerMenu.shared.open = target } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(name)، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.note.isEmpty ? "" : "، \(s.note)")\(score.map { "، النقاط \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(name)\(lvlSay(v, s.seat))، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.note.isEmpty ? "" : "، \(s.note)")\(score.map { "، النقاط \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
         .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { if human { PlayerMenu.shared.open = target } }
     }
 
@@ -236,7 +244,7 @@ private struct CardsSeatTag: View {
         .onTapGesture { if human { PlayerMenu.shared.open = target } }
         .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { if human { PlayerMenu.shared.open = target } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(me ? "أنت" : s.name)، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.note.isEmpty ? "" : "، \(s.note)")\(reveal.text[s.seat].map { $0.isEmpty ? "" : "، معه \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(me ? "أنت" : s.name)\(lvlSay(v, s.seat))، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.note.isEmpty ? "" : "، \(s.note)")\(reveal.text[s.seat].map { $0.isEmpty ? "" : "، معه \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
     }
 }
 

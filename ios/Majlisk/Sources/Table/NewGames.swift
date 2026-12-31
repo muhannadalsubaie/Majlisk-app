@@ -59,7 +59,7 @@ struct NewGamePlayers: View {
         .contentShape(Rectangle())
         .onTapGesture { if human { PlayerMenu.shared.open = target } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(name)، \(c.game == "farkle" ? "" : "\(s.count) \(s.count == 1 ? "ورقة" : "أوراق")، ")\(s.note.isEmpty ? "" : "\(s.note)، ")\(seatScopas(s).map { "سكوبا \($0)، " } ?? "")\(score.map { lives ? "الأرواح \($0)" : "النقاط \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(name)\(lvlSay(v, s.seat))، \(c.game == "farkle" ? "" : "\(s.count) \(s.count == 1 ? "ورقة" : "أوراق")، ")\(s.note.isEmpty ? "" : "\(s.note)، ")\(seatScopas(s).map { "سكوبا \($0)، " } ?? "")\(score.map { lives ? "الأرواح \($0)" : "النقاط \($0)" } ?? "")\(s.turn ? "، عليه الدور" : "")"))
         .accessibilityAction(named: Text(trSpoken("إبلاغ عن اللاعب"))) { if human { PlayerMenu.shared.open = target } }
     }
 
@@ -282,7 +282,7 @@ private struct ScopaTable: View {
         .contentShape(Rectangle())
         .onTapGesture { if human { PlayerMenu.shared.open = target } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(name)، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.turn ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(name)\(lvlSay(v, s.seat))، \(s.count) \(s.count == 1 ? "ورقة" : "أوراق")\(s.turn ? "، عليه الدور" : "")"))
         .accessibilityAction(named: Text(trSpoken("خيارات اللاعب"))) { if human { PlayerMenu.shared.open = target } }
     }
 

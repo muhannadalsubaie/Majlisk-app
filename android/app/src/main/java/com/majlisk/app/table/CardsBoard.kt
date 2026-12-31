@@ -122,7 +122,7 @@ private fun CardsSeatChip(v: TableView, s: com.majlisk.app.model.CardsSeat, modi
             .border(if (s.turn) 2.dp else 1.dp, if (s.turn) Palette.gold else Color(0xFF2C5A44), RoundedCornerShape(12.dp))
             .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
             .clearAndSetSemantics {
-                contentDescription = tr("$name، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (twos.isNotEmpty()) "، معه $twos" else ""}${if (s.turn) "، عليه الدور" else ""}")
+                contentDescription = tr("$name${lvlSay(v, s.seat)}، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (twos.isNotEmpty()) "، معه $twos" else ""}${if (s.turn) "، عليه الدور" else ""}")
                 if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
             }
             .padding(horizontal = 5.dp),
@@ -130,6 +130,11 @@ private fun CardsSeatChip(v: TableView, s: com.majlisk.app.model.CardsSeat, modi
     ) {
         TurnClock(v, s.seat, s.turn)
         FitText(name, 11f, if (s.turn) Palette.gold else Palette.text, Modifier.weight(1f, fill = false), bold = true)
+        // المستوى جنب الاسم (مربع صغير، ما يحرك شي)
+        if (!me && v.kind != "baloot" && v.seats.getOrNull(s.seat)?.isBot != true) v.levels[s.seat]?.let { lv ->
+            Text(LEVEL_NAMES.getOrElse(lv) { "" }, color = Color(0xFFF5D77A), fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.background(Color(0xE6140A0A), RoundedCornerShape(6.dp)).border(1.dp, Color(0x8CD4AF37), RoundedCornerShape(6.dp)).padding(horizontal = 3.dp))
+        }
         val cards = SeatReveal.shown[s.seat].orEmpty()
         if (cards.isEmpty()) Text("🂠${s.count}", color = Palette.textDim, fontSize = 10.sp, maxLines = 1, softWrap = false)
         else Row(horizontalArrangement = Arrangement.spacedBy(if (cards.size > 2) (-3).dp else 1.dp)) { cards.forEach { CardsFace(it, 13, 19) } }
@@ -149,7 +154,7 @@ private fun CardsSeatTag(v: TableView, s: com.majlisk.app.model.CardsSeat, small
             .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
             .semantics(mergeDescendants = true) {
             val twos = SeatReveal.text[s.seat].orEmpty()
-            contentDescription = tr("${if (me) "أنت" else s.name}، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (twos.isNotEmpty()) "، معه $twos" else ""}${if (s.turn) "، عليه الدور" else ""}")
+            contentDescription = tr("${if (me) "أنت" else s.name}${lvlSay(v, s.seat)}، ${s.count} ${if (s.count == 1) "ورقة" else "أوراق"}${if (s.note.isNotEmpty()) "، ${s.note}" else ""}${if (twos.isNotEmpty()) "، معه $twos" else ""}${if (s.turn) "، عليه الدور" else ""}")
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

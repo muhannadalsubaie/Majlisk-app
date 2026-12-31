@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -95,6 +98,12 @@ fun Avatar(uid: String?, name: String, size: Dp = 36.dp, modifier: Modifier = Mo
             if (i != null) Image(i, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
             else Text(if (bot) "🤖" else name.trim().take(1), color = Palette.gold, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
         }
+        // المستوى: شارة صغيرة على طرف الصورة من تحت (ما تاخذ مكان)
+        uid?.let { TableMedals.levels[it] }?.takeIf { size >= 28.dp }?.let { lv ->
+            Text(LEVEL_TITLES.getOrElse(lv) { "" }, color = Color(0xFFF5D77A), fontSize = (size.value * 0.2f).coerceIn(8f, 10f).sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = size * 0.16f).wrapContentWidth(unbounded = true)
+                    .background(Color(0xE6140A0A), RoundedCornerShape(7.dp)).border(1.dp, Color(0x8CD4AF37), RoundedCornerShape(7.dp)).padding(horizontal = 4.dp))
+        }
         if (f == "crown") Text("👑", fontSize = (size.value * 0.34f).coerceAtLeast(10f).sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = -size * 0.36f))
         if (medal in 1..3) Text(MEDAL_ICONS[medal], fontSize = (size.value * 0.36f).coerceAtLeast(11f).sp, modifier = Modifier.align(Alignment.BottomEnd))
     }
@@ -103,6 +112,8 @@ fun Avatar(uid: String?, name: String, size: Dp = 36.dp, modifier: Modifier = Mo
 /** ميداليات الشهر للاعبين الطاولة الحالية في لعبتها (uid ← ١ برونزية، ٢ فضية، ٣ ذهبية) */
 object TableMedals {
     val map = androidx.compose.runtime.mutableStateMapOf<String, Int>()
+    /** مستوى لاعبين الطاولة في لعبتها (uid ← ٠ مبتدئ … ٥ نابغة): شارة صغيرة تحت صورته (البلوت له بطاقته) */
+    val levels = androidx.compose.runtime.mutableStateMapOf<String, Int>()
     fun label(uid: String?): String? = (uid?.let { map[it] } ?: 0).takeIf { it in 1..3 }?.let { "ميدالية ${MEDAL_LABELS[it]}" }
 }
 
@@ -223,3 +234,6 @@ private fun RenameDialog(current: String, onDone: (Long) -> Unit, onClose: () ->
     }
 }
 
+
+/** أسماء المستويات (من ٠ إلى ٥) */
+val LEVEL_TITLES = listOf("مبتدئ", "متوسط", "متقدم", "محترف", "خبير", "نابغة")

@@ -368,7 +368,7 @@ fun DominoBoard(v: TableView, d: DominoView, conn: TableConnection, isOwner: Boo
             val count = d.handCounts.getOrElse(seat) { 0 }
             // الجوال القصير: اللي فوق واللي تحت اسمهم جنب صورتهم، فيبقى مكان أكبر للحجار
             if (short && (seat == top || seat == bottom)) Row(
-                m.height(36.dp).clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$n${if (partner) "، شريكك" else ""}، $count قطع${if (turn) "، عليه الدور" else ""}") },
+                m.height(36.dp).clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$n${lvlSay(v, seat)}${if (partner) "، شريكك" else ""}، $count قطع${if (turn) "، عليه الدور" else ""}") },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(
@@ -381,7 +381,7 @@ fun DominoBoard(v: TableView, d: DominoView, conn: TableConnection, isOwner: Boo
                 TurnClock(v, seat, turn)
             }
             else Column(
-                m.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$n${if (partner) "، شريكك" else ""}، $count قطع${if (turn) "، عليه الدور" else ""}") },
+                m.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$n${lvlSay(v, seat)}${if (partner) "، شريكك" else ""}، $count قطع${if (turn) "، عليه الدور" else ""}") },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
@@ -797,7 +797,7 @@ private fun JkTag(v: TableView, j: JackarooView, o: Int, who: String, compact: B
         Text("${j.safeOf(o)}/4", color = color, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold,
             style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(0f, 2f), 4f)))
     }
-    val m = Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$who، ${JK_COLOR_NAMES[o].removePrefix("ال")}، ${j.safeOf(o)} من 4${if (turn) "، عليه الدور" else ""}") }
+    val m = Modifier.clearAndSetSemantics { contentDescription = com.majlisk.app.i18n.tr("$who${lvlSay(v, o)}، ${JK_COLOR_NAMES[o].removePrefix("ال")}، ${j.safeOf(o)} من 4${if (turn) "، عليه الدور" else ""}") }
     if (compact) Row(m.height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { face(); Box(Modifier.weight(1f, fill = false)) { name() }; safe() }
     else Column(m.height(JK_TAG.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) { face(); name(); safe() }
 }
@@ -1208,7 +1208,7 @@ fun LudoBoard(v: TableView, l: LudoView, conn: TableConnection, isOwner: Boolean
                 Modifier.semantics(mergeDescendants = true) {
                     // وصف ثابت (ما يتغير مع كل رمية أو دور): لو تغيّر والمؤشر عليه، قارئ الشاشة يعيد قراءته ويغطي
                     // على إعلان اللاعب اللي بعدك. الرميات والدور تنسمع بالإعلانات والإيماءات
-                    contentDescription = com.majlisk.app.i18n.tr("${if (o == mySeat) "أنت" else n}${if (l.teams && o == partner) "، شريكك" else ""}، ${LUDO_COLOR_NAMES[o]}، وصل ${l.home(o)} من 4${place?.let { "، المركز ${LUDO_PLACES.getOrElse(it) { "${it + 1}" }}" } ?: ""}")
+                    contentDescription = com.majlisk.app.i18n.tr("${if (o == mySeat) "أنت" else n}${lvlSay(v, o)}${if (l.teams && o == partner) "، شريكك" else ""}، ${LUDO_COLOR_NAMES[o]}، وصل ${l.home(o)} من 4${place?.let { "، المركز ${LUDO_PLACES.getOrElse(it) { "${it + 1}" }}" } ?: ""}")
                 },
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

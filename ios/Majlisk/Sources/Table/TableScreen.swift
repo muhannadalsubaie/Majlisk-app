@@ -119,7 +119,12 @@ struct TableScreen: View {
             let uids = v.seats.indices.compactMap { i -> String? in (v.seats[i].map { !$0.isBot } ?? false) && !v.seatUid(i).isEmpty ? v.seatUid(i) : nil }
             await Players.shared.refreshTableMedals(uids, kind: v.kind, local: LocalTable.isLocal(tableId))
         }
-        .onDisappear { Players.shared.tableMedals = [:]; Players.shared.noInvite = false }
+        .onDisappear { Players.shared.tableMedals = [:]; Players.shared.tableLevels = [:]; Players.shared.noInvite = false }
+        // المستوى في باقي الألعاب: شارة تحت صورة كل لاعب (البلوت له بطاقته)
+        .onChange(of: conn.version) { _ in
+            let m = conn.view.map(tableLevelsMap) ?? [:]
+            if Players.shared.tableLevels != m { Players.shared.tableLevels = m }
+        }
         .task(id: conn.view?.quick != nil) { Players.shared.noInvite = conn.view?.quick != nil }
         // انتقلت ملكية الطاولة (مو أول ما تدخل)
         .onChange(of: conn.view?.ownerUid) { o in
@@ -1873,3 +1878,21 @@ struct NoticeBanner: View {
     }
 }
 
+
+/// قارئ الشاشة: «، متوسط» بعد اسم اللاعب في باقي الألعاب (البلوت يقولها في بطاقته)
+func lvlSay(_ v: TableView, _ seat: Int) -> String {
+    guard v.kind != "baloot", v.seat(seat)?.isBot != true, let lv = v.levels[seat] else { return "" }
+    return "، \(LEVEL_NAMES[safe: lv] ?? "")"
+}
+func lvlSay(uid: String?) -> String {
+    guard let uid, let lv = Players.shared.tableLevels[uid] else { return "" }
+    return "، \(LEVEL_NAMES[safe: lv] ?? "")"
+}
+
+/// مستوى اللاعبين للشارة تحت صورهم (باقي الألعاب)
+func tableLevelsMap(_ v: TableView) -> [String: Int] {
+    guard v.kind != "baloot" else { return [:] }
+    var m: [String: Int] = [:]
+    for (seat, lv) in v.levels { let u = v.seatUid(seat); if !u.isEmpty && !u.hasPrefix("bot-") { m[u] = lv } }
+    return m
+}

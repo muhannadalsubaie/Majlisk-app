@@ -184,7 +184,7 @@ private struct DominoSeatTag: View {
         .background(Color.clear).clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.clear, lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(name)\(partner ? "، شريكك" : "")، \(count) قطع\(turn ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(name)\(lvlSay(uid: uid))\(partner ? "، شريكك" : "")، \(count) قطع\(turn ? "، عليه الدور" : "")"))
     }
 }
 
@@ -405,7 +405,7 @@ struct DominoBoard: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(n)\(partner ? "، شريكك" : "")، \(count) قطع\(turn ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(n)\(lvlSay(v, seat))\(partner ? "، شريكك" : "")، \(count) قطع\(turn ? "، عليه الدور" : "")"))
     }
 
     private func read(_ raw: SwipeDir) -> Bool {
@@ -823,7 +823,7 @@ struct JackarooBoard: View {
             }
             .frame(width: w)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText("\(who)، \(JK_COLOR_NAMES[o].dropFirst(2))، \(j.safeOf(o)) من 4\(turn ? "، عليه الدور" : "")"))
+            .accessibilityLabel(spokenText("\(who)\(lvlSay(v, o))، \(JK_COLOR_NAMES[o].dropFirst(2))، \(j.safeOf(o)) من 4\(turn ? "، عليه الدور" : "")"))
             .offset(x: x - w / 2, y: y)
         }
     }
@@ -1212,7 +1212,7 @@ struct LudoBoard: View {
         .accessibilityElement(children: .ignore)
         // وصف ثابت (ما يتغير مع كل رمية أو دور): لو تغيّر والمؤشر عليه، VoiceOver يعيد قراءته ويغطي
         // على إعلان اللاعب اللي بعدك. الرميات والدور تنسمع بالإعلانات والإيماءات
-        .accessibilityLabel(spokenText("\(o == mySeat ? "أنت" : n)\(l.teams && o == partner ? "، شريكك" : "")، \(LUDO_COLOR_NAMES[o])، وصل \(l.home(o)) من 4\(placeText)"))
+        .accessibilityLabel(spokenText("\(o == mySeat ? "أنت" : n)\(lvlSay(v, o))\(l.teams && o == partner ? "، شريكك" : "")، \(LUDO_COLOR_NAMES[o])، وصل \(l.home(o)) من 4\(placeText)"))
         // النرد نفسه زر الرمي: مع VoiceOver الضغط مرتين على اسمك يرمي النرد (ثابت دائماً، وفي غير وقته يقول ليش)
         .accessibilityAddTraits(o == mySeat ? .isButton : [])
         .accessibilityHint(tr(o == mySeat ? "اضغط مرتين لرمي النرد" : ""))

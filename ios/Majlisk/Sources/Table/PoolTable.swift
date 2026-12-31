@@ -1010,7 +1010,7 @@ struct PoolBoard: View {
         .contentShape(Rectangle())
         .onTapGesture { if human { PlayerMenu.shared.open = target } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenText("\(name)، \(s.note)\(on ? "، عليه الدور" : "")"))
+        .accessibilityLabel(spokenText("\(name)\(lvlSay(v, s.seat))، \(s.note)\(on ? "، عليه الدور" : "")"))
         .accessibilityAction(named: Text(trSpoken("خيارات اللاعب"))) { if human { PlayerMenu.shared.open = target } }
     }
 }

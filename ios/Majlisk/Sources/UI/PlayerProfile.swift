@@ -42,6 +42,8 @@ final class Players: ObservableObject {
     @Published var notice: String?
     /// ميداليات الشهر للاعبين الطاولة الحالية في لعبتها
     @Published var tableMedals: [String: Int] = [:]
+    /// مستوى لاعبين الطاولة في لعبتها (uid ← ٠ مبتدئ … ٥ نابغة): شارة صغيرة تحت صورته (البلوت له بطاقته)
+    @Published var tableLevels: [String: Int] = [:]
     /// الطاولة اللي أنت فيها (لزر «دعوة للطاولة»)
     var tableId: String?
     /// اللعب السريع: ما فيه دعوات

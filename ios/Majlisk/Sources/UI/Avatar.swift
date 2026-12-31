@@ -72,6 +72,17 @@ struct Avatar: View {
         .overlay(alignment: .bottomTrailing) {
             if let uid, let m = players.tableMedals[uid], (1...3).contains(m) { Text(MEDAL_ICONS[m]).font(.system(size: max(11, size * 0.36))) }
         }
+        // المستوى: شارة صغيرة على طرف الصورة من تحت (ما تاخذ مكان)
+        .overlay(alignment: .bottom) {
+            if let uid, size >= 28, let lv = players.tableLevels[uid] {
+                Text(trSpoken(LEVEL_NAMES[safe: lv] ?? "")).font(.system(size: min(10, max(8, size * 0.2)), weight: .bold))
+                    .foregroundColor(ProLooks.hex(0xF5D77A)).lineLimit(1).fixedSize()
+                    .padding(.horizontal, 4)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(ProLooks.hex(0x140A0A).opacity(0.9)))
+                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(ProLooks.hex(0xD4AF37).opacity(0.55), lineWidth: 1))
+                    .offset(y: size * 0.16)
+            }
+        }
         .accessibilityHidden(true)
         .task(id: "\(uid ?? "")|\(avatars.versions[uid ?? ""] ?? 0)") {
             img = bot ? nil : await avatars.load(uid!)

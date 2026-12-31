@@ -140,7 +140,7 @@ private fun PlayerBox(v: TableView, s: com.majlisk.app.model.CardsSeat, over: Bo
             .border(if (on) 2.dp else 1.dp, if (on) Palette.gold else Color(0x40FFFFFF), shape)
             .then(if (human) Modifier.clickable(onClickLabel = tr("خيارات اللاعب")) { PlayerMenu.open.value = target } else Modifier)
             .clearAndSetSemantics {
-                contentDescription = tr("$name، ${s.note}${if (on) "، عليه الدور" else ""}")
+                contentDescription = tr("$name${lvlSay(v, s.seat)}، ${s.note}${if (on) "، عليه الدور" else ""}")
                 if (human) onClick(tr("خيارات اللاعب")) { PlayerMenu.open.value = target; true }
             }.padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
