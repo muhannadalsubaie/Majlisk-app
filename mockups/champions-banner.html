@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نموذج بنر الأبطال</title>
+<style>
+body{margin:0;background:#141b24;font-family:-apple-system,"Segoe UI",Tahoma,sans-serif;color:#f3ead2;display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px 12px}
+h3{margin:0;color:#d4af37;font-size:15px;font-weight:600}
+.phone{width:360px;max-width:100%;background:#0f151d;border-radius:28px;padding:18px 14px 20px;box-shadow:0 10px 30px #0008}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.pill{border:1.5px solid #6b5a2a;border-radius:22px;padding:8px 16px;font-weight:700}
+.bell{width:48px;height:48px;border:1.5px solid #333;border-radius:50%;display:grid;place-items:center;font-size:22px}
+.banner{height:56px;border:1.5px solid #d4af37;border-radius:16px;background:linear-gradient(90deg,#1b2430,#222d3b);display:flex;align-items:center;gap:10px;padding:0 14px;overflow:hidden;position:relative}
+.crown{font-size:22px;flex:none}
+.lbl{flex:none;color:#d4af37;font-weight:800;font-size:13px;border-left:1px solid #d4af3755;padding-left:10px}
+.win{position:relative;flex:1;height:100%;overflow:hidden}
+.item{position:absolute;inset:0;display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap;transform:translateY(100%);opacity:0;transition:transform .5s,opacity .5s}
+.item.on{transform:none;opacity:1}.item.out{transform:translateY(-100%);opacity:0}
+.item b{color:#fff}.item .n{color:#d4af37;font-weight:800}
+.dots{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
+.dots i{width:4px;height:4px;border-radius:50%;background:#d4af3740}.dots i.on{background:#d4af37}
+.quick{margin-top:16px;height:60px;border-radius:30px;background:linear-gradient(#f0d36d,#c9a23a);color:#1a1205;display:grid;place-items:center;font-weight:800;font-size:20px;box-shadow:0 6px 0 #7a6120}
+.note{max-width:360px;font-size:13px;color:#b9b09a;line-height:1.8}
+</style></head><body>
+<h3>نموذج: بنر الأبطال يتحرك اسم ورا اسم</h3>
+<div class="phone">
+ <div class="top"><div class="bell">🔔</div><div class="pill">🟢 المتصلون: 12</div></div>
+ <div class="banner" id="b"><span class="crown">👑</span><span class="lbl">أبطال ديسمبر</span><div class="win" id="w"></div><div class="dots" id="d"></div></div>
+ <div class="quick">⚡ اللعب السريع</div>
+</div>
+<div class="note">
+• يطلع بطل واحد كل ٣ ثواني ويطلع من فوق والجاي من تحت، ويلف على كل الألعاب.<br>
+• الضغط على البنر يفتح ملف البطل اللي ظاهر.<br>
+• ارتفاعه صغير (مثل زر) بدل القائمة الطويلة، فالشاشة ما تتحرك.<br>
+• قارئ الشاشة: ما يتحرك معه، يقرأ «أبطال ديسمبر» وكل الأبطال مرة وحدة، والسحب يمين ويسار يمر على كل بطل.
+</div>
+<script>
+const L=[["بلوت","مبارك",10],["لودو","شذاالورد",7],["دومينو","hanifi",5],["جاكارو","houssemssimou",3],["تريكس","gcg",5],["شايب","ابورغد",4],["كنكان","ابوعلي",3],["طرنيب","اللورد",5],["شطرنج","عدي",2],["فاركل","Gh91",6],["99","اللورد",11],["سكوبا","mounir35",2],["لونو","شمالي",2],["بلياردو","mohib",4]];
+const w=document.getElementById('w'),d=document.getElementById('d');
+const els=L.map(([g,n,k])=>{const e=document.createElement('div');e.className='item';e.innerHTML=`بطل ${g}: <b>${n}</b> <span class="n">${k}</span> فوز متتالي`;w.appendChild(e);d.appendChild(document.createElement('i'));return e});
+let i=0;function show(){els.forEach((e,j)=>{e.className='item'+(j===i?' on':'')});[...d.children].forEach((x,j)=>x.className=j===i?'on':'')}
+show();setInterval(()=>{const p=els[i];i=(i+1)%els.length;p.className='item out';const n=els[i];n.className='item';void n.offsetWidth;n.className='item on';[...d.children].forEach((x,j)=>x.className=j===i?'on':'');setTimeout(()=>{p.className='item'},500)},3000);
+</script></body></html>
