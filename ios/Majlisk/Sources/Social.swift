@@ -686,6 +686,17 @@ enum ChatMode: String, CaseIterable {
     }
 }
 
+/// سرعة الروبوتات في كل الألعاب (أونلاين وبدون نت): المفتاح نفسه اللي يفهمه الخادم
+enum BotPace: String, CaseIterable {
+    case slow, mid, fast
+    var label: String { self == .slow ? "بطيء" : self == .mid ? "متوسط" : "سريع" }
+}
+final class BotSettings: ObservableObject {
+    static let shared = BotSettings()
+    @Published private(set) var pace = BotPace(rawValue: Prefs.botPace) ?? .mid
+    func set(_ p: BotPace) { Prefs.botPace = p.rawValue; pace = p }
+}
+
 final class ChatSettings: ObservableObject {
     static let shared = ChatSettings()
     @Published private(set) var mode = ChatMode(rawValue: Prefs.chatMode) ?? .read
@@ -753,6 +764,9 @@ final class TableConnection: ObservableObject {
     /// عصاك وهي تتحرك: للي معك على الطاولة، ولو ضاعت وحدة ما يضر (بدون إعادة إرسال)
     func sendCue(_ s: String) { if !local, connected { ws?.send(.string(s)) { _ in } } }
 
+    /// قدرات التطبيق وسرعة الروبوتات اللي اخترتها
+    private func capsMessage(_ p: BotPace) -> String { "{\"type\":\"caps\",\"voice\":true,\"z\":true,\"lock\":true,\"pace\":\"\(p.rawValue)\"}" }
+    private var botPaceSub: Any?
     private func chatPrefMessage() -> String { "{\"type\":\"chatPref\",\"off\":\(ChatSettings.shared.mode == .off)}" }
 
     private var ws: URLSessionWebSocketTask?
@@ -762,6 +776,12 @@ final class TableConnection: ObservableObject {
 
     init(_ tableId: String) {
         self.tableId = tableId
+        // غيّرت سرعة الروبوتات وأنت على الطاولة: تتطبق من الحركة الجاية
+        botPaceSub = BotSettings.shared.$pace.dropFirst().sink { [weak self] p in
+            guard let self, !self.stopped else { return }
+            if self.local { self.localOut(LocalEngine.shared.message(self.capsMessage(p))) }
+            else { self.ws?.send(.string(self.capsMessage(p))) { _ in } }
+        }
         // تغيّر اختيارك للدردشة: نبلغ الخادم فوراً، وإن أطفأتها نمسح الرسائل
         chatModeSub = ChatSettings.shared.$mode.dropFirst().sink { [weak self] m in
             guard let self else { return }
@@ -804,7 +824,7 @@ final class TableConnection: ObservableObject {
                     ws.resume()
                     ws.send(.string(self.chatPrefMessage())) { _ in }
                     // z: حالة الطاولة توصل مضغوطة (أصغر بثلاث لأربع مرات، أسرع على النت الضعيف)
-                    ws.send(.string("{\"type\":\"caps\",\"voice\":true,\"z\":true,\"lock\":true}")) { _ in }
+                    ws.send(.string(self.capsMessage(BotSettings.shared.pace))) { _ in }
                     // حركات انرسلت والاتصال ميت (ضاعت): نعيد إرسالها بالترتيب مع الاتصال الجديد.
                     // كل حركة لها رقم (mid): لو كانت وصلت الخادم قبل، يتجاهلها ويرد بالحالة بس (ما تنحسب مرتين)
                     await MainActor.run {
@@ -897,7 +917,7 @@ final class TableConnection: ObservableObject {
             guard let self else { return }
             let p = Session.shared.profile
             self.connected = true
-            self.localOut(LocalEngine.shared.create(user: ["uid": self.myUid, "username": p?.username ?? "", "pro": p?.isPro == true], kind: kind, variant: variant, quick: LocalTable.isQuick(self.tableId)))
+            self.localOut(LocalEngine.shared.create(user: ["uid": self.myUid, "username": p?.username ?? "", "pro": p?.isPro == true, "pace": BotSettings.shared.pace.rawValue], kind: kind, variant: variant, quick: LocalTable.isQuick(self.tableId)))
         }
     }
 

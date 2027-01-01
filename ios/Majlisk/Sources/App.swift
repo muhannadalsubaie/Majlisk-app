@@ -231,6 +231,18 @@ enum AXOrder {
 }
 
 /// شاشة حقيقية من التطبيق بملف لاعب ثابت وحالة لعب محفوظة (Media/demo) بدل الخادم — لصور المتجر فقط
+/// فحص: الملف الشخصي ينفتح فوق نافذة مفتوحة (الأصدقاء) بدون رجوع
+private struct DemoProfileOver: View {
+    @State private var sheet = false
+    var body: some View {
+        Screen { Title("الطاولة") }
+            .sheet(isPresented: $sheet) { Sheet(title: "الأصدقاء") { BodyText("نافذة مفتوحة") } }
+            .onAppear {
+                sheet = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Players.shared.show("u2", "سالم") }
+            }
+    }
+}
 struct DemoRoot: View {
     let screen: String
     @ObservedObject private var session = Session.shared
@@ -294,6 +306,8 @@ struct DemoRoot: View {
         case "pro": ProScreen(profile: session.profile, onBack: {}, onGift: {})
         case "look": GoldTabs(current: .look, navigate: { _ in }) { LookScreen {} }
         case "settings": GoldTabs(current: .settings, navigate: { _ in }) { SettingsScreen(embedded: false) {} }
+        case "bots": GoldTabs(current: .settings, navigate: { _ in }) { SettingsScreen(embedded: false, startOpen: "bots") {} }
+        case "profile-over": DemoProfileOver()
         case "shop": ShopScreen(profile: session.profile) { _ in }
         case "profile": GoldTabs(current: .profile, navigate: { _ in }) { ProfileScreen(profile: session.profile) {} }
         case "more": GoldTabs(current: .more, navigate: { _ in }) { MoreScreen { _ in } }

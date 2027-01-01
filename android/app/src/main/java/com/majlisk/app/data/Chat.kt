@@ -29,3 +29,12 @@ object ChatSettings {
     val mode: StateFlow<ChatMode> = _mode
     fun set(m: ChatMode) { Prefs.chatMode = m.key; _mode.value = m }
 }
+
+/** سرعة الروبوتات في كل الألعاب (أونلاين وبدون نت): المفتاح نفسه اللي يفهمه الخادم */
+enum class BotPace(val key: String, val label: String) { SLOW("slow", "بطيء"), MID("mid", "متوسط"), FAST("fast", "سريع") }
+
+object BotSettings {
+    private val _pace = MutableStateFlow(BotPace.entries.firstOrNull { it.key == Prefs.botPace } ?: BotPace.MID)
+    val pace: StateFlow<BotPace> = _pace
+    fun set(p: BotPace) { Prefs.botPace = p.key; _pace.value = p }
+}

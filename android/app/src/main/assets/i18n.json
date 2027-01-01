@@ -14326,5 +14326,17 @@
  "مستواك {0}": {
   "en": "your level {0}",
   "fr": "votre niveau {0}"
+ },
+ "سرعة الروبوتات": {
+  "en": "Bot speed",
+  "fr": "Vitesse des robots"
+ },
+ "بطيء": {
+  "en": "Slow",
+  "fr": "Lent"
+ },
+ "سريع": {
+  "en": "Fast",
+  "fr": "Rapide"
  }
 }

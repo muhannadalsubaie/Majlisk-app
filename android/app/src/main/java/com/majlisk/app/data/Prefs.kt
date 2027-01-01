@@ -38,6 +38,10 @@ object Prefs {
     fun setSoundVolume(g: SoundGroup, v: Int) { sp.edit().putInt("snd_${g.key}_vol", v.coerceIn(0, 100)).apply() }
 
     /** الدردشة الكتابية: read / silent / off */
+    /** سرعة الروبوتات: slow / mid / fast */
+    var botPace: String
+        get() = sp.getString("botPace", "mid") ?: "mid"
+        set(v) { sp.edit().putString("botPace", v).apply() }
     var chatMode: String
         get() = sp.getString("chatMode", "read") ?: "read"
         set(v) { sp.edit().putString("chatMode", v).apply() }

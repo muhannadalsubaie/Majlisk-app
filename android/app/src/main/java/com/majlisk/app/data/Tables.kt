@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import okhttp3.Request
 import okhttp3.Response
@@ -308,12 +309,22 @@ class TableConnection(val tableId: String) {
     /** عصاك وهي تتحرك: للي معك على الطاولة، ولو ضاعت وحدة ما يضر (بدون إعادة إرسال) */
     fun sendCue(m: String) { if (!local) ws?.takeIf { _connected.value }?.send(m) }
 
+    /** قدرات التطبيق وسرعة الروبوتات اللي اخترتها */
+    private fun capsMessage() = "{\"type\":\"caps\",\"voice\":true,\"z\":true,\"lock\":true,\"pace\":\"${BotSettings.pace.value.key}\"}"
+
     private fun sendChatPref() {
         if (local) return
         ws?.send(org.json.JSONObject().put("type", "chatPref").put("off", ChatSettings.mode.value == ChatMode.OFF).toString())
     }
 
     init {
+        // غيّرت سرعة الروبوتات وأنت على الطاولة: تتطبق من الحركة الجاية
+        scope.launch {
+            BotSettings.pace.drop(1).collect {
+                if (stopped) return@collect
+                if (local) LocalEngine.message(capsMessage(), ::localOut) else ws?.takeIf { _connected.value }?.send(capsMessage())
+            }
+        }
         // تغيّر اختيارك للدردشة: نبلغ الخادم فوراً، وإن أطفأتها نمسح الرسائل
         scope.launch {
             ChatSettings.mode.collect { m ->
@@ -355,7 +366,7 @@ class TableConnection(val tableId: String) {
                             _connected.value = true; retry = 0
                             webSocket.send(org.json.JSONObject().put("type", "chatPref").put("off", ChatSettings.mode.value == ChatMode.OFF).toString())
                             // z: حالة الطاولة توصل مضغوطة (أصغر بثلاث لأربع مرات، أسرع على النت الضعيف)
-                            webSocket.send("{\"type\":\"caps\",\"voice\":true,\"z\":true,\"lock\":true}")
+                            webSocket.send(capsMessage())
                             // حركات انرسلت والاتصال ميت (ضاعت): نعيد إرسالها بالترتيب مع الاتصال الجديد.
                             // كل حركة لها رقم (mid): لو كانت وصلت الخادم قبل، يتجاهلها ويرد بالحالة بس (ما تنحسب مرتين)
                             val now = System.currentTimeMillis()
@@ -441,7 +452,7 @@ class TableConnection(val tableId: String) {
         com.majlisk.app.voice.KeepAlive.table(true, this)
         val (kind, variant) = LocalTable.parse(tableId)
         val p = Session.profile.value
-        val user = JSONObject().put("uid", myUid).put("username", p?.username.orEmpty()).put("pro", p?.isPro == true)
+        val user = JSONObject().put("uid", myUid).put("username", p?.username.orEmpty()).put("pro", p?.isPro == true).put("pace", BotSettings.pace.value.key)
         _connected.value = true
         LocalEngine.create(user, kind, variant, LocalTable.isQuick(tableId), ::localOut)
     }

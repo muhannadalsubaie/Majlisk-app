@@ -62,7 +62,25 @@ final class Players: ObservableObject {
 
     func show(_ uid: String?, _ username: String? = nil) {
         if let uid, uid.hasPrefix("bot-") { return }
-        open = PlayerTarget(uid: uid, username: username)
+        present(PlayerTarget(uid: uid, username: username), tries: 15)
+    }
+    private weak var host: UIViewController?
+    /// الشاشة الأساسية ما تقدر تفتح شي وفوقها نافذة (الأصدقاء، اللاعبون…): كان الملف ينتظر لين ترجع.
+    /// فلو فيه نافذة مفتوحة نفتحه فوقها على طول
+    private func present(_ t: PlayerTarget, tries: Int) {
+        guard let top = topViewController(), top.presentingViewController != nil else { open = t; return }
+        if let host, host === top { return }
+        // نافذة تتقفل الحين، أو قائمة صغيرة: ننتظرها لحظة
+        if top.isBeingDismissed || top.isBeingPresented || top is UIAlertController || String(describing: type(of: top)).contains("ContextMenu") {
+            if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.present(t, tries: tries - 1) } } else { open = t }
+            return
+        }
+        let close: () -> Void = { [weak self] in self?.host?.dismiss(animated: true) }
+        let vc = UIHostingController(rootView: SchemeRoot { LangRoot { PlayerProfileView(target: t, onClose: close) } })
+        vc.modalPresentationStyle = .fullScreen
+        vc.view.backgroundColor = UIColor(Palette.green900)
+        host = vc
+        top.present(vc, animated: true)
     }
     func medalLabel(_ uid: String?) -> String? {
         guard let uid, let m = tableMedals[uid], (1...3).contains(m) else { return nil }

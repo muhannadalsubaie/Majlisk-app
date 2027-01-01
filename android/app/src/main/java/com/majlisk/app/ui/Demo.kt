@@ -77,6 +77,7 @@ fun DemoRoot(screen: String) {
         "pro" -> ProScreen(profile, {}, {})
         "look" -> GoldTabs(Route.Look, {}) { LookScreen {} }
         "about" -> GoldTabs(Route.Settings, {}) { SettingsScreen(onBack = {}, embedded = false, startOpen = "about") }
+        "bots" -> GoldTabs(Route.Settings, {}) { SettingsScreen(onBack = {}, embedded = false, startOpen = "bots") }
         "settings" -> GoldTabs(Route.Settings, {}) { SettingsScreen(onBack = {}, embedded = false) }
         "shop" -> ShopScreen(profile, {})
         "profile" -> GoldTabs(Route.Profile, {}) { ProfileScreen(profile) {} }

@@ -196,6 +196,11 @@ enum Prefs {
         get { UserDefaults.standard.object(forKey: "effectsVolume") as? Int ?? 70 }
         set { UserDefaults.standard.set(min(100, max(0, newValue)), forKey: "effectsVolume") }
     }
+    /// سرعة الروبوتات: slow / mid / fast
+    static var botPace: String {
+        get { UserDefaults.standard.string(forKey: "botPace") ?? "mid" }
+        set { UserDefaults.standard.set(newValue, forKey: "botPace") }
+    }
     /// الدردشة الكتابية: read / silent / off
     static var chatMode: String {
         get { UserDefaults.standard.string(forKey: "chatMode") ?? "read" }

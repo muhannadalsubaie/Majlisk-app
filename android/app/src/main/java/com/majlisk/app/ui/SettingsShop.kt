@@ -71,6 +71,12 @@ fun SettingsScreen(onBack: () -> Unit, embedded: Boolean, startOpen: String? = n
             // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
             com.majlisk.app.data.SoundGroup.entries.forEach { SoundGroupRow(it) }
         }
+        FoldSection("🤖", "سرعة الروبوتات", open == "bots", { toggle("bots") }) {
+            val pace by com.majlisk.app.data.BotSettings.pace.collectAsState()
+            com.majlisk.app.data.BotPace.entries.forEach { p ->
+                SwitchRow(p.label, pace == p, { if (it) com.majlisk.app.data.BotSettings.set(p) })
+            }
+        }
         FoldSection("💬", "الدردشة الكتابية", open == "chat", { toggle("chat") }) {
             // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
             val chatMode by com.majlisk.app.data.ChatSettings.mode.collectAsState()

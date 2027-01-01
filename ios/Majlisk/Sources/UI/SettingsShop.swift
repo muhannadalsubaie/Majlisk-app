@@ -4,6 +4,7 @@ import SwiftUI
 /// مقسمة أقسام تنفتح وتنقفل. الخروج وحذف الحساب في «حسابي».
 struct SettingsScreen: View {
     let embedded: Bool
+    var startOpen: String? = nil
     let onBack: () -> Void
     @State private var muted = Prefs.muted
     @ObservedObject private var i18nNames = I18n.shared
@@ -13,6 +14,7 @@ struct SettingsScreen: View {
     @State private var annMsg = ""
     @ObservedObject private var chatSettings = ChatSettings.shared
     @ObservedObject private var mutes = Mutes.shared
+    @ObservedObject private var bots = BotSettings.shared
     @State private var support = false
     @State private var guideOpen = false
     @State private var open: String?
@@ -22,6 +24,10 @@ struct SettingsScreen: View {
     @ObservedObject private var server = ServerState.shared
 
     var body: some View {
+        content.onAppear { if open == nil, let startOpen { open = startOpen } }
+    }
+
+    @ViewBuilder private var content: some View {
         if support { SupportScreen(dev: session.profile?.dev == true || session.profile?.support == true || session.profile?.unlimited == true) { support = false } } else {
             settings
         }
@@ -40,6 +46,11 @@ struct SettingsScreen: View {
                 SwitchRow(label: "كتم عام لجميع الأصوات", isOn: muted, onChange: { muted = $0; Prefs.muted = $0 })
                 // كل مجموعة أصوات لحالها: تشغيل وإيقاف، ومستوى صوتها (70% المستوى الأصلي، كل خطوة 5%)
                 ForEach(SoundGroup.allCases) { SoundGroupRow(group: $0) }
+            }
+            FoldSection(icon: "🤖", title: "سرعة الروبوتات", open: open == "bots", onToggle: { toggle("bots") }) {
+                ForEach(BotPace.allCases, id: \.self) { p in
+                    SwitchRow(label: p.label, isOn: bots.pace == p, onChange: { if $0 { bots.set(p) } })
+                }
             }
             FoldSection(icon: "💬", title: "الدردشة الكتابية", open: open == "chat", onToggle: { toggle("chat") }) {
                 // اختيارك أنت فقط: ما يأثر على باقي اللاعبين
