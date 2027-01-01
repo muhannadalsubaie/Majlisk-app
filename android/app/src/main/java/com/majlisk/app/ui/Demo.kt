@@ -23,6 +23,7 @@ object Demo {
             terms = 99,
         ))
         Online.demoCount(1284)
+        Players.demoBoard = true
         com.majlisk.app.data.Features.stagingGames.value = com.majlisk.app.data.STAGING_CARD_GAMES
         UiTheme.color = color; UiTheme.background = bg
         Palette.goldMode = !free

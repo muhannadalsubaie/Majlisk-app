@@ -118,8 +118,10 @@ object Players {
             r.optString("gender"))
     }
 
+    var demoBoard = false
     suspend fun loadBoard(): Triple<String, List<Pair<String, List<BoardEntry>>>, Pair<String, List<Champion>>?> {
-        val r = Api.post("/board")
+        // وضع العرض (صور المتجر): بيانات ثابتة
+        val r = if (demoBoard) JSONObject(com.majlisk.app.data.Prefs.app.assets.open("demo/board.json").bufferedReader().readText()) else Api.post("/board")
         val b = r.optJSONObject("board") ?: JSONObject()
         val order = GAME_NAMES.keys.toList()
         val lists = b.keys().asSequence().map { k ->

@@ -252,6 +252,7 @@ struct DemoRoot: View {
         let shape = int("-demoShape"), look = int("-demoLook")
         Look.shared.balootShape = shape == 0 ? 1 : shape; Look.shared.trixShape = shape
         // شكل المشترك للصور: إطار ذهبي ولون أزرق
+        Players.demoBoard = true
         ProLooks.shared.map = ["u1": ProLookData(f: "gold", c: 3), "u2": ProLookData(f: "silver", c: 2), "u3": ProLookData(f: "crown", c: 5)]
         for g in Look.wideLook { Look.shared.gameShape[g] = shape }
         Look.shared.balootFelt = look % Look.felts.count; Look.shared.balootRim = look % Look.rims.count
@@ -298,6 +299,7 @@ struct DemoRoot: View {
         case "more": GoldTabs(current: .more, navigate: { _ in }) { MoreScreen { _ in } }
         case "tours-0", "tours-1", "tours-2", "tours-3":
             GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }, tab: Int(screen.suffix(1)) ?? 0) }
+        case "leaders": LeaderboardView {}
         case "tours": GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }) }
         case "create": CreateTableScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in })
         case "join": JoinTableScreen(navigate: { _ in }, openTable: { _ in })

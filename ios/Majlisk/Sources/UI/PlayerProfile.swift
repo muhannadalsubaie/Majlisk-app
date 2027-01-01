@@ -86,8 +86,12 @@ final class Players: ObservableObject {
                           gender: r.str("gender"))
     }
 
+    nonisolated(unsafe) static var demoBoard = false
     static func loadBoard() async throws -> (month: String, lists: [(String, [BoardEntry])], champions: (String, [Champion])?) {
-        let r = try await Api.post("/board")
+        // وضع العرض (صور المتجر): بيانات ثابتة
+        let r: JSON
+        if demoBoard, let u = Bundle.main.url(forResource: "board", withExtension: "json", subdirectory: "Media/demo"), let d = try? Data(contentsOf: u),
+           let j = (try? JSONSerialization.jsonObject(with: d)) as? JSON { r = j } else { r = try await Api.post("/board") }
         let b = r.obj("board") ?? [:]
         let lists = b.compactMap { (k, v) -> (String, [BoardEntry])? in
             let l = ((v as? [Any]) ?? []).compactMap { $0 as? JSON }.map { BoardEntry(uid: $0.str("uid"), username: $0.str("username"), best: $0.int("best"), cups: $0.int("cups"), silver: $0.int("silver"), bronze: $0.int("bronze")) }

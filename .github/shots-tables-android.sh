@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # فحص الطاولات: كل لعبة على جوال صغير وجوال كبير (وضع العرض)
 set -u
-# tables=store: صور المتجرين للنسخة الحالية (البلياردو والشطرنج بس، تنضاف على الصور الحالية)
+# tables=store: صور المتجرين للنسخة الحالية (كل الألعاب والرئيسية مع بنر الأبطال والبطولات والمتصدرين)
 if [ "${TABLES:-}" = store ]; then
-  export SHOTS="20-pool|z-pool|0|0|0 21-chess|z-chess|0|0|0"
+  export SHOTS="01-home|home|0|1|0 02-baloot|z-baloot|0|0|0 03-jackaroo|jackaroo|0|0|0 04-ludo|ludo|0|0|0 05-domino|domino|0|0|0 06-trix|trix|0|0|0 07-tours|tours|0|1|0 08-pool|z-pool|0|0|0 09-chess|z-chess|0|0|0 10-tarneeb|tarneeb|0|0|0 11-konkan|konkan|0|0|0 12-shayeb|shayeb|0|0|0 13-lono|z-lono|0|0|0 14-n99|z-n99|0|0|0 15-farkle|z-farkle|0|0|0 16-scopa|z-scopa|0|0|0 17-leaders|leaders|0|1|0 18-look|look|1|2|0"
   exec bash .github/shots-android.sh
 fi
 # tables=publish: صور النشر الشاملة بدل فحص الطاولات
