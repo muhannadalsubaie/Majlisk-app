@@ -351,7 +351,11 @@ struct JoinTableScreen: View {
                 HStack {
                     Text(trSpoken(picked.map { GAME_NAMES[$0] ?? $0 } ?? "كل الألعاب")).font(.system(size: fsT(17), weight: .bold)).foregroundColor(Palette.text).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Text(trSpoken(openTablesText(shown))).font(.system(size: fsT(13))).foregroundColor(Palette.textDim)
+                    if shown > 0 { Text(trSpoken(openTablesText(shown))).font(.system(size: fsT(13))).foregroundColor(Palette.textDim) }
+                }
+                if shown == 0 {
+                    Text(trSpoken(openTablesText(0))).font(.system(size: fsT(18), weight: .bold)).foregroundColor(Palette.textDim)
+                        .frame(maxWidth: .infinity).padding(.vertical, 72)
                 }
             }
             ForEach((rows ?? []).filter { picked == nil || $0.kind == picked }) { r in
@@ -456,13 +460,16 @@ private struct GameFilter: View {
         let all = ["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES + features.shownGames
         let list = all + counts.keys.filter { !all.contains($0) }.sorted()
         let games = list.enumerated().sorted { (-(first[$0.element] ?? 0), $0.offset) < (-(first[$1.element] ?? 0), $1.offset) }.map(\.element)
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                GameChip(kind: nil, name: "الكل", count: rows.count, on: picked == nil) { onPick(nil) }
-                ForEach(games, id: \.self) { k in
-                    GameChip(kind: k, name: GAME_NAMES[k] ?? k, count: counts[k] ?? 0, on: picked == k) { onPick(k) }
+        ScrollViewReader { sv in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    GameChip(kind: nil, name: "الكل", count: rows.count, on: picked == nil) { onPick(nil) }
+                    ForEach(games, id: \.self) { k in
+                        GameChip(kind: k, name: GAME_NAMES[k] ?? k, count: counts[k] ?? 0, on: picked == k) { onPick(k) }.id(k)
+                    }
                 }
             }
+            .onAppear { if let picked { sv.scrollTo(picked, anchor: .center) } }
         }
     }
 }

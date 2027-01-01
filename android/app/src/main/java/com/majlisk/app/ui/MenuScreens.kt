@@ -399,8 +399,10 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit, demo
                 val shown = rows!!.count { game == null || it.kind == game }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(game?.let { GAME_NAMES[it] } ?: "كل الألعاب", color = Palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-                    Text(openTablesText(shown), color = Palette.textDim, fontSize = 13.sp)
+                    if (shown > 0) Text(openTablesText(shown), color = Palette.textDim, fontSize = 13.sp)
                 }
+                if (shown == 0) Text(openTablesText(0), color = Palette.textDim, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 72.dp))
             }
         }
         rows?.filter { game == null || it.kind == game }?.forEach { r -> androidx.compose.runtime.key(r.id) {
@@ -494,7 +496,7 @@ private fun GameFilter(rows: List<TableRow>, picked: String?, onPick: (String?) 
     val first = remember { counts }
     val games = (all + counts.keys.filter { it !in all }).sortedByDescending { first[it] ?: 0 }
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState(if (picked != null && counts[picked] == null) Int.MAX_VALUE else 0)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         GameChip(null, "الكل", rows.size, picked == null) { onPick(null) }
