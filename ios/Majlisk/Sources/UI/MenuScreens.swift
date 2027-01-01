@@ -309,9 +309,14 @@ private let STATUS = ["waiting": "في الانتظار", "playing": "قيد ا�
 struct JoinTableScreen: View {
     let navigate: (Route) -> Void
     let openTable: (String) -> Void
+    /// صور المتجر والفحص: طاولات ثابتة
+    var demo: [TableRow]? = nil
+    var demoGame: String? = nil
     @State private var rows: [TableRow]?
     @State private var busy = ""
     @State private var reg: ListenerRegistration?
+    /// اللعبة المختارة من الشريط (nil = الكل)
+    @State private var picked: String?
     /// ضغطة مطولة على طاولة: قائمة الموجودين فيها
     @State private var showing: TableRow?
     /// الضغطة المطولة ما تنحسب ضغطة انضمام بعد ما ترفع إصبعك
@@ -340,8 +345,16 @@ struct JoinTableScreen: View {
         Screen {
             TopBar("الطاولات النشطة", onBack: { navigate(.menu) }, tabRoot: true)
             if rows == nil { BodyText("جارٍ التحميل…") }
-            else if rows!.isEmpty { BodyText("لا توجد طاولات الآن — أنشئ طاولة جديدة.") }
-            ForEach(rows ?? []) { r in
+            else {
+                let shown = rows!.filter { picked == nil || $0.kind == picked }.count
+                GameFilter(rows: rows!, picked: picked) { picked = $0 }
+                HStack {
+                    Text(trSpoken(picked.map { GAME_NAMES[$0] ?? $0 } ?? "كل الألعاب")).font(.system(size: fsT(17), weight: .bold)).foregroundColor(Palette.text).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Text(trSpoken(openTablesText(shown))).font(.system(size: fsT(13))).foregroundColor(Palette.textDim)
+                }
+            }
+            ForEach((rows ?? []).filter { picked == nil || $0.kind == picked }) { r in
                 let game = gameTitle(r.kind, r.variant)
                 // الخاصة والمقفلة بكلمة مرور: اسم اللعبة وصاحبها وحالتها بس (بدون عدد ولا أسماء الموجودين)
                 let closed = r.isPrivate || r.locked
@@ -397,16 +410,109 @@ TableRowCard(r: r, game: game, closed: closed, tag: tag, spoken: spoken, enabled
             Alert(title: Text(trSpoken("الموجودين في \(r.label)")), message: Text(trSpoken(r.membersText)), dismissButton: .default(Text(trSpoken("تم"))))
         }
         // كل الطاولات تطلع، والخاصة مكتوب عليها «خاصة» (بدون عدد ولا أسماء الموجودين)
-        .onAppear { reg = Tables.listen { list in DispatchQueue.main.async { update(list) } } }
+        .onAppear { if let demo { rows = demo; picked = demoGame; return }; reg = Tables.listen { list in DispatchQueue.main.async { update(list) } } }
         .onDisappear { reg?.remove(); reg = nil }
     }
 
     /// ترتيب ثابت (والجديدة تظهر فوق)، ولا نحدّث القائمة إلا إذا تغيّر ما يُقرأ، حتى لا يعيد VoiceOver قراءة الطاولة المحددة
     private func update(_ list: [TableRow]) {
         let pos = Dictionary(uniqueKeysWithValues: (rows ?? []).enumerated().map { ($1.id, $0) })
-        let sorted = list.enumerated().sorted { (pos[$0.element.id] ?? -1, $0.offset) < (pos[$1.element.id] ?? -1, $1.offset) }.map(\.element)
+        let sorted = list.enumerated().sorted { a, b in
+            // اللي تنتظر لاعبين أول، وبعدها اللي تلعب
+            (a.element.status == "playing" ? 1 : 0, pos[a.element.id] ?? -1, a.offset) < (b.element.status == "playing" ? 1 : 0, pos[b.element.id] ?? -1, b.offset)
+        }.map(\.element)
         let sig = { (l: [TableRow]) in l.map { "\($0.id)|\($0.label)|\($0.isPrivate)|\($0.people)|\($0.players)|\($0.seats)|\($0.status)|\($0.membersText)" } }
         if rows == nil || sig(sorted) != sig(rows!) { rows = sorted }
+    }
+}
+
+/// «12 طاولة مفتوحة»
+private func openTablesText(_ n: Int) -> String {
+    switch n {
+    case 0: return "لا يوجد طاولات"
+    case 1: return "طاولة مفتوحة واحدة"
+    case 2: return "طاولتان مفتوحتان"
+    default: return (3...10).contains(n % 100) ? "\(n) طاولات مفتوحة" : "\(n) طاولة مفتوحة"
+    }
+}
+
+/// شريط الألعاب فوق القائمة: كل لعبة وعدد طاولاتها المفتوحة، والضغطة تعرض طاولاتها بس
+private struct GameFilter: View {
+    let rows: [TableRow]
+    let picked: String?
+    let onPick: (String?) -> Void
+    @ObservedObject private var features = Features.shared
+    /// الترتيب (الأكثر طاولات أول) ينحسب مرة وحدة لما تفتح الصفحة: الألعاب ما تتحرك من مكانها والأعداد تتغير
+    @State private var first: [String: Int]
+
+    init(rows: [TableRow], picked: String?, onPick: @escaping (String?) -> Void) {
+        self.rows = rows; self.picked = picked; self.onPick = onPick
+        _first = State(initialValue: Self.counts(rows))
+    }
+    private static func counts(_ r: [TableRow]) -> [String: Int] { Dictionary(r.map { ($0.kind, 1) }, uniquingKeysWith: +) }
+
+    var body: some View {
+        let counts = Self.counts(rows)
+        let all = ["baloot", "domino", "jackaroo", "ludo"] + BETA_GAMES + features.shownGames
+        let list = all + counts.keys.filter { !all.contains($0) }.sorted()
+        let games = list.enumerated().sorted { (-(first[$0.element] ?? 0), $0.offset) < (-(first[$1.element] ?? 0), $1.offset) }.map(\.element)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                GameChip(kind: nil, name: "الكل", count: rows.count, on: picked == nil) { onPick(nil) }
+                ForEach(games, id: \.self) { k in
+                    GameChip(kind: k, name: GAME_NAMES[k] ?? k, count: counts[k] ?? 0, on: picked == k) { onPick(k) }
+                }
+            }
+        }
+    }
+}
+
+private struct GameChip: View {
+    let kind: String?
+    let name: String
+    let count: Int
+    let on: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Group { if let kind { GameIcon(kind: kind, width: 56) } else { Text("🎮").font(.system(size: 26)) } }.frame(width: 56, height: 40)
+                Text(trSpoken(name)).font(.system(size: fsT(13), weight: .bold)).foregroundColor(on ? Palette.goldSoft : Palette.text).lineLimit(1)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 10)
+            .frame(minWidth: 76, minHeight: 90)
+            .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [Palette.green700, Palette.green800], startPoint: .top, endPoint: .bottom)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.green800))
+            .overlay(RoundedRectangle(cornerRadius: 16).fill(Palette.gold.opacity(on ? 0.14 : 0)).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.gold.opacity(on ? 1 : 0.2), lineWidth: on ? 2 : 1))
+            .padding(.top, 8).padding(.trailing, 4).padding(.leading, 2)
+            // الرقم طالع فوق زاوية البطاقة
+            .overlay(alignment: .topTrailing) {
+                Text("\(count)").font(.system(size: fsT(12), weight: .heavy)).foregroundColor(Palette.onGold).lineLimit(1)
+                    .padding(.horizontal, 6).padding(.vertical, 2).frame(minWidth: 24)
+                    .background(Capsule().fill(Palette.gold))
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText("\(name)، \(openTablesText(count))"))
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { action() }
+    }
+}
+
+/// رسمة اللعبة بدون خلفية: صورة طاولتها، أو مروحة أوراقها، أو حصان الشطرنج والكرة والنرد
+private struct GameIcon: View {
+    let kind: String
+    let width: CGFloat
+    var body: some View {
+        if let fan = CARD_FANS[kind] {
+            CardFan(cards: fan, scale: width / 135).frame(width: width, height: width * 0.72)
+        } else if kind == "pool" || kind == "farkle" {
+            Text(kind == "pool" ? "🎱" : "🎲").font(.system(size: width * 0.46))
+        } else if let path = Bundle.main.path(forResource: kind == "chess" ? "chess_wn" : "\(kind)_table", ofType: "png", inDirectory: "Media"), let img = UIImage(contentsOfFile: path) {
+            Image(uiImage: img).resizable().scaledToFit().frame(width: width, height: width * 0.72)
+        }
     }
 }
 
@@ -424,7 +530,8 @@ struct GameThumb: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [Palette.tileTop, Palette.gold, Palette.tileBottom], startPoint: .top, endPoint: .bottom)
-            if let fan = CARD_FANS[kind] {
+            if ["chess", "pool", "farkle"].contains(kind) { GameIcon(kind: kind, width: size * 0.86) }
+            else if let fan = CARD_FANS[kind] {
                 CardFan(cards: fan, scale: size / 150).frame(width: size * 0.9, height: size * 0.7)
             } else if let path = Bundle.main.path(forResource: "\(["domino", "jackaroo", "ludo"].contains(kind) ? kind : "baloot")_table", ofType: "png", inDirectory: "Media"),
                       let img = UIImage(contentsOfFile: path) {

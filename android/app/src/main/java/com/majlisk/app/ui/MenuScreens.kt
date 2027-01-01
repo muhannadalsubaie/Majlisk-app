@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import com.majlisk.app.a11y.Announcer
 import com.majlisk.app.data.Ads
@@ -346,9 +348,11 @@ fun CreateTableScreen(profile: Profile?, navigate: (Route) -> Unit, openTable: (
 private val STATUS = mapOf("waiting" to "في الانتظار", "playing" to "قيد اللعب", "finished" to "في الانتظار")
 
 @Composable
-fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
-    var rows by remember { mutableStateOf<List<TableRow>?>(null) }
+fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit, demo: List<TableRow>? = null, demoGame: String? = null) {
+    var rows by remember { mutableStateOf(demo) }
     var busy by remember { mutableStateOf("") }
+    /** اللعبة المختارة من الشريط (null = الكل) */
+    var game by remember { mutableStateOf(demoGame) }
     // ضغطة مطولة على طاولة: قائمة الموجودين فيها
     var showing by remember { mutableStateOf<TableRow?>(null) }
     // طاولة ثابتة بكلمة مرور: نطلب الكلمة قبل الدخول
@@ -371,6 +375,7 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     var pass by remember { mutableStateOf("") }
     var passError by remember { mutableStateOf("") }
     DisposableEffect(Unit) {
+        if (demo != null) return@DisposableEffect onDispose { }
         // ترتيب ثابت (الطاولة لا تتحرك من مكانها كل حركة لعب، والجديدة تظهر فوق)، ولا نحدّث القائمة إلا إذا تغيّر ما يُقرأ،
         // حتى لا يعيد قارئ الشاشة قراءة الطاولة المحددة كل شوي
         // الطاولات الخاصة ما تظهر في القائمة (ولا من فيها)، وترجع تظهر أول ما تصير عامة
@@ -379,7 +384,8 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
             val new = all
             val old = rows
             val pos = old.orEmpty().withIndex().associate { it.value.id to it.index }
-            val sorted = new.sortedBy { pos[it.id] ?: -1 }
+            // اللي تنتظر لاعبين أول، وبعدها اللي تلعب
+            val sorted = new.sortedWith(compareBy({ it.status == "playing" }, { pos[it.id] ?: -1 }))
             if (old == null || sorted != old) rows = sorted
         }
         onDispose { reg.remove() }
@@ -388,18 +394,25 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
         TopBar("الطاولات النشطة", onBack = { navigate(Route.Menu) }, tabRoot = true)
         when {
             rows == null -> Text("جارٍ التحميل…", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            rows!!.isEmpty() -> Text("لا توجد طاولات الآن — أنشئ طاولة جديدة.", color = Palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            else -> {
+                GameFilter(rows!!, game) { game = it }
+                val shown = rows!!.count { game == null || it.kind == game }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(game?.let { GAME_NAMES[it] } ?: "كل الألعاب", color = Palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    Text(openTablesText(shown), color = Palette.textDim, fontSize = 13.sp)
+                }
+            }
         }
-        rows?.forEach { r -> androidx.compose.runtime.key(r.id) {
-            val game = gameTitle(r.kind, r.variant)
+        rows?.filter { game == null || it.kind == game }?.forEach { r -> androidx.compose.runtime.key(r.id) {
+            val gameName = gameTitle(r.kind, r.variant)
             // الخاصة والمقفلة بكلمة مرور: اسم اللعبة وصاحبها وحالتها بس (بدون عدد ولا أسماء الموجودين)
             val closed = r.isPrivate || r.locked
             val tag = if (r.locked) "مقفلة بكلمة مرور" else "خاصة"
-            val spoken = if (r.isTour) "${r.label}، $game${if (r.tourVs.isNotEmpty()) "، ${r.tourVs}" else ""}، ${STATUS[r.status].orEmpty()}، اضغط للتفرج"
-                else if (closed) "${r.label}، $game، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
-                else "${r.label}، $game، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}${if (r.quick) "، اضغط للتفرج" else freeSeatsText(r)}"
+            val spoken = if (r.isTour) "${r.label}، $gameName${if (r.tourVs.isNotEmpty()) "، ${r.tourVs}" else ""}، ${STATUS[r.status].orEmpty()}، اضغط للتفرج"
+                else if (closed) "${r.label}، $gameName، $tag، ${STATUS[r.status].orEmpty()}${if (r.locked) "" else "، اضغط لطلب الانضمام"}"
+                else "${r.label}، $gameName، عدد الموجودين ${r.people}، ${STATUS[r.status].orEmpty()}${if (r.quick) "، اضغط للتفرج" else freeSeatsText(r)}"
             TableRowCard(
-                r, game, closed, tag,
+                r, gameName, closed, tag,
                 onOpen = {
                     if (r.locked) { asking = r; pass = ""; passError = "" }
                     // الخاصة: تنفتح نافذة فيها «طلب الانضمام»
@@ -463,6 +476,74 @@ fun JoinTableScreen(navigate: (Route) -> Unit, openTable: (String) -> Unit) {
     }
 }
 
+/** «12 طاولة مفتوحة» */
+private fun openTablesText(n: Int) = when {
+    n == 0 -> "لا يوجد طاولات"
+    n == 1 -> "طاولة مفتوحة واحدة"
+    n == 2 -> "طاولتان مفتوحتان"
+    n % 100 in 3..10 -> "$n طاولات مفتوحة"
+    else -> "$n طاولة مفتوحة"
+}
+
+/** شريط الألعاب فوق القائمة: كل لعبة وعدد طاولاتها المفتوحة، والضغطة تعرض طاولاتها بس */
+@Composable
+private fun GameFilter(rows: List<TableRow>, picked: String?, onPick: (String?) -> Unit) {
+    val counts = rows.groupingBy { it.kind }.eachCount()
+    val all = listOf("baloot", "domino", "jackaroo", "ludo") + com.majlisk.app.data.BETA_GAMES + shownNewGames()
+    // الترتيب (الأكثر طاولات أول) ينحسب مرة وحدة لما تفتح الصفحة: الألعاب ما تتحرك من مكانها والأعداد تتغير
+    val first = remember { counts }
+    val games = (all + counts.keys.filter { it !in all }).sortedByDescending { first[it] ?: 0 }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GameChip(null, "الكل", rows.size, picked == null) { onPick(null) }
+        games.forEach { k -> androidx.compose.runtime.key(k) { GameChip(k, GAME_NAMES[k] ?: k, counts[k] ?: 0, picked == k) { onPick(k) } } }
+    }
+}
+
+@Composable
+private fun GameChip(kind: String?, name: String, count: Int, on: Boolean, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Box(
+        Modifier.clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            .describe("$name، ${openTablesText(count)}").semantics { selected = on },
+    ) {
+        // الرقم طالع فوق زاوية البطاقة
+        Column(
+            Modifier.padding(top = 8.dp, start = 2.dp, end = 4.dp).widthIn(min = 76.dp).heightIn(min = 90.dp).clip(shape)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Palette.green700, Palette.green800)))
+                .then(if (on) Modifier.background(Palette.gold.copy(alpha = 0.16f)) else Modifier)
+                .border(if (on) 2.dp else 1.dp, Palette.gold.copy(alpha = if (on) 1f else 0.2f), shape).padding(horizontal = 8.dp, vertical = 10.dp)
+                .clearAndSetSemantics { },
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            Box(Modifier.size(56.dp, 40.dp), contentAlignment = Alignment.Center) { if (kind == null) Text("🎮", fontSize = 26.sp) else GameIcon(kind, 56.dp) }
+            Text(name, color = if (on) Palette.goldSoft else Palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        Text("$count", color = Palette.onGold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopEnd).widthIn(min = 24.dp).background(Palette.gold, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                .padding(horizontal = 6.dp, vertical = 1.dp).clearAndSetSemantics { })
+    }
+}
+
+/** رسمة اللعبة بدون خلفية: صورة طاولتها، أو مروحة أوراقها، أو حصان الشطرنج والكرة والنرد */
+@Composable
+private fun GameIcon(kind: String, width: androidx.compose.ui.unit.Dp) {
+    val fan = CARD_FANS[kind]
+    val image = when (kind) {
+        "baloot" -> com.majlisk.app.R.drawable.baloot_table; "domino" -> com.majlisk.app.R.drawable.domino_table
+        "jackaroo" -> com.majlisk.app.R.drawable.jackaroo_table; "ludo" -> com.majlisk.app.R.drawable.ludo_table
+        "chess" -> com.majlisk.app.R.drawable.chess_wn; else -> null
+    }
+    when {
+        fan != null -> CardFan(fan, Modifier.size(width, width * 0.72f), scale = width.value / 135f)
+        image != null -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image), contentDescription = null,
+            modifier = Modifier.size(width, width * 0.72f), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        else -> Text(if (kind == "pool") "🎱" else "🎲", fontSize = (width.value * 0.46f).sp)
+    }
+}
+
 /** «، باقي كرسي واحد» / «، باقي 2 كراسي» للطاولة اللي تنتظر (فاضي لو ما نعرف عدد الكراسي) */
 private fun freeSeatsText(r: com.majlisk.app.data.TableRow): String {
     val free = r.seats - r.players
@@ -489,7 +570,8 @@ fun GameThumb(kind: String, size: androidx.compose.ui.unit.Dp) {
         contentAlignment = Alignment.Center,
     ) {
         val fan = CARD_FANS[kind]
-        if (fan != null) CardFan(fan, Modifier.size(size * 0.9f, size * 0.7f), scale = size.value / 150f)
+        if (kind == "chess" || kind == "pool" || kind == "farkle") GameIcon(kind, size * 0.86f)
+        else if (fan != null) CardFan(fan, Modifier.size(size * 0.9f, size * 0.7f), scale = size.value / 150f)
         else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(image ?: com.majlisk.app.R.drawable.baloot_table), contentDescription = null,
             modifier = Modifier.size(size * 0.86f), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
     }

@@ -100,11 +100,19 @@ fun DemoRoot(screen: String) {
         "tours" -> GoldTabs(Route.Tours, {}) { ToursScreen(profile, {}, {}) }
         "tour-create" -> TourCreateScreen(true, {}, {})
         "create" -> CreateTableScreen(profile, {}, {})
-        "join" -> JoinTableScreen({}, {})
+        "join", "join-baloot", "join-empty" -> GoldTabs(Route.JoinTable, {}) { JoinTableScreen({}, {}, demoTables(), if (screen == "join") null else if (screen == "join-empty") "scopa" else "baloot") }
         "notes" -> { GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }; Notes.open.value = true; NotesOverlay() }
         "leaders" -> { GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }; LeaderboardDialog {} }
         // quick-اللعبة: لعب سريع حقيقي مع الروبوتات (المحرك داخل الجوال)
         else -> if (screen.startsWith("quick-")) com.majlisk.app.table.TableScreen(com.majlisk.app.data.LocalTable.quickId(screen.removePrefix("quick-")), "u1") {}
         else com.majlisk.app.table.TableScreen("demo:${screen.removeSuffix("-big")}", "u1") {}
     }
+}
+
+/** طاولات ثابتة لصور قائمة الطاولات */
+private fun demoTables(): List<com.majlisk.app.data.TableRow> {
+    val names = listOf("أبو فهد", "سالم", "ريم", "نواف", "خالد", "ماجد")
+    return listOf("baloot" to 6, "jackaroo" to 4, "tarneeb" to 3, "ludo" to 2, "chess" to 2, "pool" to 1).flatMap { (k, n) ->
+        (0 until n).map { i -> com.majlisk.app.data.TableRow("$k$i", names[i], i == 2, if (i < 3) 2 + i % 2 else 4, 4 + i % 3, if (i < 3) "waiting" else "playing", k, "classic", seats = if (k == "chess" || k == "pool") 2 else 4) }
+    }.sortedBy { it.status == "playing" }
 }

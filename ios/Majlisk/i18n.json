@@ -14338,5 +14338,33 @@
  "سريع": {
   "en": "Fast",
   "fr": "Rapide"
+ },
+ "الكل": {
+  "en": "All",
+  "fr": "Tout"
+ },
+ "كل الألعاب": {
+  "en": "All games",
+  "fr": "Tous les jeux"
+ },
+ "لا يوجد طاولات": {
+  "en": "No open tables",
+  "fr": "Aucune table ouverte"
+ },
+ "طاولة مفتوحة واحدة": {
+  "en": "1 open table",
+  "fr": "1 table ouverte"
+ },
+ "طاولتان مفتوحتان": {
+  "en": "2 open tables",
+  "fr": "2 tables ouvertes"
+ },
+ "{0} طاولات مفتوحة": {
+  "en": "{0} open tables",
+  "fr": "{0} tables ouvertes"
+ },
+ "{0} طاولة مفتوحة": {
+  "en": "{0} open tables",
+  "fr": "{0} tables ouvertes"
  }
 }

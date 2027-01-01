@@ -247,6 +247,20 @@ struct DemoRoot: View {
     let screen: String
     @ObservedObject private var session = Session.shared
 
+    /// طاولات ثابتة لصور قائمة الطاولات
+    static let demoTables: [TableRow] = {
+        let names = ["أبو فهد", "سالم", "ريم", "نواف", "خالد", "ماجد"]
+        var out: [TableRow] = []
+        for (k, n) in [("baloot", 6), ("jackaroo", 4), ("tarneeb", 3), ("ludo", 2), ("chess", 2), ("pool", 1)] {
+            for i in 0..<n {
+                var r = TableRow(id: "\(k)\(i)", ownerName: names[i], isPrivate: i == 2, players: i < 3 ? 2 + i % 2 : 4, people: 4 + i % 3, status: i < 3 ? "waiting" : "playing", kind: k, variant: "classic")
+                r.seats = k == "chess" || k == "pool" ? 2 : 4
+                out.append(r)
+            }
+        }
+        return out.filter { $0.status == "waiting" } + out.filter { $0.status == "playing" }
+    }()
+
     init(screen: String, args: [String]) {
         self.screen = screen
         if let i = args.firstIndex(of: "-axOrder"), i + 1 < args.count {
@@ -317,7 +331,10 @@ struct DemoRoot: View {
         case "tour-create": TourCreateScreen(open: true, onBack: {}, onCreated: { _ in })
         case "tours": GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }) }
         case "create": CreateTableScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in })
-        case "join": JoinTableScreen(navigate: { _ in }, openTable: { _ in })
+        case "join", "join-baloot", "join-empty":
+            GoldTabs(current: .joinTable, navigate: { _ in }) {
+                JoinTableScreen(navigate: { _ in }, openTable: { _ in }, demo: Self.demoTables, demoGame: screen == "join" ? nil : screen == "join-empty" ? "scopa" : "baloot")
+            }
         case let s where s.hasPrefix("look-pool-"): GoldTabs(current: .look, navigate: { _ in }) { LookScreen(start: "pool") {} }
         case let s where s.hasPrefix("z-pool-") && Int(s.suffix(1)) != nil: TableScreen(tableId: "demo:z-pool", uid: "u1") {}
         case "look-baloot": GoldTabs(current: .look, navigate: { _ in }) { LookScreen(start: "baloot") {} }

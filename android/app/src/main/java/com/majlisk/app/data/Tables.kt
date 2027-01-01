@@ -214,7 +214,7 @@ object Tables {
             }
         }
         val reg = FirebaseFirestore.getInstance().collection("tables")
-            .orderBy("updatedAt", Query.Direction.DESCENDING).limit(50)
+            .orderBy("updatedAt", Query.Direction.DESCENDING).limit(200)
             // MetadataChanges.INCLUDE: لو النسخة المحفوظة نفس اللي في الخادم، Firestore ما يرسل تحديث ثاني إلا بهالخيار
             .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snap, err ->
                 if (err == null && snap != null && snap.metadata.isFromCache) return@addSnapshotListener

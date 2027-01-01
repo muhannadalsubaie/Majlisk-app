@@ -629,7 +629,7 @@ enum Tables {
                 }
             }
         }
-        box.reg = Firestore.firestore().collection("tables").order(by: "updatedAt", descending: true).limit(to: 50).addSnapshotListener(includeMetadataChanges: true) { snap, err in
+        box.reg = Firestore.firestore().collection("tables").order(by: "updatedAt", descending: true).limit(to: 200).addSnapshotListener(includeMetadataChanges: true) { snap, err in
             if err == nil, let s = snap, s.metadata.isFromCache { return }
             let rows = snap?.documents.map { row($0.documentID, $0.data()) } ?? []
             box.mainRows = rows
