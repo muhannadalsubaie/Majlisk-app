@@ -9,6 +9,7 @@ T = {
  "emerald":("زمرّدي","06231A","0F4A37","0E3327","16503D","A8EFC9","3FCB8B","1E7A52","04261A"),
  "navy":("كحلي ملكي","070D1F","16264D","101A36","1C2B55","B9D4FF","5B9BFF","2A5BB0","06122B"),
  "maroon":("عنّابي","1F070C","4A1220","2E0C14","4A1622","F7B8C4","E0607A","8E2238","2A0710"),
+ "mgold":("عنّابي وذهبي","1F070C","4A1220","2E0C14","4A1622","F1DDA0","D9B45A","8A6A22","2A1E05"),
  "violet":("بنفسجي ملكي","140A24","33195A","1F1236","2E1C4E","DCC6FF","A97BFF","6338B8","170A30"),
  "desert":("صحراوي","1C130B","4A3420","2B1E13","3D2B1B","F2C98A","D08A45","8A5222","2A1405"),
  "silver":("أسود فضي","08090B","23262B","16181C","24272D","E8ECF1","B4BCC8","6B7380","111418"),
@@ -55,8 +56,12 @@ def light(t):
 LIGHT_CSS = """
 .btn,.lv,.you{background:linear-gradient(180deg,MID,DK)!important;color:#fff!important}
 .btn.ghost{background:rgba(255,255,255,.88)!important;color:INK!important;border-color:DK!important;box-shadow:none!important}
-.chip,.rb,.champ,.meta span{background:#fff!important}
+.chip,.rb,.champ,.meta span,.lg,.ex{background:#fff!important}
 .rb.mic{background:#B3302B!important}
+.btn s{color:#fff!important}
+.sc{box-shadow:0 3px 0 DK!important} .sc b{background:#fff!important}
+.sp{background:rgba(255,255,255,.95)!important} .sp b{background:linear-gradient(180deg,MID,DK)!important;color:#fff!important}
+.ring{background:#fff!important}
 .plate{background:rgba(255,255,255,.95)!important;border-color:DK!important}
 .meta .r{color:#B3262B!important}
 .door>svg{filter:drop-shadow(0 4px 6px rgba(60,50,40,.18))!important}
@@ -71,6 +76,7 @@ LIGHT_CSS = """
 def page(key):
     lt = key in L; t = (L if lt else T)[key]; mp = (light if lt else dark)(t)
     if key=="white": mp.update({"3A2250":"FFFFFF","4A2634":"E6E8EC","5A3A5E":"DCDFE4","7A3E2A":"D3D7DD","3B1F24":"C3C8D0","463062":"F1F2F5","231838":"D9DCE2"})
+    if key=="mgold": mp.update({"4A2634":"5E1A2A","5A3A5E":"7A5230","7A3E2A":"7A2436","3B1F24":"3A0D17","46336A":"5C1C2B","211833":"2A0A12","8A4636":"9A2A42","3A1C2C":"4A0F1D","463062":"6A1A2C","231838":"300A14","A45E3C":"7A2434","8E4E31":"631A28","B36B45":"8E3040","7E4329":"551522"})
     css = gen2.CSS; 
     if lt: css = css.replace(gen2.STARS+",","")
     html = f"<style>{css}</style><body><div class='wrap'><div class='cap'>{t[0]}</div>{gen2.home()}</div><div class='wrap'><div class='cap'>{t[0]}</div>{gen2.table()}</div></body>"

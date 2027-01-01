@@ -38,6 +38,8 @@ TOP = {"mic": ic('<rect x="12" y="4" width="8" height="15" rx="4"/><path d="M8 1
        "bell": ic('<path d="M8 22h16l-2-3v-6a6 6 0 00-12 0v6z"/><path d="M13.5 25a2.5 2.5 0 005 0"/>'),
        "coin": '<svg viewBox="0 0 32 32">' + GOLD + '<circle cx="16" cy="16" r="11" fill="url(#g)"/><path d="M16 9l2 5 5 .5-4 3.5 1.3 5L16 20.5 11.7 23l1.3-5-4-3.5 5-.5z" fill="#6B3A1A" opacity=".55"/></svg>'}
 
+GIFT = ic('<rect x="5" y="13" width="22" height="14" rx="2"/><path d="M4 9h24v4H4zM16 9v18M16 9c-6 0-7-5-4-5s4 5 4 5 1-5 4-5 2 5-4 5"/>')
+FIRE = ic('<path d="M16 3c1 6 8 8 8 16a8 8 0 01-16 0c0-4 2-5 3-8 2 1 3 2 3 4 2-3 3-7 2-12z"/>')
 # درج مدائن صالح (الحِجر): زخرفة الدرجات
 STEP = uri('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12"><path d="M0 12V8h4V4h4V0h4v4h4v4h4v4z" fill="#E8B27A" fill-opacity=".9"/></svg>')
 STARS = uri('<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><g fill="#F3E6D0"><circle cx="12" cy="20" r=".9" opacity=".7"/><circle cx="70" cy="8" r=".6" opacity=".5"/><circle cx="118" cy="46" r="1" opacity=".6"/><circle cx="40" cy="78" r=".5" opacity=".5"/><circle cx="96" cy="110" r=".7" opacity=".4"/><circle cx="18" cy="124" r=".6" opacity=".5"/></g></svg>')
@@ -62,7 +64,8 @@ svg{{display:block;width:100%;height:100%}}
 .who b{{display:block;font:700 18px var(--body)}} .who small{{color:var(--dim);font-size:12px}}
 .right{{margin-inline-start:auto;display:flex;gap:8px}}
 .chip{{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:19px;background:rgba(255,255,255,.05);border:1px solid var(--line);font:700 14px var(--body)}}
-.chip i{{width:20px;height:20px;display:block}} .chip.sq{{width:38px;padding:0;justify-content:center}}
+.chip i{{width:20px;height:20px;display:block}} .col{{display:flex;flex-direction:column;gap:7px}} .col .chip{{height:34px;justify-content:center;font-size:13px}} .right{{align-items:center}}
+.chip.sq{{width:38px;padding:0;justify-content:center}}
 .hero{{position:relative;margin-top:16px;border-radius:26px;padding:22px 20px 18px;min-height:210px;overflow:hidden;
   background:{ROCKS} bottom/100% 64% no-repeat,radial-gradient(60% 50% at 20% 10%,rgba(251,224,176,.25),transparent 70%),linear-gradient(180deg,#3A2250,#4A2634);border:1px solid #5A3A5E}}
 .moon{{position:absolute;top:18px;left:22px;width:34px;height:34px;border-radius:50%;box-shadow:inset -9px 2px 0 0 #FBE0B0;transform:rotate(-20deg);opacity:.9}}
@@ -122,6 +125,31 @@ svg{{display:block;width:100%;height:100%}}
 .you{{position:absolute;bottom:226px;left:50%;transform:translateX(-50%);padding:3px 18px;border-radius:12px;font:700 14px var(--body);color:#2A160C;background:linear-gradient(180deg,var(--sand2),var(--copper));box-shadow:0 0 22px rgba(251,224,176,.35);z-index:3}}
 .bar{{position:absolute;bottom:0;left:0;right:0;height:88px;padding:12px 14px 0;display:flex;gap:8px;background:linear-gradient(0deg,#140F22 70%,transparent)}}
 .bar .btn{{height:50px;font-size:16px}} .bar .btn.ghost{{flex:1}}
+/* ترتيب طاولة التطبيق الحالي بالمليمتر */
+.app{{position:absolute;left:0;top:14px;width:400px;height:852px;transform:scale(.975);transform-origin:0 0;direction:ltr}}
+.app>*{{position:absolute}}
+.app .rb{{width:39px;height:39px}} .app .rb.dots{{width:33px;height:33px}} .app .rb i{{width:21px;height:21px}}
+.sc{{left:106px;top:33px;width:185px;height:47px;display:flex;gap:7px;padding:3px 7px 0;border-radius:11px;border:1.5px solid var(--sand);background:linear-gradient(180deg,#46336A,#211833);box-shadow:0 3px 0 #7A4422}}
+.sc div{{flex:1;text-align:center}} .sc small{{display:block;font-size:10px;line-height:11px;color:var(--ink)}} .sc b{{display:block;height:20px;border-radius:10px;background:rgba(20,15,34,.8);font:700 17px/20px var(--display);color:var(--sand2)}}
+.sc em{{position:absolute;left:0;right:0;bottom:0;text-align:center;font:700 9px/10px var(--body);color:var(--dim)}}
+.lg{{left:298px;top:40px;width:49px;height:33px;border-radius:9px;display:grid;place-items:center;font:700 13px var(--body);border:1px solid var(--sand);background:linear-gradient(180deg,#46336A,#211833)}}
+.ln{{left:0;top:85px;width:400px;height:1px;background:linear-gradient(90deg,transparent,var(--sand),transparent)}}
+.tt{{right:16px;top:91px;font-size:11.5px;color:var(--dim);direction:rtl}}
+.tb{{left:30px;top:215px;width:340px;height:266px}}
+.tb .rim{{border-radius:42px}} .tb .band{{inset:9px;border-radius:34px}} .tb .felt{{inset:12px;border-radius:31px}}
+.st{{width:0;height:0}} .st>*{{position:absolute}}
+.sa{{left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#3A2A55,#241A38);border:1.5px solid var(--sand);font:700 16px var(--display);color:var(--sand2)}}
+.bk{{width:31px;height:45px;border-radius:4px;border:1.5px solid #E9D9B0;background:linear-gradient(135deg,#7A1D2A,#4E0F19);text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.35)}}
+.bk span{{display:block;font:700 5.5px/8px var(--body);color:#E9D9B0;margin-top:1px}} .bk img{{width:16px;height:16px;border-radius:4px;margin-top:1px}}
+.sp{{top:25px;transform:translateX(-50%);padding:2px 4px 3px;border-radius:8px;background:rgba(20,15,34,.9);border:1px solid var(--sand);text-align:center;white-space:nowrap}}
+.sp small{{display:block;font-size:8.5px;line-height:12px;color:var(--dim)}} .sp b{{display:block;min-width:34px;padding:0 6px;border-radius:5px;background:linear-gradient(180deg,var(--sand2),var(--copper));color:#2A160C;font:700 11.5px/17px var(--body)}}
+.gl{{left:0;width:400px;top:274px;text-align:center;font-size:12px;color:var(--ink);opacity:.85}}
+.pc img{{width:100%;height:100%;display:block;border-radius:6px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}}
+.tn{{left:145px;top:664px;height:44px;width:110px;display:flex;flex-direction:row;justify-content:flex-end;align-items:center;gap:6px;direction:rtl;font-size:12px;color:var(--dim);justify-content:flex-start}}
+.tn b{{color:var(--sand2);font-size:13px}} .ring{{flex:none;width:42px;height:42px;border-radius:50%;border:4px solid var(--sand);display:grid;place-items:center;font:700 15px var(--display);color:var(--sand2);background:rgba(20,15,34,.6)}}
+.ex{{top:672px;width:30px;height:27px;border-radius:7px;border:1px solid var(--line);background:linear-gradient(180deg,#46336A,#211833);padding:4px 5px}} .ex i{{display:block;width:18px;height:18px}}
+.ab{{left:0;top:717px;width:400px;height:140px;border-radius:20px 20px 0 0;border-top:1px solid var(--sand);background:#140F22;padding:11px 11px 0;display:flex;gap:7px}}
+.ab .btn{{height:42px;font-size:14.5px;border-radius:11px;box-shadow:0 3px 0 #7A4422}} .ab .btn.w{{flex:1.4;display:flex;justify-content:center;align-items:center;gap:5px;direction:rtl}} .ab .btn.ghost{{flex:1;box-shadow:none}} .ab s{{text-decoration:none;color:#C3262B}}
 /* لوحة الأيقونات */
 .sheet{{width:390px;height:844px;border-radius:28px;background:linear-gradient(180deg,#1B1230,#140F22);direction:rtl;padding:26px 22px}}
 .sheet h3{{font:700 22px var(--display);color:var(--sand2);margin-bottom:6px}} .sheet p{{color:var(--dim);font-size:13px;margin-bottom:18px}}
@@ -151,33 +179,36 @@ def home():
     grid = "".join(door(n, i == 0) for i, n in enumerate(names))
     return f"""<div class="phone">{STATUS}<div class="pad">
     <div class="head"><div class="av">ف<span class="lv">مستوى 3</span></div><div class="who"><b>أبو فهد</b><small>عضو ذهبي</small></div>
-      <div class="right"><div class="chip"><i>{TOP['coin']}</i>1,250</div><div class="chip sq"><i>{TOP['bell']}</i></div></div></div>
+      <div class="right"><div class="chip sq"><i>{TOP['bell']}</i></div><div class="col"><div class="chip"><i>{TOP['coin']}</i>1,250</div><div class="chip"><i>{NAV[3][1]}</i>المتصدرين</div></div></div></div>
+    <div class="champ"><i>{NAV[3][1]}</i><span>أبطال ديسمبر</span><b>بطل البلوت: سلطان، 9 فوز متتالي</b></div>
     <div class="hero"><div class="moon"></div><h1>المجلس عامر الليلة</h1><p>طاولات مفتوحة تنتظرك، أو خلّ التطبيق يلاقي لك خصم</p>
       <div class="live"><span><i></i>1,284 متصل</span><span>38 طاولة مفتوحة</span></div>
       <div class="cta"><div class="btn">العب الحين</div><div class="btn ghost">أنشئ طاولة</div></div></div>
-    <div class="champ"><i>{NAV[3][1]}</i><span>أبطال ديسمبر</span><b>بطل البلوت: سلطان، 9 فوز متتالي</b></div>
     <div class="sec"><h2>الألعاب</h2><a>الكل 16</a></div><div class="grid">{grid}</div></div>{TABS}</div>"""
 
+CARDS = (HERE/"../../android/app/src/main/assets/cards").resolve()
+LOGO = (HERE/"../../android/app/src/main/res/drawable-nodpi/logo.png").resolve()
+def img(code, x, y, w, h, rot=0):
+    return f'<div class="pc" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;transform:rotate({rot}deg)"><img src="file://{CARDS}/{code}.webp"></div>'
+def seat(cx, cy, letter, name, lv):
+    backs = "".join(f'<div class="bk" style="left:{dx}px;top:{dy}px;transform:rotate({r}deg)"><span>مجلسك</span><img src="file://{LOGO}"></div>' for dx,dy,r in ((-27,-46,-22),(-16,-49,0),(-4,-47,22)))
+    return (f'<div class="st" style="left:{cx}px;top:{cy}px">{backs}<div class="sa">{letter}</div>'
+            f'<div class="sp"><small>مستوى {lv}</small><b>{name}</b></div></div>')
 def table():
-    cards = [("A","♠"),("K","♠"),("Q","♥"),("J","♥"),("9","♦"),("Q","♣"),("8","♣"),("7","♦")]
-    n = len(cards); hand = ""
-    for i,(r,s) in enumerate(cards):
-        k = i-(n-1)/2
-        hand += card(r, s, 161-k*27, abs(k)**2*1.6+10, -k*7)
-    played = card("A","♥",45,0,-4)+card("10","♥",0,42,-14)+card("K","♥",90,46,12)
-    emb = ICONS["بلوت"]
-    return f"""<div class="phone">{STATUS}
-    <div class="tbar"><div class="rb mic"><i>{TOP['mic']}</i></div><div class="rb"><i>{TOP['chat']}</i></div>
-      <div class="score"><div><small>لنا</small><b>86</b></div><div><small>لهم</small><b>54</b></div></div>
-      <div class="rb"><i>{TOP['log']}</i></div><div class="rb"><i>{TOP['more']}</i></div></div>
-    <div class="meta"><span>بلوت</span><span class="r">حكم ♥</span><span>المشتري ماجد</span></div>
-    <div class="table"><div class="rim"></div><div class="band"></div><div class="felt"><div class="emb">{emb}</div></div>
-      <div class="seat s-top"><div class="av">م</div><div class="plate">ماجد<em>م4</em></div></div>
-      <div class="seat s-r"><div class="av">س</div><div class="plate">سلمان<em>م2</em></div></div>
-      <div class="seat s-l"><div class="av">إ</div><div class="plate">إبراهيم<em>م5</em></div></div>
-      <div class="played">{played}</div></div>
-    <div class="hand">{hand}</div>
-    <div class="you">دورك</div><div class="bar"><div class="btn">سوا</div><div class="btn ghost">قيد</div></div></div>"""
+    hand = "".join(img(c, x, y, 99, 144, r) for c,x,y,r in (("SJ",7,508,-4),("D7",79,501,-2),("DJ",151,499,0),("CK",221,501,2),("HA",293,504,4)))
+    return f"""<div class="phone">{STATUS}<div class="app">
+      <div class="rb mic" style="left:14px;top:38px"><i>{TOP['mic']}</i></div><div class="rb" style="left:60px;top:38px"><i>{TOP['chat']}</i></div>
+      <div class="sc"><div><small>لهم</small><b>54</b></div><div><small>لنا</small><b>86</b></div><em>152</em></div>
+      <div class="lg">السجل</div><div class="rb dots" style="left:353px;top:40px"><i>{TOP['more']}</i></div><div class="ln"></div>
+      <div class="tt">بلوت، المالك أبو فهد</div>
+      <div class="tb"><div class="rim"></div><div class="band"></div><div class="felt"></div></div>
+      {seat(200,136,"م","ماجد",4)}{seat(41,326,"س","سلمان",2)}{seat(360,326,"إ","إبراهيم",5)}
+      <div class="gl">ورقة الأرض</div>{img("H7",155,294,90,130)}
+      {hand}
+      <div class="tn"><div class="ring">12</div><b>دورك</b><span>الموزع</span></div>
+      <div class="ex" style="left:326px"><i>{GIFT}</i></div><div class="ex" style="left:361px"><i>{FIRE}</i></div>
+      <div class="ab"><div class="btn">أشكل</div><div class="btn w">حكم هاص <s>♥</s></div><div class="btn">صن</div><div class="btn ghost">بس</div></div>
+    </div></div>"""
 
 def sheet():
     grid = "".join(door(n) for n in ICONS)
