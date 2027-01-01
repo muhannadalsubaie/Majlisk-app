@@ -40,6 +40,8 @@ struct TableScreen: View {
 
     init(tableId: String, uid: String, exit: @escaping () -> Void) {
         self.tableId = tableId; self.uid = uid; self.exit = exit
+        // غير المشترك: نفس تصميم طاولة المشترك بألوان مظهر تطبيقه بس
+        UiTheme.inTable = true; Palette.goldMode = true
         // أصوات اللعب تُشغَّل من الاتصال نفسه، فتستمر والتطبيق في الخلفية ما دمت في الطاولة
         _conn = StateObject(wrappedValue: {
             // طاولة البطولة الجاية: الاتصال جاهز من قبل (TablePrewarm)، فتطلع على طول بدون شاشة تحميل
@@ -101,7 +103,10 @@ struct TableScreen: View {
         // لا نمسح آخر طاولة هنا: إغلاق التطبيق من مبدّل التطبيقات (والمحادثة الصوتية شغالة بالخلفية)
         // يهدم الشاشات فيستدعي onDisappear. نمسحها فقط عند الخروج من الطاولة بنفسك
         // الشاشة تبقى شغالة بعد ما تطلع من الطاولة (طول ما التطبيق مفتوح)
-        .onDisappear { conn.stop(); Voice.shared.dispose(); Sounds.shared.leftTable(); Gestures.shared.handler = nil; Mutes.shared.setExempt([]) }
+        .onDisappear {
+            conn.stop(); Voice.shared.dispose(); Sounds.shared.leftTable(); Gestures.shared.handler = nil; Mutes.shared.setExempt([])
+            UiTheme.inTable = false; Palette.goldMode = Look.pro || UiTheme.shared.free > 0
+        }
         // البطولات: لاعبين المباراة ما يكتمون بعض (لو كاتم واحد منهم من قبل، يسمعه في المباراة)
         .onChange(of: conn.view?.tour?.seats ?? []) { _ in
             let t = conn.view?.tour

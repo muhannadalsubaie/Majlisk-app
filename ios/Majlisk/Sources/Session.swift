@@ -62,7 +62,7 @@ final class Session: ObservableObject {
         needsVerify = AuthService.needsVerification(user)
         // بدون نت: آخر ملف لاعب محفوظ في الجوال (الاسم والاشتراك وتاريخ انتهائه) فيفتح التطبيق عادي
         profile = Self.cachedProfile(user.uid) ?? Profile()
-        if let p = profile, p.loaded { Look.pro = p.isPro; Palette.goldMode = p.isPro || UiTheme.shared.free > 0 }
+        if let p = profile, p.loaded { Look.pro = p.isPro; Palette.goldMode = p.isPro || UiTheme.shared.free > 0 || UiTheme.inTable }
         // الخادم ينشئ ملف اللاعب مع العملات الترحيبية عند أول دخول، ويمنح الهدايا لمرة واحدة
         Task {
             if let r = try? await Api.post("/profile/ensure"), r.int("gift") > 0 {
@@ -86,7 +86,7 @@ final class Session: ObservableObject {
                 terms: (d["terms"] as? NSNumber)?.intValue ?? 0
             )
             Look.pro = self?.profile?.isPro == true
-            Palette.goldMode = self?.profile?.isPro == true || UiTheme.shared.free > 0
+            Palette.goldMode = self?.profile?.isPro == true || UiTheme.shared.free > 0 || UiTheme.inTable
             if let p = self?.profile, p.loaded { Self.saveProfile(user.uid, p) }
         }
     }

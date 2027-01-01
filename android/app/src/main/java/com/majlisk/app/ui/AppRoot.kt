@@ -41,7 +41,7 @@ fun AppRoot() {
     // المشترك: كل صفحات التطبيق بالشكل الذهبي
     // لغة التطبيق: نبلغ الخادم مرة بعد الدخول (للإشعارات)
     LaunchedEffect(profile?.loaded) { if (profile?.loaded == true) com.majlisk.app.i18n.I18n.sync() }
-    LaunchedEffect(profile?.isPro, UiTheme.free) { Palette.goldMode = profile?.isPro == true || UiTheme.free > 0 }
+    LaunchedEffect(profile?.isPro, UiTheme.free, UiTheme.inTable) { Palette.goldMode = profile?.isPro == true || UiTheme.free > 0 || UiTheme.inTable }
     // بعد تسجيل الخروج (أو حذف الحساب) من أي شاشة نعود لشاشة الدخول
     LaunchedEffect(user) {
         if (user == null && screen != Route.Splash) screen = Route.Auth

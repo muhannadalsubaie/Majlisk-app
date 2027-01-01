@@ -127,6 +127,14 @@ fun TableScreen(tableId: String, uid: String, exit: () -> Unit) {
         }
     }
     DisposableEffect(conn) { onDispose { conn.stop(); Voice.dispose(); Sounds.leftTable() } }
+    // غير المشترك: نفس تصميم طاولة المشترك (الأزرار المرتفعة والنتيجة والميكروفون) بألوان مظهر تطبيقه بس
+    DisposableEffect(Unit) {
+        com.majlisk.app.ui.UiTheme.inTable = true; com.majlisk.app.ui.Palette.goldMode = true
+        onDispose {
+            com.majlisk.app.ui.UiTheme.inTable = false
+            com.majlisk.app.ui.Palette.goldMode = com.majlisk.app.data.Session.profile.value?.isPro == true || com.majlisk.app.ui.UiTheme.free > 0
+        }
+    }
     // الشاشة لا تنطفئ ما دمت في الطاولة (انطفاؤها يقطع الاتصال والمحادثة الصوتية)
     val window = (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.window
     HowToViewer()

@@ -100,6 +100,12 @@ object UiTheme {
     /** أبيض صافي: خلفية بيضاء وأزرار ذهبية (متاح لغير المشترك بعد) */
     val WHITE = UiColors("أبيض", Color(0xFFF2F3F5), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF7F8FA), Color(0xFF9A7418), Color(0xFFD4AF37), Color(0xFFA8841E), Color(0xFFFFFFFF),
         panel = Color(0xFFFFFFFF), line = Color(0xFFE3E5E9), night = Color(0xFFEEF0F3), night2 = Color(0xFFF7F8FA), gameA = Color(0xFFFFFFFF), gameB = Color(0xFFF1F2F5), text = Color(0xFF1C1F24), dim = Color(0xFF6B7280))
+    /** طاولات غير المشترك بالمظهر الأساسي: التصميم الجديد بألوان التطبيق الأساسية (أخضر غامق وذهبي) */
+    val FREE_GREEN = UiColors("أخضر", Color(0xFF0B241B), Color(0xFF1B4D39), Color(0xFF133A2B), Color(0xFF1B4D39),
+        Color(0xFFE8CF7A), Color(0xFFD4AF37), Color(0xFF8A6A22), Color(0xFF2A1E05),
+        panel = Color(0xFF133A2B), line = Color(0xFF1B4D39), night = Color(0xFF0F3024), night2 = Color(0xFF17432F))
+    /** داخل الطاولة: غير المشترك يشوف نفس تصميم المشترك بس بألوان مظهره */
+    var inTable by mutableStateOf(false)
     /** مظهر التطبيق لغير المشترك (من الإعدادات) */
     val FREE = listOf("الأساسي", "أبيض", "ليلي ذهبي")
     val COLORS = listOf(
@@ -138,7 +144,7 @@ object UiTheme {
 
     private val pro get() = com.majlisk.app.data.Session.profile.value?.isPro == true
     /** اللون الحالي: اختيار المشترك، وغيره من مظهر الإعدادات (أبيض أو ليلي ذهبي) */
-    val cur: UiColors get() = if (pro) COLORS.getOrElse(color) { COLORS[0] } else if (free == 1) WHITE else COLORS[0]
+    val cur: UiColors get() = if (pro) COLORS.getOrElse(color) { COLORS[0] } else if (free == 1) WHITE else if (free == 0 && inTable) FREE_GREEN else COLORS[0]
     val bg: Int get() = if (pro) background.coerceIn(0, BACKGROUNDS.lastIndex) else 0
     /** البطاقات في الخلفية الزجاجية شفافة */
     val glass get() = bg == 3 || cur.glassy
