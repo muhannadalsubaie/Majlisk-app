@@ -183,7 +183,7 @@ def home():
     <div class="champ"><i>{NAV[3][1]}</i><span>أبطال ديسمبر</span><b>بطل البلوت: سلطان، 9 فوز متتالي</b></div>
     <div class="hero"><div class="moon"></div><h1>المجلس عامر الليلة</h1><p>طاولات مفتوحة تنتظرك، أو خلّ التطبيق يلاقي لك خصم</p>
       <div class="live"><span><i></i>1,284 متصل</span><span>38 طاولة مفتوحة</span></div>
-      <div class="cta"><div class="btn">العب الحين</div><div class="btn ghost">أنشئ طاولة</div></div></div>
+      <div class="cta"><div class="btn">العب الحين</div></div></div>
     <div class="sec"><h2>الألعاب</h2><a>الكل 16</a></div><div class="grid">{grid}</div></div>{TABS}</div>"""
 
 CARDS = (HERE/"../../android/app/src/main/assets/cards").resolve()
