@@ -21,10 +21,12 @@ def board(cw,ch):
     for r in range(8):
         for c in range(8): s+=f'<rect x="{c*cw}" y="{r*ch}" width="{cw}" height="{ch}" fill="url(#{"L" if (r+c)%2==0 else "D"})"/>'
         s+=f'<text x="3" y="{r*ch+13}" font-size="12" font-weight="700" font-family="sans-serif" fill="{"#3A3A3C" if r%2==0 else "#F2F1ED"}">{8-r}</text>'
-    z=min(cw,ch)*1.0
+    # أصغر من المربع وفي نصه: الحجار الكبيرة 80%، والجندي 72%. mid = نص الرسمة بالطول (من 100)
     for r in range(8):
         for c,p in enumerate(POS[r].split()):
-            if p!='..': s+=svg(p,c*cw+(cw-z)/2,r*ch+(ch-z)/2,z)
+            if p=='..': continue
+            z=min(cw,ch)*(.72 if p[1]=='P' else .80); mid=53.5 if p[1]=='P' else 50.5
+            s+=svg(p,c*cw+(cw-z)/2,r*ch+ch/2-(mid+1)/106*z,z)
     return s+'</svg>'
 SHOT='../shots-2.0.15/09-chess.png'   # 1080×2160 => 540×1080
 def phone(cap,mode):
