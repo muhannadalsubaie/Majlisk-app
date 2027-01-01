@@ -891,7 +891,7 @@ private fun roundTimes(keys: List<String>, start: Long, from: Int, to: Int, slot
 }
 
 @Composable
-private fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (String) -> Unit) {
+internal fun TourCreateScreen(open: Boolean, onBack: () -> Unit, onCreated: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val hub by com.majlisk.app.data.Hub.state.collectAsState()

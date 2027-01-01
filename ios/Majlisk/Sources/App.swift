@@ -300,6 +300,7 @@ struct DemoRoot: View {
         case "tours-0", "tours-1", "tours-2", "tours-3":
             GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }, tab: Int(screen.suffix(1)) ?? 0) }
         case "leaders": LeaderboardView {}
+        case "tour-create": TourCreateScreen(open: true, onBack: {}, onCreated: { _ in })
         case "tours": GoldTabs(current: .tours, navigate: { _ in }) { ToursScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in }) }
         case "create": CreateTableScreen(profile: session.profile, navigate: { _ in }, openTable: { _ in })
         case "join": JoinTableScreen(navigate: { _ in }, openTable: { _ in })

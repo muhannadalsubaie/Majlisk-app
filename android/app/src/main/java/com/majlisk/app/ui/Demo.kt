@@ -97,6 +97,7 @@ fun DemoRoot(screen: String) {
             GoldTabs(Route.Tours, {}) { ToursScreen(profile, {}, {}, screen.takeLast(1).toInt()) }
         }
         "tours" -> GoldTabs(Route.Tours, {}) { ToursScreen(profile, {}, {}) }
+        "tour-create" -> TourCreateScreen(true, {}, {})
         "create" -> CreateTableScreen(profile, {}, {})
         "join" -> JoinTableScreen({}, {})
         "notes" -> { GoldTabs(Route.Menu, {}) { GoldMenuScreen(profile, {}, {}) }; Notes.open.value = true; NotesOverlay() }
