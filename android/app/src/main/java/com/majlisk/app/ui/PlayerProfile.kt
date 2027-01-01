@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -76,7 +78,7 @@ data class PlayerInfo(
 /** كأس البطولة (البطل) أو ميدالية المركز الثاني */
 /** t: cup البطل (الكأس والذهبية)، silver الثاني، bronze الثالث، second سجل قديم (الثاني بذهبية) */
 data class TrophyRec(val t: String, val name: String, val kind: String, val at: Long, val teams: Int, val partner: String)
-data class BoardEntry(val uid: String, val username: String, val best: Int)
+data class BoardEntry(val uid: String, val username: String, val best: Int, val cups: Int = 0, val silver: Int = 0, val bronze: Int = 0)
 data class Champion(val kind: String, val uid: String, val username: String, val best: Int)
 
 val MEDAL_ICONS = listOf("", "🥉", "🥈", "🥇", "👑")
@@ -122,7 +124,7 @@ object Players {
         val order = GAME_NAMES.keys.toList()
         val lists = b.keys().asSequence().map { k ->
             val a = b.getJSONArray(k)
-            k to (0 until a.length()).map { i -> a.getJSONObject(i).let { BoardEntry(it.optString("uid"), it.optString("username"), it.optInt("best")) } }
+            k to (0 until a.length()).map { i -> a.getJSONObject(i).let { BoardEntry(it.optString("uid"), it.optString("username"), it.optInt("best"), it.optInt("cups"), it.optInt("silver"), it.optInt("bronze")) } }
         }.filter { it.second.isNotEmpty() }.sortedBy { order.indexOf(it.first).let { i -> if (i < 0) 99 else i } }.toList()
         val ch = r.optJSONObject("champions")?.let { c ->
             val a = c.optJSONArray("list")
@@ -370,20 +372,22 @@ fun LeaderboardDialog(onClose: () -> Unit) {
             val d = data
             if (d == null) { Note(if (failed) "تعذّر التحميل، حاول مرة ثانية" else "جارٍ التحميل…"); return@Screen }
             Text("أطول فوز متتالي في ${monthLabel(d.first)}", color = Palette.textDim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            d.third?.let { (m, list) -> ChampionsBanner(m, list) }
             if (d.second.isEmpty()) Note("ما فيه متصدرين للحين هذا الشهر")
             d.second.forEach { (kind, list) ->
                 Text(gameName(kind), color = Palette.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                 list.forEachIndexed { i, e ->
                     val medal = medalOf(e.best)
                     Row(Modifier.fillMaxWidth().background(Palette.green800, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { Players.show(e.uid) }.padding(10.dp)
-                        .clearAndSetSemantics { contentDescription = tr("${i + 1}، ${e.username}، ${e.best} فوز متتالي${if (medal > 0) "، ميدالية ${MEDAL_LABELS[medal]}" else ""}") },
+                        .clearAndSetSemantics { contentDescription = tr("${i + 1}، ${e.username}، ${e.best} فوز متتالي${if (medal > 0) "، ميدالية ${MEDAL_LABELS[medal]}" else ""}${trophySay(e)}") },
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("${i + 1}", color = Palette.gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.widthIn(min = 24.dp))
                         Avatar(e.uid, e.username, 34.dp)
                         Text(e.username, color = ProLooks.nameColor(e.uid) ?: Palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         if (medal > 0) Text(MEDAL_ICONS[medal], fontSize = 18.sp)
-                        Text("${e.best} فوز متتالي", color = Palette.goldSoft, fontSize = 14.sp)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("${e.best} فوز متتالي", color = Palette.goldSoft, fontSize = 14.sp)
+                            trophyLine(e)?.let { Text(it, color = Palette.text, fontSize = 13.sp) }
+                        }
                     }
                 }
             }
@@ -391,16 +395,41 @@ fun LeaderboardDialog(onClose: () -> Unit) {
     }
 }
 
-/** بنر أبطال الشهر الماضي (أول ٣ أيام من الشهر) */
+/** كؤوس وميداليات البطولات في نفس اللعبة: «🏆2 🥈1 🥉3» */
+fun trophyLine(e: BoardEntry): String? =
+    listOfNotNull(e.cups.takeIf { it > 0 }?.let { "🏆$it" }, e.silver.takeIf { it > 0 }?.let { "🥈$it" }, e.bronze.takeIf { it > 0 }?.let { "🥉$it" })
+        .joinToString(" ").ifEmpty { null }
+fun trophySay(e: BoardEntry): String =
+    listOfNotNull(e.cups.takeIf { it > 0 }?.let { "$it كأس" }, e.silver.takeIf { it > 0 }?.let { "$it فضية" }, e.bronze.takeIf { it > 0 }?.let { "$it برونزية" })
+        .joinToString("، ").let { if (it.isEmpty()) "" else "، بطولات: $it" }
+
+/** بنر أبطال الشهر الماضي (أول ٣ أيام من الشهر): شريط صغير يعرض بطل وحدة كل ٣ ثواني ويلف */
 @Composable
 fun ChampionsBanner(month: String, list: List<Champion>) {
     if (list.isEmpty()) return
-    Column(Modifier.fillMaxWidth().background(Palette.green800, RoundedCornerShape(16.dp)).border(1.dp, Palette.gold, RoundedCornerShape(16.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("👑 أبطال ${monthLabel(month)}", color = Palette.gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
-        list.forEach { c ->
-            Text("بطل ${gameName(c.kind)}: ${c.username}، ${c.best} فوز متتالي", color = Palette.text, fontSize = 14.sp,
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { Players.show(c.uid) }.padding(vertical = 4.dp))
+    var i by remember(list) { mutableIntStateOf(0) }
+    LaunchedEffect(list) { while (true) { delay(3000); i = (i + 1) % list.size } }
+    val c = list[i % list.size]
+    val all = list.joinToString("، ") { "بطل ${gameName(it.kind)}: ${it.username}، ${it.best} فوز متتالي" }
+    Box(Modifier.fillMaxWidth().height(56.dp).background(Palette.green800, RoundedCornerShape(16.dp)).border(1.dp, Palette.gold, RoundedCornerShape(16.dp))
+        // قارئ الشاشة: ما يتحرك معه، يقرأ كل الأبطال، والضغط يفتح ملف البطل الظاهر
+        .clearAndSetSemantics { contentDescription = tr("أبطال ${monthLabel(month)}: $all") }
+        .clickable(role = Role.Button) { Players.show(c.uid) }.padding(horizontal = 14.dp)) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("👑", fontSize = 20.sp)
+            Text("أبطال ${monthLabel(month).substringBefore(' ')}", color = Palette.gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            androidx.compose.animation.AnimatedContent(targetState = i % list.size, modifier = Modifier.weight(1f), label = "champ",
+                transitionSpec = {
+                    (androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn()) togetherWith
+                        (androidx.compose.animation.slideOutVertically { -it } + androidx.compose.animation.fadeOut())
+                }) { k ->
+                val x = list[k]
+                Text(tr("بطل ${gameName(x.kind)}: ${x.username}، ${x.best} فوز متتالي"), color = Palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            list.indices.forEach { k -> Box(Modifier.size(4.dp).background(if (k == i % list.size) Palette.gold else Palette.gold.copy(alpha = 0.25f), RoundedCornerShape(50))) }
         }
     }
 }

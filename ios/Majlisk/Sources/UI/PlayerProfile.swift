@@ -18,7 +18,18 @@ struct PlayerInfo {
 /// كأس البطولة (البطل) أو ميدالية المركز الثاني
 /// t: cup البطل (الكأس والذهبية)، silver الثاني، bronze الثالث، second سجل قديم (الثاني بذهبية)
 struct TrophyRec { let t: String; let name, kind: String; let at: Double; let teams: Int; let partner: String }
-struct BoardEntry: Identifiable { var id: String { uid }; let uid, username: String; let best: Int }
+struct BoardEntry: Identifiable {
+    var id: String { uid }; let uid, username: String; let best: Int; var cups = 0, silver = 0, bronze = 0
+    /// كؤوس وميداليات البطولات في نفس اللعبة: «🏆2 🥈1 🥉3»
+    var trophyLine: String? {
+        let a = [cups > 0 ? "🏆\(cups)" : nil, silver > 0 ? "🥈\(silver)" : nil, bronze > 0 ? "🥉\(bronze)" : nil].compactMap { $0 }
+        return a.isEmpty ? nil : a.joined(separator: " ")
+    }
+    var trophySay: String {
+        let a = [cups > 0 ? "\(cups) كأس" : nil, silver > 0 ? "\(silver) فضية" : nil, bronze > 0 ? "\(bronze) برونزية" : nil].compactMap { $0 }
+        return a.isEmpty ? "" : "، بطولات: " + a.joined(separator: "، ")
+    }
+}
 struct Champion: Identifiable { var id: String { kind }; let kind, uid, username: String; let best: Int }
 struct PlayerTarget: Identifiable, Equatable { let id = UUID(); let uid: String?; let username: String? }
 
@@ -79,7 +90,7 @@ final class Players: ObservableObject {
         let r = try await Api.post("/board")
         let b = r.obj("board") ?? [:]
         let lists = b.compactMap { (k, v) -> (String, [BoardEntry])? in
-            let l = ((v as? [Any]) ?? []).compactMap { $0 as? JSON }.map { BoardEntry(uid: $0.str("uid"), username: $0.str("username"), best: $0.int("best")) }
+            let l = ((v as? [Any]) ?? []).compactMap { $0 as? JSON }.map { BoardEntry(uid: $0.str("uid"), username: $0.str("username"), best: $0.int("best"), cups: $0.int("cups"), silver: $0.int("silver"), bronze: $0.int("bronze")) }
             return l.isEmpty ? nil : (k, l)
         }.sorted { (GAME_ORDER.firstIndex(of: $0.0) ?? 99) < (GAME_ORDER.firstIndex(of: $1.0) ?? 99) }
         let ch = r.obj("champions").map { c in
@@ -326,7 +337,6 @@ struct LeaderboardView: View {
             TopBar("المتصدرين", onBack: onClose)
             if let lists {
                 Text(trSpoken("أطول فوز متتالي في \(monthLabel(month))")).font(.system(size: fs(13))).foregroundColor(Palette.textDim).frame(maxWidth: .infinity)
-                if let c = champions { ChampionsBanner(month: c.0, list: c.1) { profile = PlayerTarget(uid: $0, username: nil) } }
                 if lists.isEmpty { Note("ما فيه متصدرين للحين هذا الشهر") }
                 ForEach(lists, id: \.0) { item in
                     let kind = item.0, list = item.1
@@ -340,11 +350,14 @@ struct LeaderboardView: View {
                                 Text(e.username).font(.system(size: fs(16), weight: .bold)).foregroundColor(ProLooks.shared.nameColor(e.uid) ?? Palette.text)
                                 Spacer()
                                 if medal > 0 { Text(MEDAL_ICONS[medal]).font(.system(size: 18)) }
-                                Text(trSpoken("\(e.best) فوز متتالي")).font(.system(size: fs(14))).foregroundColor(Palette.goldSoft)
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text(trSpoken("\(e.best) فوز متتالي")).font(.system(size: fs(14))).foregroundColor(Palette.goldSoft)
+                                    if let t = e.trophyLine { Text(verbatim: t).font(.system(size: fs(13))).foregroundColor(Palette.text) }
+                                }
                             }.padding(10).background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
-                        .accessibilityLabel(tr("\(i + 1)، \(e.username)، \(e.best) فوز متتالي\(medal > 0 ? "، ميدالية \(MEDAL_LABELS[medal])" : "")"))
+                        .accessibilityLabel(tr("\(i + 1)، \(e.username)، \(e.best) فوز متتالي\(medal > 0 ? "، ميدالية \(MEDAL_LABELS[medal])" : "")\(e.trophySay)"))
                     }
                 }
             } else { Note(failed ? "تعذّر التحميل، حاول مرة ثانية" : "جارٍ التحميل…") }
@@ -356,24 +369,40 @@ struct LeaderboardView: View {
     }
 }
 
-/// بنر أبطال الشهر الماضي (أول ٣ أيام من الشهر)
+/// بنر أبطال الشهر الماضي (أول ٣ أيام من الشهر): شريط صغير يعرض بطل وحدة كل ٣ ثواني ويلف
 struct ChampionsBanner: View {
     let month: String
     let list: [Champion]
     var open: ((String) -> Void)? = nil
+    @State private var i = 0
+    private let tick = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
     var body: some View {
         if !list.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(trSpoken("👑 أبطال \(monthLabel(month))")).font(.system(size: fs(17), weight: .heavy)).foregroundColor(Palette.gold).accessibilityAddTraits(.isHeader)
-                ForEach(list) { c in
-                    Button { if let open { open(c.uid) } else { Players.shared.show(c.uid) } } label: {
-                        Text(trSpoken("بطل \(gameName(c.kind)): \(c.username)، \(c.best) فوز متتالي")).font(.system(size: fs(14))).foregroundColor(Palette.text)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+            let c = list[i % list.count]
+            let all = list.map { "بطل \(gameName($0.kind)): \($0.username)، \($0.best) فوز متتالي" }.joined(separator: "، ")
+            Button { if let open { open(c.uid) } else { Players.shared.show(c.uid) } } label: {
+                HStack(spacing: 10) {
+                    Text(verbatim: "👑").font(.system(size: 20))
+                    Text(trSpoken("أبطال \(monthLabel(month).components(separatedBy: " ").first ?? "")")).font(.system(size: 13, weight: .heavy)).foregroundColor(Palette.gold).lineLimit(1).fixedSize()
+                    ZStack(alignment: .leading) {
+                        Text(trSpoken("بطل \(gameName(c.kind)): \(c.username)، \(c.best) فوز متتالي")).font(.system(size: 15, weight: .bold)).foregroundColor(Palette.text).lineLimit(1)
+                            .id(i % list.count)
+                            .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .move(edge: .top).combined(with: .opacity)))
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading).clipped()
                 }
+                .padding(.horizontal, 14).frame(height: 56)
+                .overlay(alignment: .bottom) {
+                    HStack(spacing: 3) { ForEach(list.indices, id: \.self) { k in Circle().fill(Palette.gold.opacity(k == i % list.count ? 1 : 0.25)).frame(width: 4, height: 4) } }.padding(.bottom, 4)
+                }
+                .background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.gold, lineWidth: 1))
             }
-            .padding(14).background(Palette.green800).clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.gold, lineWidth: 1))
+            .buttonStyle(.plain)
+            // قارئ الشاشة: ما يتحرك معه، يقرأ كل الأبطال
+            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
+            .accessibilityLabel(tr("أبطال \(monthLabel(month)): \(all)"))
+            .onReceive(tick) { _ in withAnimation(.easeInOut(duration: 0.5)) { i = (i + 1) % list.count } }
         }
     }
 }
