@@ -56,6 +56,21 @@ log('## Google Play');
     await step('حفظ', () => api(`${e}:commit`, 'POST'));
     process.exit(failed ? 1 : 0);
   }
+  // only=play-replace: يحذف صور الجوال والتابلت القديمة ويرفع الجديدة ويحفظ، وما يلمس النصوص ولا النسخ
+  if (process.env.ONLY === 'play-replace') {
+    for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) await step(`صور ${type}`, async () => {
+      const path = `${e}/listings/ar/${type}`;
+      const list = files(dir);
+      if (!list.length || list.length > 8) throw new Error(`عدد الصور ${list.length}`);
+      await api(path, 'DELETE');
+      for (const f of list) await api.upload(path, f, 'image/png');
+      const got = (await api(path)).images ?? [];
+      if (got.length !== list.length) throw new Error(`وصل ${got.length}`);
+      return `${got.length}`;
+    });
+    if (!failed) await step('حفظ', () => api(`${e}:commit`, 'POST'));
+    process.exit(failed ? 1 : 0);
+  }
   // only=play-shots: يضيف الصور الجديدة بس (اللي مو موجودة في الصفحة) بعد الحالية، وما يلمس الحالية ولا النصوص ولا النسخ
   if (process.env.ONLY === 'play-shots') {
     for (const [type, dir] of [['phoneScreenshots', 'google-play/phone'], ['sevenInchScreenshots', 'google-play/tablet-7'], ['tenInchScreenshots', 'google-play/tablet-10']]) await step(`صور ${type}`, async () => {
