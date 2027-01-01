@@ -18,6 +18,8 @@ object Optimistic {
     fun patch(view: TableView, msg: JSONObject): ((TableView) -> TableView?)? {
         val seat = view.mySeat ?: return null
         val action = msg.optJSONObject("action") ?: return null
+        // الشطرنج: القطعة تمشي وقت الضغط
+        if (msg.optString("type") == "cards") return chess(view, action)
         if (action.optString("type") != "play") return null
         return when (msg.optString("type")) {
             "action" -> {
@@ -76,5 +78,43 @@ object Optimistic {
             }
             else -> null
         }
+    }
+
+    /** الحركة زرها «m:…»: ننفذها على اللوحة (مع التبييت والأخذ بالتجاوز والترقية)، والخادم يأكدها ويرسل الكش والساعة */
+    private fun chess(view: TableView, action: JSONObject): ((TableView) -> TableView?)? {
+        val id = action.optString("id")
+        if (action.optString("op") != "button" || !id.startsWith("m:")) return null
+        val f = { v: TableView ->
+            val c = v.cards
+            val ch = c?.chess
+            val m = ch?.moves?.firstOrNull { it.id == id }
+            val me = ch?.color
+            if (c == null || ch == null || m == null || me == null || !c.myTurn) null
+            else {
+                val next = ch.after(m)
+                val turn = c.scores.getOrNull(1 - me)?.first
+                val status = if (turn == null) "" else "دور $turn"
+                val now = System.currentTimeMillis()
+                v.copy(
+                    cards = c.copy(
+                        myTurn = false, prompt = "", status = status, readUp = status, chess = next,
+                        scores = c.scores.mapIndexed { i, s -> s.first to next.taken.getOrElse(1 - i) { emptyList() }.sumOf { ChessView.VALUE[it] ?: 0 } },
+                        seats = c.seats.mapIndexed { i, s -> s.copy(turn = i == 1 - me) },
+                        buttons = c.buttons.filter { it.id != "drawYes" && it.id != "drawNo" },
+                    ),
+                    // ساعتك توقف وساعة الخصم تمشي (والخادم يصححها لما يرد)
+                    chessLeft = if (v.chessSide == me) v.chessLeft.mapIndexed { i, ms -> if (i == me) (ms - (now - v.chessAt)).coerceAtLeast(0) else ms } else v.chessLeft,
+                    chessSide = if (v.chessSide == me) 1 - me else v.chessSide,
+                    chessAt = if (v.chessSide == me) now else v.chessAt,
+                )
+            }
+        }
+        if (f(view) == null) return null
+        val ch = view.cards?.chess ?: return null
+        val m = ch.moves.first { it.id == id }
+        // نفس صوت الخادم لهالحركة (ولما يوصل رده ما نعيده)
+        Sounds.cardsFx(listOf(if (ch.isCastle(m)) "ch-castle" else if (m.promo != null) "ch-promote" else if (ch.isCapture(m)) "ch-capture" else "ch-move"), null)
+        Sounds.markLocal("chess")
+        return f
     }
 }

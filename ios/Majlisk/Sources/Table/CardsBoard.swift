@@ -25,19 +25,20 @@ struct CardsView {
 
     let game: String
     let over: Bool
-    let myTurn: Bool
-    let prompt: String
-    let status: String
-    let scores: [(String, Int)]
-    let seats: [Seat]
+    var myTurn: Bool
+    var prompt: String
+    var status: String
+    var scores: [(String, Int)]
+    var seats: [Seat]
     let center: [(Int, CardsCard)]
     /// الأكلة اكتملت: تنعرض لحظة وتنشال
     let centerDone: Bool
     let piles: [Pile]
     let hand: [HandCard]
     let select: Bool
-    let buttons: [Button]
-    let readUp: String, readDown: String, readLeft: String, readRight: String
+    var buttons: [Button]
+    var readUp: String
+    let readDown: String, readLeft: String, readRight: String
     /// أصوات آخر حركة من الخادم: رقمها يتغير مع كل حركة فيها صوت، وfxWin مقاعد الفائزين لما تخلص المباراة
     let fxN: Int?
     let fxKeys: [String]
@@ -51,7 +52,7 @@ struct CardsView {
     /// نص الكشف لكل لاعب (لقارئ الشاشة)
     let revealText: [Int: String]
     /// الشطرنج: اللوحة وحركاتك المسموحة
-    let chess: ChessView?
+    var chess: ChessView?
     /// البلياردو: الطاولة وآخر ضربة
     let pool: PoolView?
 
@@ -853,6 +854,8 @@ final class CardsGameSounds {
             // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
             var keys = c.fxKeys
             if let me = v.mySeat, c.fxBy == me, Sounds.shared.consumeLocal("cards"), let f = keys.first, f == "c-card" || f == "c-row" || f == "c-draw" { keys.removeFirst() }
+            // الشطرنج: صوت حركتك اشتغل وقت الضغط، ويبقى صوت الكش أو الكش مات
+            if c.game == "chess", let me = v.mySeat, c.fxBy == me, let f = keys.first, ["ch-move", "ch-capture", "ch-castle", "ch-promote"].contains(f), Sounds.shared.consumeLocal("chess") { keys.removeFirst() }
             // صوت لمقاعد معينة («اسم@ثواني#0,2»): يشتغل بس لو مقعدك منهم (٩٩ كلاسيك: كسب وخسارة نقطة)
             keys = keys.compactMap { k in
                 guard let h = k.firstIndex(of: "#") else { return k }

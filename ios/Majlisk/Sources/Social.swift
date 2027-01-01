@@ -14,14 +14,24 @@ struct TableInvite: Equatable {
     let tableId: String; let code: String; let fromUid: String; let fromName: String; var game = ""
     /// دعوة تفرج
     var watch = false
+    /// متى تنتهي الدعوة (بساعة الجوال)
+    var until = Date.distantFuture
 }
 struct HubState: Equatable { var friends: [Friend] = []; var requests: [Friend] = []; var invites: [TableInvite] = [] }
 
 private func friends(_ o: JSON, _ key: String) -> [Friend] { o.objs(key).map { Friend(uid: $0.str("uid"), username: $0.str("username"), online: $0.bool("online"),
                                                                                    tableId: $0.str("tableId").isEmpty ? nil : $0.str("tableId"), tablePrivate: $0.bool("tablePrivate"),
                                                                                    tableGame: $0.str("tableKind").isEmpty ? "" : (GAME_NAMES[$0.str("tableKind")] ?? "بلوت"), tour: $0.str("tableTour")) } }
+/// مدة دعوة الطاولة (نفس الخادم)
+private let INVITE_TIME: TimeInterval = 10 * 60
+/// متى تنتهي: من وقت إرسالها. الخادم ما يرسل إلا الدعوة السارية، فلو طلع عمرها غلط (ساعة الجوال مقدمة أو مأخرة)
+/// نحسب المدة من وقت وصولها
+private func inviteUntil(_ at: Double) -> Date {
+    let sent = Date(timeIntervalSince1970: at / 1000), age = Date().timeIntervalSince(sent)
+    return (age >= 0 && age < INVITE_TIME ? sent : Date()).addingTimeInterval(INVITE_TIME)
+}
 private func invites(_ o: JSON) -> [TableInvite] {
-    o.objs("invites").map { TableInvite(tableId: $0.str("tableId"), code: $0.str("code"), fromUid: $0.str("fromUid"), fromName: $0.str("fromName"), game: $0.str("game"), watch: $0.bool("watch")) }
+    o.objs("invites").map { TableInvite(tableId: $0.str("tableId"), code: $0.str("code"), fromUid: $0.str("fromUid"), fromName: $0.str("fromName"), game: $0.str("game"), watch: $0.bool("watch"), until: inviteUntil(($0["at"] as? NSNumber)?.doubleValue ?? 0)) }
 }
 
 enum Social {
@@ -107,6 +117,7 @@ final class Hub: ObservableObject {
 
     func start() {
         guard loop == nil else { return }
+        _ = foreground
         Online.shared.start()
         loop = Task { [weak self] in
             var retry = 0
@@ -152,7 +163,11 @@ final class Hub: ObservableObject {
         switch msg.str("type") {
         case "state":
             let s = HubState(friends: friends(msg, "friends"), requests: friends(msg, "requests"), invites: invites(msg))
-            DispatchQueue.main.async { self.state = s }
+            DispatchQueue.main.async {
+                self.state = s
+                // خلص وقت الدعوة وهي قدامك: تختفي
+                for i in s.invites { DispatchQueue.main.asyncAfter(deadline: .now() + max(0, i.until.timeIntervalSinceNow) + 0.2) { [weak self] in self?.dropExpired() } }
+            }
         case "presence": DispatchQueue.main.async { self.presence += 1 }
         // رقم الأصدقاء المتصلين: الخادم يرسله جاهز أول ما نتصل، وكل ما اتصل صديق أو طلع أو تغيّرت قائمة الأصدقاء
         case "friendsOnline": let n = msg.int("n", 0); DispatchQueue.main.async { self.friendsOnline = n }
@@ -230,6 +245,15 @@ final class Hub: ObservableObject {
         loop?.cancel(); loop = nil
         task?.cancel(with: .goingAway, reason: nil); task = nil
         DispatchQueue.main.async { self.state = HubState(); self.friendsOnline = nil }
+    }
+
+    /// رجعت للتطبيق: نشيل الدعوات المنتهية قبل ما تبان الشاشة
+    private lazy var foreground: NSObjectProtocol = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.dropExpired() }
+
+    /// الدعوات اللي خلص وقتها تختفي (رجعت للتطبيق بعد مدة، أو خلص وقتها وهي قدامك)
+    func dropExpired() {
+        let now = Date()
+        if state.invites.contains(where: { $0.until <= now }) { state.invites.removeAll { $0.until <= now } }
     }
 
     /// أزل دعوة من القائمة محلياً بعد الرد عليها

@@ -40,7 +40,7 @@ struct AppRoot: View {
     private var gated: Bool { needsTerms || needsUsername || profileLoading || update != nil }
     /// شاشة التحديث (لو المطور شغّلها): ما تقطع عليه وهو في طاولة، تطلع أول ما يطلع منها
     private var update: AppUpdate.Due? { session.uid != nil && route != .table && route != .splash ? appUpdate.due : nil }
-    private var pendingInvite: TableInvite? { hub.state.invites.first { !(route == .table && tableId == $0.tableId) } }
+    private var pendingInvite: TableInvite? { hub.state.invites.first { $0.until > Date() && !(route == .table && tableId == $0.tableId) } }
 
     // نافذة «تحديث جديد» ملغية (التحديث يوصل من المتجر)
 

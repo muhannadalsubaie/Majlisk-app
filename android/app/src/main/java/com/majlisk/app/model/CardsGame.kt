@@ -200,7 +200,33 @@ data class ChessView(
     val check: Int?,
     val side: Int,
     val taken: List<List<String>>,
-)
+) {
+    /** التبييت: الملك ينتقل مربعين */
+    fun isCastle(m: ChessMoveOpt) = board[m.from]?.endsWith("K") == true && kotlin.math.abs(m.to - m.from) == 2
+    /** الأخذ بالتجاوز: الجندي يغيّر عموده لمربع فاضي */
+    private fun isPassant(m: ChessMoveOpt) = board[m.from]?.endsWith("P") == true && m.from % 8 != m.to % 8 && board[m.to] == null
+    fun isCapture(m: ChessMoveOpt) = board[m.to] != null || isPassant(m)
+
+    /** اللوحة بعد حركتك (نفس play في الخادم) */
+    fun after(m: ChessMoveOpt): ChessView {
+        val b = board.toMutableList()
+        val p = b[m.from] ?: return this
+        if (isPassant(m)) b[m.from / 8 * 8 + m.to % 8] = null
+        b[m.to] = if (m.promo != null) "${p[0]}${m.promo}" else p
+        b[m.from] = null
+        if (isCastle(m)) { val (from, to) = castleRook(m.from, m.to); b[to] = b[from]; b[from] = null }
+        // القطع المأخوذة: الناقص من كل لون عن البداية
+        val lost = listOf('w', 'b').map { col -> START.flatMap { (t, n) -> List((n - b.count { it == "$col$t" }).coerceAtLeast(0)) { t } } }
+        return copy(board = b, moves = emptyList(), lastFrom = m.from, lastTo = m.to, check = null, side = 1 - side, taken = lost)
+    }
+
+    companion object {
+        private val START = listOf("Q" to 1, "R" to 2, "B" to 2, "N" to 2, "P" to 8)
+        val VALUE = mapOf("P" to 1, "N" to 3, "B" to 3, "R" to 5, "Q" to 9)
+        /** قلعة التبييت: من وين لوين */
+        fun castleRook(from: Int, to: Int) = if (to > from) to + 1 to to - 1 else to - 2 to to + 1
+    }
+}
 
 /** البلياردو: كورة ومكانها بالمتر، ونصوصها لقارئ الشاشة (الطريق، أقرب جيب، مكانها داخل المربع) */
 data class PoolBall(val n: Int, val x: Float, val y: Float, val name: String, val mine: Boolean, val way: String, val near: String, val at: String)

@@ -776,6 +776,7 @@ class CardsGameSounds {
     private var lastTurn: String? = null
     private var timeWarn: Runnable? = null
     private var poolNo = 0
+    private val CHESS_MOVES = setOf("ch-move", "ch-capture", "ch-castle", "ch-promote")
 
     fun update(v: TableView) {
         val c = v.cards ?: run { started = false; heard = null; lastTurn = null; return }
@@ -807,8 +808,10 @@ class CardsGameSounds {
                 val mine = v.mySeat
                 // ورقتك: صوتها اشتغل وقت الضغط، فما نعيده لما يوصل رد الخادم
                 val keys0 = if (mine != null && fx.by == mine && Sounds.consumeLocal("cards") && fx.keys.firstOrNull()?.let { it == "c-card" || it == "c-row" || it == "c-draw" } == true) fx.keys.drop(1) else fx.keys
+                // الشطرنج: صوت حركتك اشتغل وقت الضغط، ويبقى صوت الكش أو الكش مات
+                val keys1 = if (mine != null && fx.by == mine && c.game == "chess" && fx.keys.firstOrNull() in CHESS_MOVES && Sounds.consumeLocal("chess")) fx.keys.drop(1) else keys0
                 // صوت لمقاعد معينة («اسم@ثواني#0,2»): يشتغل بس لو مقعدك منهم (٩٩ كلاسيك: كسب وخسارة نقطة)
-                val keys = keys0.mapNotNull { k ->
+                val keys = keys1.mapNotNull { k ->
                     val h = k.indexOf('#')
                     if (h < 0) k else if (mine != null && mine in k.substring(h + 1).split(',').mapNotNull { it.toIntOrNull() }) k.substring(0, h) else null
                 }

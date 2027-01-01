@@ -280,7 +280,9 @@ fun AppRoot() {
     // دعوة واردة لطاولة: تظهر فوق أي شاشة (إلا إن كنت في نفس الطاولة)
     val invite = hub.invites.firstOrNull { !(screen == Route.Table && tableId == it.tableId) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    if (invite != null && !gated && verified && user != null) {
+    // خلص وقت الدعوة وهي قدامك: تختفي
+    LaunchedEffect(invite) { if (invite != null) { kotlinx.coroutines.delay((invite.until - System.currentTimeMillis()).coerceAtLeast(0)); Hub.dropExpired() } }
+    if (invite != null && invite.until > System.currentTimeMillis() && !gated && verified && user != null) {
         var busy by remember(invite.tableId) { mutableStateOf(false) }
         val answer: (Boolean) -> Unit = { accept ->
             busy = true

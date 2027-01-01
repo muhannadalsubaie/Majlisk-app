@@ -20,14 +20,23 @@ import org.json.JSONObject
 data class Friend(val uid: String, val username: String, val online: Boolean = false, val tableId: String? = null, val tablePrivate: Boolean = false, val tableGame: String = "",
     /** في بطولة: in يلعب فيها، watch يتفرج عليها، فاضي = طاولة عادية */
     val tour: String = "")
-data class TableInvite(val tableId: String, val code: String, val fromUid: String, val fromName: String, val game: String = "", val watch: Boolean = false)
+data class TableInvite(val tableId: String, val code: String, val fromUid: String, val fromName: String, val game: String = "", val watch: Boolean = false,
+    /** متى تنتهي الدعوة (بساعة الجوال) */
+    val until: Long = Long.MAX_VALUE)
 data class HubState(val friends: List<Friend> = emptyList(), val requests: List<Friend> = emptyList(), val invites: List<TableInvite> = emptyList())
 
 // قائمة الأصدقاء: اسم اللعبة بس بدون النوع الفرعي («طاولة تريكس» مو «تريكس كمبلكس»)
 private fun friends(o: JSONObject, key: String) = o.optJSONArray(key).objects().map { Friend(it.optString("uid"), it.optString("username"), it.optBoolean("online"), it.optString("tableId").ifEmpty { null }, it.optBoolean("tablePrivate"),
     if (it.has("tableKind")) GAME_NAMES[it.optString("tableKind")] ?: "بلوت" else "", it.optString("tableTour")) }
+/** مدة دعوة الطاولة (نفس الخادم) */
+private const val INVITE_MS = 10 * 60_000L
+/**
+ * متى تنتهي: من وقت إرسالها. الخادم ما يرسل إلا الدعوة السارية، فلو طلع عمرها غلط (ساعة الجوال مقدمة أو مأخرة)
+ * نحسب المدة من وقت وصولها.
+ */
+private fun inviteUntil(at: Long, now: Long = System.currentTimeMillis()) = (if (now - at in 0 until INVITE_MS) at else now) + INVITE_MS
 private fun invites(o: JSONObject) = o.optJSONArray("invites").objects().map {
-    TableInvite(it.optString("tableId"), it.optString("code"), it.optString("fromUid"), it.optString("fromName"), it.optString("game"), it.optBoolean("watch"))
+    TableInvite(it.optString("tableId"), it.optString("code"), it.optString("fromUid"), it.optString("fromName"), it.optString("game"), it.optBoolean("watch"), inviteUntil(it.optLong("at")))
 }
 
 object Social {
@@ -206,6 +215,12 @@ object Hub {
         ws?.close(1000, null)
         ws = null
         _state.value = HubState()
+    }
+
+    /** الدعوات اللي خلص وقتها تختفي (رجعت للتطبيق بعد مدة، أو خلص وقتها وهي قدامك) */
+    fun dropExpired() {
+        val now = System.currentTimeMillis()
+        if (_state.value.invites.any { it.until <= now }) _state.value = _state.value.copy(invites = _state.value.invites.filter { it.until > now })
     }
 
     /** أزل دعوة من القائمة محلياً بعد الرد عليها */
