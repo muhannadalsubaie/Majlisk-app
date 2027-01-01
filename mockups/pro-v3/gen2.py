@@ -84,7 +84,6 @@ svg{{display:block;width:100%;height:100%}}
 .door>svg{{position:absolute;inset:0;filter:drop-shadow(0 5px 7px rgba(0,0,0,.45))}}
 .door .in{{position:relative;width:46px;height:46px}}
 .g b{{font:600 13px var(--body)}}
-.g .n{{font-size:10px;color:var(--dim);margin-top:-6px}}
 .tabs{{position:absolute;bottom:0;left:0;right:0;height:86px;padding:10px 10px 0;display:flex;justify-content:space-around;background:linear-gradient(0deg,#140F22 65%,transparent)}}
 .tabs div{{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--dim)}}
 .tabs i{{width:26px;height:26px;display:block;opacity:.55}} .tabs .on{{color:var(--sand2)}} .tabs .on i{{opacity:1}}
@@ -142,15 +141,14 @@ def doorbg(hot):
     return (f'<svg viewBox="0 0 78 80"><defs><linearGradient id="d{k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>'
             f'<linearGradient id="e{k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE0B0"/><stop offset="1" stop-color="#C9824A" stop-opacity=".35"/></linearGradient></defs>'
             f'<path d="{d}" fill="url(#d{k})" stroke="url(#e{k})" stroke-width="1.5" stroke-linejoin="round"/></svg>')
-def door(name, hot=False, n=None):
+def door(name, hot=False):
     return (f'<div class="g {"hot" if hot else ""}"><div class="door">{doorbg(hot)}<div class="in">{ICONS[name]}</div></div><b>{name}</b>'
-            + (f'<span class="n">{n} يلعبون</span>' if n else '') + '</div>')
+            + '</div>')
 TABS = '<div class="tabs">' + "".join(f'<div class="{"on" if on else ""}"><i>{s}</i>{n}</div>' for n, s, on in NAV) + '</div>'
 
 def home():
     names = ["بلوت", "جاكارو", "دومينو", "لودو", "تريكس", "طرنيب", "بلياردو", "شطرنج"]
-    counts = [520, 388, 212, 164, 96, 71, 140, 58]
-    grid = "".join(door(n, i == 0, counts[i]) for i, n in enumerate(names))
+    grid = "".join(door(n, i == 0) for i, n in enumerate(names))
     return f"""<div class="phone">{STATUS}<div class="pad">
     <div class="head"><div class="av">ف<span class="lv">مستوى 3</span></div><div class="who"><b>أبو فهد</b><small>عضو ذهبي</small></div>
       <div class="right"><div class="chip"><i>{TOP['coin']}</i>1,250</div><div class="chip sq"><i>{TOP['bell']}</i></div></div></div>
