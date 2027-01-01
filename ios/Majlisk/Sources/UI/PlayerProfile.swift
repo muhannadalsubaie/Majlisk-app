@@ -426,7 +426,8 @@ struct LeadersButton: View {
 struct HomeChampions: View {
     @State private var champ: (String, [Champion])?
     var body: some View {
-        Group { if let c = champ { ChampionsBanner(month: c.0, list: c.1) } }
+        // ‏.task ما يشتغل على Group فاضي، فنحط Color.clear بدون طول عشان يجيب الأبطال
+        ZStack { Color.clear.frame(height: 0); if let c = champ { ChampionsBanner(month: c.0, list: c.1) } }
             .task { champ = (try? await Players.loadBoard())?.champions }
     }
 }
