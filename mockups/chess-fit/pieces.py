@@ -1,7 +1,7 @@
 """طقم شطرنج مجلسك: مرسوم من الصفر (مو منقول من أي تطبيق). viewBox 100×100 وكل قطعة داخله."""
 BASE='<path class="b" d="M22 82h56c3 0 5 3 5 6v5H17v-5c0-3 2-6 5-6z"/>'
 P={
-'P':'<path class="b" d="M39 46h22c1 15 7 23 15 31 2 2 3 4 3 7H21c0-3 1-5 3-7 8-8 14-16 15-31z"/><path class="b" d="M33 42h34c2 0 3 2 3 4s-1 4-3 4H33c-2 0-3-2-3-4s1-4 3-4z"/><circle class="b" cx="50" cy="28" r="15"/><path class="h" d="M41 25a10 10 0 0 1 8-7M43 56c-1 9-5 15-9 20"/>'+BASE,
+'P':'<path class="b" d="M41 46h18c1 15 5 23 12 31 2 2 2 4 2 7H27c0-3 0-5 2-7 7-8 11-16 12-31z"/><path class="b" d="M36 42h28c2 0 3 2 3 4s-1 4-3 4H36c-2 0-3-2-3-4s1-4 3-4z"/><circle class="b" cx="50" cy="28" r="14"/><path class="h" d="M42 25a9 9 0 0 1 7-6M45 56c-1 9-4 15-7 20"/><path class="b" d="M28 82h44c3 0 5 3 5 6v5H23v-5c0-3 2-6 5-6z"/>',
 'R':'<path class="b" d="M31 40h38l4 43H27z"/><path class="b" d="M22 13h13v8h9v-8h12v8h9v-8h13v20l-7 9H29l-7-9z"/><path class="l" d="M29 42h42M28 72h44"/><path class="h" d="M28 19v12M37 48l-2 19"/>'+BASE,
 'N':'<path class="b" d="M25 84c0-17 9-25 19-35-6 1-10 4-14 8-4 5-11 5-14 0-3-4-2-9 1-13l12-16c1-6 4-10 8-13l0-11 10 8c21 1 34 19 34 43 0 11-2 20-4 29z"/><path class="l" d="M58 20c12 7 16 20 16 34 0 8-1 15-2 21M47 47c5-2 9-6 10-11"/><circle class="e" cx="40" cy="29" r="3.2"/><circle class="e" cx="22.500" cy="47.500" r="1.900"/><path class="h" d="M34 29l-11 15M52 54c-9 9-16 15-18 26"/>'+BASE,
 'B':'<path class="b" d="M50 15c17 10 24 22 24 33 0 9-5 15-11 19H37c-6-4-11-10-11-19 0-11 7-23 24-33z"/><circle class="b" cx="50" cy="11" r="6"/><path class="b" d="M34 66h32l6 17H28z"/><path class="l" d="M60 27L48 45M33 73h34"/><path class="h" d="M33 50c0-8 4-15 10-21"/>'+BASE,
@@ -21,12 +21,10 @@ def board(cw,ch):
     for r in range(8):
         for c in range(8): s+=f'<rect x="{c*cw}" y="{r*ch}" width="{cw}" height="{ch}" fill="url(#{"L" if (r+c)%2==0 else "D"})"/>'
         s+=f'<text x="3" y="{r*ch+13}" font-size="12" font-weight="700" font-family="sans-serif" fill="{"#3A3A3C" if r%2==0 else "#F2F1ED"}">{8-r}</text>'
-    # أصغر من المربع وفي نصه: الحجار الكبيرة 80%، والجندي 72%. mid = نص الرسمة بالطول (من 100)
+    z=min(cw,ch)*1.0
     for r in range(8):
         for c,p in enumerate(POS[r].split()):
-            if p=='..': continue
-            z=min(cw,ch)*(.72 if p[1]=='P' else .80); mid=53.5 if p[1]=='P' else 50.5
-            s+=svg(p,c*cw+(cw-z)/2,r*ch+ch/2-(mid+1)/106*z,z)
+            if p!='..': s+=svg(p,c*cw+(cw-z)/2,r*ch+(ch-z)/2,z)
     return s+'</svg>'
 SHOT='../shots-2.0.15/09-chess.png'   # 1080×2160 => 540×1080
 def phone(cap,mode):
