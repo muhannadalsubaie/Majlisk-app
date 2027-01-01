@@ -1,6 +1,7 @@
 package com.majlisk.app.data
 
 import com.majlisk.app.model.Card
+import com.majlisk.app.model.ChessView
 import com.majlisk.app.model.JackarooCard
 import com.majlisk.app.model.PlayedCard
 import com.majlisk.app.model.TableView
