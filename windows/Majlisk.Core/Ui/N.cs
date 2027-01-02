@@ -15,8 +15,9 @@ public sealed class N
     public string? Bg, Border, Fg; public double BorderW = 1, Radius, Size = 15, Opacity = 1, Rotate, Scale = 1; public int Weight = 500; public bool Shadow, Ltr, Center, Clip, Ellipsis, Dashed, Flow, Stick; public int Lines; public double Anim; public bool Pop;
     public string? Src; public List<P>? Pic;
     // السلوك والقارئ
-    public Action? Click; public string? Name, Help, State; public Role Role = Role.None; public bool Enabled = true, Hidden, Focusable, Heading, Live, Default, NoTab, Inert; public bool? Checked, Selected; public Func<Key, bool>? Keys; public List<(string, Action)>? Actions;
-    public Action<double, double>? Drag; public Action? DragEnd; public Action<double, double>? ClickAt, Hover; public Action? Focused;
+    public Action? Click; public string? Name, Help, State; public Role Role = Role.None; public bool Enabled = true, Hidden, Focusable, Heading, Live, Default, NoTab, NoHit, Inert; public bool? Checked, Selected; public Func<Key, bool>? Keys; public List<(string, Action)>? Actions;
+    /// <summary>رسم متحرك: يرجع رسمة جديدة كل إطار، أو null لو ما تغير شي</summary>
+    public Func<List<P>?>? Tick; public Action<double, double>? Drag; public Action? DragEnd; public Action<double, double>? ClickAt, Hover; public Action? Focused;
     public string? Value; public Action<string>? Changed; public Action? Submit; public int MaxLen; public bool Secret, Digits, Multi; public double Min, Max, Step = 1, Num; public Action<double>? NumChanged;
     static readonly double[] Zero = { 0, 0, 0, 0 };
     public bool Interactive => Click != null || Kind is K.Input or K.Slider || Focusable;
@@ -48,6 +49,9 @@ public record P(string Op, double[] A, string? Fill = null, string? Stroke = nul
     public static P Line(double x1, double y1, double x2, double y2, string stroke, double sw = 1, double[]? dash = null) => new("line", new[] { x1, y1, x2, y2 }, null, stroke, sw, Dash: dash);
     public static P Poly(string? fill, string? stroke, double sw, params double[] pts) => new("poly", pts, fill, stroke, sw);
     public static P Str(string t, double cx, double cy, double size, string fill, bool bold = false, double rot = 0) => new("text", new[] { cx, cy }, fill, T: t, Size: size, Bold: bold, Rot: rot);
+    /// <summary>كورة بلياردو مدوّرة بدورانها الحقيقي (q)</summary>
+    public static P Ball(int n, double cx, double cy, double d, double[] q, double alpha = 1) => new("ball", new[] { cx, cy, d, q[0], q[1], q[2], q[3] }, Size: n, Op2: alpha);
+    public static P Push(double x, double y, double rot, double alpha = 1) => new("push", new[] { x, y }, Rot: rot, Op2: alpha); public static P Pop() => new("pop", Array.Empty<double>());
     public static P Img(string src, double x, double y, double w, double h, double rot = 0) => new("img", new[] { x, y, w, h }, T: src, Rot: rot);
 }
 

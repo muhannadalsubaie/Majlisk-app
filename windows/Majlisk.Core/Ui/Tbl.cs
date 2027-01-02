@@ -8,7 +8,7 @@ public record Act(string Label, Action Go, string? Key = null, bool Gold = false
 /// <summary>لوحة لعبة: كل لعبة ترسم وسطها وأوراقها وأزرارها وقراءاتها</summary>
 public abstract class Board
 {
-    public virtual double HandH(TableView v) => v.Me == null ? 0 : 204; public virtual double CardW => 104; public virtual bool HasLog => false; public virtual bool HasBar => true;
+    public virtual double HandH(TableView v) => v.Me == null ? 0 : 204; public virtual double CardW => 104; public virtual bool HasLog => false; public virtual bool HasBar => true; public virtual bool Fan => true;
     public abstract N Stage(TableConn c, TableView v, double w, double h);
     public virtual List<HandItem> Hand(TableConn c, TableView v) => new(); public virtual List<Act> Acts(TableConn c, TableView v) => new();
     public virtual string TurnText(TableConn c, TableView v) { var t = v.Turn; return v.Over ? "انتهت اللعبة" : t < 0 ? "" : t == v.Me ? "دورك" : "دور " + v.Name(t); }

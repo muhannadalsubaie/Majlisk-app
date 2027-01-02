@@ -27,13 +27,15 @@ public static class Scenes
         ("01-home", P(Page.Home)), ("02-friends", P(Page.Friends)), ("03-tables", P(Page.Tables, "", () => Tables.Rows = new() { Row("a", "سعد", "baloot", 3, "waiting"), Row("b", "نواف", "baloot", 4, "playing", "لنا 45، لهم 62", "ديوانية نواف"), Row("c", "ريم", "chess", 2, "playing"), Row("d", "خالد", "domino", 1, "waiting") })), ("04-tours", P(Page.Tours, "", () => TourPages.Demo(new() { Tour("كأس المجلس", "run", 1), Tour("بطولة الخميس", "invite", 0) }, null))), ("05-tourcreate", P(Page.Tours, "create")), ("06-look", P(Page.Look)), ("07-settings", P(Page.Settings)), ("08-create", P(Page.Create, "baloot")), ("09-howto", P(Page.HowTo, "baloot")), ("10-notes", P(Page.Notes)), ("11-support", P(Page.Support)),
         ("12-auth", async () => { In(); if (Nav.Conn != null) Nav.CloseTable(); Gates.Demo = false; App.Draw(); await Task.Delay(300); }),
         ("20-baloot-bid", async () => { Gates.Demo = true; await Net0("baloot")(); }), ("21-baloot-play", Net0("baloot", "classic", 4)), ("22-lobby", async () => { In(); Gates.Demo = true; if (Nav.Conn != null) Nav.CloseTable(); Nav.Open(LocalEngine.MakeId("baloot", "classic")); await Until(() => Nav.Conn?.View != null, 15_000); await Task.Delay(300); }), ("23-menu", async () => { TableMenu.Open(); await Task.Delay(300); }),
+        ("30-tarneeb", Net0("tarneeb", "classic", 3)), ("31-trix", Net0("trix", "classic", 6)), ("32-konkan", Net0("konkan", "classic", 2)), ("33-shayeb", Net0("shayeb", "classic", 2)), ("34-lono", Net0("lono", "classic", 3)), ("35-n99", Net0("n99", "classic", 3)), ("36-scopa", Net0("scopa", "classic", 3)), ("37-farkle", Net0("farkle", "classic", 3)),
+        ("40-domino", Net0("domino", "classic", 5)), ("41-ludo", Net0("ludo", "classic", 6)), ("42-jackaroo", Net0("jackaroo", "classic", 4)), ("43-chess", Net0("chess", "classic", 1)), ("44-pool", Net0("pool", "classic", 1)),
     };
 }
 /// <summary>لاعب آلي يلعب بالواجهة نفسها: يضغط أي شي متاح (للفحص)</summary>
 public static class AutoPlay
 {
     static readonly Random R = new(7); static IEnumerable<N> Walk(N n) { if (n.Inert) yield break; yield return n; foreach (var c in n.C) if (c != null) foreach (var x in Walk(c)) yield return x; }
-    public static readonly string[] Never = { "القائمة", "السجل", "كيفية اللعب", "خروج", "المغادرة", "أستسلم", "استسلام", "هدية", "النار", "تسجيلة", "مباراة جديدة", "التعادل" };
+    public static string[] Never = { "القائمة", "السجل", "كيفية اللعب", "خروج", "المغادرة", "أستسلم", "استسلام", "هدية", "النار", "تسجيلة", "مباراة جديدة", "التعادل" };
     /// <summary>الأشياء اللي تنضغط الحين داخل الطاولة</summary>
     public static List<N> Live() { var root = Frame.Build(); return Walk(root).Where(n => n.Click != null && n.Enabled && Say0(n) is var s && !Never.Any(s.Contains) && !(n.Key ?? "").StartsWith("seat") && n.Key != "center" && n.Key != "mic").ToList(); }
     public static string Say0(N n) => n.Name ?? string.Join(" ", Walk(n).Select(x => x.Text).Where(t => !string.IsNullOrEmpty(t)));

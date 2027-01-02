@@ -39,14 +39,14 @@ public class Box : Border
         if (first || n.Shadow != old.Shadow) Effect = n.Shadow ? new DropShadowEffect { BlurRadius = 9, ShadowDepth = 3, Opacity = .55, Direction = 270 } : null;
         if (first || n.Clip != old.Clip) ClipToBounds = n.Clip;
         if (first || n.Rotate != old.Rotate || n.Scale != old.Scale) { RenderTransformOrigin = new Point(.5, .5); Xf(); }
-        Cursor = n.Click != null && n.Enabled ? Cursors.Hand : null; IsHitTestVisible = true; System.Windows.Controls.Panel.SetZIndex(this, n.Z); IsEnabled = !n.Inert;
+        Cursor = n.Click != null && n.Enabled ? Cursors.Hand : null; IsHitTestVisible = !n.NoHit; System.Windows.Controls.Panel.SetZIndex(this, n.Z); IsEnabled = !n.Inert;
         if (first || n.Ltr != old.Ltr) { if (n.Ltr || n.Kind is K.Canvas or K.Draw or K.Fit) FlowDirection = FlowDirection.LeftToRight; else if (!first) ClearValue(FlowDirectionProperty); if (n.Kind == K.Text && !n.Ltr) FlowDirection = Win.Dir; } if (n.Flow) FlowDirection = Win.Dir;
         AutomationProperties.SetHeadingLevel(this, n.Heading ? n.Size >= 22 ? AutomationHeadingLevel.Level1 : AutomationHeadingLevel.Level2 : AutomationHeadingLevel.None);
         switch (n.Kind)
         {
             case K.Text: PatchText(n, old, first); break;
             case K.Image: { var im = Child as Image; if (im == null) { Child = im = new Image { Stretch = Stretch.Uniform }; RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.HighQuality); } if (first || n.Src != old.Src) im.Source = Paint.Image(n.Src!); break; }
-            case K.Draw: { if (Child is not Sketch s) Child = s = new Sketch(); if (first || !Same(s.Pic, n.Pic)) { s.Pic = n.Pic!; s.InvalidateVisual(); } break; }
+            case K.Draw: { if (Child is not Sketch s) Child = s = new Sketch(); if (first || n.Tick == null && !Same(s.Pic, n.Pic)) { s.Pic = n.Pic!; s.InvalidateVisual(); } if (n.Tick != null && !_ticks) { _ticks = true; var run = false; void Go(object? o, EventArgs e) { if (Node.Tick?.Invoke() is { } p) { s.Pic = p; s.InvalidateVisual(); } } Loaded += (_, _) => { if (!run) { run = true; CompositionTarget.Rendering += Go; } }; Unloaded += (_, _) => { run = false; CompositionTarget.Rendering -= Go; }; } break; }
             case K.Input: PatchInput(n, first); break;
             case K.Slider: PatchSlider(n); break;
             case K.Space: break;
@@ -79,7 +79,7 @@ public class Box : Border
         t.FontWeight = FontWeight.FromOpenTypeWeight(n.Weight); t.Foreground = Paint.Brush(n.Fg ?? Th.Text); t.TextAlignment = n.Center ? TextAlignment.Center : TextAlignment.Left;
         t.TextWrapping = n.Ellipsis || n.Lines == 1 ? TextWrapping.NoWrap : TextWrapping.Wrap; t.TextTrimming = n.Ellipsis || n.Lines > 0 ? TextTrimming.CharacterEllipsis : TextTrimming.None; t.MaxHeight = n.Lines > 1 ? n.Lines * n.Size * 1.45 : double.PositiveInfinity;
     }
-    string? _lang; bool _self;
+    string? _lang; bool _self, _ticks;
     void PatchInput(N n, bool first)
     {
         void Base(Control c) { c.Background = Brushes.Transparent; c.BorderThickness = new Thickness(0); c.Foreground = Paint.Brush(Th.Text); c.FontSize = n.Size; c.VerticalContentAlignment = n.Multi ? VerticalAlignment.Top : VerticalAlignment.Center; c.FocusVisualStyle = null; AutomationProperties.SetName(c, I18n.Tr(n.Name)); AutomationProperties.SetHelpText(c, I18n.Tr(n.Help)); c.FlowDirection = n.Secret || n.Ltr ? FlowDirection.LeftToRight : Win.Dir; }

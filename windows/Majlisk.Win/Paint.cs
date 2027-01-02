@@ -9,6 +9,18 @@ namespace Majlisk;
 public static class Paint
 {
     public static readonly FontFamily Font = new("Segoe UI, Tahoma, Segoe UI Emoji"); static readonly Dictionary<string, Brush> B = new(); static readonly Dictionary<string, BitmapSource?> I = new();
+    /// <summary>الأرقام مثل الجوال: 0-9 لو النص كتبها كذا، وما تنقلب حسب لغة ويندوز</summary>
+    public static readonly NumberSubstitution Digits = new(NumberCultureSource.Override, System.Globalization.CultureInfo.InvariantCulture, NumberSubstitutionMethod.European);
+    /// <summary>شريط التمرير: رفيع وذهبي هادي</summary>
+    public static System.Windows.ResourceDictionary Styles() => (System.Windows.ResourceDictionary)System.Windows.Markup.XamlReader.Parse("""
+        <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Style x:Key="Blank" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
+          <Style TargetType="ScrollBar"><Setter Property="Width" Value="9"/><Setter Property="MinWidth" Value="9"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+            <Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Blank}" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Blank}" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+              <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#70D9B45A" Margin="1,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid>
+          </ControlTemplate></Setter.Value></Setter></Style>
+        </ResourceDictionary>
+        """);
     static Color C(string s) => (Color)ColorConverter.ConvertFromString(s);
     /// <summary>لون، أو تدرّج: lin من فوق لتحت، diag مايل، rad من الوسط</summary>
     public static Brush? Brush(string? s)

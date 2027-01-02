@@ -21,6 +21,7 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
           $only = ''; if (Test-Path windows/shots.txt) { $only = (Get-Content windows/shots.txt -Raw).Trim() }
           $p = Start-Process out/Majlisk.exe -ArgumentList "--shots shots $only" -PassThru -RedirectStandardOutput shots.log
           if (-not $p.WaitForExit(1200000)) { $p.Kill(); Write-Host 'timeout' }

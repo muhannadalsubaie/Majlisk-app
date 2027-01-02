@@ -4,7 +4,7 @@ namespace Majlisk;
 public static class TablePage
 {
     public const double PanelW = 278; static string _draft = ""; static string? _owner, _kind; static bool _ticking, _warned, _had, _netAsked; static Board? _b; static string _medals = "";
-    static readonly Dictionary<string, Func<Board>> Boards = new() { ["baloot"] = () => new BalootBoard() };
+    static readonly Dictionary<string, Func<Board>> Boards = new() { ["baloot"] = () => new BalootBoard(), ["tarneeb"] = () => new CardsBoard(), ["trix"] = () => new CardsBoard(), ["konkan"] = () => new CardsBoard(), ["shayeb"] = () => new CardsBoard(), ["lono"] = () => new CardsBoard(), ["n99"] = () => new CardsBoard(), ["scopa"] = () => new CardsBoard(), ["farkle"] = () => new CardsBoard(), ["domino"] = () => new DominoBoard(), ["ludo"] = () => new LudoBoard(), ["jackaroo"] = () => new JackarooBoard(), ["chess"] = () => new ChessBoard(), ["pool"] = () => new PoolBoard() };
     public static string MyUid(TableConn c) => Auth.Uid ?? "local";
     static Board Of(TableView v) { if (_kind != v.Kind || _b == null) { _b?.Reset(); _b = Boards.GetValueOrDefault(v.Kind, () => new BalootBoard())(); _kind = v.Kind; } return _b; }
     public static string Title => Nav.Conn?.View is { } v ? $"{Head(v, Nav.Conn.Local)} - مجلسك" : "الطاولة - مجلسك";
@@ -20,7 +20,7 @@ public static class TablePage
         if (b != null)
         {
             var hh = b.HandH(v); var bh = b.HasBar ? 68 : 0; var acts = b.Acts(c, v).Concat(Quick(c, v)).ToList(); var tt = b.TurnText(c, v); var hand = b.Hand(c, v); var sh = h - hh - bh; var stage = b.Stage(c, v, w, sh);
-            body = U.Col(0, stage.Id("stage:" + v.Kind), hh > 0 ? Tbl.Hand(hand, w, hh, Math.Min(b.CardW, (hh - 40) / 1.42), v.MyTurn && hand.Any(x => x.Legal), tt).Id("hand") : null, bh > 0 ? Bar(v, tt, acts, b.Extra(c, v), w) : null);
+            body = U.Col(0, stage.Id("stage:" + v.Kind), hh > 0 ? Tbl.Hand(hand, w, hh, Math.Min(b.CardW, (hh - 40) / 1.42), v.MyTurn && hand.Any(x => x.Legal), tt, b.Fan).Id("hand") : null, bh > 0 ? Bar(v, tt, acts, b.Extra(c, v), w) : null);
         }
         else { body = (v.Wait != null ? TourRoom.Wait(c, v) : v.Tour != null ? TourRoom.Lobby(c, v) : v.Quick != null ? QuickWait(c, v) : Lobby.Build(c, v)).Fl(); body = U.Col(0, body).Id("lobby"); }
         var main = U.Col(0, Top(c, v, b, w), body.Fl()).Sz(w, null); var page = U.Row(0, main, side > 0 ? Panel(c, v) : null).With(n => n.Align = A.Stretch); var st = U.Stack(page); var bg = b != null ? Lk.Bg(v.Kind) : null; if (bg is { Length: > 1 }) st.Bg = "lin:" + bg[0] + "," + bg[1];

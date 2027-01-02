@@ -140,7 +140,7 @@ public static class Start
         using var one = new Mutex(true, "Majlisk.One", out var mine); var shots = Array.IndexOf(args, "--shots"); using var wake = new EventWaitHandle(false, EventResetMode.AutoReset, "Majlisk.Wake"); if (!mine && shots < 0) { wake.Set(); return 0; }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; var p = new Platform(app.Dispatcher); App.P = p; Prefs.Init(); I18n.Init();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Add("fatal " + e.ExceptionObject); app.DispatcherUnhandledException += (_, e) => { Log.Add("ui " + e.Exception); e.Handled = shots < 0; }; TaskScheduler.UnobservedTaskException += (_, e) => e.SetObserved();
-        var w = Win.Me = new Win(); w.Loaded += (_, _) => { Frame.Start(shots >= 0); App.Draw(); if (shots >= 0) Shots.Run(w, args[shots + 1], args.Skip(shots + 2).ToArray()); };
+        app.Resources.MergedDictionaries.Add(Paint.Styles()); var w = Win.Me = new Win(); NumberSubstitution.SetSubstitution(w, NumberSubstitutionMethod.European); w.Loaded += (_, _) => { Frame.Start(shots >= 0); App.Draw(); if (shots >= 0) Shots.Run(w, args[shots + 1], args.Skip(shots + 2).ToArray()); };
         new Thread(() => { while (true) { wake.WaitOne(); app.Dispatcher.BeginInvoke(w.Front); } }) { IsBackground = true }.Start(); return app.Run(w);
     }
 }

@@ -8,7 +8,7 @@ public static class Shots
 {
     public static async void Run(Win w, string dir, string[] only)
     {
-        Directory.CreateDirectory(dir); var log = new List<string>(); Say.Spoken += s => log.Add("   قال: " + s); var bad = 0;
+        Directory.CreateDirectory(dir); w.Topmost = true; w.WindowState = WindowState.Normal; w.Left = w.Top = 0; w.Width = 1382; w.Height = 807; var log = new List<string>(); Say.Spoken += s => log.Add("   قال: " + s); var bad = 0;
         try
         {
             await Task.Delay(1500); foreach (var (name, go) in Scenes.All())
@@ -21,10 +21,15 @@ public static class Shots
         catch (Exception e) { bad++; log.Add("FAIL " + e); }
         File.WriteAllLines(Path.Combine(dir, "reader.txt"), log); var lf = Path.Combine(App.P.DataDir, "log.txt"); if (File.Exists(lf)) File.Copy(lf, Path.Combine(dir, "log.txt"), true); Environment.Exit(bad > 0 ? 3 : 0);
     }
-    static void Snap(Win w, string f) { var c = (FrameworkElement)w.Content; var dpi = 1.0; var r = new RenderTargetBitmap((int)(w.ActualWidth * dpi), (int)(w.ActualHeight * dpi), 96, 96, PixelFormats.Pbgra32); var v = new DrawingVisual(); using (var d = v.RenderOpen()) d.DrawRectangle(new VisualBrush(c) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, c.ActualWidth * ((ScaleTransform)c.LayoutTransform).ScaleX, c.ActualHeight * ((ScaleTransform)c.LayoutTransform).ScaleY)); r.Render(v); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(r)); using var s = File.Create(f); e.Save(s); }
+    /// <summary>صورة حقيقية من الشاشة (مو رسم داخلي) عشان يبان الاتجاه والخطوط مثل ما يشوفها اللاعب</summary>
+    static void Snap(Win w, string f)
+    {
+        var c = (FrameworkElement)w.Content; var a = c.PointToScreen(new Point(0, 0)); var b = c.PointToScreen(new Point(c.ActualWidth, c.ActualHeight)); int x = (int)Math.Min(a.X, b.X), y = (int)Math.Min(a.Y, b.Y), wd = (int)Math.Abs(a.X - b.X), h = (int)Math.Abs(a.Y - b.Y);
+        using var bmp = new System.Drawing.Bitmap(wd, h); using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(x, y, 0, 0, bmp.Size); bmp.Save(f, System.Drawing.Imaging.ImageFormat.Png);
+    }
     static void Dump(AutomationPeer p, int depth, List<string> o)
     {
         if (p.IsControlElement() && p.GetName() is { Length: > 0 } n) o.Add(new string(' ', 2) + p.GetAutomationControlType() + ": " + n + (p.GetHelpText() is { Length: > 0 } h ? " [" + h + "]" : "") + (p.IsEnabled() ? "" : " (غير متاح)"));
-        foreach (var c in p.GetChildren() ?? new()) Dump(c, depth + 1, o);
+        p.ResetChildrenCache(); foreach (var c in p.GetChildren() ?? new()) Dump(c, depth + 1, o);
     }
 }
