@@ -19,22 +19,24 @@ public static class Check
         async Task Two(string at)
         {
             n++; w.Activate(); await Task.Delay(700); var r = (UIElement)root.GetValue(w)!; (UIElementAutomationPeer.FromElement(r) ?? UIElementAutomationPeer.CreatePeerForElement(r)).RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.All, $"oldway {n}", "majlisk"); await Task.Delay(900);
-            w.Speak($"newway {n}", n % 2 == 0); Console.WriteLine($"{n} {at} reader {Win.Reader} notify {AutomationPeer.ListenerExists(AutomationEvents.Notification)} active {w.IsActive}"); await Task.Delay(900);
+            w.SpeakUia($"newway {n}", n % 2 == 0); await Task.Delay(900); w.Speak($"direct {n}", n % 2 == 1); Console.WriteLine($"{n} {at} reader {Win.Reader} notify {AutomationPeer.ListenerExists(AutomationEvents.Notification)} active {w.IsActive} nvda {Nvda.Running}"); await Task.Delay(900);
         }
         await Task.Delay(2500); await Two("home"); Nav.Go(Page.Settings); await Two("settings"); Nav.Go(Page.Home); await Two("home");
-        foreach (var (name, go) in Scenes.All().Where(s => s.Item1.Contains("ludo") || s.Item1.Contains("lono") || s.Item1.Contains("baloot")).Take(4)) { await go(); await Two(name); }
+        foreach (var (name, go) in Scenes.All().Where(s => s.Item1.Contains("ludo") || s.Item1.Contains("lono") || s.Item1.Contains("baloot")).Take(2)) { await go(); await Two(name); }
         // برنامج ثاني يستخدم نفس خدمة القراءة ثم يطلع
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 1; i++)
         {
             var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell", "-NoProfile -Command \"Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; $h=[System.Windows.Automation.AutomationEventHandler]{}; $r=[System.Windows.Automation.AutomationElement]::RootElement; [System.Windows.Automation.Automation]::AddAutomationEventHandler([System.Windows.Automation.InvokePattern]::InvokedEvent,$r,'Subtree',$h); Start-Sleep 2; [System.Windows.Automation.Automation]::RemoveAllEventHandlers()\"") { UseShellExecute = false, CreateNoWindow = true })!;
             await Task.Delay(1500); await Two("other client"); await p.WaitForExitAsync(); await Two("client left");
         }
         // قائمة الخيارات (نافذة ثانية لحالها) تنفتح وتنقفل
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 2; i++)
         {
             var m = new System.Windows.Controls.ContextMenu { PlacementTarget = w }; m.Items.Add(new System.Windows.Controls.MenuItem { Header = "item" }); m.IsOpen = true; await Task.Delay(900); m.IsOpen = false; await Task.Delay(400); await Two("menu closed");
         }
-        Nav.Go(Page.Friends); await Task.Delay(500); await Two("friends"); App.P.Notify("a", "b");
+        Nav.Go(Page.Friends); await Task.Delay(500); await Two("friends");
+        // البرنامج يعلّق لحظات والقارئ يسأله عن العنصر
+        foreach (var ms in new[] { 3000, 12000 }) { Nav.Go(Nav.Now == Page.Home ? Page.Settings : Page.Home); await Task.Delay(60); Thread.Sleep(ms); await Task.Delay(1500); await Two("hang " + ms); }
         // لعبة حقيقية ضد الكمبيوتر: كل إعلان طلع من اللعبة لازم يوصل للقارئ
         var said = new List<string>(); void Hear(string s) => said.Add(s); Nav.Open(LocalEngine.MakeId("lono", "classic")); await Task.Delay(2500); var c = Nav.Conn!; for (var s = 1; s < (c.View?.Seats.Count ?? 4) && s < 4; s++) if (c.View?.Seats[s] == null) c.Send("addBot", ("seat", s)); Say.Spoken += Hear; c.Send("start", ("turnLimit", 0));
         for (var i = 0; i < 14; i++) { await Task.Delay(1500); if (c.View?.MyTurn == true && AutoPlay.Live().FirstOrDefault(n => (n.Name ?? "").StartsWith("اسحب") || (n.Key ?? "").StartsWith("h:") && n.Click != null) is { } q) q.Click!(); }

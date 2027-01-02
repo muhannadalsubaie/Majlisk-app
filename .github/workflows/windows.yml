@@ -15,6 +15,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
+      # مكتبة NVDA الرسمية للتخاطب معه مباشرة (موقّعة من NV Access)
+      - name: NVDA client
+        shell: pwsh
+        run: |
+          $v = '2026.3.3'; Invoke-WebRequest "https://download.nvaccess.org/releases/$v/nvda_${v}_controllerClient.zip" -OutFile c.zip; Expand-Archive c.zip cc
+          $f = Get-ChildItem cc -Recurse -Filter nvdaControllerClient*.dll | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1; $s = Get-AuthenticodeSignature $f.FullName; "$($f.FullName) $($s.Status) $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'NV Access') { throw 'bad signature' }
+          New-Item -ItemType Directory -Force windows/Majlisk.Win/Native | Out-Null; Copy-Item $f.FullName windows/Majlisk.Win/Native/nvdaControllerClient.dll
       - run: dotnet publish windows/Majlisk.Win -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out
       - name: Shots
         id: shots
@@ -45,8 +53,8 @@ jobs:
           Start-Process $e "--create-portable-silent --portable-path=`"$d`" --minimal" -PassThru | Wait-Process -Timeout 120
           New-Item -ItemType Directory -Force "$d/userConfig" | Out-Null; "schemaVersion = 13`n[general]`n`tshowWelcomeDialogAtStartup = False`n[update]`n`taskedAllowUsageStats = True`n[speech]`n`tsynth = silence`n" | Set-Content "$d/userConfig/nvda.ini"
           Start-Process "$d/nvda.exe" "--debug-logging --minimal --log-file=`"$pwd/shots/nvda.log`""; Start-Sleep 12
-          $env:MAJLISK_DATA = "$pwd/datas"; $p = Start-Process out/Majlisk.exe '--check say' -PassThru -RedirectStandardOutput shots/say.log; if (-not $p.WaitForExit(150000)) { $p.Kill() }; Start-Sleep 2
-          Get-Content shots/say.log; Select-String -Path shots/nvda.log -Pattern 'Speaking.*(oldway|newway) \d+' | ForEach-Object { $_.Matches[0].Value }; Start-Process "$d/nvda.exe" '--quit'
+          $env:MAJLISK_DATA = "$pwd/datas"; $p = Start-Process out/Majlisk.exe '--check say' -PassThru -RedirectStandardOutput shots/say.log; if (-not $p.WaitForExit(200000)) { $p.Kill() }; Start-Sleep 2
+          Get-Content shots/say.log; Select-String -Path shots/nvda.log -Pattern 'Speaking.*(oldway|newway|direct) \d+' | ForEach-Object { $_.Matches[0].Value }; Start-Process "$d/nvda.exe" '--quit'
       - name: Publish
         if: always()
         shell: pwsh

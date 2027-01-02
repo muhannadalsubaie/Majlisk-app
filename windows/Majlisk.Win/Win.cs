@@ -103,7 +103,8 @@ public class Win : Window
         public IRawElementProviderSimple HostRawElementProvider => AutomationInteropProvider.HostProviderFromHandle(h);
     }
     Sayer? _say;
-    public void Speak(string text, bool cut)
+    public void Speak(string text, bool cut) { if (Nvda.Running) { if (IsActive) Nvda.Say(text, cut); } else SpeakUia(text, cut); }
+    public void SpeakUia(string text, bool cut)
     {
         try
         {

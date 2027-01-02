@@ -14,6 +14,7 @@
     <EmbeddedResource Include="$(Droid)sounds/*.mp3" LogicalName="sounds/%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Droid)howto/**" LogicalName="howto/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Droid)i18n.json" LogicalName="i18n.json" /><EmbeddedResource Include="$(Droid)local/engine.js" LogicalName="local/engine.js" />
+    <None Include="Native/*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="app.ico" /><Using Remove="System.Windows.Forms" /><Using Remove="System.Drawing" /><Using Include="System.IO" /><Using Include="System.Net.Http" />
   </ItemGroup>
 </Project>
