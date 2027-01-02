@@ -29,7 +29,8 @@ public class SoundMixer : ISampleProvider
     public void Stop() { lock (_gate) _v.Clear(); }
     public int Read(float[] b, int off, int n)
     {
-        Array.Clear(b, off, n);
+        // b هنا بايتات متنكرة بشكل أرقام (من NAudio): Array.Clear يمسح ربعها بس، فيرجع الصوت القديم ينعاد. نمسح رقم رقم
+        for (var i = off; i < off + n; i++) b[i] = 0;
         lock (_gate)
         {
             for (var k = _v.Count - 1; k >= 0; k--)
