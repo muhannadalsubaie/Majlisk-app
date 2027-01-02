@@ -1390,5 +1390,29 @@
  "جندي {0}": {
   "en": "pawn {0}",
   "fr": "pion {0}"
+ },
+ "بدأت مباراة الدومينو": {
+  "en": "Dominoes started",
+  "fr": "Partie de dominos commencée"
+ },
+ "الهدف {0} نقطة": {
+  "en": "target {0} points",
+  "fr": "objectif {0} points"
+ },
+ "في الأرض {0} أزواج": {
+  "en": "{0} pairs on the table",
+  "fr": "{0} paires sur le tapis"
+ },
+ "في الأرض {0} زوج": {
+  "en": "{0} pairs on the table",
+  "fr": "{0} paires sur le tapis"
+ },
+ "عكس {0}": {
+  "en": "reverse {0}",
+  "fr": "inversion {0}"
+ },
+ "تخطي {0}": {
+  "en": "skip {0}",
+  "fr": "passe {0}"
  }
 }
