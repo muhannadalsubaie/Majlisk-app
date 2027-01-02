@@ -10,7 +10,7 @@ public static class Paint
 {
     public static readonly FontFamily Font = new("Segoe UI, Tahoma, Segoe UI Emoji"); static readonly Dictionary<string, Brush> B = new(); static readonly Dictionary<string, BitmapSource?> I = new();
     /// <summary>الأرقام مثل الجوال: 0-9 لو النص كتبها كذا، وما تنقلب حسب لغة ويندوز</summary>
-    public static readonly NumberSubstitution Digits = new(NumberCultureSource.Override, System.Globalization.CultureInfo.InvariantCulture, NumberSubstitutionMethod.European);
+    public static readonly NumberSubstitution Digits = new(NumberCultureSource.Override, System.Globalization.CultureInfo.GetCultureInfo("en-US"), NumberSubstitutionMethod.European);
     /// <summary>شريط التمرير: رفيع وذهبي هادي</summary>
     public static System.Windows.ResourceDictionary Styles() => (System.Windows.ResourceDictionary)System.Windows.Markup.XamlReader.Parse("""
         <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

@@ -23,9 +23,9 @@ jobs:
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
           $only = ''; if (Test-Path windows/shots.txt) { $only = (Get-Content windows/shots.txt -Raw).Trim() }
-          $p = Start-Process out/Majlisk.exe -ArgumentList "--shots shots $only" -PassThru -RedirectStandardOutput shots.log
+          $p = Start-Process out/Majlisk.exe -ArgumentList "--shots shots $only" -PassThru -RedirectStandardOutput shots.log -RedirectStandardError err.log
           if (-not $p.WaitForExit(1200000)) { $p.Kill(); Write-Host 'timeout' }
-          Get-Content shots.log; Write-Host "exit $($p.ExitCode)"
+          Get-Content shots.log; Get-Content err.log; Copy-Item err.log shots/err.log -ErrorAction SilentlyContinue; Write-Host "exit $($p.ExitCode)"
       - name: Publish
         if: always()
         shell: pwsh
