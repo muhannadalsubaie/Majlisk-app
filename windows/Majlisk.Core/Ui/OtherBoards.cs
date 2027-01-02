@@ -146,7 +146,7 @@ public class LudoBoard : Board
         var opts = Opts(v); var die = Die(opts); var mo = u0.Int("movableOwner", -1); var seen = new Dictionary<(int, int), int>();
         foreach (var o in seats) for (var i = 0; i < (tk.GetOr(o)?.Count ?? 0); i++)
         {
-            var p = _show.TryGetValue((o, i), out var sh) ? sh : tk[o][i]; var (x, y) = Rot(Cell(o, i, p), turns, u); if (p != -1 && p != Fin) { var key = ((int)x, (int)y); var n = seen.GetValueOrDefault(key); seen[key] = n + 1; x += n * u * .18; y -= n * u * .18; }
+            var p = _show.TryGetValue((o, i), out var sh) ? sh : tk[o][i]; var (x, y) = Rot(Cell(o, i, p), turns, u); x += bx; y += by; if (p != -1 && p != Fin) { var key = ((int)x, (int)y); var n = seen.GetValueOrDefault(key); seen[key] = n + 1; x += n * u * .18; y -= n * u * .18; }
             var op = o == mo ? opts.FirstOrDefault(q => q.Int("token") == i && q.Int("die") == die) ?? opts.FirstOrDefault(q => q.Int("token") == i) : null; var pawn = Pawn(Cols[o], u, p == Fin ? .7 : 1, op != null); var s = u * 1.3; var b = U.Canvas(s, s, pawn).At(x - s / 2, y - s / 2, 5 + (op != null ? 4 : 0)).Id($"p{o}:{i}").With(n => n.Anim = .17); if (op != null) { b.Click = () => Move(c, op); b.NoTab = true; b.Hidden = true; } else b.Hidden = true; g.Add(b);
         }
         foreach (var o in seats)

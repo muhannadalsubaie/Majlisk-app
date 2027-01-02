@@ -30,7 +30,7 @@ public static class TablePage
     static N Top(TableConn c, TableView v, Board? b, double w)
     {
         var head = Head(v, c.Local); var lk = Lock(v, c.Local); var mid = b?.Top(c, v); var l = U.Row(10, U.Btn("القائمة", TableMenu.Open, "F10", icon: "⋯", size: 15), b?.HasLog == true ? U.Btn("السجل", Log, "L", size: 15) : U.Btn("كيفية اللعب", () => HowTo.Open(v.Kind), "F1", size: 15), U.Row(6, lk != "" ? U.Draw(18, 18, P.Str("🔒", 9, 9, 15, "#ffffff")) : null, U.Txt(head, 15, Th.Dim, 600).With(n => { n.Ellipsis = true; n.Hidden = true; }).Fl()).Say(head + (lk == "" ? "" : "، " + lk)).Fl().With(n => { n.Heading = true; n.Role = Role.Header; }));
-        return U.Row(10, l.Fl(), mid, mid == null ? null : U.Space()).P(16, 0).Look(Th.Side, Th.Edge(.35)).Sz(null, 62).Id("top");
+        return U.Row(10, l.Fl(mid == null ? 1 : 2), mid, mid == null ? null : U.Space()).P(16, 0).Look(Th.Side, Th.Edge(.35)).Sz(null, 62).Id("top");
     }
     static N Bar(TableView v, string turn, List<Act> acts, N? extra, double w)
     {

@@ -27,6 +27,7 @@ public static class HowTo
             cur.Body.Add(tag switch { "h3" or "h4" => U.Head(t, 18).With(n => n.Fg = Th.Soft), "li" => U.Row(9, U.Txt("•", 16, Th.Gold, 700).Hide(), U.Txt(t, 16).Fl()).With(n => n.Align = A.Start).P(8, 0), "caption" => U.Txt(t, 16, Th.Soft, 700), _ => U.Txt(t, 16) });
         }
         if (cur.Body.Count > 0) _secs.Add(cur); _secs.RemoveAll(s => s.Body.Count == 0 || Regex.IsMatch(s.Title, "^(الإيماءات|إيماءات|كل الإيماءات|Gestures|Gestes|Every gesture|All gestures|Tous les gestes)"));
+        if (_secs.Count > 1 && _secs[0].Title == _secs[1].Title) { _secs[1].Body.InsertRange(0, _secs[0].Body); _secs.RemoveAt(0); }
         var keys = (_kind == "guide" ? Pages.Shortcuts : Shortcuts(_kind)).Select(x => U.Row(14, U.Kbd(x.Item1, true).With(n => { n.W = 180; n.Justify = A.Center; n.P(6, 4); }), U.Txt(x.Item2, 16).Fl()).P(8, 4).With(n => { n.Focusable = true; n.Name = $"{U.KeySay(x.Item1)}: {I18n.Tr(x.Item2)}"; n.Radius = 8; })).ToList();
         _secs.Insert(Math.Min(1, _secs.Count), new("keys", "لوحة المفاتيح في ويندوز", keys));
     }

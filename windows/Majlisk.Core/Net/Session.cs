@@ -129,8 +129,8 @@ public static class Net
 public static class Features
 {
     public static bool Quick = true, Staging;
-    public static List<string> Beta = new(Games.Beta), New = new();
-    public static void Init() { New = (Prefs.Get("newGames") ?? "").Split(',').Where(Games.New.Contains).ToList(); Quick = Prefs.GetBool("quickCache", true); }
+    public static List<string> Beta = new(Games.Beta), New = new(Games.New);
+    public static void Init() { New = (Prefs.Get("newGames") ?? string.Join(",", Games.New)).Split(',').Where(Games.New.Contains).ToList(); Quick = Prefs.GetBool("quickCache", true); }
     static int _n;
     public static void Refresh()
     {

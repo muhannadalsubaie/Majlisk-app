@@ -85,11 +85,11 @@ public class Box : Border
         void Base(Control c) { c.Background = Brushes.Transparent; c.BorderThickness = new Thickness(0); c.Foreground = Paint.Brush(Th.Text); c.FontSize = n.Size; c.VerticalContentAlignment = n.Multi ? VerticalAlignment.Top : VerticalAlignment.Center; c.FocusVisualStyle = null; AutomationProperties.SetName(c, I18n.Tr(n.Name)); AutomationProperties.SetHelpText(c, I18n.Tr(n.Help)); c.FlowDirection = n.Secret || n.Ltr ? FlowDirection.LeftToRight : Win.Dir; }
         if (n.Secret)
         {
-            if (Child is not PasswordBox p) { Child = p = new PasswordBox(); p.CaretBrush = Brushes.Goldenrod; var q = p; p.PasswordChanged += (_, _) => { if (!_self) Node.Changed?.Invoke(q.Password); }; Hook(p); }
-            Base(p); if (n.MaxLen > 0) p.MaxLength = n.MaxLen; if (p.Password != n.Value) { _self = true; p.Password = n.Value; _self = false; } return;
+            var p = (Child as Grid)?.Children[1] as PasswordBox; if (p == null) { p = new PasswordBox { CaretBrush = Brushes.Goldenrod }; var ht = new Quiet { VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }; var pg = new Grid(); pg.Children.Add(ht); pg.Children.Add(p); Child = pg; var q = p; p.PasswordChanged += (_, _) => { ht.Visibility = q.Password == "" ? Visibility.Visible : Visibility.Collapsed; if (!_self) Node.Changed?.Invoke(q.Password); }; Hook(p); }
+            var ph = (TextBlock)((Grid)Child).Children[0]; ph.Text = I18n.Tr(n.Text); ph.FontSize = n.Size; ph.Foreground = Paint.Brush(Th.Dim); ph.Margin = new Thickness(4, 0, 4, 0); Base(p); if (n.MaxLen > 0) p.MaxLength = n.MaxLen; if (p.Password != n.Value) { _self = true; p.Password = n.Value; _self = false; } return;
         }
         Grid g; TextBox t; TextBlock hint;
-        if (Child is Grid g0) { g = g0; t = (TextBox)g.Children[1]; hint = (TextBlock)g.Children[0]; }
+        if (Child is Grid g0 && g0.Children[1] is TextBox) { g = g0; t = (TextBox)g.Children[1]; hint = (TextBlock)g.Children[0]; }
         else
         {
             g = new Grid();  hint = new Quiet { VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }; t = new TextBox { CaretBrush = Brushes.Goldenrod }; var q = t; var h = hint; g.Children.Add(hint); g.Children.Add(t); Child = g;
