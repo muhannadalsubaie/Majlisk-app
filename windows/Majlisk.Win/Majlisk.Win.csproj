@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Majlisk.Core/Majlisk.Core.csproj" />
-    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" /><PackageReference Include="NLayer" Version="1.16.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" /><PackageReference Include="NLayer" Version="1.16.0" /><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
   </ItemGroup>
   <PropertyGroup><Droid>../../android/app/src/main/assets/</Droid></PropertyGroup>
   <ItemGroup>

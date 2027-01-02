@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -92,9 +93,24 @@ public class Win : Window
     public void FocusFirst() { if (_root == null) return; var l = All(_root); var b = l.FirstOrDefault(x => x.Node.Default) ?? l.FirstOrDefault(x => x.Node.Click != null || x.Node.Focusable || x.Node.Kind == K.Input) ?? l.FirstOrDefault(); if (b != null) FocusBox(b); else Focus(); }
     /// <summary>ينقل التركيز لعنصر باسمه (الشطرنج، ورقة بالرقم)</summary>
     public bool FocusKey(string key) { if (_root == null || key != "chat" && Keyboard.FocusedElement is TextBox { Text.Length: > 0 }) return false; var b = All(_root).FirstOrDefault(x => x.Node.Key == key); return b != null && FocusBox(b); }
+    /// <summary>
+    /// مصدر إعلانات ثابت مربوط بالنافذة نفسها. كان الإعلان يطلع من عنصر في الشاشة وعبر عدّاد المستمعين في WPF:
+    /// لو انبنت الشاشة من جديد، أو نقص العدّاد لأن برنامج ثاني فصل، يسكت الناطق لين ينقفل التطبيق
+    /// </summary>
+    class Sayer(IntPtr h) : IRawElementProviderSimple
+    {
+        public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider; public object? GetPatternProvider(int id) => null; public object? GetPropertyValue(int id) => null;
+        public IRawElementProviderSimple HostRawElementProvider => AutomationInteropProvider.HostProviderFromHandle(h);
+    }
+    Sayer? _say;
     public void Speak(string text, bool cut)
     {
-        if (_root == null) return; try { (UIElementAutomationPeer.FromElement(_root) ?? UIElementAutomationPeer.CreatePeerForElement(_root))?.RaiseNotificationEvent(AutomationNotificationKind.Other, cut ? AutomationNotificationProcessing.ImportantMostRecent : AutomationNotificationProcessing.All, text, "majlisk"); } catch { }
+        try
+        {
+            if (!AutomationInteropProvider.ClientsAreListening) return; var h = new WindowInteropHelper(this).Handle; if (h == IntPtr.Zero) return;
+            AutomationInteropProvider.RaiseAutomationEvent(AutomationElementIdentifiers.NotificationEvent, _say ??= new Sayer(h), new NotificationEventArgs(AutomationNotificationKind.Other, cut ? AutomationNotificationProcessing.ImportantMostRecent : AutomationNotificationProcessing.All, text, "majlisk"));
+        }
+        catch (Exception e) { Log.Add("say " + e.GetType().Name + " " + e.Message); }
     }
     // ───── لوحة المفاتيح ─────
     static string KeyName(System.Windows.Input.Key k) => k switch { >= System.Windows.Input.Key.D0 and <= System.Windows.Input.Key.D9 => ((int)(k - System.Windows.Input.Key.D0)).ToString(), >= System.Windows.Input.Key.NumPad0 and <= System.Windows.Input.Key.NumPad9 => ((int)(k - System.Windows.Input.Key.NumPad0)).ToString(), System.Windows.Input.Key.Return => "Enter", System.Windows.Input.Key.Escape => "Esc", _ => k.ToString() };
@@ -137,10 +153,10 @@ public static class Start
 {
     [STAThread] public static int Main(string[] args)
     {
-        using var one = new Mutex(true, "Majlisk.One", out var mine); var shots = Array.IndexOf(args, "--shots"); using var wake = new EventWaitHandle(false, EventResetMode.AutoReset, "Majlisk.Wake"); if (!mine && shots < 0) { wake.Set(); return 0; }
+        using var one = new Mutex(true, "Majlisk.One", out var mine); var check = Array.IndexOf(args, "--check"); var shots = check >= 0 ? check : Array.IndexOf(args, "--shots"); using var wake = new EventWaitHandle(false, EventResetMode.AutoReset, "Majlisk.Wake"); if (!mine && shots < 0) { wake.Set(); return 0; }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; var p = new Platform(app.Dispatcher); App.P = p; Prefs.Init(); I18n.Init();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Add("fatal " + e.ExceptionObject); app.DispatcherUnhandledException += (_, e) => { Log.Add("ui " + e.Exception); e.Handled = shots < 0; }; TaskScheduler.UnobservedTaskException += (_, e) => e.SetObserved();
-        app.Resources.MergedDictionaries.Add(Paint.Styles()); var w = Win.Me = new Win(); NumberSubstitution.SetSubstitution(w, NumberSubstitutionMethod.European); w.Loaded += (_, _) => { Frame.Start(shots >= 0); App.Draw(); if (shots >= 0) Shots.Run(w, args[shots + 1], args.Skip(shots + 2).ToArray()); };
+        app.Resources.MergedDictionaries.Add(Paint.Styles()); var w = Win.Me = new Win(); NumberSubstitution.SetSubstitution(w, NumberSubstitutionMethod.European); w.Loaded += (_, _) => { Frame.Start(shots >= 0); App.Draw(); if (check >= 0) Check.Run(w, args[check + 1], args.Skip(check + 2).ToArray()); else if (shots >= 0) Shots.Run(w, args[shots + 1], args.Skip(shots + 2).ToArray()); };
         new Thread(() => { while (true) { wake.WaitOne(); app.Dispatcher.BeginInvoke(w.Front); } }) { IsBackground = true }.Start(); return app.Run(w);
     }
 }

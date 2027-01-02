@@ -33,6 +33,8 @@ public interface IPlatform
 /// <summary>الميكروفون والسماعة للمحادثة الصوتية: 48000 عينة، قناة وحدة، إطارات 20 جزء من الألف</summary>
 public interface IVoiceAudio
 {
+    /// <summary>محرك الصوت الأساسي (null: ما هو موجود، نستخدم الاحتياط)</summary>
+    Task<IVoicePeer?> Engine() => Task.FromResult<IVoicePeer?>(null);
     bool StartMic(Action<short[]> frame);
     void StopMic();
     void StartSpeaker(Func<int, short[]> mix);

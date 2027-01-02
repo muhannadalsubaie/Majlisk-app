@@ -26,6 +26,27 @@ jobs:
           $p = Start-Process out/Majlisk.exe -ArgumentList "--shots shots $only" -PassThru -RedirectStandardOutput shots.log -RedirectStandardError err.log
           if (-not $p.WaitForExit(1200000)) { $p.Kill(); Write-Host 'timeout' }
           Get-Content shots.log; Get-Content err.log; Copy-Item err.log shots/err.log -ErrorAction SilentlyContinue; Write-Host "exit $($p.ExitCode)"
+      # مكالمة صوتية كاملة بمحرك ويندوز الحقيقي، وقارئ NVDA نفسه يقول الإعلانات
+      - name: Voice
+        continue-on-error: true
+        timeout-minutes: 7
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots, pw | Out-Null; Push-Location pw; npm init -y | Out-Null; npm i playwright | Out-Null; npx playwright install chromium | Out-Null; Pop-Location
+          $env:NODE_PATH = "$pwd/pw/node_modules"; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--use-fake-device-for-media-stream --allow-loopback-in-peer-connection'
+          $i = 0; $run = foreach ($sc in 'lmlxmmwl', 'mlklxm') { $port = 8801 + $i; $i++; $n = Start-Process node "windows/Majlisk.Tests/sfu.js $port" -PassThru -NoNewWindow -RedirectStandardOutput "shots/sfu$i.log"; Start-Sleep 6; $env:MAJLISK_DATA = "$pwd/data$i"; $p = Start-Process out/Majlisk.exe "--check voice $port $sc" -PassThru -RedirectStandardOutput "shots/voice$i.log"; if (-not $p.WaitForExit(120000)) { $p.Kill() }; "voice $sc exit $($p.ExitCode)"; $n.Kill(); Get-Content "shots/voice$i.log" }
+          $run
+      - name: NVDA
+        continue-on-error: true
+        timeout-minutes: 7
+        shell: pwsh
+        run: |
+          gh release download -R nvaccess/nvda -p 'nvda_*.exe' -D nv; $e = (Get-ChildItem nv/nvda_*.exe | Select-Object -First 1).FullName; $d = "$pwd/nvda"
+          Start-Process $e "--create-portable-silent --portable-path=`"$d`" --minimal" -PassThru | Wait-Process -Timeout 120
+          New-Item -ItemType Directory -Force "$d/userConfig" | Out-Null; "schemaVersion = 13`n[general]`n`tshowWelcomeDialogAtStartup = False`n[update]`n`taskedAllowUsageStats = True`n[speech]`n`tsynth = silence`n" | Set-Content "$d/userConfig/nvda.ini"
+          Start-Process "$d/nvda.exe" "--debug-logging --minimal --log-file=`"$pwd/shots/nvda.log`""; Start-Sleep 12
+          $env:MAJLISK_DATA = "$pwd/datas"; $p = Start-Process out/Majlisk.exe '--check say' -PassThru -RedirectStandardOutput shots/say.log; if (-not $p.WaitForExit(150000)) { $p.Kill() }; Start-Sleep 2
+          Get-Content shots/say.log; Select-String -Path shots/nvda.log -Pattern 'Speaking.*(oldway|newway) \d+' | ForEach-Object { $_.Matches[0].Value }; Start-Process "$d/nvda.exe" '--quit'
       - name: Publish
         if: always()
         shell: pwsh

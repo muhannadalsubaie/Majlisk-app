@@ -52,6 +52,7 @@ public class VoiceIo : IVoiceAudio
     const NAudio.CoreAudioApi.Role Role0 = NAudio.CoreAudioApi.Role.Communications;
     static List<(string, string)> List(DataFlow f) { try { using var e = new MMDeviceEnumerator(); return e.EnumerateAudioEndPoints(f, DeviceState.Active).Select(d => (d.ID, d.FriendlyName)).ToList(); } catch { return new(); } }
     public List<(string id, string name)> Mics() => List(DataFlow.Capture); public List<(string id, string name)> Speakers() => List(DataFlow.Render);
+    public Task<IVoicePeer?> Engine() => WebEngine.Peer();
     WasapiOut? _out; bool _speak;
     public void StartSpeaker(Func<int, short[]> mix) { StopSpeaker(); _speak = true; try { var d = Dev(DataFlow.Render, Prefs.SpeakerDevice); if (d == null) return; var o = new WasapiOut(d, AudioClientShareMode.Shared, true, 60); o.Init(new Pull(mix)); o.PlaybackStopped += (_, _) => { if (_out == o && _speak) App.Post(() => App.After(1000, () => { if (_out == o && _speak) StartSpeaker(mix); })); }; o.Play(); _out = o; } catch (Exception e) { Log.Add("speaker " + e.Message); } }
     public void StopSpeaker() { _speak = false; var o = _out; _out = null; try { o?.Stop(); o?.Dispose(); } catch { } }
