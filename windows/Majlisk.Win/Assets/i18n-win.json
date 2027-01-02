@@ -1222,5 +1222,173 @@
  "غادر {0} المحادثة الصوتية": {
   "en": "{0} left voice chat",
   "fr": "{0} a quitté le vocal"
+ },
+ "ملك أبيض": {
+  "en": "white king",
+  "fr": "roi blanc"
+ },
+ "ملك أسود": {
+  "en": "black king",
+  "fr": "roi noir"
+ },
+ "الملك إلى {0}": {
+  "en": "king to {0}",
+  "fr": "roi en {0}"
+ },
+ "ملك": {
+  "en": "king",
+  "fr": "roi"
+ },
+ "وزير أبيض": {
+  "en": "white queen",
+  "fr": "dame blanche"
+ },
+ "وزير أسود": {
+  "en": "black queen",
+  "fr": "dame noire"
+ },
+ "الوزير إلى {0}": {
+  "en": "queen to {0}",
+  "fr": "dame en {0}"
+ },
+ "وزير": {
+  "en": "queen",
+  "fr": "dame"
+ },
+ "قلعة بيضاء": {
+  "en": "white rook",
+  "fr": "tour blanche"
+ },
+ "قلعة سوداء": {
+  "en": "black rook",
+  "fr": "tour noire"
+ },
+ "القلعة إلى {0}": {
+  "en": "rook to {0}",
+  "fr": "tour en {0}"
+ },
+ "قلعة": {
+  "en": "rook",
+  "fr": "tour"
+ },
+ "فيل أبيض": {
+  "en": "white bishop",
+  "fr": "fou blanc"
+ },
+ "فيل أسود": {
+  "en": "black bishop",
+  "fr": "fou noir"
+ },
+ "الفيل إلى {0}": {
+  "en": "bishop to {0}",
+  "fr": "fou en {0}"
+ },
+ "فيل": {
+  "en": "bishop",
+  "fr": "fou"
+ },
+ "حصان أبيض": {
+  "en": "white knight",
+  "fr": "cavalier blanc"
+ },
+ "حصان أسود": {
+  "en": "black knight",
+  "fr": "cavalier noir"
+ },
+ "الحصان إلى {0}": {
+  "en": "knight to {0}",
+  "fr": "cavalier en {0}"
+ },
+ "حصان": {
+  "en": "knight",
+  "fr": "cavalier"
+ },
+ "جندي أبيض": {
+  "en": "white pawn",
+  "fr": "pion blanc"
+ },
+ "جندي أسود": {
+  "en": "black pawn",
+  "fr": "pion noir"
+ },
+ "الجندي إلى {0}": {
+  "en": "pawn to {0}",
+  "fr": "pion en {0}"
+ },
+ "جندي": {
+  "en": "pawn",
+  "fr": "pion"
+ },
+ "تبييت": {
+  "en": "castling",
+  "fr": "roque"
+ },
+ "طاولة خاصة": {
+  "en": "Private table",
+  "fr": "Table privée"
+ },
+ "ما عندي حساب — حساب جديد": {
+  "en": "No account — create one",
+  "fr": "Pas de compte — en créer un"
+ },
+ "فريقك {0}": {
+  "en": "Your team {0}",
+  "fr": "Votre équipe {0}"
+ },
+ "بدأت مباراة الدومينو، الهدف {0} نقطة": {
+  "en": "Dominoes started, target {0} points",
+  "fr": "Partie de dominos, objectif {0} points"
+ },
+ "ما فيه": {
+  "en": "none",
+  "fr": "aucune"
+ },
+ "{0} أزواج": {
+  "en": "{0} pairs",
+  "fr": "{0} paires"
+ },
+ "{0} لسا ما انلعب": {
+  "en": "{0} not played yet",
+  "fr": "{0} pas encore joué"
+ },
+ "{0} أحمر": {
+  "en": "{0} red",
+  "fr": "{0} rouge"
+ },
+ "{0} أزرق": {
+  "en": "{0} blue",
+  "fr": "{0} bleu"
+ },
+ "{0} أخضر": {
+  "en": "{0} green",
+  "fr": "{0} vert"
+ },
+ "{0} أصفر": {
+  "en": "{0} yellow",
+  "fr": "{0} jaune"
+ },
+ "ملك {0}": {
+  "en": "king {0}",
+  "fr": "roi {0}"
+ },
+ "وزير {0}": {
+  "en": "queen {0}",
+  "fr": "dame {0}"
+ },
+ "قلعة {0}": {
+  "en": "rook {0}",
+  "fr": "tour {0}"
+ },
+ "فيل {0}": {
+  "en": "bishop {0}",
+  "fr": "fou {0}"
+ },
+ "حصان {0}": {
+  "en": "knight {0}",
+  "fr": "cavalier {0}"
+ },
+ "جندي {0}": {
+  "en": "pawn {0}",
+  "fr": "pion {0}"
  }
 }
