@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><RootNamespace>Majlisk</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Jint" Version="4.20.1" />
+    <PackageReference Include="Google.Cloud.Firestore" Version="4.7.0" />
+    <PackageReference Include="SIPSorcery" Version="10.0.24" />
+    <PackageReference Include="Concentus" Version="2.2.3" />
+  </ItemGroup>
+</Project>

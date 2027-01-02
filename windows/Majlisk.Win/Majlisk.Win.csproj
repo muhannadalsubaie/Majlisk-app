@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Majlisk</RootNamespace><AssemblyName>Majlisk</AssemblyName><ApplicationIcon>app.ico</ApplicationIcon><ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Majlisk</Product><AssemblyTitle>مجلسك</AssemblyTitle><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Majlisk.Core/Majlisk.Core.csproj" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" /><PackageReference Include="NLayer" Version="1.16.0" />
+  </ItemGroup>
+  <PropertyGroup><Droid>../../android/app/src/main/assets/</Droid></PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/**" LogicalName="$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Droid)sounds/*.mp3" LogicalName="sounds/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Droid)howto/*" LogicalName="howto/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Droid)i18n.json" LogicalName="i18n.json" /><EmbeddedResource Include="$(Droid)local/engine.js" LogicalName="local/engine.js" />
+    <Resource Include="app.ico" /><Using Remove="System.Windows.Forms" /><Using Remove="System.Drawing" /><Using Include="System.IO" /><Using Include="System.Net.Http" />
+  </ItemGroup>
+</Project>
