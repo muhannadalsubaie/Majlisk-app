@@ -12,13 +12,11 @@ public static class Voice
 {
     public static bool Joined, Muted = true, Busy, Reconnecting; public static HashSet<string> Talking = new();
     static readonly SemaphoreSlim Lock = new(1, 1);
-    static string? _table, _sid; static RTCPeerConnection? _pc; static bool _mic, _wanted, _leaving, _rejoining, _banned, _recovered, _openAfter, _lostSaid; static int _auto, _pullTries, _missing; static long _lastPull;
+    static string? _table, _sid; static VoicePc? _pc; static MediaStreamTrack? _track; static uint _ts; static bool _mic, _wanted, _leaving, _rejoining, _banned, _recovered, _openAfter, _lostSaid; static int _auto, _pullTries, _missing; static long _lastPull;
     static List<VoiceMember> _members = new(); static readonly ConcurrentDictionary<string, string> Pulled = new(); static string Me => Auth.Uid ?? "";
     static VoiceMix? _mix;
     static Task<JsonObject> Req(string op, params (string, object?)[] p) => Api.Post($"/tables/{_table}/voice", p.Prepend(("op", op)).ToArray());
     static JsonObject Desc(string type, string sdp) => J.Of(("type", type), ("sdp", sdp));
-    /// <summary>توفير النت: سكوت ما ينرسل، و24 كيلو</summary>
-    public static string Saver(string sdp) => System.Text.RegularExpressions.Regex.Replace(sdp, @"a=fmtp:(\d+) ([^\r\n]*)", m => sdp.Contains($"a=rtpmap:{m.Groups[1].Value} opus/") && !m.Value.Contains("maxaveragebitrate") ? $"{m.Value};usedtx=1;maxaveragebitrate=24000" : m.Value);
     static void UI(Action a) => App.Post(() => { a(); App.Draw(); });
     public static void Join(string table, bool manual = true, bool re = false) => App.Run(() => JoinIn(table, manual, re));
     static async Task JoinIn(string table, bool manual, bool re)
@@ -29,11 +27,11 @@ public static class Voice
             if (Joined || Busy) return; UI(() => Busy = true); _table = table;
             try
             {
-                var pc = _pc = new RTCPeerConnection(new RTCConfiguration { iceServers = new() { new RTCIceServer { urls = "stun:stun.cloudflare.com:3478" } }, bundlePolicy = RTCBundlePolicy.max_bundle });
+                var pc = _pc = new VoicePc(new RTCConfiguration { iceServers = new() { new RTCIceServer { urls = "stun:stun.cloudflare.com:3478" } }, bundlePolicy = RTCBundlePolicy.max_bundle });
                 _mix = new VoiceMix(); await pc.createDataChannel("keep");
                 pc.onconnectionstatechange += s => { Log.Add("voice " + s); if (s == RTCPeerConnectionState.failed && _pc == pc && Joined && !_leaving) Rejoin(); };
                 pc.OnRtpPacketReceivedByIndex += (i, _, kind, pkt) => { if (kind == SDPMediaTypesEnum.audio) _mix?.Packet(pkt.Header.SyncSource, pkt.Header.SequenceNumber, pkt.Payload); };
-                var offer = pc.createOffer(); await pc.setLocalDescription(offer);
+                var offer = pc.createOffer(); await Mine(pc, offer);
                 var r = await Req("session", ("offer", Desc("offer", offer.sdp))); _sid = r.Str("sessionId"); _banned = r.StrN("micBanned") != null;
                 if (r.Obj("answer") is { } a) Remote(pc, a);
                 _members = _members.Where(m => m.Uid != Me).Append(new VoiceMember(Me, "", _sid, true, false, false)).ToList();
@@ -52,6 +50,8 @@ public static class Voice
         finally { Lock.Release(); }
         if (!ok) return; App.Post(() => Resync()); if (re && _openAfter) { _openAfter = false; App.Post(() => SetMuted(false)); }
     }
+    /// <summary>الوصف يتثبت مثل ما طلع بالحرف: لو تغيّر فيه حرف المكتبة ترفضه بدون ما توقف</summary>
+    static async Task Mine(RTCPeerConnection pc, RTCSessionDescriptionInit d) { var r = await pc.setLocalDescription(d); if (r != SetDescriptionResultEnum.OK) throw new Exception("local-" + r); }
     static void Remote(RTCPeerConnection pc, JsonObject d)
     {
         var t = d.Str("type") == "offer" ? RTCSdpType.offer : RTCSdpType.answer; var r = pc.setRemoteDescription(new RTCSessionDescriptionInit { type = t, sdp = d.Str("sdp") }); if (r != SetDescriptionResultEnum.OK) throw new Exception("sdp-" + r);
@@ -95,8 +95,8 @@ public static class Voice
                 if (_pc is not { } pc || _sid == null || _mic) return; UI(() => Busy = true);
                 if (!App.P.Audio.StartMic(MicFrame)) { UI(() => Busy = false); NoMic(); return; } open = true;
                 _enc = OpusCodecFactory.CreateEncoder(48000, 1, OpusApplication.OPUS_APPLICATION_VOIP); _enc.Bitrate = 24000; _enc.UseDTX = true; _enc.UseInbandFEC = true; _enc.PacketLossPercent = 10;
-                var track = new MediaStreamTrack(new AudioFormat(AudioCodecsEnum.OPUS, 111, 48000, 2, "minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=24000"), MediaStreamStatusEnum.SendOnly); pc.addTrack(track);
-                var offer = pc.createOffer(); offer.sdp = Saver(offer.sdp); await pc.setLocalDescription(offer); var mid = SdpMids(offer.sdp).LastOrDefault(x => x.kind == "audio").mid;
+                var track = _track = new MediaStreamTrack(new AudioFormat(AudioCodecsEnum.OPUS, 111, 48000, 2, "minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=24000"), MediaStreamStatusEnum.SendOnly); pc.addTrack(track);
+                var offer = pc.createOffer(); await Mine(pc, offer); var mid = SdpMids(offer.sdp).LastOrDefault(x => x.kind == "audio").mid;
                 var r = await Req("publish", ("sessionId", _sid), ("offer", Desc("offer", offer.sdp)), ("mid", mid)); if (r.StrN("sessionId") is { } s) _sid = s; Remote(pc, r.Obj("answer")!);
                 _mic = true; _recovered = false; UI(() => { Muted = false; Busy = false; }); Sounds.Mic(true); Say.It("الميكروفون مفتوح");
             }
@@ -110,7 +110,7 @@ public static class Voice
     }
     static void NoMic() { var t = "ما قدرنا نفتح الميكروفون. تأكد إنه موصول، وإن ويندوز سامح للبرامج باستخدامه من إعدادات الخصوصية"; Say.It(t); Toast.Show(t, 6000); }
     static IOpusEncoder? _enc; static readonly byte[] Buf = new byte[1275];
-    static void MicFrame(short[] f) { if (Muted || !_mic || _pc is not { } pc || _enc == null) return; try { var n = _enc.Encode(f, f.Length, Buf, Buf.Length); if (n > 2) pc.SendAudio((uint)f.Length, Buf.AsSpan(0, n).ToArray()); } catch { } }
+    static void MicFrame(short[] f) { if (Muted || !_mic || _pc is not { } pc || _enc == null) return; _ts += (uint)f.Length; try { var n = _enc.Encode(f, f.Length, Buf, Buf.Length); if (n > 2) pc.AudioStreamList.FirstOrDefault(s => s.LocalTrack == _track)?.SendAudioAt(_ts, (uint)f.Length, Buf.AsSpan(0, n).ToArray()); } catch { } }
     public static List<(string kind, string mid)> SdpMids(string sdp) { var l = new List<(string, string)>(); var k = ""; foreach (var x in sdp.Split('\n')) { var s = x.Trim(); if (s.StartsWith("m=")) k = s[2..].Split(' ')[0]; else if (s.StartsWith("a=mid:")) l.Add((k, s[6..])); } return l; }
     static void Recover() { if (_recovered) { _recovered = false; Say.It("تعذّر فتح الميكروفون، حاول مرة أخرى"); return; } _recovered = true; _openAfter = true; Say.It("جاري إصلاح الاتصال الصوتي وفتح الميكروفون"); Rejoin(); }
     /// <summary>تغيّر جهاز الصوت من الإعدادات</summary>
@@ -138,7 +138,7 @@ public static class Voice
                 try
                 {
                     var r = await Req("pull", ("sessionId", _sid), ("uid", m.Uid)); if (r.StrN("sessionId") is { } s) _sid = s; var mid = r.Objs("tracks").FirstOrDefault()?.StrN("mid"); if (mid == null) { failed = true; continue; }
-                    if (r.Obj("sessionDescription") is { } d && d.Str("type") == "offer") { Remote(pc, d); var a = pc.createAnswer(); await pc.setLocalDescription(a); await Req("renegotiate", ("sessionId", _sid), ("answer", Desc("answer", a.sdp))); }
+                    if (r.Obj("sessionDescription") is { } d && d.Str("type") == "offer") { Remote(pc, d); var a = pc.createAnswer(); await Mine(pc, a); await Req("renegotiate", ("sessionId", _sid), ("answer", Desc("answer", a.sdp))); }
                     Pulled[key] = mid;
                 }
                 catch (Exception e) { Log.Add("voice pull " + e.Message); failed = true; }
@@ -156,7 +156,19 @@ public static class Voice
     }
     static void Clean()
     {
-        _missing = 0; Pulled.Clear(); App.P.Audio.StopMic(); App.P.Audio.StopSpeaker(); var pc = _pc; _pc = null; try { pc?.close(); } catch { } _mix = null; _mic = false; _sid = null; UI(() => { Joined = false; Muted = true; Busy = false; });
+        _missing = 0; Pulled.Clear(); App.P.Audio.StopMic(); App.P.Audio.StopSpeaker(); var pc = _pc; _pc = null; try { pc?.close(); } catch { } _mix = null; _track = null; _mic = false; _sid = null; UI(() => { Joined = false; Muted = true; Busy = false; });
+    }
+}
+
+/// <summary>المايك ياخذ مكان خاص فيه. المكتبة كانت تحطه في مكان صوت لاعب نسمعه، فينقطع صوته عندنا ومايكنا ما يوصل لأحد</summary>
+public class VoicePc(RTCConfiguration c) : RTCPeerConnection(c)
+{
+    static readonly System.Reflection.MethodInfo Ready = typeof(RTPSession).GetMethod("InitIPEndPointAndSecurityContext", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+    protected override AudioStream GetNextAudioStreamByLocalTrack()
+    {
+        // الترتيب هو اللي يربط كل صوت بمكانه، فالمكان اللي ما انستخدم أبداً (تحجزه المكتبة أول ما تبدأ) ياخذه المايك قبل ما نزيد واحد
+        if (AudioStreamList.FirstOrDefault(x => x.LocalTrack == null && x.RemoteTrack == null) is { } free) return free;
+        var n = AudioStreamList.Count; var s = GetOrCreateAudioStream(n); s.AcceptRtpFromAny = AcceptRtpFromAny; if (n > 0) Ready.Invoke(this, new object[] { s }); return s;
     }
 }
 

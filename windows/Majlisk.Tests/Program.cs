@@ -33,3 +33,16 @@ if (which == "play")
     Frame.Build(); Console.WriteLine($"{args[1]}: {(err != null ? "ERROR " + err : c.View!.Over ? "OVER" : "not finished")} steps {steps} score [{string.Join(",", c.View!.Ui.Objs("scores").Select(x => x.Str("name") + x.Int("value")))}] did {string.Join(" ", seen.OrderByDescending(x => x.Value).Take(14).Select(x => x.Key + "×" + x.Value))}"); if (kind == "pool" || stuck > 50) Console.WriteLine(string.Join(" / ", f.Spoken.TakeLast(25)));
 }
 Console.WriteLine(File.Exists(f.DataDir + "/log.txt") ? File.ReadAllText(f.DataDir + "/log.txt") : "no log");
+// الصوت: مكالمة كاملة مع خدمة وهمية (node Majlisk.Tests/sfu.js 8791 قبلها). voice <المنفذ> <سيناريو: حروف> ، l=ناس تتكلم دخلوا، m=مايك، x=واحد طلع، w=انتظار 20 ثانية
+if (which == "voice")
+{
+    Server.Override = $"http://127.0.0.1:{args[1]}"; void Priv(string n, object v) => typeof(Auth).GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, v); string Sid() => typeof(Voice).GetField("_sid", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null) as string ?? "";
+    typeof(Auth).GetProperty("Uid")!.SetValue(null, "me"); Priv("_refresh", "r"); Priv("_id", "t"); Priv("_exp", App.Now + 3_600_000);
+    var talk = new float[60000]; using (var mp = new NLayer.MpegFile(new MemoryStream(f.Asset("sounds/voice-sun.mp3")!))) mp.ReadSamples(talk, 0, talk.Length); talk = talk[..28000]; var tp = 0; var t0 = App.Now; var heard = 0.0; var stop = false; var th = new Thread(() => { var at = App.Now; while (!stop) { at += 20; if (f.Speaker?.Invoke(960) is { } o) lock (f) heard = heard * .8 + .2 * Math.Sqrt(o.Average(z => (double)z * z)); if (f.Mic is { } mic) { var fr = new short[960]; for (var i = 0; i < 960; i++) fr[i] = (short)(talk[tp++ % talk.Length] * 26000); mic(fr); } var w = at - App.Now; if (w > 0) Thread.Sleep((int)w); } }) { IsBackground = true }; th.Start();
+    var who = new List<string>(); var k = 0; string last = ""; void Feed() { var l = who.Select(u => new VoiceMember(u, u, "x" + u, false, true, false)).Prepend(new VoiceMember("me", "me", Sid(), Voice.Muted, !Voice.Muted, false)).ToList(); Voice.Sync(l, "t1"); }
+    async Task<string> Stats() { using var h = new HttpClient(); return await h.GetStringAsync(Server.Override + "/stats"); }
+    void Show(string n) { f.Until(() => false, 4000); Console.WriteLine($"[{(App.Now - t0) / 1000}s] {n}: joined {Voice.Joined} muted {Voice.Muted} busy {Voice.Busy} re {Voice.Reconnecting} heard {heard:0} | {Stats().Result}"); foreach (var s in f.Spoken) Console.WriteLine("   🗣 " + s); f.Spoken.Clear(); var lg = File.Exists(Path.Combine(f.DataDir, "log.txt")) ? File.ReadAllText(Path.Combine(f.DataDir, "log.txt")) : ""; if (lg.Length > last.Length) Console.WriteLine("   LOG " + lg[last.Length..].Replace("\n", "\n   ")); last = lg; }
+    Voice.Join("t1"); f.Until(() => Voice.Joined, 9000); Feed(); Show("join");
+    foreach (var c in args[2]) { if (c == 'l') { who.Add("p" + ++k); Feed(); Show("speaker in"); } else if (c == 'x' && who.Count > 0) { who.RemoveAt(0); Feed(); Show("speaker out"); } else if (c == 'm') { Voice.SetMuted(!Voice.Muted); f.Until(() => false, 1500); Feed(); Show("mic"); } else if (c == 'w') { f.Until(() => false, 16000); Show("wait"); } }
+    stop = true; Environment.Exit(0);
+}
