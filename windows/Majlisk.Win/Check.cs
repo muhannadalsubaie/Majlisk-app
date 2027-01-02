@@ -8,6 +8,7 @@ public static class Check
 {
     public static async void Run(Win w, string what, string[] a)
     {
+        Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
         var bad = false; try { if (what == "voice") bad = !await Call(a[0], a[1]); else await Said(w); } catch (Exception e) { Console.WriteLine("ERROR " + e); bad = true; }
         var lf = Path.Combine(App.P.DataDir, "log.txt"); if (File.Exists(lf)) Console.WriteLine(File.ReadAllText(lf)); Console.Out.Flush(); Environment.Exit(bad ? 1 : 0);
     }
@@ -28,10 +29,21 @@ public static class Check
             var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell", "-NoProfile -Command \"Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; $h=[System.Windows.Automation.AutomationEventHandler]{}; $r=[System.Windows.Automation.AutomationElement]::RootElement; [System.Windows.Automation.Automation]::AddAutomationEventHandler([System.Windows.Automation.InvokePattern]::InvokedEvent,$r,'Subtree',$h); Start-Sleep 2; [System.Windows.Automation.Automation]::RemoveAllEventHandlers()\"") { UseShellExecute = false, CreateNoWindow = true })!;
             await Task.Delay(1500); await Two("other client"); await p.WaitForExitAsync(); await Two("client left");
         }
+        // قائمة الخيارات (نافذة ثانية لحالها) تنفتح وتنقفل
+        for (var i = 0; i < 3; i++)
+        {
+            var m = new System.Windows.Controls.ContextMenu { PlacementTarget = w }; m.Items.Add(new System.Windows.Controls.MenuItem { Header = "item" }); m.IsOpen = true; await Task.Delay(900); m.IsOpen = false; await Task.Delay(400); await Two("menu closed");
+        }
+        Nav.Go(Page.Friends); await Task.Delay(500); await Two("friends"); App.P.Notify("a", "b");
+        // لعبة حقيقية ضد الكمبيوتر: كل إعلان طلع من اللعبة لازم يوصل للقارئ
+        var said = new List<string>(); void Hear(string s) => said.Add(s); Nav.Open(LocalEngine.MakeId("lono", "classic")); await Task.Delay(2500); var c = Nav.Conn!; for (var s = 1; s < (c.View?.Seats.Count ?? 4) && s < 4; s++) if (c.View?.Seats[s] == null) c.Send("addBot", ("seat", s)); Say.Spoken += Hear; c.Send("start", ("turnLimit", 0));
+        for (var i = 0; i < 14; i++) { await Task.Delay(1500); if (c.View?.MyTurn == true && AutoPlay.Live().FirstOrDefault(n => (n.Name ?? "").StartsWith("اسحب") || (n.Key ?? "").StartsWith("h:") && n.Click != null) is { } q) q.Click!(); }
+        Say.Spoken -= Hear; Console.WriteLine("game said " + said.Count); foreach (var s in said) Console.WriteLine("GAME " + s); await Two("after game");
         w.WindowState = WindowState.Minimized; await Task.Delay(1500); w.Front(); await Two("restored");
     }
     static async Task<bool> Call(string port, string sc)
     {
+        WebEngine.Extra = " --use-fake-device-for-media-stream --allow-loopback-in-peer-connection"; WebEngine.Warm(); for (var i = 0; i < 240 && WebEngine.Pid == 0; i++) await Task.Delay(250);
         Server.Override = "http://127.0.0.1:" + port; void Priv(string n, object v) => typeof(Auth).GetField(n, BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, v); string Sid() => typeof(Voice).GetField("_sid", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null) as string ?? "";
         typeof(Auth).GetProperty("Uid")!.SetValue(null, "me"); Priv("_refresh", "r"); Priv("_id", "t"); Priv("_exp", App.Now + 3_600_000);
         var who = new List<string>(); var k = 0; var ok = true; var t0 = App.Now; Say.Spoken += s => Console.WriteLine("   said: " + s); using var http = new HttpClient();

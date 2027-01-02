@@ -25,7 +25,7 @@ public static class Nav
     {
         if (Conn?.Id == id) { if (Now != Page.Table) Set(Page.Table, id); return; }
         if (Conn != null) Drop(); Dialogs.Clear(); while (Back0.Count > 0 && Back0.Peek().Item1 == Page.Table) Back0.Pop(); if (Now != Page.Table) Back0.Push((Now, Arg));
-        Conn = new TableConn(id); _track = new Tracker(); var t = _track; var c = Conn; c.OnState = v => { t.Update(v); TablePage.State(c, v); }; Prefs.LastTable = c.Local ? null : id; Prefs.LastTableAt = App.Now; c.Start(); Sounds.TableJoin(); Set(Page.Table, id); Keep(c);
+        Conn = new TableConn(id); _track = new Tracker(); var t = _track; var c = Conn; c.OnState = v => { t.Update(v); TablePage.State(c, v); }; Prefs.LastTable = c.Local ? null : id; Prefs.LastTableAt = App.Now; c.Start(); if (!c.Local) App.P.Audio.Warm(); Sounds.TableJoin(); Set(Page.Table, id); Keep(c);
     }
     public static TableConn Demo(string id) { Dialogs.Clear(); if (Conn != null) Drop(); var c = Conn = new TableConn(id); c.OnState = v => TablePage.State(c, v); Set(Page.Table, id); return c; }
     static void Keep(TableConn c) => App.After(10_000, () => { if (Conn != c) return; Prefs.LastTableAt = App.Now; Keep(c); });

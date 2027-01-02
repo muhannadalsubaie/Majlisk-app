@@ -35,6 +35,8 @@ public interface IVoiceAudio
 {
     /// <summary>محرك الصوت الأساسي (null: ما هو موجود، نستخدم الاحتياط)</summary>
     Task<IVoicePeer?> Engine() => Task.FromResult<IVoicePeer?>(null);
+    /// <summary>نجهّز المحرك أول ما تدخل طاولة أونلاين، فما تنتظره وقت الانضمام</summary>
+    void Warm() { }
     bool StartMic(Action<short[]> frame);
     void StopMic();
     void StartSpeaker(Func<int, short[]> mix);

@@ -23,7 +23,8 @@ public static class Voice
     public const string Stun = "stun:stun.cloudflare.com:3478";
     static Task<JsonObject> Req(string op, params (string, object?)[] p) => Api.Post($"/tables/{_table}/voice", p.Prepend(("op", op)).ToArray());
     static JsonObject Desc(string type, string sdp) => J.Of(("type", type), ("sdp", sdp));
-    static void UI(Action a) => App.Post(() => { a(); App.Draw(); });
+    /// <summary>الحالة تتغيّر على طول. كانت تنتظر دورها في خيط الواجهة، فالرجوع بعد الانقطاع يشوف «منضم» القديمة ويوقف، ويبقى «جارٍ إرجاعك» معلّق</summary>
+    static void UI(Action a) { a(); App.Draw(); }
     public static void Join(string table, bool manual = true, bool re = false) => App.Run(() => JoinIn(table, manual, re));
     static async Task JoinIn(string table, bool manual, bool re)
     {
@@ -55,7 +56,7 @@ public static class Voice
     }
     public static void Leave(bool quiet = false)
     {
-        _wanted = _lostSaid = false; Reconnecting = false; if (!Joined) { _table = Busy ? _table : null; if (!Busy) return; } _leaving = true;
+        _wanted = _lostSaid = _openAfter = false; Reconnecting = false; if (!Joined) { _table = Busy ? _table : null; if (!Busy) return; } _leaving = true;
         App.Run(async () =>
         {
             await Lock.WaitAsync();
@@ -147,7 +148,8 @@ public static class Voice
     }
     static void Rejoin(string why)
     {
-        if (_rejoining || _leaving || _table is not { } id) return; _rejoining = true; Log.Add("voice rejoin " + why); UI(() => Reconnecting = true);
+        if (_rejoining || _leaving || _table is not { } id) return; _rejoining = true; if (_mic && !Muted) _openAfter = true; Log.Add("voice rejoin " + why); // مايكه كان مفتوح: يرجع مفتوح
+        UI(() => Reconnecting = true);
         App.Run(async () => { await Lock.WaitAsync(); try { Clean(); } finally { Lock.Release(); } await JoinIn(id, false, true); await Task.Delay(1000); _rejoining = false; });
     }
     static void Clean()

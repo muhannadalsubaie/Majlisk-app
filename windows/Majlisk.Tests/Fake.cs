@@ -18,7 +18,7 @@ public class Fake : IPlatform, IVoiceAudio
     public string DataDir { get; } = Directory.CreateTempSubdirectory("mj").FullName; public string DeviceHardwareId => "test";
     public byte[] Protect(byte[] d) => d; public byte[] Unprotect(byte[] d) => d; public IVoiceAudio Audio => this; public void Exit() { } public byte[]? PickImage(int side, bool square) => null; public string? Focused; public bool Focus(string key) { Focused = key; return true; }
     /// <summary>محرك المتصفح (WEB=1): node Majlisk.Tests/web.js</summary>
-    public static System.Diagnostics.Process? Web; public static string Levels = ""; static WebPeer? _peer;
+    public static System.Diagnostics.Process? Web; public static string Levels = ""; static WebPeer? _peer; public static void Kill() => _peer!.Died();
     public async Task<IVoicePeer?> Engine()
     {
         if (Environment.GetEnvironmentVariable("WEB") != "1") return null;
