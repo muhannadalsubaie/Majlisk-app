@@ -24,6 +24,10 @@ public interface IPlatform
     byte[] Unprotect(byte[] data);
     IVoiceAudio Audio { get; }
     void Exit();
+    /// <summary>اختيار صورة من الجهاز: JPEG بعد التصغير (square = مربعة من الوسط)، أو null</summary>
+    byte[]? PickImage(int side, bool square);
+    /// <summary>ينقل التركيز لعنصر باسمه</summary>
+    bool Focus(string key);
 }
 
 /// <summary>الميكروفون والسماعة للمحادثة الصوتية: 48000 عينة، قناة وحدة، إطارات 20 جزء من الألف</summary>

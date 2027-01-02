@@ -16,7 +16,7 @@ public class Fake : IPlatform, IVoiceAudio
     public void StopSounds() { } public void OpenUrl(string url) { } public void CopyText(string text) { } public void Notify(string title, string text) { }
     public byte[]? Asset(string path) { var f = Path.Combine(Assets, path); if (!File.Exists(f)) f = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../Majlisk.Win/Assets", path)); return File.Exists(f) ? File.ReadAllBytes(f) : null; }
     public string DataDir { get; } = Directory.CreateTempSubdirectory("mj").FullName; public string DeviceHardwareId => "test";
-    public byte[] Protect(byte[] d) => d; public byte[] Unprotect(byte[] d) => d; public IVoiceAudio Audio => this; public void Exit() { }
+    public byte[] Protect(byte[] d) => d; public byte[] Unprotect(byte[] d) => d; public IVoiceAudio Audio => this; public void Exit() { } public byte[]? PickImage(int side, bool square) => null; public string? Focused; public bool Focus(string key) { Focused = key; return true; }
     public Action<short[]>? Mic; public Func<int, short[]>? Speaker; public bool StartMic(Action<short[]> f) { Mic = f; return true; } public void StopMic() => Mic = null; public void StartSpeaker(Func<int, short[]> m) => Speaker = m; public void StopSpeaker() => Speaker = null;
     public List<(string, string)> Mics() => new() { ("m", "ميكروفون") }; public List<(string, string)> Speakers() => new() { ("s", "سماعة") };
     /// <summary>يشغل خيط الواجهة لين يتحقق الشرط أو ينتهي الوقت</summary>

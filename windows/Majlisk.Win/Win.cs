@@ -33,6 +33,19 @@ public class Platform(Dispatcher d) : IPlatform
     public string DeviceHardwareId { get { try { var g = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography", "MachineGuid", "") as string ?? ""; return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("majlisk" + g)))[..32].ToLower(); } catch { return Prefs.DeviceId; } } }
     public byte[] Protect(byte[] x) => ProtectedData.Protect(x, null, DataProtectionScope.CurrentUser); public byte[] Unprotect(byte[] x) => ProtectedData.Unprotect(x, null, DataProtectionScope.CurrentUser);
     public IVoiceAudio Audio => _voice; public void Exit() => Post(() => Win.Me?.Close());
+    public bool Focus(string key) => Win.Me?.FocusKey(key) == true;
+    public byte[]? PickImage(int side, bool square)
+    {
+        var f = new Microsoft.Win32.OpenFileDialog { Filter = "JPG, PNG|*.jpg;*.jpeg;*.png;*.bmp;*.webp" }; if (f.ShowDialog(Win.Me) != true) return null;
+        try
+        {
+            System.Windows.Media.Imaging.BitmapSource b = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(f.FileName), System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+            if (square) { var s = Math.Min(b.PixelWidth, b.PixelHeight); b = new System.Windows.Media.Imaging.CroppedBitmap(b, new Int32Rect((b.PixelWidth - s) / 2, (b.PixelHeight - s) / 2, s, s)); }
+            var k = Math.Min(1, (double)side / Math.Max(b.PixelWidth, b.PixelHeight)); if (k < 1) b = new System.Windows.Media.Imaging.TransformedBitmap(b, new ScaleTransform(k, k));
+            var e = new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = 85 }; e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(b)); using var m = new MemoryStream(); e.Save(m); return m.ToArray();
+        }
+        catch (Exception e) { Log.Add("pick " + e.Message); return null; }
+    }
 }
 public class Win : Window
 {

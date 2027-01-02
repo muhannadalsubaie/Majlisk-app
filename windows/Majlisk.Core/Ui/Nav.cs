@@ -31,7 +31,7 @@ public static class Nav
     static void Drop() { Conn?.Stop(); Conn = null; Voice.Leave(true); Sounds.LeftTable(); Prefs.LastTable = null; TablePage.Reset(); }
     public static void Leave() { Conn?.Send("leave"); CloseTable(); }
     public static void CloseTable() { Drop(); Dialogs.Clear(); if (Now == Page.Table) { var (p, a) = Back0.Count > 0 ? Back0.Pop() : (Page.Home, ""); if (p is Page.Create or Page.Quick or Page.Table) (p, a) = (Page.Home, ""); Set(p, a); } Tours.Bump++; }
-    public static void Reset() { if (Conn != null) Drop(); Dialogs.Clear(); Back0.Clear(); Now = Page.Home; Arg = ""; Serial++; }
+    public static void Reset() { Pages.Leave(Now); if (Conn != null) Drop(); Dialogs.Clear(); Back0.Clear(); Now = Page.Home; Arg = ""; Serial++; }
     /// <summary>انقفل البرنامج وأنت على طاولة وفتحته خلال دقيقة: يرجعك لها</summary>
     public static void Resume() { if (Prefs.LastTable is { } t && App.Now - Prefs.LastTableAt < 60_000 && Conn == null) App.Run(async () => { await Tables.Join(t); App.Post(() => Open(t)); }); else Prefs.LastTable = null; }
 }

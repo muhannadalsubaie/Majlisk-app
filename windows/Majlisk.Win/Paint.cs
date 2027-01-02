@@ -25,7 +25,7 @@ public static class Paint
     public static BitmapSource? Image(string src)
     {
         if (I.TryGetValue(src, out var v)) return v; BitmapSource? r = null;
-        try { if (App.P.Asset(src) is { } d) { var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = new MemoryStream(d); b.EndInit(); b.Freeze(); r = b; } } catch (Exception e) { Log.Add("image " + src + " " + e.Message); }
+        try { if ((src.StartsWith("mem:") ? Pics.Bytes.GetValueOrDefault(src) : App.P.Asset(src)) is { } d) { var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = new MemoryStream(d); b.EndInit(); b.Freeze(); r = b; } } catch (Exception e) { Log.Add("image " + src + " " + e.Message); }
         return I[src] = r;
     }
     static readonly Regex Em = new(@"(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF\u23E9-\u23FA\u2B50\u2B55\u231A\u231B])(?:\uFE0F|\uD83C[\uDFFB-\uDFFF])?(?:\u200D(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF])\uFE0F?)*");
