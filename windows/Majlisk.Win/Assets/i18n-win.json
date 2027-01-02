@@ -1,0 +1,1218 @@
+{
+ "بستوني": {
+  "en": "Spades",
+  "fr": "pique"
+ },
+ "كبة": {
+  "en": "Hearts",
+  "fr": "cœur"
+ },
+ "ديناري": {
+  "en": "Diamonds",
+  "fr": "carreau"
+ },
+ "سنك": {
+  "en": "Clubs",
+  "fr": "trèfle"
+ },
+ "أُلغي المشروع": {
+  "en": "Project cancelled",
+  "fr": "Annonce annulée"
+ },
+ "فاول": {
+  "en": "Foul",
+  "fr": "Faute"
+ },
+ "هذا الحساب موقوف": {
+  "en": "This account is suspended",
+  "fr": "Ce compte est suspendu"
+ },
+ "عملة واحدة": {
+  "en": "one coin",
+  "fr": "une pièce"
+ },
+ "ما فيه إنترنت. تقدر تلعب مع الروبوتات": {
+  "en": "No internet. You can play with bots",
+  "fr": "Pas d'internet. Vous pouvez jouer avec des robots"
+ },
+ "رفضت الطلب": {
+  "en": "Request declined",
+  "fr": "Demande refusée"
+ },
+ "دعوة لبطولة": {
+  "en": "Tournament invitation",
+  "fr": "Invitation à un tournoi"
+ },
+ "دخل {0}": {
+  "en": "{0} joined",
+  "fr": "{0} est arrivé"
+ },
+ "منطقة الأمان": {
+  "en": "safe zone",
+  "fr": "zone sûre"
+ },
+ "وصلت الحد: {0} بطولات هذا الأسبوع. تتجدد يوم الأحد.": {
+  "en": "Limit reached: {0} tournaments this week. It resets on Sunday.",
+  "fr": "Limite atteinte : {0} tournois cette semaine. Elle se renouvelle dimanche."
+ },
+ "المحادثة الصوتية تحتاج إنترنت": {
+  "en": "Voice chat needs internet",
+  "fr": "Le salon vocal nécessite internet"
+ },
+ "ما قدرنا نفتح الميكروفون. تأكد إنه موصول، وإن ويندوز سامح للبرامج باستخدامه من إعدادات الخصوصية": {
+  "en": "Could not open the microphone. Check that it is connected and that Windows privacy settings allow apps to use it",
+  "fr": "Impossible d'ouvrir le micro. Vérifiez qu'il est branché et que la confidentialité de Windows autorise les applications à l'utiliser"
+ },
+ "مشروع {0}: {1}": {
+  "en": "{0} project: {1}",
+  "fr": "Annonce {0} : {1}"
+ },
+ "عليك: {0}": {
+  "en": "You must follow: {0}",
+  "fr": "Vous devez fournir : {0}"
+ },
+ "اختر التسجيلة": {
+  "en": "Choose the call",
+  "fr": "Choisissez la réclamation"
+ },
+ "لمين": {
+  "en": "For whom",
+  "fr": "Pour qui"
+ },
+ "الأبناط: {0}.": {
+  "en": "Card points: {0}.",
+  "fr": "Points des cartes : {0}."
+ },
+ "النقاط: {0}.": {
+  "en": "Points: {0}.",
+  "fr": "Points : {0}."
+ },
+ "{0}، مع {1}": {
+  "en": "{0}, with {1}",
+  "fr": "{0}, avec {1}"
+ },
+ "{0}، لعبها {1}، الأكلة {2}": {
+  "en": "{0}, played by {1}, trick {2}",
+  "fr": "{0}, jouée par {1}, pli {2}"
+ },
+ "نوع الغلط": {
+  "en": "Type of mistake",
+  "fr": "Type d'erreur"
+ },
+ "الأكلات — {0}": {
+  "en": "Tricks — {0}",
+  "fr": "Plis — {0}"
+ },
+ "المشتري {0}": {
+  "en": "Buyer {0}",
+  "fr": "Preneur {0}"
+ },
+ "أخذت": {
+  "en": "Taken",
+  "fr": "Prises"
+ },
+ "سحبت": {
+  "en": "Drew",
+  "fr": "Piochées"
+ },
+ "كل اللي له نقاط": {
+  "en": "All that score",
+  "fr": "Tous ceux qui marquent"
+ },
+ "ما تقدر تختار الحين": {
+  "en": "You can't choose now",
+  "fr": "Vous ne pouvez pas choisir maintenant"
+ },
+ "أوراق": {
+  "en": "Cards",
+  "fr": "Cartes"
+ },
+ "الأرض: {0}": {
+  "en": "Table: {0}",
+  "fr": "Tapis : {0}"
+ },
+ "انلعب": {
+  "en": "played",
+  "fr": "joué"
+ },
+ "اضغط تسحب {0}": {
+  "en": "press to draw {0}",
+  "fr": "appuyez pour piocher {0}"
+ },
+ "السحب": {
+  "en": "Draw pile",
+  "fr": "Pioche"
+ },
+ "اضغط للصق الأوراق المحددة": {
+  "en": "press to add the selected cards",
+  "fr": "appuyez pour ajouter les cartes choisies"
+ },
+ "اسحب من {0}: معه {1} {2} مقلوبة": {
+  "en": "Draw from {0}: holds {1} {2} face down",
+  "fr": "Piochez chez {0} : il a {1} {2} cachées"
+ },
+ "أكلت {0} · سكوبا {1}": {
+  "en": "Captured {0} · Scopa {1}",
+  "fr": "Prises {0} · Scopa {1}"
+ },
+ "منها المحدد {0}": {
+  "en": "{0} of them selected",
+  "fr": "dont {0} choisies"
+ },
+ "بيضاء": {
+  "en": "white",
+  "fr": "blanche"
+ },
+ "سوداء": {
+  "en": "black",
+  "fr": "noire"
+ },
+ "وأخذ قطعة": {
+  "en": "and captured a piece",
+  "fr": "et prise d'une pièce"
+ },
+ "اخترت {0} {1}، يروح: {2}": {
+  "en": "Selected {0} {1}, can go to: {2}",
+  "fr": "{0} {1} choisi, peut aller en : {2}"
+ },
+ "ما يقدر يتحرك": {
+  "en": "can't move",
+  "fr": "ne peut pas bouger"
+ },
+ "وقت الخصم {0}": {
+  "en": "opponent's time {0}",
+  "fr": "temps adverse {0}"
+ },
+ "آخر النقلات": {
+  "en": "Recent moves",
+  "fr": "Derniers coups"
+ },
+ "ما فيه نقلات بعد.": {
+  "en": "No moves yet.",
+  "fr": "Aucun coup pour l'instant."
+ },
+ "{0} دقيقة و{1} ثانية": {
+  "en": "{0} min {1} s",
+  "fr": "{0} min {1} s"
+ },
+ "وقت {0}": {
+  "en": "{0} time",
+  "fr": "Temps {0}"
+ },
+ "تاخذ {0}": {
+  "en": "captures {0}",
+  "fr": "prend {0}"
+ },
+ "يترقى {0}": {
+  "en": "promotes to {0}",
+  "fr": "promu en {0}"
+ },
+ "{0} - مجلسك": {
+  "en": "{0} - Majlisk",
+  "fr": "{0} - Majlisk"
+ },
+ "عضو ذهبي": {
+  "en": "gold member",
+  "fr": "membre or"
+ },
+ "كنترول {0}": {
+  "en": "Control {0}",
+  "fr": "Contrôle {0}"
+ },
+ "{0} جديدة": {
+  "en": "{0} new",
+  "fr": "{0} nouvelles"
+ },
+ "{0} طلبات صداقة": {
+  "en": "{0} friend requests",
+  "fr": "{0} demandes d'ami"
+ },
+ "بدون نت: تلعب مع الروبوتات": {
+  "en": "Offline: you play with bots",
+  "fr": "Hors ligne : vous jouez avec des robots"
+ },
+ "🏆 دعوة لبطولة": {
+  "en": "🏆 Tournament invitation",
+  "fr": "🏆 Invitation à un tournoi"
+ },
+ "{0} يطلب الانضمام للطاولة": {
+  "en": "{0} asks to join the table",
+  "fr": "{0} demande à rejoindre la table"
+ },
+ "📨 دعوة لطاولة": {
+  "en": "📨 Table invitation",
+  "fr": "📨 Invitation à une table"
+ },
+ "حاول مرة ثانية": {
+  "en": "Try again",
+  "fr": "Réessayer"
+ },
+ "كمّل الدخول في المتصفح اللي انفتح، وبعدها ترجع هنا لحالك.": {
+  "en": "Finish signing in in the browser that opened, then you return here automatically.",
+  "fr": "Terminez la connexion dans le navigateur ouvert, vous reviendrez ici automatiquement."
+ },
+ "كيفية اللعب: {0}": {
+  "en": "How to play: {0}",
+  "fr": "Comment jouer : {0}"
+ },
+ "السابق": {
+  "en": "Previous",
+  "fr": "Précédent"
+ },
+ "التالي: {0}": {
+  "en": "Next: {0}",
+  "fr": "Suivant : {0}"
+ },
+ "فكرة اللعبة": {
+  "en": "The idea of the game",
+  "fr": "Le principe du jeu"
+ },
+ "لوحة المفاتيح في ويندوز": {
+  "en": "Keyboard on Windows",
+  "fr": "Clavier sous Windows"
+ },
+ "التنقل بين أحجارك": {
+  "en": "Move between your pieces",
+  "fr": "Parcourir vos pièces"
+ },
+ "التنقل بين أوراقك": {
+  "en": "Move between your cards",
+  "fr": "Parcourir vos cartes"
+ },
+ "يوديك لحجرك برقمه": {
+  "en": "Goes to your piece by number",
+  "fr": "Va à votre pièce par son numéro"
+ },
+ "يوديك لورقتك برقمها": {
+  "en": "Goes to your card by number",
+  "fr": "Va à votre carte par son numéro"
+ },
+ "بس، أو ولا": {
+  "en": "Pass",
+  "fr": "Passer"
+ },
+ "حكم، أو حكم ثاني، أو تأكيد الحكم": {
+  "en": "Hokum, second Hokum, or confirm Hokum",
+  "fr": "Hokum, second Hokum ou confirmation"
+ },
+ "دبل وما بعده": {
+  "en": "Double and above",
+  "fr": "Contre et au-delà"
+ },
+ "إعلان المشروع أو عرضه": {
+  "en": "Declare or show a project",
+  "fr": "Annoncer ou montrer une annonce"
+ },
+ "رمي الورقة بالنار": {
+  "en": "Throw the card with fire",
+  "fr": "Jeter la carte avec le feu"
+ },
+ "أوراق الطاولة": {
+  "en": "Cards on the table",
+  "fr": "Cartes sur la table"
+ },
+ "المشترى والدبل": {
+  "en": "The bid and doubling",
+  "fr": "La prise et le contre"
+ },
+ "الدور عند مين": {
+  "en": "Whose turn it is",
+  "fr": "À qui le tour"
+ },
+ "المشاريع والأكلات": {
+  "en": "Projects and tricks",
+  "fr": "Annonces et plis"
+ },
+ "سحب حجر أو جلا": {
+  "en": "Draw a tile or pass",
+  "fr": "Piocher ou passer"
+ },
+ "إعلان القفلة": {
+  "en": "Declare a block",
+  "fr": "Annoncer le blocage"
+ },
+ "أطراف الطاولة": {
+  "en": "The open ends",
+  "fr": "Les extrémités"
+ },
+ "السحب أو الجلا": {
+  "en": "Draw or pass",
+  "fr": "Pioche ou passe"
+ },
+ "تختار الورقة، وبعدها حركتها": {
+  "en": "Choose the card, then its move",
+  "fr": "Choisir la carte, puis son coup"
+ },
+ "أحجار الخصوم": {
+  "en": "Opponents' pieces",
+  "fr": "Pièces adverses"
+ },
+ "أماكن كل الأحجار": {
+  "en": "Where every piece is",
+  "fr": "Position de toutes les pièces"
+ },
+ "رمي النرد": {
+  "en": "Roll the dice",
+  "fr": "Lancer le dé"
+ },
+ "تحرك الحجر برقمه": {
+  "en": "Moves the piece by its number",
+  "fr": "Déplace la pièce par son numéro"
+ },
+ "تبدّل النرد لو معك أكثر من رقم": {
+  "en": "Switches the die if you hold more than one number",
+  "fr": "Change de dé si vous avez plusieurs nombres"
+ },
+ "آخر رمية نرد": {
+  "en": "Last dice roll",
+  "fr": "Dernier lancer"
+ },
+ "التنقل بين مربعات الرقعة": {
+  "en": "Move between the squares",
+  "fr": "Parcourir les cases"
+ },
+ "تختار القطعة، وبعدها المربع اللي تروح له": {
+  "en": "Choose the piece, then its square",
+  "fr": "Choisir la pièce, puis sa case"
+ },
+ "يوديك للقطعة الجاية اللي تقدر تتحرك": {
+  "en": "Goes to the next piece that can move",
+  "fr": "Va à la prochaine pièce jouable"
+ },
+ "طلب التعادل": {
+  "en": "Offer a draw",
+  "fr": "Proposer la nulle"
+ },
+ "الاستسلام": {
+  "en": "Resign",
+  "fr": "Abandonner"
+ },
+ "القراءات السريعة": {
+  "en": "Quick readings",
+  "fr": "Lectures rapides"
+ },
+ "تلف العصا": {
+  "en": "Turns the cue",
+  "fr": "Tourne la queue"
+ },
+ "تلف العصا شوي شوي": {
+  "en": "Turns the cue finely",
+  "fr": "Tourne la queue finement"
+ },
+ "تزيد القوة وتنقصها": {
+  "en": "Raises and lowers power",
+  "fr": "Augmente et réduit la force"
+ },
+ "التصويب على الكرة الجاية": {
+  "en": "Aim at the next ball",
+  "fr": "Viser la bille suivante"
+ },
+ "تضرب": {
+  "en": "Shoots",
+  "fr": "Tire"
+ },
+ "مكان ضرب البيضاء": {
+  "en": "Where to hit the cue ball",
+  "fr": "Point d'impact sur la blanche"
+ },
+ "جيب السوداء": {
+  "en": "Pocket for the black",
+  "fr": "Poche de la noire"
+ },
+ "مربعات الطاولة: تمشي بالأسهم وتختار بـEnter، وتحط البيضاء لما تكون بيدك": {
+  "en": "Table squares: move with arrows, choose with Enter, and place the cue ball when it is in hand",
+  "fr": "Cases de la table : flèches pour bouger, Entrée pour choisir, et placer la blanche quand elle est en main"
+ },
+ "في التدريب: ترتيب الكور، أو الرجوع قبل الضربة": {
+  "en": "In practice: rack the balls, or undo the shot",
+  "fr": "À l'entraînement : replacer les billes ou annuler le coup"
+ },
+ "تختار النرد برقمه": {
+  "en": "Chooses the die by number",
+  "fr": "Choisit le dé par son numéro"
+ },
+ "حفظ النقاط": {
+  "en": "Bank the points",
+  "fr": "Garder les points"
+ },
+ "تختار كل اللي له نقاط": {
+  "en": "Chooses everything that scores",
+  "fr": "Choisit tout ce qui marque"
+ },
+ "تلعب الورقة أو تحددها": {
+  "en": "Plays or selects the card",
+  "fr": "Joue ou sélectionne la carte"
+ },
+ "فتح المايك وقفله": {
+  "en": "Microphone on and off",
+  "fr": "Micro activé ou coupé"
+ },
+ "الكتابة في الدردشة": {
+  "en": "Write in chat",
+  "fr": "Écrire dans le chat"
+ },
+ "قائمة الطاولة": {
+  "en": "Table menu",
+  "fr": "Menu de la table"
+ },
+ "رجوع أو قائمة الطاولة": {
+  "en": "Back or table menu",
+  "fr": "Retour ou menu de la table"
+ },
+ "نوع اللعب": {
+  "en": "Game type",
+  "fr": "Type de jeu"
+ },
+ " ({0} إلى {1})": {
+  "en": " ({0} to {1})",
+  "fr": " ({0} à {1})"
+ },
+ "إضافة لاعب: {0}": {
+  "en": "Add a player: {0}",
+  "fr": "Ajouter un joueur : {0}"
+ },
+ "تغيير {0}، {1}": {
+  "en": "Change {0}, {1}",
+  "fr": "Changer {0}, {1}"
+ },
+ "إضافة فريق، الفريق الثالث": {
+  "en": "Add a team, third team",
+  "fr": "Ajouter une équipe, troisième équipe"
+ },
+ "دعوة {0}، {1}": {
+  "en": "Invite {0}, {1}",
+  "fr": "Inviter {0}, {1}"
+ },
+ "ساعة الشطرنج": {
+  "en": "Chess clock",
+  "fr": "Pendule d'échecs"
+ },
+ "وقت كل دور": {
+  "en": "Time per turn",
+  "fr": "Temps par tour"
+ },
+ "مؤقت التسجيل": {
+  "en": "Call timer",
+  "fr": "Délai de réclamation"
+ },
+ "اللاعب يحدد أوراق مشروعه بنفسه وقت الفرش، والناقص أو الغلط ينمسك بتسجيلة «مشروع غلط». يشغّل إعلان المشاريع اليدوي معه": {
+  "en": "Players pick their own project cards when showing them, and a missing or wrong one can be caught with the \"wrong project\" call. Turns on manual project declaring too",
+  "fr": "Le joueur choisit lui-même les cartes de son annonce au moment de la montrer, et une erreur peut être réclamée par « annonce fausse ». Active aussi l'annonce manuelle"
+ },
+ "المظهر يغيّر ألوان البرنامج وطاولات الألعاب كلها. تخصيص كل لعبة لحالها للمشتركين في الباقة الاحترافية.": {
+  "en": "The look changes the colours of the app and all tables. Customising each game on its own is for Pro subscribers.",
+  "fr": "L'apparence change les couleurs de l'application et de toutes les tables. Personnaliser chaque jeu séparément est réservé aux abonnés Pro."
+ },
+ "تخصيص المظهر": {
+  "en": "Customise the look",
+  "fr": "Personnaliser l'apparence"
+ },
+ "شفت {0}": {
+  "en": "Shift {0}",
+  "fr": "Maj {0}"
+ },
+ "السهم فوق": {
+  "en": "Up arrow",
+  "fr": "Flèche haut"
+ },
+ "السهم تحت": {
+  "en": "Down arrow",
+  "fr": "Flèche bas"
+ },
+ "شريكك، {0}": {
+  "en": "Your partner, {0}",
+  "fr": "Votre partenaire, {0}"
+ },
+ "تراجع": {
+  "en": "Undo",
+  "fr": "Annuler"
+ },
+ "المركز {0}": {
+  "en": "place {0}",
+  "fr": "place {0}"
+ },
+ "انتهت اللعبة، {0}": {
+  "en": "Game over, {0}",
+  "fr": "Partie terminée, {0}"
+ },
+ "فزت": {
+  "en": "you won",
+  "fr": "vous avez gagné"
+ },
+ "كم يمشي؟": {
+  "en": "How far?",
+  "fr": "De combien ?"
+ },
+ "اختر الحركة": {
+  "en": "Choose the move",
+  "fr": "Choisissez le coup"
+ },
+ "للبيت": {
+  "en": "home",
+  "fr": "à la maison"
+ },
+ "{0} من أوراق {1}": {
+  "en": "{0} of {1}'s cards",
+  "fr": "{0} des cartes de {1}"
+ },
+ "ورقة {0}": {
+  "en": "Card {0}",
+  "fr": "Carte {0}"
+ },
+ "{0} يحرق ورقة": {
+  "en": "{0} burns a card",
+  "fr": "{0} brûle une carte"
+ },
+ "مع {0} {1} ⇄ {2}": {
+  "en": "with {0} {1} ⇄ {2}",
+  "fr": "avec {0} {1} ⇄ {2}"
+ },
+ "{0} يتقدم": {
+  "en": "{0} advances",
+  "fr": "{0} avance"
+ },
+ "الخانة {0}": {
+  "en": "Space {0}",
+  "fr": "Case {0}"
+ },
+ "والباقي {0} لـ{1}": {
+  "en": "and the remaining {0} for {1}",
+  "fr": "et les {0} restants pour {1}"
+ },
+ "والباقي {0} لحجر ثاني تختاره": {
+  "en": "and the remaining {0} for another piece you choose",
+  "fr": "et les {0} restants pour une autre pièce de votre choix"
+ },
+ "مشى": {
+  "en": "moved",
+  "fr": "a bougé"
+ },
+ "{0}، {1} من 4": {
+  "en": "{0}, {1} of 4",
+  "fr": "{0}, {1} sur 4"
+ },
+ "العملات والباقة": {
+  "en": "Coins and plan",
+  "fr": "Pièces et abonnement"
+ },
+ "بطل {0}: {1}، {2} فوز متتالي": {
+  "en": "{0} champion: {1}, {2} wins in a row",
+  "fr": "Champion {0} : {1}, {2} victoires d'affilée"
+ },
+ "أبطال {0}": {
+  "en": "{0} champions",
+  "fr": "Champions {0}"
+ },
+ "أبطال {0}: {1}": {
+  "en": "{0} champions: {1}",
+  "fr": "Champions {0} : {1}"
+ },
+ "📖 كيفية اللعب": {
+  "en": "📖 How to play",
+  "fr": "📖 Comment jouer"
+ },
+ "إنشاء الطاولة، بعملتين": {
+  "en": "Create the table, two coins",
+  "fr": "Créer la table, deux pièces"
+ },
+ "اضغط لطلب الانضمام": {
+  "en": "press to ask to join",
+  "fr": "appuyez pour demander à rejoindre"
+ },
+ "اضغط للتفرج": {
+  "en": "press to watch",
+  "fr": "appuyez pour regarder"
+ },
+ "{0}، {1}، عدد الموجودين {2}": {
+  "en": "{0}, {1}, {2} present",
+  "fr": "{0}, {1}, {2} présents"
+ },
+ "شفت F10: عرض الموجودين": {
+  "en": "Shift F10: show who is there",
+  "fr": "Maj F10 : voir les présents"
+ },
+ "يتفرج على بطولة": {
+  "en": "watching a tournament",
+  "fr": "regarde un tournoi"
+ },
+ "في بطولة": {
+  "en": "in a tournament",
+  "fr": "dans un tournoi"
+ },
+ "تفرج على": {
+  "en": "Watch",
+  "fr": "Regarder"
+ },
+ "طلب انضمام لطاولة": {
+  "en": "Ask to join the table",
+  "fr": "Demander à rejoindre la table"
+ },
+ "طلب انضمام لطاولة {0}": {
+  "en": "Ask to join {0}'s table",
+  "fr": "Demander à rejoindre la table de {0}"
+ },
+ "دخول طاولة": {
+  "en": "Enter the table",
+  "fr": "Entrer à la table"
+ },
+ "دخول طاولة {0}": {
+  "en": "Enter {0}'s table",
+  "fr": "Entrer à la table de {0}"
+ },
+ "الأصدقاء ({0})": {
+  "en": "Friends ({0})",
+  "fr": "Amis ({0})"
+ },
+ "طلبات الصداقة": {
+  "en": "Friend requests",
+  "fr": "Demandes d'ami"
+ },
+ "اللعبة": {
+  "en": "Game",
+  "fr": "Jeu"
+ },
+ "{0} كأس": {
+  "en": "{0} cups",
+  "fr": "{0} coupes"
+ },
+ "{0} فضية": {
+  "en": "{0} silver",
+  "fr": "{0} argent"
+ },
+ "{0} برونزية": {
+  "en": "{0} bronze",
+  "fr": "{0} bronze"
+ },
+ "بطولات: {0}": {
+  "en": "tournaments: {0}",
+  "fr": "tournois : {0}"
+ },
+ "{0}، {1}، {2} فوز متتالي": {
+  "en": "{0}, {1}, {2} wins in a row",
+  "fr": "{0}, {1}, {2} victoires d'affilée"
+ },
+ "شراء العملات والاشتراك من تطبيق مجلسك في الجوال بنفس حسابك، ويطلع هنا على طول.": {
+  "en": "Buy coins and the subscription in the Majlisk phone app with the same account, and they show here right away.",
+  "fr": "Achetez les pièces et l'abonnement dans l'application mobile Majlisk avec le même compte, ils apparaissent ici aussitôt."
+ },
+ "برونزي": {
+  "en": "Bronze",
+  "fr": "Bronze"
+ },
+ "فضي": {
+  "en": "Silver",
+  "fr": "Argent"
+ },
+ "التاج": {
+  "en": "Crown",
+  "fr": "Couronne"
+ },
+ "برتقالي": {
+  "en": "Orange",
+  "fr": "Orange"
+ },
+ "وردي": {
+  "en": "Pink",
+  "fr": "Rose"
+ },
+ "تبويب {0} من {1}": {
+  "en": "tab {0} of {1}",
+  "fr": "onglet {0} sur {1}"
+ },
+ "مربعات الطاولة": {
+  "en": "Table squares",
+  "fr": "Cases de la table"
+ },
+ "مربعات الطاولة. {0}": {
+  "en": "Table squares. {0}",
+  "fr": "Cases de la table. {0}"
+ },
+ "طاولة البلياردو": {
+  "en": "Billiards table",
+  "fr": "Table de billard"
+ },
+ "الأسهم تلف العصا وتغير القوة، والمسافة تضرب": {
+  "en": "Arrows turn the cue and change power, Space shoots",
+  "fr": "Les flèches tournent la queue et règlent la force, Espace tire"
+ },
+ "نقطة الضرب": {
+  "en": "Hit point",
+  "fr": "Point d'impact"
+ },
+ "دورك، والبيضاء بيدك": {
+  "en": "Your turn, ball in hand",
+  "fr": "À vous, blanche en main"
+ },
+ "الكرة الجاية": {
+  "en": "Next ball",
+  "fr": "Bille suivante"
+ },
+ "حدد جيب السوداء": {
+  "en": "Choose the pocket for the black",
+  "fr": "Choisissez la poche de la noire"
+ },
+ "يمينها": {
+  "en": "right of it",
+  "fr": "à sa droite"
+ },
+ "يسارها": {
+  "en": "left of it",
+  "fr": "à sa gauche"
+ },
+ "العصا على {0}. {1}. القوة {2}": {
+  "en": "Cue on {0}. {1}. Power {2}",
+  "fr": "Queue sur {0}. {1}. Force {2}"
+ },
+ "العصا على {0}. {1}": {
+  "en": "Cue on {0}. {1}",
+  "fr": "Queue sur {0}. {1}"
+ },
+ "البيضاء صارت في {0} {1}": {
+  "en": "The cue ball is now at {0} {1}",
+  "fr": "La blanche est maintenant en {0} {1}"
+ },
+ "رجعت للتصويب": {
+  "en": "Back to aiming",
+  "fr": "Retour à la visée"
+ },
+ "هذي البيضاء، اختر مكان ثاني": {
+  "en": "That is the cue ball, choose another place",
+  "fr": "C'est la blanche, choisissez un autre endroit"
+ },
+ "تبغى تسجل خروجك من هذا الجهاز؟": {
+  "en": "Sign out of this device?",
+  "fr": "Se déconnecter de cet appareil ?"
+ },
+ "تبغى تحظر {0} من طاولاتك؟": {
+  "en": "Block {0} from your tables?",
+  "fr": "Bloquer {0} de vos tables ?"
+ },
+ "كتم": {
+  "en": "Mute",
+  "fr": "Couper"
+ },
+ "كتمت {0} عندك": {
+  "en": "{0} is muted for you",
+  "fr": "{0} est coupé chez vous"
+ },
+ "الملف": {
+  "en": "Profile",
+  "fr": "Profil"
+ },
+ "{0} تعادل": {
+  "en": "{0} draws",
+  "fr": "{0} nulles"
+ },
+ "{0}: {1} مباراة، {2} فوز، {3} خسارة، نسبة الفوز {4}، أطول فوز متتالي {5}، متتالي الحين {6}": {
+  "en": "{0}: {1} games, {2} wins, {3} losses, win rate {4}, longest streak {5}, current streak {6}",
+  "fr": "{0} : {1} parties, {2} victoires, {3} défaites, taux de victoire {4}, plus longue série {5}, série actuelle {6}"
+ },
+ "تغيير الاسم: تقدر بعد {0} يوم": {
+  "en": "Change name: available in {0} days",
+  "fr": "Changer le nom : possible dans {0} jours"
+ },
+ "تغيير الاسم مرة كل ستة أشهر": {
+  "en": "The name can change once every six months",
+  "fr": "Le nom peut changer une fois tous les six mois"
+ },
+ "شكلي (للمشتركين)": {
+  "en": "My style (subscribers)",
+  "fr": "Mon style (abonnés)"
+ },
+ "إطار الصورة ولون الاسم للمشتركين في مجلسك برو.": {
+  "en": "The photo frame and name colour are for Majlisk Pro subscribers.",
+  "fr": "Le cadre de photo et la couleur du nom sont pour les abonnés Majlisk Pro."
+ },
+ "إطار الصورة": {
+  "en": "Photo frame",
+  "fr": "Cadre de photo"
+ },
+ "مقفل. الإطار تفتحه الميداليات: برونزية، فضية، ذهبية. والتاج لبطل بطولة.": {
+  "en": "Locked. Frames are unlocked by medals: bronze, silver, gold. The crown is for tournament champions.",
+  "fr": "Verrouillé. Les cadres se débloquent par médailles : bronze, argent, or. La couronne est pour les champions de tournoi."
+ },
+ "لون الاسم": {
+  "en": "Name colour",
+  "fr": "Couleur du nom"
+ },
+ "الإطار تفتحه الميداليات: برونزية، فضية، ذهبية. والتاج لبطل بطولة.": {
+  "en": "Frames are unlocked by medals: bronze, silver, gold. The crown is for tournament champions.",
+  "fr": "Les cadres se débloquent par médailles : bronze, argent, or. La couronne est pour les champions de tournoi."
+ },
+ "(دائم)": {
+  "en": "(permanent)",
+  "fr": "(permanent)"
+ },
+ "(لين {0})": {
+  "en": "(until {0})",
+  "fr": "(jusqu'au {0})"
+ },
+ "اللغة والشاشة": {
+  "en": "Language and screen",
+  "fr": "Langue et écran"
+ },
+ "إشعارات ويندوز": {
+  "en": "Windows notifications",
+  "fr": "Notifications Windows"
+ },
+ "اختصارات لوحة المفاتيح": {
+  "en": "Keyboard shortcuts",
+  "fr": "Raccourcis clavier"
+ },
+ "📖 دليل الاستخدام": {
+  "en": "📖 User guide",
+  "fr": "📖 Guide d'utilisation"
+ },
+ "🛟 المساعدة والدعم": {
+  "en": "🛟 Help and support",
+  "fr": "🛟 Aide et assistance"
+ },
+ "حجم الشاشة": {
+  "en": "Display size",
+  "fr": "Taille d'affichage"
+ },
+ "يكبّر ويصغّر كل شي في البرنامج. كنترول زائد وناقص يسوون نفس الشي.": {
+  "en": "Makes everything in the app larger or smaller. Control plus and minus do the same.",
+  "fr": "Agrandit ou réduit tout dans l'application. Contrôle plus et moins font de même."
+ },
+ "المستوى": {
+  "en": "Level",
+  "fr": "Niveau"
+ },
+ "الميكروفون": {
+  "en": "Microphone",
+  "fr": "Micro"
+ },
+ "الافتراضي في ويندوز": {
+  "en": "Windows default",
+  "fr": "Par défaut de Windows"
+ },
+ "السماعة": {
+  "en": "Speaker",
+  "fr": "Haut-parleur"
+ },
+ "مستوى أصوات اللاعبين": {
+  "en": "Players' voice volume",
+  "fr": "Volume des voix des joueurs"
+ },
+ "إلغاء الصدى": {
+  "en": "Echo cancellation",
+  "fr": "Annulation d'écho"
+ },
+ "يمنع صوت السماعة يرجع في الميكروفون. طفّه لو تستخدم سماعة راس وصوتك مو واضح.": {
+  "en": "Stops speaker sound from returning through the microphone. Turn it off if you use a headset and your voice is unclear.",
+  "fr": "Empêche le son des haut-parleurs de revenir dans le micro. Désactivez-le si vous utilisez un casque et que votre voix n'est pas claire."
+ },
+ "السرعة": {
+  "en": "Speed",
+  "fr": "Vitesse"
+ },
+ "دعوات الطاولات والبطولات تطلع لك من ويندوز لو البرنامج مو قدامك.": {
+  "en": "Table and tournament invitations appear from Windows when the app is not in front.",
+  "fr": "Les invitations aux tables et tournois s'affichent via Windows quand l'application n'est pas au premier plan."
+ },
+ "نسخة ويندوز {0}": {
+  "en": "Windows version {0}",
+  "fr": "Version Windows {0}"
+ },
+ "التنقل بين أجزاء الشاشة": {
+  "en": "Move between parts of the screen",
+  "fr": "Parcourir les zones de l'écran"
+ },
+ "التنقل بين الأوراق والأحجار والمربعات والأزرار": {
+  "en": "Move between cards, pieces, squares and buttons",
+  "fr": "Parcourir cartes, pièces, cases et boutons"
+ },
+ "تلعب الورقة أو تختار الزر": {
+  "en": "Plays the card or presses the button",
+  "fr": "Joue la carte ou active le bouton"
+ },
+ "القراءة السريعة: {0}": {
+  "en": "Quick reading: {0}",
+  "fr": "Lecture rapide : {0}"
+ },
+ "القراءة السريعة: الدور": {
+  "en": "Quick reading: the turn",
+  "fr": "Lecture rapide : le tour"
+ },
+ "القراءة السريعة: أوراق الطاولة": {
+  "en": "Quick reading: cards on the table",
+  "fr": "Lecture rapide : cartes sur la table"
+ },
+ "القراءة السريعة: المشترى أو النتيجة": {
+  "en": "Quick reading: the bid or the score",
+  "fr": "Lecture rapide : la prise ou le score"
+ },
+ "القراءة السريعة: المشاريع أو بقية المعلومات": {
+  "en": "Quick reading: projects or other details",
+  "fr": "Lecture rapide : annonces ou autres informations"
+ },
+ "رجوع أو إغلاق": {
+  "en": "Back or close",
+  "fr": "Retour ou fermer"
+ },
+ "صفحات البرنامج": {
+  "en": "App pages",
+  "fr": "Pages de l'application"
+ },
+ "اللعب السريع من الرئيسية": {
+  "en": "Quick play from home",
+  "fr": "Partie rapide depuis l'accueil"
+ },
+ "طلب التعادل في الشطرنج": {
+  "en": "Offer a draw in chess",
+  "fr": "Proposer la nulle aux échecs"
+ },
+ "الاستسلام في الشطرنج": {
+  "en": "Resign in chess",
+  "fr": "Abandonner aux échecs"
+ },
+ "خيارات إضافية للعنصر": {
+  "en": "More options for the item",
+  "fr": "Autres options de l'élément"
+ },
+ "🖼 الصورة {0} ✕": {
+  "en": "🖼 Picture {0} ✕",
+  "fr": "🖼 Image {0} ✕"
+ },
+ "إرفاق صور، {0} من 4": {
+  "en": "Attach pictures, {0} of 4",
+  "fr": "Joindre des images, {0} sur 4"
+ },
+ "الصوت والروبوتات والدردشة": {
+  "en": "Sound, bots and chat",
+  "fr": "Son, robots et chat"
+ },
+ "تبغى تحذف هالطاولة نهائياً؟": {
+  "en": "Delete this table for good?",
+  "fr": "Supprimer définitivement cette table ?"
+ },
+ "السبب": {
+  "en": "Reason",
+  "fr": "Motif"
+ },
+ "الطاولة - مجلسك": {
+  "en": "Table - Majlisk",
+  "fr": "Table - Majlisk"
+ },
+ "{0} — بدون نت": {
+  "en": "{0} — offline",
+  "fr": "{0} — hors ligne"
+ },
+ "المنظّم قفل الصوت للاعبين.": {
+  "en": "The organiser turned voice off for players.",
+  "fr": "L'organisateur a coupé la voix des joueurs."
+ },
+ "المنظّم قفل الكتابة للاعبين.": {
+  "en": "The organiser turned chat off for players.",
+  "fr": "L'organisateur a coupé le chat des joueurs."
+ },
+ "جارٍ الاتصال…": {
+  "en": "Connecting…",
+  "fr": "Connexion…"
+ },
+ "جارٍ إرجاعك…": {
+  "en": "Bringing you back…",
+  "fr": "Reconnexion…"
+ },
+ "انضم للمحادثة": {
+  "en": "Join voice",
+  "fr": "Rejoindre le vocal"
+ },
+ "المايك مغلق": {
+  "en": "Mic off",
+  "fr": "Micro coupé"
+ },
+ "المايك مفتوح": {
+  "en": "Mic on",
+  "fr": "Micro ouvert"
+ },
+ "الميكروفون مغلق، افتحه": {
+  "en": "Microphone is off, turn it on",
+  "fr": "Micro coupé, l'activer"
+ },
+ "الميكروفون مفتوح، أغلقه": {
+  "en": "Microphone is on, turn it off",
+  "fr": "Micro ouvert, le couper"
+ },
+ "مايكه مغلق": {
+  "en": "mic off",
+  "fr": "micro coupé"
+ },
+ "مايكه مفتوح": {
+  "en": "mic on",
+  "fr": "micro ouvert"
+ },
+ "ما فيه أحد في المحادثة": {
+  "en": "Nobody is in voice chat",
+  "fr": "Personne dans le salon vocal"
+ },
+ "مغادرة المحادثة": {
+  "en": "Leave voice",
+  "fr": "Quitter le vocal"
+ },
+ "الدردشة مقفلة من إعداداتك.": {
+  "en": "Chat is turned off in your settings.",
+  "fr": "Le chat est désactivé dans vos réglages."
+ },
+ "ما فيه رسائل بعد": {
+  "en": "No messages yet",
+  "fr": "Aucun message pour l'instant"
+ },
+ "✓ وافقت ({0} من {1})": {
+  "en": "✓ You agreed ({0} of {1})",
+  "fr": "✓ Vous avez accepté ({0} sur {1})"
+ },
+ "الدردشة تحتاج إنترنت": {
+  "en": "Chat needs internet",
+  "fr": "Le chat nécessite internet"
+ },
+ "الدردشة مقفلة": {
+  "en": "Chat is off",
+  "fr": "Le chat est désactivé"
+ },
+ "ما فيه ورقة بهالرقم": {
+  "en": "No card with that number",
+  "fr": "Aucune carte avec ce numéro"
+ },
+ "أوراقه: {0}": {
+  "en": "Cards: {0}",
+  "fr": "Ses cartes : {0}"
+ },
+ "أول ما يكتمل العدد الكل يدخل غرفة الانتظار، وتبدأ بعد ٣ دقايق، والمباريات ورا بعض بدون مواعيد. بعد ٥ دقايق إذا ما اكتمل تختار: روبوتات، أو قرعة.": {
+  "en": "As soon as it is full everyone enters the waiting room, and it starts after 3 minutes with matches one after another. If it is not full after 5 minutes you choose: bots, or a draw.",
+  "fr": "Dès que c'est complet, tout le monde entre en salle d'attente et le tournoi commence après 3 minutes, les matchs s'enchaînant. S'il n'est pas complet après 5 minutes, vous choisissez : robots ou tirage au sort."
+ },
+ "خيارات البلوت": {
+  "en": "Baloot options",
+  "fr": "Options du Baloot"
+ },
+ "التسجيل يفتح الحين وينتهي {0}. أول ما ينتهي يوصل إشعار للكل، والمباراة تبدأ بعد ٥ دقايق.": {
+  "en": "Registration opens now and ends {0}. When it ends everyone is notified, and the match starts after 5 minutes.",
+  "fr": "Les inscriptions ouvrent maintenant et se terminent {0}. À la fin, tout le monde est prévenu et le match commence après 5 minutes."
+ },
+ "بطولة عامة (للمطور)": {
+  "en": "Public tournament (developer)",
+  "fr": "Tournoi public (développeur)"
+ },
+ "🥇 الأول": {
+  "en": "🥇 First",
+  "fr": "🥇 Premier"
+ },
+ "🥈 الثاني": {
+  "en": "🥈 Second",
+  "fr": "🥈 Deuxième"
+ },
+ "🥉 الثالث": {
+  "en": "🥉 Third",
+  "fr": "🥉 Troisième"
+ },
+ "أقسام البطولة": {
+  "en": "Tournament sections",
+  "fr": "Sections du tournoi"
+ },
+ "تغيير موعد {0}": {
+  "en": "Change the time of {0}",
+  "fr": "Changer l'horaire de {0}"
+ },
+ "المشاركين: {0}": {
+  "en": "Participants: {0}",
+  "fr": "Participants : {0}"
+ },
+ "والطاولات المفتوحة تنقفل بدون نتايج": {
+  "en": "and open tables close without results",
+  "fr": "et les tables ouvertes ferment sans résultat"
+ },
+ "فريقين": {
+  "en": "Two teams",
+  "fr": "Deux équipes"
+ },
+ "٤ لاعبين": {
+  "en": "4 players",
+  "fr": "4 joueurs"
+ },
+ "{0} وفي موعدها": {
+  "en": "{0} and at its time",
+  "fr": "{0} et à l'heure prévue"
+ },
+ "أول ما ينتهي التسجيل المباريات تبدأ بعد ٥ دقايق. وقبلها بـ٣ دقايق تدخل غرفة الانتظار تلقائياً، وبعدها طاولتك.": {
+  "en": "When registration ends, matches start after 5 minutes. Three minutes before, you enter the waiting room automatically, then your table.",
+  "fr": "À la fin des inscriptions, les matchs commencent après 5 minutes. Trois minutes avant, vous entrez automatiquement en salle d'attente, puis à votre table."
+ },
+ "اللي يسجل لحاله ينحط مع شريك بالقرعة": {
+  "en": "Anyone who registers alone gets a partner by draw",
+  "fr": "Celui qui s'inscrit seul reçoit un partenaire par tirage"
+ },
+ "مباشر الحين": {
+  "en": "live now",
+  "fr": "en direct"
+ },
+ "بطل {0}: {1}": {
+  "en": "{0} champion: {1}",
+  "fr": "Champion {0} : {1}"
+ },
+ "والمركز الثاني {0}": {
+  "en": "second place {0}",
+  "fr": "deuxième place {0}"
+ },
+ "والمركز الثالث {0}": {
+  "en": "third place {0}",
+  "fr": "troisième place {0}"
+ },
+ "اختيار، {0}": {
+  "en": "choose, {0}",
+  "fr": "choisir, {0}"
+ },
+ "بتوقيت السعودية": {
+  "en": "Saudi time",
+  "fr": "heure saoudienne"
+ },
+ "الساعة": {
+  "en": "Hour",
+  "fr": "Heure"
+ },
+ "الدقايق": {
+  "en": "Minutes",
+  "fr": "Minutes"
+ },
+ "٥ دقايق": {
+  "en": "5 minutes",
+  "fr": "5 minutes"
+ },
+ "ناقص {0}": {
+  "en": "{0} missing",
+  "fr": "il manque {0}"
+ },
+ "{0} و{1} د": {
+  "en": "{0} and {1} min",
+  "fr": "{0} et {1} min"
+ },
+ "في الصوت": {
+  "en": "In voice",
+  "fr": "Dans le vocal"
+ },
+ "{0} بعد {1}:{2}": {
+  "en": "{0} in {1}:{2}",
+  "fr": "{0} dans {1}:{2}"
+ },
+ "{0} بعد {1}": {
+  "en": "{0} in {1}",
+  "fr": "{0} dans {1}"
+ },
+ "ما ردوا: {0}": {
+  "en": "No reply: {0}",
+  "fr": "Sans réponse : {0}"
+ },
+ "{0} إلى {1}": {
+  "en": "{0} to {1}",
+  "fr": "{0} en {1}"
+ },
+ "تعيد سماع آخر ضربة": {
+  "en": "Replays the last shot",
+  "fr": "Réécoute le dernier coup"
+ },
+ "ما فيه ضربة للحين": {
+  "en": "No shot yet",
+  "fr": "Aucun coup pour l’instant"
+ }
+}
