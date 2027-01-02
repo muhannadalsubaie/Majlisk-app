@@ -40,7 +40,7 @@ public class Box : Border
         if (first || n.Clip != old.Clip) ClipToBounds = n.Clip;
         if (first || n.Rotate != old.Rotate || n.Scale != old.Scale) { RenderTransformOrigin = new Point(.5, .5); Xf(); }
         Cursor = n.Click != null && n.Enabled ? Cursors.Hand : null; IsHitTestVisible = true; System.Windows.Controls.Panel.SetZIndex(this, n.Z); IsEnabled = !n.Inert;
-        if (first || n.Ltr != old.Ltr) { if (n.Ltr || n.Kind is K.Canvas or K.Draw or K.Fit) FlowDirection = FlowDirection.LeftToRight; else if (!first) ClearValue(FlowDirectionProperty); if (n.Kind == K.Text && !n.Ltr) FlowDirection = Win.Dir; }
+        if (first || n.Ltr != old.Ltr) { if (n.Ltr || n.Kind is K.Canvas or K.Draw or K.Fit) FlowDirection = FlowDirection.LeftToRight; else if (!first) ClearValue(FlowDirectionProperty); if (n.Kind == K.Text && !n.Ltr) FlowDirection = Win.Dir; } if (n.Flow) FlowDirection = Win.Dir;
         AutomationProperties.SetHeadingLevel(this, n.Heading ? n.Size >= 22 ? AutomationHeadingLevel.Level1 : AutomationHeadingLevel.Level2 : AutomationHeadingLevel.None);
         switch (n.Kind)
         {
@@ -92,7 +92,7 @@ public class Box : Border
         if (Child is Grid g0) { g = g0; t = (TextBox)g.Children[1]; hint = (TextBlock)g.Children[0]; }
         else
         {
-            g = new Grid(); hint = new TextBlock { VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }; AutomationProperties.SetAccessibilityView(hint, AccessibilityView.Raw); t = new TextBox { CaretBrush = Brushes.Goldenrod }; var q = t; var h = hint; g.Children.Add(hint); g.Children.Add(t); Child = g;
+            g = new Grid();  hint = new Quiet { VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }; t = new TextBox { CaretBrush = Brushes.Goldenrod }; var q = t; var h = hint; g.Children.Add(hint); g.Children.Add(t); Child = g;
             t.TextChanged += (_, _) => { h.Visibility = q.Text == "" ? Visibility.Visible : Visibility.Collapsed; if (_self) return; if (Node.Digits) { var d = string.Concat(q.Text.Where(char.IsDigit).Select(c => (char)('0' + char.GetNumericValue(c)))); if (d != q.Text) { _self = true; q.Text = d; q.CaretIndex = d.Length; _self = false; } } Node.Changed?.Invoke(q.Text); }; Hook(t);
         }
         Base(t); hint.Text = I18n.Tr(n.Text); hint.FontSize = n.Size - 1; hint.Foreground = Paint.Brush(Th.Dim); hint.Margin = new Thickness(3, 0, 3, 0); t.AcceptsReturn = false; t.TextWrapping = n.Multi ? TextWrapping.Wrap : TextWrapping.NoWrap; if (n.MaxLen > 0) t.MaxLength = n.MaxLen; if (t.Text != (n.Value ?? "")) { _self = true; t.Text = n.Value ?? ""; t.CaretIndex = t.Text.Length; _self = false; }
@@ -113,7 +113,7 @@ public class Box : Border
         if (p == null)
         {
             p = new FlexPanel { Owner = this };
-            if (n.Kind == K.Scroll) { var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = p, Focusable = false, FocusVisualStyle = null, PanningMode = PanningMode.VerticalOnly }; Child = sv; }
+            if (n.Kind == K.Scroll) { var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = p, Focusable = false, FocusVisualStyle = null, PanningMode = PanningMode.VerticalOnly }; sv.ScrollChanged += (_, e) => { if (Node.Stick && e.ExtentHeightChange != 0) sv.ScrollToEnd(); }; Child = sv; }
             else if (n.Kind == K.Fit) Child = new Viewbox { Stretch = Stretch.Uniform, Child = p }; else Child = p;
         }
         var kids = p.Children; var old = kids.Cast<Box>().ToList(); var byKey = new Dictionary<string, Box>(); foreach (var b in old) if (b.Node.Key != null) byKey[b.Node.Key] = b;
@@ -180,3 +180,5 @@ public class BoxPeer(Box b) : FrameworkElementAutomationPeer(b), IInvokeProvider
     public ToggleState ToggleState => N.Checked == true ? ToggleState.On : ToggleState.Off; public bool IsSelected => N.Checked == true || N.Selected == true; public IRawElementProviderSimple? SelectionContainer => null;
     public void RaiseChecked(bool on) { if (N.Role == Role.Check) RaisePropertyChangedEvent(TogglePatternIdentifiers.ToggleStateProperty, on ? ToggleState.Off : ToggleState.On, ToggleState); else if (on) RaiseAutomationEvent(AutomationEvents.SelectionItemPatternOnElementSelected); }
 }
+/// <summary>نص يشوفه المبصر بس (القارئ يسمع اسم الخانة نفسها)</summary>
+sealed class Quiet : TextBlock { protected override AutomationPeer? OnCreateAutomationPeer() => null; }

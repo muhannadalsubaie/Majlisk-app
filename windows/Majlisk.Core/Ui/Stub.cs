@@ -1,3 +1,0 @@
-namespace Majlisk;
-public static class TourPages { public static void Enter(string a) { } public static void Leave() { } public static N Build() => U.Col(0); public static N Partner(string id, bool again) => U.Col(0); }
-public static class TablePage { public static string Title => ""; public static string MyUid(TableConn c) => c.Local ? "local" : (Auth.Uid ?? ""); public static N Build(TableConn c) => U.Col(0); public static void Menu() { } public static void State(TableConn c, TableView v) { } public static void Reset() { } public static bool Keys(Key k) => false; public static void AskLeave(Action? a = null) { } public static bool HasLog(TableView v) => false; public static void Log() { } }

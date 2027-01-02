@@ -12,7 +12,7 @@ public sealed class N
     // المقاس والمكان
     public double? W, H, MinW, MinH, MaxW, MaxH; public double Flex, Gap, GapY = -1; public double[] Pad = Zero, Margin = Zero; public A Align = A.Stretch, Justify = A.Start; public double X, Y; public int Z, Cols; public A? Self;
     // الشكل
-    public string? Bg, Border, Fg; public double BorderW = 1, Radius, Size = 15, Opacity = 1, Rotate, Scale = 1; public int Weight = 500; public bool Shadow, Ltr, Center, Clip, Ellipsis, Dashed; public int Lines; public double Anim; public bool Pop;
+    public string? Bg, Border, Fg; public double BorderW = 1, Radius, Size = 15, Opacity = 1, Rotate, Scale = 1; public int Weight = 500; public bool Shadow, Ltr, Center, Clip, Ellipsis, Dashed, Flow, Stick; public int Lines; public double Anim; public bool Pop;
     public string? Src; public List<P>? Pic;
     // السلوك والقارئ
     public Action? Click; public string? Name, Help, State; public Role Role = Role.None; public bool Enabled = true, Hidden, Focusable, Heading, Live, Default, NoTab, Inert; public bool? Checked, Selected; public Func<Key, bool>? Keys; public List<(string, Action)>? Actions;

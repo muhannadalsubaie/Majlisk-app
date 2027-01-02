@@ -91,21 +91,21 @@ public class Win : Window
     static bool FocusBox(Box b) => b.Node.Kind == K.Input ? (b.Child is Grid g ? g.Children[1] : b.Child).Focus() : b.Node.Kind == K.Slider ? b.Child.Focus() : b.Focus();
     public void FocusFirst() { if (_root == null) return; var l = All(_root); var b = l.FirstOrDefault(x => x.Node.Default) ?? l.FirstOrDefault(x => x.Node.Click != null || x.Node.Focusable || x.Node.Kind == K.Input) ?? l.FirstOrDefault(); if (b != null) FocusBox(b); else Focus(); }
     /// <summary>ينقل التركيز لعنصر باسمه (الشطرنج، ورقة بالرقم)</summary>
-    public bool FocusKey(string key) { if (_root == null) return false; var b = All(_root).FirstOrDefault(x => x.Node.Key == key); return b != null && FocusBox(b); }
+    public bool FocusKey(string key) { if (_root == null || key != "chat" && Keyboard.FocusedElement is TextBox { Text.Length: > 0 }) return false; var b = All(_root).FirstOrDefault(x => x.Node.Key == key); return b != null && FocusBox(b); }
     public void Speak(string text, bool cut)
     {
         if (_root == null) return; try { (UIElementAutomationPeer.FromElement(_root) ?? UIElementAutomationPeer.CreatePeerForElement(_root))?.RaiseNotificationEvent(AutomationNotificationKind.Other, cut ? AutomationNotificationProcessing.ImportantMostRecent : AutomationNotificationProcessing.All, text, "majlisk"); } catch { }
     }
     // ───── لوحة المفاتيح ─────
-    static string Name(System.Windows.Input.Key k) => k switch { >= System.Windows.Input.Key.D0 and <= System.Windows.Input.Key.D9 => ((int)(k - System.Windows.Input.Key.D0)).ToString(), >= System.Windows.Input.Key.NumPad0 and <= System.Windows.Input.Key.NumPad9 => ((int)(k - System.Windows.Input.Key.NumPad0)).ToString(), System.Windows.Input.Key.Return => "Enter", System.Windows.Input.Key.Escape => "Esc", _ => k.ToString() };
+    static string KeyName(System.Windows.Input.Key k) => k switch { >= System.Windows.Input.Key.D0 and <= System.Windows.Input.Key.D9 => ((int)(k - System.Windows.Input.Key.D0)).ToString(), >= System.Windows.Input.Key.NumPad0 and <= System.Windows.Input.Key.NumPad9 => ((int)(k - System.Windows.Input.Key.NumPad0)).ToString(), System.Windows.Input.Key.Return => "Enter", System.Windows.Input.Key.Escape => "Esc", _ => k.ToString() };
     void Keys0(object s, KeyEventArgs e)
     {
         var k = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key == System.Windows.Input.Key.ImeProcessed ? e.ImeProcessedKey : e.Key; var m = Keyboard.Modifiers; if (k is System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl or System.Windows.Input.Key.LeftShift or System.Windows.Input.Key.RightShift or System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt or System.Windows.Input.Key.Tab) return; if ((m & ModifierKeys.Windows) != 0 || (m & ModifierKeys.Alt) != 0) return;
-        if (Press(new Key(Name(k), (m & ModifierKeys.Control) != 0, (m & ModifierKeys.Shift) != 0))) e.Handled = true;
+        if (Press(new Key(KeyName(k), (m & ModifierKeys.Control) != 0, (m & ModifierKeys.Shift) != 0))) e.Handled = true;
     }
     public bool Press(Key k)
     {
-        if (_root == null) return false; var f = Keyboard.FocusedElement as FrameworkElement; var typing = f is TextBox or PasswordBox; if (f is MenuItem or ContextMenu) return false; if (f is Slider && k.Name is "Left" or "Right" or "Up" or "Down" && !k.Ctrl) return false;
+        if (_root == null) return false; var f = Keyboard.FocusedElement as FrameworkElement; var typing = f is TextBox or PasswordBox; if (f is MenuItem or System.Windows.Controls.ContextMenu) return false; if (f is Slider && (k.Name is "Left" or "Right" or "Up" or "Down") && !k.Ctrl) return false;
         if (typing && !(k.Name is "Esc" || k.Name.Length is 2 or 3 && k.Name[0] == 'F' && char.IsDigit(k.Name[1]) || k.Ctrl && k.Name.Length == 1 && char.IsDigit(k.Name[0]) || k.Name is "Up" or "Down" && !k.Ctrl)) return false;
         if (k.Name == "Apps" || k.Name == "F10" && k.Shift) return (f as Box)?.Menu() == true;
         for (DependencyObject? o = f != null && _root.IsAncestorOf(f) ? f : Deep(_root); o != null; o = VisualTreeHelper.GetParent(o)) if (o is Box { Node: { Keys: { } h, Inert: false } } && h(k)) return true;

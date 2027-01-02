@@ -28,7 +28,7 @@ public static class Paint
         try { if ((src.StartsWith("mem:") ? Pics.Bytes.GetValueOrDefault(src) : App.P.Asset(src)) is { } d) { var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = new MemoryStream(d); b.EndInit(); b.Freeze(); r = b; } } catch (Exception e) { Log.Add("image " + src + " " + e.Message); }
         return I[src] = r;
     }
-    static readonly Regex Em = new(@"(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF\u23E9-\u23FA\u2B50\u2B55\u231A\u231B])(?:\uFE0F|\uD83C[\uDFFB-\uDFFF])?(?:\u200D(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF])\uFE0F?)*");
+    static readonly Regex Em = new(@"(?:\uD83C[\uDDE6-\uDDFF]){2}|(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF\u23E9-\u23FA\u2B50\u2B55\u231A\u231B])(?:\uFE0F|\uD83C[\uDFFB-\uDFFF])?(?:\u200D(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF])\uFE0F?)*");
     static string Code(string s) => string.Join("-", s.EnumerateRunes().Where(r => r.Value != 0xFE0F).Select(r => r.Value.ToString("x")));
     public static BitmapSource? Emoji(string s) => s.Length is > 0 and < 12 && Em.Match(s) is { Success: true } m && m.Length == s.Length ? Image("emoji/" + Code(s) + ".png") : null;
     public static void Text(TextBlock t, string s, double size)

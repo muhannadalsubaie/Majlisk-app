@@ -83,6 +83,8 @@ public class TableConn
     readonly List<Out> _out = new(); bool _acks, _resent; TableView? _server; Func<TableView, TableView?>? _opt; string? _optMid; int _seq;
     IDisposable? _tick; LocalEngine? _engine;
     public TableConn(string id) { Id = id; Local = LocalEngine.IsLocal(id); }
+    /// <summary>للتصوير والفحص: طاولة بمشهد جاهز بدون اتصال</summary>
+    public void Demo(TableView v) { Connected = true; Show(v); }
     bool MyTurn => View?.MyTurn == true;
     static string Caps() => $"{{\"type\":\"caps\",\"voice\":true,\"z\":true,\"lock\":true,\"pace\":\"{Prefs.BotPace}\"}}";
     static string ChatPref() => J.Of(("type", "chatPref"), ("off", Prefs.ChatMode == "off")).Text();
