@@ -92,7 +92,7 @@ public class Sketch : FrameworkElement
                 case "text":
                 {
                     var s = I18n.Tr(p.T); if (Paint.Emoji(s) is { } em) { d.DrawImage(em, new Rect(a[0] - p.Size * .6, a[1] - p.Size * .6, p.Size * 1.2, p.Size * 1.2)); break; }
-                    var t = new FormattedText(s, CultureInfo.InvariantCulture, Win.Dir, new Typeface(Paint.Font, FontStyles.Normal, p.Bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal), p.Size, fill ?? Brushes.White, Paint.Digits, 1.25) { TextAlignment = TextAlignment.Center };
+                    var t = new FormattedText(s, CultureInfo.InvariantCulture, s.Any(ch => ch >= 0x590 && ch < 0x900) ? Win.Dir : FlowDirection.LeftToRight, new Typeface(Paint.Font, FontStyles.Normal, p.Bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal), p.Size, fill ?? Brushes.White, Paint.Digits, 1.25) { TextAlignment = TextAlignment.Center };
                     if (p.Rot != 0) d.PushTransform(new RotateTransform(p.Rot, a[0], a[1])); d.DrawText(t, new Point(a[0], a[1] - t.Height / 2)); if (p.Rot != 0) d.Pop(); break;
                 }
             }

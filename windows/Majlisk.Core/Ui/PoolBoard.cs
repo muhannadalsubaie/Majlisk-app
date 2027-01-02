@@ -64,7 +64,7 @@ public class PoolBoard : Board
         if (_shot != null) { if (now < _from + 260 && _shot.Objs("before").FirstOrDefault(b => b.Int("n") == 0) is { } s) { var t = now - _from; var e = t + Lead; var pull = t < 0 ? _leadPull + (.18 * _shot.Num("power") / 100 - _leadPull) * Math.Min(1, e / 330) : 0; var turn = ((_shot.Num("angle") - _lead) % 360 + 540) % 360 - 180; turn *= Math.Pow(1 - Math.Min(1, e / 200), 2); CuePic(l, s.Num("x"), s.Num("y"), t < 0 ? _shot.Num("angle") - turn : _shot.Num("angle"), pull, t < 0 ? 1 : 1 - t / 260, _hx, _hy); } }
         else if (_p.Bool("can") && Cue is { } c) CuePic(l, c.x, c.y, _ang, Pull() / 100 * .24, App.Now - _sent < 2500 ? .6 : 1, _sx, _sy); else if (_seen is { Over: false } && !_p.Bool("practice") && _balls.GetValueOrDefault(0) is { } b0) CuePic(l, b0.X, b0.Y, _ang, _pull / 100 * .24, 1, 0, 0);
         // القوة على الحافة تحت
-        if (_p.Bool("can") && _shot == null) { double x0 = X(TH * .7), x1 = X(TH * .3), y = Y(TW + .062); l.Add(P.Rect(x0, y - 4, x1 - x0, 8, "#a0000000", 4, "#55ffffff", 1)); var pw = Pull(); if (pw > 0) l.Add(P.Rect(x0, y - 4, (x1 - x0) * pw / 100, 8, pw < 40 ? "#43c46b" : pw < 75 ? "#f2c94c" : "#eb4b3d", 4)); } return l;
+        if (_p.Bool("can") && _shot == null) { double x0 = X(TH * .93), x1 = X(TH * .57), y = Y(TW + .062); l.Add(P.Rect(x0, y - 4, x1 - x0, 8, "#a0000000", 4, "#55ffffff", 1)); var pw = Pull(); if (pw > 0) l.Add(P.Rect(x0, y - 4, (x1 - x0) * pw / 100, 8, pw < 40 ? "#43c46b" : pw < 75 ? "#f2c94c" : "#eb4b3d", 4)); } return l;
     }
     void CuePic(List<P> l, double x, double y, double ang, double pull, double al, double tx, double ty)
     {

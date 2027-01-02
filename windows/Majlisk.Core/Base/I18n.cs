@@ -10,7 +10,7 @@ public static class I18n
     public static bool Rtl => Lang == "ar";
     static bool _loaded;
     static readonly Dictionary<string, string[]> Exact = new();
-    record Tpl(Regex Re, string[] Out, int Weight);
+    record Tpl(Regex Re, string[] Out, int Weight, string[] Lits);
     static readonly List<Tpl> Templates = new();
     static readonly Dictionary<string, string> Cache = new();
     static readonly Regex Arabic = new("[\u0600-\u06FF]"), Letters = new("[\u0621-\u064A]"), Unit = new(@"^(?:\{0\} ?[ء-نهىي]( .*|\{1\})?)$"), Slot = new(@"\{\d\}");
@@ -38,7 +38,7 @@ public static class I18n
                 var sb = new StringBuilder("^(?:").Append(Regex.Escape(parts[0]));
                 for (var j = 1; j < parts.Length; j++)
                     sb.Append(j > 1 && parts[j - 1] == " " ? @"(\S+)" : unit && j == 1 ? "(.*[0-9٠-٩])" : "(.*?)").Append(Regex.Escape(parts[j]));
-                Templates.Add(new(new Regex(sb.Append(")$").ToString(), RegexOptions.Singleline | RegexOptions.CultureInvariant), outp, literal.Length));
+                Templates.Add(new(new Regex(sb.Append(")$").ToString(), RegexOptions.Singleline | RegexOptions.CultureInvariant), outp, literal.Length, parts.Where(x => x.Length > 0).OrderByDescending(x => x.Length).ToArray()));
             }
         }
         var sorted = Templates.OrderByDescending(t => t.Weight).ToList(); Templates.Clear(); Templates.AddRange(sorted);
@@ -56,7 +56,7 @@ public static class I18n
         if (Lang == "ar") return Prefs.CardNames == "levant" ? Levant(s) : s;
         if (!Arabic.IsMatch(s)) return s;
         lock (Cache) if (Cache.TryGetValue(s, out var c)) return c;
-        var r = LatinDigits(Translate(s, Lang == "fr" ? 1 : 0, 0));
+        var fr = Lang == "fr" ? 1 : 0; var r = LatinDigits(s.Length > 260 && !Exact.ContainsKey(s) && s.Contains(". ") ? string.Join(". ", s.Split(". ").Select(x => Translate(x, fr, 0))) : Translate(s, fr, 0));
         lock (Cache) { if (Cache.Count > 4000) Cache.Clear(); Cache[s] = r; }
         return r;
     }
@@ -70,7 +70,7 @@ public static class I18n
         string? best = null;
         foreach (var tp in Templates)
         {
-            var m = tp.Re.Match(s); if (!m.Success) continue;
+            if (Array.Exists(tp.Lits, x => !s.Contains(x, StringComparison.Ordinal))) continue; var m = tp.Re.Match(s); if (!m.Success) continue;
             var o = tp.Out[i];
             for (var n = 1; n < m.Groups.Count; n++) o = o.Replace("{" + (n - 1) + "}", Translate(m.Groups[n].Value, i, depth + 1));
             best = o; break;

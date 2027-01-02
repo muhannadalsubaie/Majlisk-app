@@ -3,7 +3,7 @@ namespace Majlisk;
 /// <summary>الشطرنج: كل مربع عنصر لحاله، تختار القطعة وبعدها المكان</summary>
 public class ChessBoard : Board
 {
-    static readonly string[] Files = { "أ", "ب", "ج", "د", "هـ", "و", "ز", "ح" }, FileNames = { "ألف", "باء", "جيم", "دال", "هاء", "واو", "زاي", "حاء" };
+    static string[] Files => I18n.Lang == "ar" ? ArFiles : EnFiles; static readonly string[] EnFiles = { "a", "b", "c", "d", "e", "f", "g", "h" }, ArFiles = { "أ", "ب", "ج", "د", "هـ", "و", "ز", "ح" }, FileNames = { "ألف", "باء", "جيم", "دال", "هاء", "واو", "زاي", "حاء" };
     static readonly Dictionary<string, string> Piece = new() { ["K"] = "ملك", ["Q"] = "وزير", ["R"] = "قلعة", ["B"] = "فيل", ["N"] = "حصان", ["P"] = "جندي" };
     int? _sel; List<JsonObject> _promo = new(); string _last = ""; bool _first = true; readonly List<string> _log = new(); readonly HashSet<int> _warned = new(); int _count;
     public override double HandH(TableView v) => 0; public override bool HasBar => false; public override bool HasLog => true; public override void Reset() { _sel = null; _promo = new(); _last = ""; _first = true; _log.Clear(); _warned.Clear(); _count = 0; }

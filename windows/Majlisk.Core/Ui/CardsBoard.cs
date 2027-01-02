@@ -66,8 +66,8 @@ public class CardsBoard : Board
     public override double CardW => _game == "lono" ? 96 : 104;
     public override List<HandItem> Hand(TableConn c, TableView v)
     {
-        var u = v.Ui; var g = v.Kind; var sel = u.Bool("select"); var mine = u.Bool("myTurn"); var acts = Acts(c, v).Select(a => (a.Label, a.Go)).ToList(); if (v.Me == null) return new();
-        return u.Objs("hand").Select(h => { var id = h.Int("id"); var on = _sel.Contains(id); var legal = h.Bool("legal", true); return new HandItem(id.ToString(), w => Face(g, h, w, 0, on, mine && !sel && !legal), h.Str("label") + (on ? "، محددة" : ""), legal || sel, () => Tap(c, v, h), on, h.Str("tip") is { Length: > 0 } t && mine ? t : null, acts); }).ToList();
+        var u = v.Ui; var g = v.Kind; var sel = u.Bool("select"); var mine = u.Bool("myTurn"); var any = u.Objs("hand").Any(x => x.Bool("legal", true)); var acts = Acts(c, v).Select(a => (a.Label, a.Go)).ToList(); if (v.Me == null) return new();
+        return u.Objs("hand").Select(h => { var id = h.Int("id"); var on = _sel.Contains(id); var legal = h.Bool("legal", true); return new HandItem(id.ToString(), w => Face(g, h, w, 0, on, mine && !sel && !legal && (any || g == "lono")), h.Str("label") + (on ? "، محددة" : ""), legal || sel, () => Tap(c, v, h), on, h.Str("tip") is { Length: > 0 } t && mine ? t : null, acts); }).ToList();
     }
     void Tap(TableConn c, TableView v, JsonObject h)
     {

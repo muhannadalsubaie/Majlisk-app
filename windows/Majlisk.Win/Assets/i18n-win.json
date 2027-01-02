@@ -1214,5 +1214,13 @@
  "ما فيه ضربة للحين": {
   "en": "No shot yet",
   "fr": "Aucun coup pour l’instant"
+ },
+ "انضم {0} للمحادثة الصوتية": {
+  "en": "{0} joined voice chat",
+  "fr": "{0} a rejoint le vocal"
+ },
+ "غادر {0} المحادثة الصوتية": {
+  "en": "{0} left voice chat",
+  "fr": "{0} a quitté le vocal"
  }
 }

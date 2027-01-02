@@ -55,7 +55,7 @@ public class Box : Border
         if (!first && Win.Reader)
         {
             var p = UIElementAutomationPeer.FromElement(this) as BoxPeer;
-            if (p != null) { if (Full(old) != Full(n)) p.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, Full(old), Full(n)); if (old.Checked != n.Checked && n.Checked != null) p.RaiseChecked(n.Checked == true); }
+            if (p != null) { if (!n.Hidden && (n.Click != null || n.Focusable || n.Kind == K.Text || n.Name != null) && (Plain(old) != Plain(n) || old.State != n.State)) p.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, Full(old), Full(n)); if (old.Checked != n.Checked && n.Checked != null) p.RaiseChecked(n.Checked == true); }
         }
     }
     static bool Same(List<P>? a, List<P>? b) => a != null && b != null && a.Count == b.Count && a.Zip(b).All(x => x.First == x.Second || x.First.Op == x.Second.Op && x.First.Fill == x.Second.Fill && x.First.Stroke == x.Second.Stroke && x.First.Sw == x.Second.Sw && x.First.T == x.Second.T && x.First.Size == x.Second.Size && x.First.Rot == x.Second.Rot && x.First.Op2 == x.Second.Op2 && x.First.A.AsSpan().SequenceEqual(x.Second.A));
@@ -155,7 +155,9 @@ public class Box : Border
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { if (e.NewFocus == this) { BringIntoView(); Node.Focused?.Invoke(); } base.OnGotKeyboardFocus(e); }
     // ───── قارئ الشاشة ─────
     public static string Plain(N n) { if (n.Hidden) return ""; if (n.Name != null) return n.Name; if (n.Kind == K.Text) return n.Text; return string.Join("، ", n.C.Select(Plain).Where(x => x != "")); }
-    public static string Full(N n) { var s = I18n.Tr(Plain(n)); return n.State == null ? s : s + I18n.Tr("، ") + I18n.Tr(n.State); }
+    /// <summary>كل قطعة تترجم لحالها: ترجمة شاشة كاملة كجملة وحدة تعلّق البرنامج</summary>
+    static string Words(N n) => n.Hidden ? "" : n.Name != null ? I18n.Tr(n.Name) : n.Kind == K.Text ? I18n.Tr(n.Text) : string.Join(I18n.Tr("، "), n.C.Select(Words).Where(x => x != ""));
+    public static string Full(N n) { var s = Words(n); return n.State == null ? s : s + I18n.Tr("، ") + I18n.Tr(n.State); }
     protected override AutomationPeer OnCreateAutomationPeer() => new BoxPeer(this);
 }
 public class BoxPeer(Box b) : FrameworkElementAutomationPeer(b), IInvokeProvider, IToggleProvider, ISelectionItemProvider
